@@ -53,9 +53,6 @@
             "context": "Commit messages (Conventional Commits)"
           },
           {
-            "context": "PHP 8.4"
-          },
-          {
             "context": "PHP 8.5"
           },
           {

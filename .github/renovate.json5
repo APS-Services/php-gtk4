@@ -1,7 +1,8 @@
 // Renovate, for the two pins Dependabot cannot see (.github/dependabot.yml keeps composer, npm and the
 // actions): the gvsbuild GTK 4 every Windows binary is linked against, with its hash, and the tag of
 // php-src's Windows SDK. Both live as env: values in .github/workflows/windows-build.yml, so a PR that
-// moves one runs the Windows build (windows.yml) before anyone merges it. Needs the Renovate GitHub App
+// moves one runs the Windows build (windows.yml) before anyone merges it. Also the composer.phar of the
+// Debian 13 job in .github/workflows/tests.yml, with its hash. Needs the Renovate GitHub App
 // on this repository. docs/BUILD.md "The pinned GTK version".
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
@@ -36,6 +37,14 @@
       depNameTemplate: "wingtk/gvsbuild",
       datasourceTemplate: "github-release-attachments",
       versioningTemplate: "loose",
+    },
+    {
+      // COMPOSER_VERSION and COMPOSER_SHA256, like gvsbuild: the release's composer.phar is hashed anew.
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/tests\\.yml$/"],
+      matchStrings: ["COMPOSER_VERSION: '(?<currentValue>[0-9.]+)'[\\s\\S]*?COMPOSER_SHA256: '(?<currentDigest>[0-9a-f]{64})'"],
+      depNameTemplate: "composer/composer",
+      datasourceTemplate: "github-release-attachments",
     },
     {
       customType: "regex",

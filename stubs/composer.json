@@ -10,7 +10,7 @@
         "source": "https://github.com/apss-pohl/php-gtk4/tree/main/stubs"
     },
     "require": {
-        "php": ">=8.4"
+        "php": ">=8.5"
     },
     "suggest": {
         "phpstan/extension-installer": "Registers extension.neon with PHPStan, so Gtk4\\ symbols resolve without configuration"

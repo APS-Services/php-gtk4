@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 0b95de3abb86dee753bd848820da87ae5a1e20e4 */
+ * Stub hash: 819e5ceb2c1f1b441bf5247875524de36cd392a4 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkPixbuf___construct, 0, 0, 5)
 	ZEND_ARG_OBJ_INFO(0, colorspace, Gtk4\\GdkColorspace, 0)

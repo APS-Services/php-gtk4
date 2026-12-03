@@ -26,13 +26,13 @@
 # Nothing here commits, pushes or bumps ./VERSION. Review the diff, run ./ci.sh, then commit with the
 # prefix the section prints (docs/CONTRIBUTING.md: build(deps-dev) for composer/npm, ci(deps) for CI).
 #
-# Env: PHP=php8.4 PHP_CONFIG=/usr/bin/php-config8.4 COMPOSER=/usr/local/bin/composer
+# Env: PHP=php8.5 PHP_CONFIG=/usr/bin/php-config8.5 COMPOSER=/usr/local/bin/composer
 #      GITHUB_TOKEN=... (only used when gh is not installed; the API is rate limited without it)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PHP=${PHP:-php8.4}
-PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.4}
+PHP=${PHP:-php8.5}
+PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.5}
 COMPOSER=${COMPOSER:-/usr/local/bin/composer}
 WORKFLOWS=${WORKFLOWS:-.github/workflows}   # absolute path = dry run against a copy
 
@@ -132,7 +132,7 @@ if enabled composer; then
         if [[ $MAJOR -eq 1 && -n "$majors" ]]; then
             while read -r name _ latest; do
                 [[ -z "$name" ]] && continue
-                # php itself is a project floor (PHP 8.4+, CLAUDE.md), never a dependency to bump.
+                # php itself is a project floor (PHP 8.5+, CLAUDE.md), never a dependency to bump.
                 [[ "$name" == "php" ]] && continue
                 major=${latest#v}; major=${major%%.*}
                 printf '  raising %s to ^%s\n' "$name" "$major"
@@ -258,7 +258,7 @@ if enabled genstub; then
     api=$("$PHP_CONFIG" --phpapi 2>/dev/null || true)
     sys="/usr/lib/php/${api}/build/gen_stub.php"
     if [[ -z "$api" || ! -f "$sys" ]]; then
-        note "no php-src copy at ${sys:-/usr/lib/php/<api>/build/gen_stub.php} (install php8.4-dev to compare)"
+        note "no php-src copy at ${sys:-/usr/lib/php/<api>/build/gen_stub.php} (install php8.5-dev to compare)"
     else
         hunks=$(diff -u "$sys" gen/gen_stub.php | grep -c '^@@' || true)
         if [[ "$hunks" -le 2 ]]; then

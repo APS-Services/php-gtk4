@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 44db6a37fa3954b2c378bd16104a59f18052810b */
+ * Stub hash: e12346a83039a4198105f0adba2d94e61deefd79 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkClipboard___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()

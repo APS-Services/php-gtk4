@@ -4,7 +4,7 @@
 [![C++ lint](https://github.com/apss-pohl/php-gtk4/actions/workflows/cpp-lint.yml/badge.svg?branch=main)](https://github.com/apss-pohl/php-gtk4/actions/workflows/cpp-lint.yml)
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/apss-pohl/php-gtk4/badges/coverage.json)](https://github.com/apss-pohl/php-gtk4/actions/workflows/release.yml)
 [![latest release](https://img.shields.io/github/v/release/apss-pohl/php-gtk4?include_prereleases&sort=semver&label=release&color=4A86CF)](https://github.com/apss-pohl/php-gtk4/releases)
-[![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![PHP 8.5+](https://img.shields.io/badge/PHP-8.5%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![GTK 4](https://img.shields.io/badge/GTK-4.14%2B-4A86CF?logo=gtk&logoColor=white)](https://www.gtk.org/)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 
@@ -67,11 +67,11 @@ of PHP objects, and autosave to JSON.
 
 ## Install
 
-Requires **PHP 8.4+** (NTS or ZTS) and GTK ≥ 4.14. With [PIE](https://github.com/php/pie), the PHP
+Requires **PHP 8.5+** (NTS or ZTS) and GTK ≥ 4.14. With [PIE](https://github.com/php/pie), the PHP
 Foundation's extension installer:
 
 ```sh
-sudo apt install php8.4-dev libgtk-4-dev build-essential pkg-config   # PIE builds from source
+sudo apt install php8.5-dev libgtk-4-dev build-essential pkg-config   # PIE builds from source
 pie install php-gtk4/php-gtk4
 composer require --dev php-gtk4/stubs     # IDE and PHPStan stubs for the Gtk4\ namespace
 ```
@@ -80,7 +80,7 @@ On Windows PIE takes the prebuilt DLL from the release instead of building. Or t
 `phpize` build, which is what PIE runs for you:
 
 ```sh
-phpize8.4 && ./configure --with-php-config=/usr/bin/php-config8.4 && make -j"$(nproc)" && sudo make install
+phpize8.5 && ./configure --with-php-config=/usr/bin/php-config8.5 && make -j"$(nproc)" && sudo make install
 ```
 
 Step-by-step installation for **Linux and Windows** — dependencies, prebuilt release binaries,
@@ -117,7 +117,7 @@ gtk4 calls land in GTK 3 and fail. gtk4 prints a warning at startup when it sees
 bin/php-gtk4 script.php               # gtk4 only; keeps all other extensions (filters gtk3 via PHP_INI_SCAN_DIR);
                                       # uses the repo's freshly built ./gtk4.so if present, else the installed one
 GTK4_SO=gtk4 bin/php-gtk4 script.php  # force the installed extension
-php8.4 -n -dextension=gtk4 script.php # minimal: no ini files at all
+php8.5 -n -dextension=gtk4 script.php # minimal: no ini files at all
 sudo phpdismod gtk3 && sudo phpenmod gtk4   # switch the system default (Debian/Ubuntu)
 ```
 

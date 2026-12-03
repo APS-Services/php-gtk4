@@ -41,11 +41,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # ubuntu-latest ships PHP 8.3; the project is PHP 8.4+ only.
-      - name: Set up PHP 8.4
+      # ubuntu-latest ships PHP 8.3; the project is PHP 8.5+ only.
+      - name: Set up PHP 8.5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           tools: none
           # setup-php defaults to the production php.ini, where register_argc_argv is Off:
           # PHPStan then reports "$argv might not be defined" in every CLI entry script

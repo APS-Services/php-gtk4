@@ -7,6 +7,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ## [Unreleased]
 
+### Changed
+
+- **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
+  releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
+
 ## [0.6.0] - 2026-12-03
 
 GTK 4 on Windows in a session without a desktop, such as a Windows service: the Windows release now carries a

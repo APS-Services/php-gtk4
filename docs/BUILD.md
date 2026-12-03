@@ -8,7 +8,7 @@ that flow.
 
 | What | Linux (primary target; Windows below) |
 | --- | --- |
-| PHP | **8.4 or newer**, NTS or ZTS. `php8.4-dev` for `phpize`/`php-config`. `config.m4` refuses < 8.4. |
+| PHP | **8.5 or newer**, NTS or ZTS. `php8.5-dev` for `phpize`/`php-config`. `config.m4` refuses < 8.5. |
 | GTK | **4.14 or newer** — `libgtk-4-dev` (pulls GLib ≥ 2.76, cairo-gobject). Ubuntu 24.04 is the CI floor. |
 | Compiler | GCC 11+ or Clang 14+ (`-std=c++20`). |
 | `ci.sh` | `gir1.2-gtk-4.0` (the GIR files the default `gen` stage and the pre-commit hook regenerate from), Node.js/`npx` (`md-lint`, markdownlint-cli2), `jq` (`update-deps.sh`). |
@@ -17,15 +17,15 @@ that flow.
 Debian/Ubuntu in one line:
 
 ```sh
-sudo apt install php8.4-dev libgtk-4-dev build-essential pkg-config xvfb glib-networking
+sudo apt install php8.5-dev libgtk-4-dev build-essential pkg-config xvfb glib-networking
 sudo apt install gir1.2-gtk-4.0 nodejs npm jq      # ./ci.sh gen + md-lint stages, update-deps.sh
 ```
 
 ## Build
 
 ```sh
-phpize8.4
-./configure --with-php-config=/usr/bin/php-config8.4
+phpize8.5
+./configure --with-php-config=/usr/bin/php-config8.5
 make -j"$(nproc)"                         # -> modules/gtk4.so
 sudo make install                         # copies it into PHP's extension dir
 ```
@@ -71,7 +71,7 @@ Variants rebuild in place; `ci.sh` stashes the finished `.so` files around `make
 ```sh
 bin/php-gtk4 script.php                    # prefers ./gtk4.so, filters php-gtk3 out of the ini scan dir
 GTK4_SO=gtk4 bin/php-gtk4 script.php       # force the installed extension
-php8.4 -n -dextension=./gtk4.so script.php # no ini at all
+php8.5 -n -dextension=./gtk4.so script.php # no ini at all
 bin/php-gtk4 examples/demo.php             # the demo application (every class, one page each)
 ```
 
@@ -109,8 +109,8 @@ Distributions ship NTS only, so a ZTS interpreter has to be built once — into 
 own, so nothing system-wide changes and no `sudo` is needed:
 
 ```sh
-cd /path/to/php-src            # a PHP >= 8.4 source tree
-./configure --prefix="$HOME/.local/php-8.4-zts" --enable-zts \
+cd /path/to/php-src            # a PHP >= 8.5 source tree
+./configure --prefix="$HOME/.local/php-8.5-zts" --enable-zts \
     --disable-cgi --without-pear --with-zlib \
     --enable-mbstring --enable-tokenizer --with-libxml --enable-dom \
     --enable-xmlwriter --enable-xmlreader --enable-simplexml --enable-phar
@@ -129,13 +129,13 @@ distribution ships — `zend.exception_ignore_args` is `0` rather than `1`, so a
 trace keeps its arguments alive and tests that assert an object is freed will fail. Install one:
 
 ```sh
-cp php.ini-production "$HOME/.local/php-8.4-zts/lib/php.ini"
+cp php.ini-production "$HOME/.local/php-8.5-zts/lib/php.ini"
 ```
 
 Then point `ci.sh` at it — `PHPIZE` is derived from `PHP_CONFIG`:
 
 ```sh
-PHP="$HOME/.local/php-8.4-zts/bin/php" PHP_CONFIG="$HOME/.local/php-8.4-zts/bin/php-config" \
+PHP="$HOME/.local/php-8.5-zts/bin/php" PHP_CONFIG="$HOME/.local/php-8.5-zts/bin/php-config" \
     ./ci.sh --only=build,load,test
 ```
 
@@ -166,14 +166,14 @@ one. Consequences:
 `config.m4`, driven by the PHP SDK (`phpize.bat` → `configure` → `nmake`), with GTK 4 from
 [gvsbuild](https://github.com/wingtk/gvsbuild). The output is `php_gtk4.dll`. There is no IDE
 project and there will be none (php-gtk3 had one; see docs/DESIGN.md and `docs/TODO.md`). CI builds and
-tests it for PHP 8.4, 8.5 and 8.6, NTS and ZTS (`.github/workflows/windows.yml` — the same matrix as
-Linux; 8.4/8.5 on `windows-2022`, 8.6 on `windows-2025-vs2026`), and every release ships one
+tests it for PHP 8.5 and 8.6, NTS and ZTS (`.github/workflows/windows.yml` — the same matrix as
+Linux; 8.5 on `windows-2022`, 8.6 on `windows-2025-vs2026`), and every release ships one
 `php_gtk4-<ver>-<X.Y>-<nts|ts>-<vs17|vs18>-x86_64.zip` per supported PHP and thread model, the name PIE
 looks for.
 
 ### Why gvsbuild
 
-Windows PHP is built with MSVC (VS17 for 8.4/8.5, VS18 for 8.6, see
+Windows PHP is built with MSVC (VS17 for 8.5, VS18 for 8.6, see
 <https://windows.php.net/downloads/php-sdk/deps/series/>). gvsbuild builds GTK with the same
 compiler, so the extension, PHP and GTK share one CRT and one `malloc` — no MinGW/MSVC boundary to
 crash at. It also ships `pkgconf` and the `.pc` files, which is what `config.w32` reads the include
@@ -183,8 +183,8 @@ and library lists from, so the flag list never has to be maintained by hand.
 
 | What | Windows |
 | --- | --- |
-| Visual Studio | 2022 for PHP 8.4 and 8.5, 2026 for PHP 8.6 (Community is fine), workload *Desktop development with C++*. The series must match the PHP build (VS17, VS18): `php.exe` refuses a module built for another series (the module build id names it) or linked with a newer MSVC than its core. |
-| PHP | `php.exe` 8.4+ from <https://windows.php.net/download/> (NTS or TS) **and** the matching *Development package* (`php-devel-pack-<ver>[-nts]-Win32-vs17-x64.zip`, `-vs18-` for 8.6): headers, `php8.lib`, `phpize.bat`. |
+| Visual Studio | 2022 for PHP 8.5, 2026 for PHP 8.6 (Community is fine), workload *Desktop development with C++*. The series must match the PHP build (VS17, VS18): `php.exe` refuses a module built for another series (the module build id names it) or linked with a newer MSVC than its core. |
+| PHP | `php.exe` 8.5+ from <https://windows.php.net/download/> (NTS or TS) **and** the matching *Development package* (`php-devel-pack-<ver>[-nts]-Win32-vs17-x64.zip`, `-vs18-` for 8.6): headers, `php8.lib`, `phpize.bat`. |
 | PHP SDK | [php-sdk-binary-tools](https://github.com/php/php-sdk-binary-tools) (`git clone`); it provides the `phpsdk-vs17-x64.bat` (`-vs18-` for PHP 8.6) shell in which everything below runs. |
 | GTK 4 | A gvsbuild tree: `<root>\include\gtk-4.0`, `<root>\lib\*.lib`, `<root>\lib\pkgconfig`, `<root>\bin\*.dll`. |
 | Composer | for the test suite only. |
@@ -202,7 +202,7 @@ gvsbuild build gtk4          # -> C:\gtk-build\gtk\x64\release
 
 ### Build
 
-In a `phpsdk-vs17-x64.bat` (8.4/8.5) or `phpsdk-vs18-x64.bat` (8.6) shell, with the devel pack's
+In a `phpsdk-vs17-x64.bat` (8.5) or `phpsdk-vs18-x64.bat` (8.6) shell, with the devel pack's
 directory (the one containing `phpize.bat`) on `PATH`, from the repo root:
 
 ```bat
@@ -211,7 +211,7 @@ configure --with-gtk4=C:\gtk        # or set GTK4_ROOT=C:\gtk; default C:\gtk-bu
 nmake                               # -> x64\Release\php_gtk4.dll (Release_TS for a TS PHP)
 ```
 
-`config.w32` does what `config.m4` does: refuses PHP < 8.4, checks `src/php_gtk4.h` against
+`config.w32` does what `config.m4` does: refuses PHP < 8.5, checks `src/php_gtk4.h` against
 `VERSION`, bakes git hash/date into `Gtk4\BUILD_INFO` (from `.git-commit` in a source archive, from
 git in a checkout - docs/RELEASING.md), compiles every `src/**/*.cpp` with
 `/std:c++20 /EHsc`, and takes the include/library flags from `<root>\bin\pkgconf.exe`

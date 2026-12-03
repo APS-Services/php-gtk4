@@ -206,7 +206,7 @@ ZEND_METHOD(Gtk4_GLib, main_context_iteration) {
 /**
  * static Gtk4\GLib::set_prgname(string $prgname): void
  *
- * The program name GLib knows the process by (g_set_prgname), `php` or `php8.4` otherwise: on X11
+ * The program name GLib knows the process by (g_set_prgname), `php` or `php8.5` otherwise: on X11
  * it is the window class (`WM_CLASS`) a taskbar matches a desktop entry's `StartupWMClass`
  * against, so an application sets it to its application id before {@see Gtk::init()}. A NUL-free,
  * non-empty string.

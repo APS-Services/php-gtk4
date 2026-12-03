@@ -59,12 +59,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Everything we claim to support (8.4+), on the GTK floor (24.04 = GTK 4.14).
-        php: ['8.4', '8.5', '8.6']
+        # Everything we claim to support (8.5+), on the GTK floor (24.04 = GTK 4.14).
+        php: ['8.5', '8.6']
         ts: ${{ fromJSON(needs.changes.outputs.thread-models) }}
     env:
       phpts: ${{ matrix.ts }}
-      # tests/run.sh, bin/php-gtk4 and ci.sh default to the php8.4 binaries; setup-php provides plain names.
+      # tests/run.sh, bin/php-gtk4 and ci.sh default to the php8.5 binaries; setup-php provides plain names.
       PHP: php
       PHP_CONFIG: php-config
       PHPIZE: phpize
@@ -154,10 +154,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up PHP 8.4
+      - name: Set up PHP 8.5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: dom, mbstring, tokenizer, xml, xmlwriter
           tools: composer
           coverage: none
@@ -203,14 +203,34 @@ jobs:
         part: [tests, sanitizers]
     env:
       COMPOSER_ALLOW_SUPERUSER: 1
+      # Both downloads below are pinned and checked. Composer: Renovate moves version and hash together
+      # (.github/renovate.json5, github-release-attachments of composer/composer, the same file as
+      # getcomposer.org/download/<version>/composer.phar and its .sha256sum).
+      COMPOSER_VERSION: '2.11.3'
+      COMPOSER_SHA256: '04f8b003da4e3a2459056591fbfebd02b4dc3e5adeb158616b90cf55a65113ec'
+      # packages.sury.org's keyring package 2025.11.18, hashed when it was pinned; a new keyring fails
+      # here on purpose: check it and pin the new hash by hand.
+      SURY_KEYRING_SHA256: '7511384559c9ddf1d5ce5f60be429ae9d4e7d01d9480d6f1b7a30c0810cf8b60'
     steps:
       - name: Install build deps
         run: |
+          # Debian 13 ships PHP 8.4, below the floor: PHP 8.5 comes from packages.sury.org.
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl
+          curl -fsSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
+          echo "$SURY_KEYRING_SHA256  /tmp/debsuryorg-archive-keyring.deb" | sha256sum -c -
+          dpkg -i /tmp/debsuryorg-archive-keyring.deb
+          echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ trixie main" \
+            > /etc/apt/sources.list.d/php.list
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates git pkg-config build-essential php8.4-cli php8.4-dev libgtk-4-dev \
-            gir1.2-glib-2.0-dev php8.4-xml php8.4-mbstring composer unzip xvfb xauth dbus \
+            ca-certificates git pkg-config build-essential php8.5-cli php8.5-dev libgtk-4-dev \
+            gir1.2-glib-2.0-dev php8.5-xml php8.5-mbstring unzip xvfb xauth dbus \
             glib-networking libxtst6 ${{ matrix.part == 'sanitizers' && 'valgrind' || '' }}
+          # Debian's composer package runs on Debian's PHP 8.4 libraries and breaks on 8.5; take the phar.
+          curl -fsSLo /usr/local/bin/composer "https://getcomposer.org/download/$COMPOSER_VERSION/composer.phar"
+          echo "$COMPOSER_SHA256  /usr/local/bin/composer" | sha256sum -c -
+          chmod +x /usr/local/bin/composer
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -255,10 +275,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up PHP 8.4
+      - name: Set up PHP 8.5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: dom, mbstring, tokenizer, xml, xmlwriter
           tools: composer
           coverage: none
@@ -276,7 +296,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor
-          key: composer-php8.4-${{ hashFiles('composer.lock') }}
+          key: composer-php8.5-${{ hashFiles('composer.lock') }}
 
       - name: Install PHPUnit
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -292,7 +312,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: phpunit-junit-php8.4-webkit
+          name: phpunit-junit-php8.5-webkit
           path: |
             phpunit-junit.xml
             phpunit-events.txt

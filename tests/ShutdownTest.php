@@ -50,24 +50,14 @@ final class ShutdownTest extends TestCase
             self::assertFileExists($so);
             [$extDir, $module] = [dirname($so), basename($so)];
         }
-        $opcache = '';
-        if (PHP_VERSION_ID < 80500) { // 8.5 builds OPcache in
-            $file = PHP_OS_FAMILY === 'Windows' ? 'php_opcache.dll' : 'opcache.so';
-            foreach ([ini_get('extension_dir') ?: '', dirname(PHP_BINARY) . '/ext'] as $dir) {
-                if ($opcache === '' && is_file("$dir/$file")) {
-                    $opcache = '-d ' . escapeshellarg("zend_extension=$dir/$file");
-                }
-            }
-            self::assertNotSame('', $opcache, "no shared $file next to this PHP");
-        }
         // No ! " or % in the code: Windows' escapeshellarg() blanks them.
         $code = 'dl(' . var_export($module, true) . ');'
             . " echo Gtk4\\GtkAlign::from(Gtk4\\GtkAlign::Center->value)->name, ' ',"
             . " count(Gtk4\\ExceptionMode::cases()), ' ', is_array(opcache_get_status()) ? 'opcache' : '-';";
         $cmd = sprintf(
-            '%s -n %s -d opcache.enable_cli=1 -d enable_dl=1 -d %s -r %s 2>&1',
+            // OPcache is built in since PHP 8.5, so -n leaves it there to enable.
+            '%s -n -d opcache.enable_cli=1 -d enable_dl=1 -d %s -r %s 2>&1',
             escapeshellarg(PHP_BINARY),
-            $opcache,
             escapeshellarg('extension_dir=' . $extDir),
             escapeshellarg($code),
         );

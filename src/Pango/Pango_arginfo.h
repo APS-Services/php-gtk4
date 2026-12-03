@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 08b7426e5437983b8f54b489983c54cf06950626 */
+ * Stub hash: 880ad3bc1d4da8e00fa6a1bd4c9c0e3d64552202 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_PangoAttrList___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()

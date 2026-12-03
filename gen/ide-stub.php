@@ -189,7 +189,7 @@ $out = preg_replace(
     $out,
 ) ?? '';
 
-if (in_array('--check', $argv, true)) {
+if (in_array('--check', $argv ?? [], true)) {
     $current = file_get_contents($target);
     if ($current !== $out) {
         fwrite(STDERR, "$target is out of date - run: php gen/ide-stub.php\n");

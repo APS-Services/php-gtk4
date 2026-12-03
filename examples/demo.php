@@ -38,5 +38,5 @@ foreach ($pages as $page) {
     }
 }
 
-fwrite(STDERR, sprintf("no example for '%s' - try: %s --list\n", $wanted, $argv[0]));
+fwrite(STDERR, sprintf("no example for '%s' - try: %s --list\n", $wanted, $argv[0] ?? 'examples/demo.php'));
 exit(1);

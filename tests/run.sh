@@ -4,10 +4,10 @@
 #   ./tests/run.sh                          # whole suite
 #   ./tests/run.sh --filter SignalTest      # one class
 #   ./tests/run.sh --filter 'testReturnValue'
-#   PHP=php8.4 GTK4_SO=/path/gtk4.so ./tests/run.sh
+#   PHP=php8.5 GTK4_SO=/path/gtk4.so ./tests/run.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PHP=${PHP:-php8.4}
+export PHP=${PHP:-php8.5}
 export GTK4_SO=${GTK4_SO:-./gtk4.so}
 # Xvfb has no GL/DRI3: use the cairo renderer so GTK never initialises EGL
 # (avoids "libEGL warning: DRI3 error" noise and any GL-driver flakiness).

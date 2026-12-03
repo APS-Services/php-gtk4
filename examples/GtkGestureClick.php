@@ -97,7 +97,10 @@ return Demo::page(
             &$marks,
             &$last
         ): void {
-            $marks[array_key_last($marks)]['down'] = false;
+            $key = array_key_last($marks);
+            if ($key !== null) {
+                $marks[$key]['down'] = false;
+            }
             $last = sprintf('released n_press=%d  at %.0f,%.0f', $n_press, $x, $y);
             $canvas->queue_draw();
         });

@@ -371,7 +371,7 @@ final class Generator
              * or gen/allowlist.txt and regenerate (./ci.sh --only=gen --fix).
              *
              * @generate-class-entries
-             * @generate-legacy-arginfo 80400
+             * @generate-legacy-arginfo 80500
              */
 
             namespace Gtk4;
@@ -628,7 +628,7 @@ function readList(string $file): array
 
 $out = 'gen/out';
 $install = false;
-foreach ($argv as $arg) {
+foreach ($argv ?? [] as $arg) {
     if (str_starts_with($arg, '--out=')) {
         $out = substr($arg, 6);
     }

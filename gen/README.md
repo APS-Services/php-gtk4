@@ -1,6 +1,6 @@
 # gen/
 
-- `gen_stub.php` — vendored from php-src (`/usr/lib/php/<api>/build/gen_stub.php`, PHP 8.4). Turns
+- `gen_stub.php` — vendored from php-src (`/usr/lib/php/<api>/build/gen_stub.php`, PHP 8.5). Turns
   every `*.stub.php` into its `*_arginfo.h`. Its `initPhpParser()` is patched to use composer's
   `nikic/php-parser` (`vendor/`, the pin in `composer.json`) and only falls back to php-src's own
   download of PHP-Parser 5.0.0 (`gen/PHP-Parser-5.0.0/`, gitignored) when `vendor/` is absent -

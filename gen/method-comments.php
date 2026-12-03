@@ -26,7 +26,7 @@ use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
 
 $root = dirname(__DIR__);
-$check = in_array('--check', $argv, true);
+$check = in_array('--check', $argv ?? [], true);
 
 // ---------------------------------------------------------------- stub -> signatures
 $ast = [];

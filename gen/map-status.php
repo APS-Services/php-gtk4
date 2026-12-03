@@ -165,7 +165,7 @@ $text = $replaceOnce(
     'declared-class summary',
 );
 
-$check = in_array('--check', $argv, true);
+$check = in_array('--check', $argv ?? [], true);
 $old = file_get_contents($mapPath);
 if ($old === $text) {
     echo "docs/GTK3-MAP.md up to date\n";

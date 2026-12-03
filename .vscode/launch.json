@@ -1,6 +1,6 @@
 {
   // Xdebug for php-gtk4. Needs the "PHP Debug" extension (xdebug.php-debug, in
-  // extensions.json) and php8.4-xdebug installed; docs/CONTRIBUTING.md "Debugging".
+  // extensions.json) and php8.5-xdebug installed; docs/CONTRIBUTING.md "Debugging".
   //
   // Everything runs through bin/php-gtk4, which loads the freshly built ./gtk4.so and
   // filters php-gtk3 out of the ini scan dir - php -n would drop xdebug with it. The
@@ -19,7 +19,7 @@
   // refuses a .bat or .cmd outright: "spawn EINVAL", before anything runs. On Windows that
   // launcher is only PATH + -dextension anyway - there is no php-gtk3 to filter out - so
   // the two lines are inlined here instead:
-  //   runtimeExecutable  php.exe 8.4+, built with the same VS version as the DLL. Spelled
+  //   runtimeExecutable  php.exe 8.5+, built with the same VS version as the DLL. Spelled
   //                      out because `php` from PATH is often an older or vs16 build, which
   //                      loads nothing and explains little
   //   runtimeArgs        -dextension=<the DLL nmake just wrote>; x64\Release is the NTS
@@ -56,7 +56,7 @@
       "program": "${workspaceFolder}/examples/demo.php",
       "args": ["${fileBasenameNoExtension}"],
       "windows": {
-        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.4.14-x64\\php-8.4.24-nts-Win32-vs17-x64\\php.exe",
+        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.5.13-x64\\php-8.5.13-nts-Win32-vs17-x64\\php.exe",
         "runtimeArgs": ["-dextension=${workspaceFolder}/x64/Release/php_gtk4.dll"],
         "env": {
           "PATH": "C:\\gtk\\bin;${env:PATH}",
@@ -84,7 +84,7 @@
       "program": "${workspaceFolder}/examples/demo.php",
       "args": ["${input:exampleClass}"],
       "windows": {
-        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.4.14-x64\\php-8.4.24-nts-Win32-vs17-x64\\php.exe",
+        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.5.13-x64\\php-8.5.13-nts-Win32-vs17-x64\\php.exe",
         "runtimeArgs": ["-dextension=${workspaceFolder}/x64/Release/php_gtk4.dll"],
         "env": {
           "PATH": "C:\\gtk\\bin;${env:PATH}",
@@ -111,7 +111,7 @@
       "request": "launch",
       "program": "${workspaceFolder}/examples/demo.php",
       "windows": {
-        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.4.14-x64\\php-8.4.24-nts-Win32-vs17-x64\\php.exe",
+        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.5.13-x64\\php-8.5.13-nts-Win32-vs17-x64\\php.exe",
         "runtimeArgs": ["-dextension=${workspaceFolder}/x64/Release/php_gtk4.dll"],
         "env": {
           "PATH": "C:\\gtk\\bin;${env:PATH}",
@@ -140,7 +140,7 @@
       "request": "launch",
       "program": "${workspaceFolder}/examples/notes/notes.php",
       "windows": {
-        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.4.14-x64\\php-8.4.24-nts-Win32-vs17-x64\\php.exe",
+        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.5.13-x64\\php-8.5.13-nts-Win32-vs17-x64\\php.exe",
         "runtimeArgs": ["-dextension=${workspaceFolder}/x64/Release/php_gtk4.dll"],
         "env": {
           "PATH": "C:\\gtk\\bin;${env:PATH}",
@@ -166,7 +166,7 @@
       "request": "launch",
       "program": "${file}",
       "windows": {
-        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.4.14-x64\\php-8.4.24-nts-Win32-vs17-x64\\php.exe",
+        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.5.13-x64\\php-8.5.13-nts-Win32-vs17-x64\\php.exe",
         "runtimeArgs": ["-dextension=${workspaceFolder}/x64/Release/php_gtk4.dll"],
         "env": {
           "PATH": "C:\\gtk\\bin;${env:PATH}",
@@ -196,7 +196,7 @@
       "program": "${workspaceFolder}/vendor/bin/phpunit",
       "args": ["--no-coverage", "--filter", "${input:phpunitFilter}"],
       "windows": {
-        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.4.14-x64\\php-8.4.24-nts-Win32-vs17-x64\\php.exe",
+        "runtimeExecutable": "C:\\dev_gtk3\\MAKE-8.5.13-x64\\php-8.5.13-nts-Win32-vs17-x64\\php.exe",
         "runtimeArgs": ["-dextension=${workspaceFolder}/x64/Release/php_gtk4.dll"],
         "env": {
           "PATH": "C:\\gtk\\bin;${env:PATH}",

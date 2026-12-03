@@ -1,9 +1,9 @@
 {
-  // ---- PHP: this project is PHP 8.4+ only (see CLAUDE.md) ----
-  "php.version": "8.4",
-  "php.validate.executablePath": "/usr/bin/php8.4",
+  // ---- PHP: this project is PHP 8.5+ only (see CLAUDE.md) ----
+  "php.version": "8.5",
+  "php.validate.executablePath": "/usr/bin/php8.5",
   "php.validate.run": "onSave",
-  "intelephense.environment.phpVersion": "8.4.0",
+  "intelephense.environment.phpVersion": "8.5.0",
   "intelephense.environment.includePaths": ["${workspaceFolder}/stubs"],
 
   // ---- C/C++ extension (ms-vscode.cpptools) ----

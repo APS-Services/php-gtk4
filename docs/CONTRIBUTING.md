@@ -14,7 +14,7 @@ git config core.hooksPath .githooks         # pre-commit = fast QA, pre-push = f
 ./ci.sh                                     # everything green before you start
 ```
 
-Besides the build requirements (`php8.4-dev`, `libgtk-4-dev` — docs/BUILD.md), the checks need
+Besides the build requirements (`php8.5-dev`, `libgtk-4-dev` — docs/BUILD.md), the checks need
 `gir1.2-gtk-4.0` (the `gen` stage regenerates from the installed GIR files, and the pre-commit hook
 runs it), `glib-networking` (without a TLS backend `GTlsCertificateTest` fails with "TLS support is
 not available"), Node.js with `npx` (`md-lint`) and `jq` (`update-deps.sh`).
@@ -28,7 +28,7 @@ steps if the tree being pushed was never checked (a `--no-verify` commit). Skip 
 
 ## Hard constraints
 
-- **PHP 8.4+ only**, NTS or ZTS. No compatibility shims for older PHP; use 8.4 features freely.
+- **PHP 8.5+ only**, NTS or ZTS. No compatibility shims for older PHP; use 8.5 features freely.
   Distributions ship NTS, so testing a ZTS build takes a one-off source build into a prefix of
   your own — docs/BUILD.md "Testing a ZTS build locally". Worth it before touching
   `src/core/globals.h` or adding a callback GLib can run on a thread of its own.
@@ -100,7 +100,7 @@ them on the PR.
 
 Xdebug works on the PHP side of an example, breakpoints inside signal handlers and GLib callbacks
 included — the call stack then shows your closure above `GtkApplication::run()`. Install
-`php8.4-xdebug` and the [PHP Debug](https://marketplace.visualstudio.com/items?itemName=xdebug.php-debug)
+`php8.5-xdebug` and the [PHP Debug](https://marketplace.visualstudio.com/items?itemName=xdebug.php-debug)
 extension (`.vscode/extensions.json` recommends it); how `xdebug.mode` is set in `php.ini` does not
 matter, the launch configuration decides.
 

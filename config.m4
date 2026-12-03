@@ -25,10 +25,10 @@ PHP_ARG_ENABLE([gtk4-webkit],
 if test "$PHP_GTK4" != "no"; then
   PHP_REQUIRE_CXX()
 
-  AC_MSG_CHECKING([for PHP >= 8.4])
+  AC_MSG_CHECKING([for PHP >= 8.5])
   gtk4_php_version=`$PHP_CONFIG --version`
-  AS_VERSION_COMPARE([$gtk4_php_version], [8.4.0], [
-    AC_MSG_ERROR([php-gtk4 requires PHP >= 8.4, $PHP_CONFIG reports $gtk4_php_version])
+  AS_VERSION_COMPARE([$gtk4_php_version], [8.5.0], [
+    AC_MSG_ERROR([php-gtk4 requires PHP >= 8.5, $PHP_CONFIG reports $gtk4_php_version])
   ])
   AC_MSG_RESULT([$gtk4_php_version])
 

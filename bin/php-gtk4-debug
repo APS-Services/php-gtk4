@@ -8,7 +8,7 @@
 #   XDEBUG_PORT=9004 bin/php-gtk4-debug script.php  when 9003 is taken
 #   XDEBUG_HOST=172.17.0.1 bin/php-gtk4-debug ...   IDE on the other side of a container
 #
-# Xdebug has to be installed for the PHP this runs (php8.4-xdebug); how it is configured
+# Xdebug has to be installed for the PHP this runs (php8.5-xdebug); how it is configured
 # in php.ini does not matter, the environment below decides. Everything else - the
 # freshly built ./gtk4.so, php-gtk3 filtered out of the ini scan dir - is bin/php-gtk4's
 # job, and every variable it understands (PHP, GTK4_SO) still works here.
@@ -16,8 +16,8 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 
-if ! "${PHP:-php8.4}" -m 2>/dev/null | grep -qx 'xdebug'; then
-    echo "php-gtk4-debug: xdebug is not loaded for ${PHP:-php8.4} (apt install php8.4-xdebug)" >&2
+if ! "${PHP:-php8.5}" -m 2>/dev/null | grep -qx 'xdebug'; then
+    echo "php-gtk4-debug: xdebug is not loaded for ${PHP:-php8.5} (apt install php8.5-xdebug)" >&2
     exit 1
 fi
 

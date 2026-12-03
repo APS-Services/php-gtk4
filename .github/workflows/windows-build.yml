@@ -66,15 +66,15 @@ env:
   PHP_SDK_REF: php-sdk-2.9.0  # a tag, never a branch: this shell builds what release.yml attests
   # The Visual Studio each PHP minor is built with: php.exe loads only a module built for the same
   # series (its build id says VS17 or VS18) and linked with no newer MSVC than its core, so 8.6
-  # (Visual Studio 2026) needs vs18 and 8.4/8.5 stay vs17. It is part of the devel pack's and the
+  # (Visual Studio 2026) needs vs18 and 8.5 stays vs17. It is part of the devel pack's and the
   # release asset's name. The runner image below has to carry that Visual Studio: the two tables
   # have the same keys (PiePackageTest), and a minor missing from them fails the job.
-  PHP_SDK_VS: ${{ fromJSON('{"8.4":"vs17","8.5":"vs17","8.6":"vs18"}')[inputs.php] }}
+  PHP_SDK_VS: ${{ fromJSON('{"8.5":"vs17","8.6":"vs18"}')[inputs.php] }}
 
 jobs:
   build:
     name: PHP ${{ inputs.php }} (${{ inputs.ts }})
-    runs-on: ${{ fromJSON('{"8.4":"windows-2022","8.5":"windows-2022","8.6":"windows-2025-vs2026"}')[inputs.php] }}
+    runs-on: ${{ fromJSON('{"8.5":"windows-2022","8.6":"windows-2025-vs2026"}')[inputs.php] }}
     timeout-minutes: 45
     env:
       phpts: ${{ inputs.ts }}

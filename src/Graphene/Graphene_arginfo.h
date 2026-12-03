@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 53d6b7c5cc899617aa38324072894532042bbd53 */
+ * Stub hash: d057bd2fcd241f6c3f58353630265af40b797a6b */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GrapheneMatrix___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()

@@ -13,7 +13,7 @@
  * names with the type prefix stripped (gtk_window_set_title -> set_title).
  *
  * @generate-class-entries
- * @generate-legacy-arginfo 80400
+ * @generate-legacy-arginfo 80500
  */
 
 namespace Gtk4;
@@ -289,7 +289,7 @@ final class GLib
     public static function main_context_iteration(bool $may_block = false): bool {}
 
     /**
-     * The program name GLib knows the process by (g_set_prgname), `php` or `php8.4` otherwise:
+     * The program name GLib knows the process by (g_set_prgname), `php` or `php8.5` otherwise:
      * on X11 it is the window class (`WM_CLASS`) a taskbar matches a desktop entry's
      * `StartupWMClass` against, so an application sets it to its application id before
      * {@see Gtk::init()}. A NUL-free, non-empty string.

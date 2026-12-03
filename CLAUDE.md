@@ -19,10 +19,10 @@ Hard constraints:
   CGI) are not a target and never a design consideration. ZTS is built and tested because it is a
   PHP build flavour, not because of any multi-threaded server use.
 
-- **PHP 8.4+ only** — 8.4, 8.5 and 8.6 in the CI matrix; **locally only 8.4 is built/tested** (`ci.sh`
+- **PHP 8.5+ only** — 8.5 and 8.6 in the CI matrix; **locally only 8.5 is built/tested** (`ci.sh`
   defaults, `buildall.sh` has 8.5 and 8.6 disabled — `ONLY=8.6 ./buildall.sh` to force). `config.m4` and
-  `src/php_gtk4.h` (`#error` on `PHP_VERSION_ID < 80400`) both refuse older PHP. Don't add
-  compatibility shims for older PHP; do use PHP 8.4 features in stubs/tests/examples.
+  `src/php_gtk4.h` (`#error` on `PHP_VERSION_ID < 80500`) both refuse older PHP. Don't add
+  compatibility shims for older PHP; do use PHP 8.5 features in stubs/tests/examples.
 - **C++20** (`-std=c++20`, GCC 11+/Clang 14+). `ci.sh` (clang-tidy) and `.clang-format` use the
   same standard.
 - **GTK 4.14+** (`pkg-config gtk4`); CI builds and tests on Ubuntu 24.04 (GTK 4.14, the floor) —
@@ -58,17 +58,17 @@ summary: `docs/CONTRIBUTING.md`. Keep all three consistent.
 ```sh
 ./ci.sh --only=build                   # phpize + configure + make -> ./gtk4.so (what everything else uses)
 ./buildall.sh                          # build + install for every enabled version in its table (sudo for install)
-phpize8.4 && ./configure --with-php-config=/usr/bin/php-config8.4 && make -j"$(nproc)"   # by hand
+phpize8.5 && ./configure --with-php-config=/usr/bin/php-config8.5 && make -j"$(nproc)"   # by hand
 ./configure ... --enable-gtk4-sanitize | --enable-gtk4-coverage | --enable-gtk4-webkit
 ```
 
 - `./ci.sh --only=build` also writes `compile_commands.json` (from `make -Bn`, no `bear`
   needed) — the include paths clangd in `.vscode/settings.json` reads; without it every
   header reports `'php_gtk4.h' file not found`. Rebuild after `config.m4` changes.
-- Requires `php8.4-dev` (phpize/php-config) and `libgtk-4-dev`; the default `gen` stage (and so
+- Requires `php8.5-dev` (phpize/php-config) and `libgtk-4-dev`; the default `gen` stage (and so
   the pre-commit hook) also needs `gir1.2-gtk-4.0` **and `libwebkitgtk-6.0-dev`** (which brings
   `gir1.2-webkit-6.0`: the WebKit namespaces are generated whether or not the build has the
-  flag). `config.m4` refuses PHP < 8.4 and GTK < 4.14.
+  flag). `config.m4` refuses PHP < 8.5 and GTK < 4.14.
   Build metadata (git hash, date, features) is baked in at configure time (`PHPGTK_BUILD_INFO` in
   config.h). The hash comes from `.git-commit` where `git archive`'s `export-subst` has filled it
   in (the release tarball, the GitHub zipball PIE builds from - neither has a `.git`), else from
@@ -109,7 +109,7 @@ phpize8.4 && ./configure --with-php-config=/usr/bin/php-config8.4 && make -j"$(n
   library wins, so gtk4 calls misbehave when gtk3 is loaded (gtk4 warns at MINIT). `buildall.sh`
   installs but does not enable `gtk4.ini`; run scripts with `bin/php-gtk4 script.php` (filters gtk3
   out via `PHP_INI_SCAN_DIR`; prefers the repo's freshly built `./gtk4.so` over the installed copy,
-  `GTK4_SO=gtk4` forces the installed one) or `php8.4 -n -dextension=gtk4`. This machine has gtk3
+  `GTK4_SO=gtk4` forces the installed one) or `php8.5 -n -dextension=gtk4`. This machine has gtk3
   enabled globally.
 
 ## Lint, QA, build, test — `./ci.sh`
@@ -441,20 +441,20 @@ the single Windows build recipe both `windows.yml` and `release.yml` use).
 caches and the default branch's, so linting main is what keeps every PR's clang-tidy cache warm. A
 required status check must come from a workflow that always starts, so `cpp-lint.yml` carries no `paths:`
 filter (`windows.yml`, which is not required, does) — `WorkflowsTest` pins both. (1) static analysis —
-setup-php 8.4, GTK4/WebKitGTK headers, clang 20 from apt.llvm.org, `phpize && ./configure` (for
+setup-php 8.5, GTK4/WebKitGTK headers, clang 20 from apt.llvm.org, `phpize && ./configure` (for
 `config.h`), then `./ci.sh --only=gen,stubs` (the only PR-time run of the generator gate) and
 `./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails);
 (2) `./ci.sh --only=php-qa` + `--only=md-lint`, plus a `commits` job that runs `bin/commit-lint`
 over the PR title (a squash merge makes it the commit) and `./ci.sh --only=commits` over the
 branch's commits (a rebase merge keeps them); (3) build the extension and run the
-PHPUnit suite *and* `./ci.sh --only=phpt` for PHP 8.4, 8.5 and 8.6 — NTS always, **ZTS when something under
+PHPUnit suite *and* `./ci.sh --only=phpt` for PHP 8.5 and 8.6 — NTS always, **ZTS when something under
 `src/core/` changed** (a `changes` job decides; ZTS is there to catch per-request state in a plain static,
 and a release runs it regardless), on Ubuntu 24.04 (`fail-fast: false`;
 failing `.out`/`.diff` files upload as the `phpt-failures-php*-<ts>` artifact), plus `sanitizers`
 (`ci.sh --only=valgrind` + `--only=asan`) and a
-`webkit` job on 8.4 (`--enable-gtk4-webkit` build, load and the whole PHPUnit suite — the only run
+`webkit` job on 8.5 (`--enable-gtk4-webkit` build, load and the whole PHPUnit suite — the only run
 in which the `WebKit*`/`JSC*` classes and their tests exist), and `newer-gtk`: the floor's checks on a
-newer GTK, in a `debian:trixie` container (GTK 4.18, GLib 2.84, PHP 8.4 from Debian) and two parallel
+newer GTK, in a `debian:trixie` container (GTK 4.18, GLib 2.84, PHP 8.5 from packages.sury.org) and two parallel
 parts: `tests` (build, load, the whole PHPUnit suite, phpt) and `sanitizers` (`--only=valgrind,asan` under
 `dbus-run-session`). It catches what the floor cannot: an API a later GTK or GIR deprecates (a deprecated
 member goes to `gen/skip.txt`), the `GskTextNode::get_color()` workaround for GTK 4.16 to 4.21, which the
@@ -462,8 +462,8 @@ floor never takes, and the GL switch `ci.sh` and `tests/run.sh` pick per GTK (`G
 4.14, `GDK_DISABLE=gl` from 4.16, which warns about the old one on stderr). Not a required check. The apt
 package lists must mirror `config.m4`'s pkg-config modules (plus `gir1.2-gtk-4.0` where the `gen` stage
 runs).
-(4) `windows.yml`: the 8.4/8.5/8.6 × NTS/ZTS matrix calling `windows-build.yml` — `windows-2022`
-with vs17 for 8.4/8.5, `windows-2025-vs2026` with vs18 for 8.6 (one table there, `PHP_SDK_VS`),
+(4) `windows.yml`: the 8.5/8.6 × NTS/ZTS matrix calling `windows-build.yml` — `windows-2022`
+with vs17 for 8.5, `windows-2025-vs2026` with vs18 for 8.6 (one table there, `PHP_SDK_VS`),
 setup-php + the matching devel pack from windows.php.net + php-sdk-binary-tools + the cached
 `GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
 `windows-build.yml` only — `WorkflowsTest` enforces that; Renovate proposes a new one with its hash, as

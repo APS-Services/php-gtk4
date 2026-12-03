@@ -5,7 +5,7 @@
  * or gen/allowlist.txt and regenerate (./ci.sh --only=gen --fix).
  *
  * @generate-class-entries
- * @generate-legacy-arginfo 80400
+ * @generate-legacy-arginfo 80500
  */
 
 namespace Gtk4;

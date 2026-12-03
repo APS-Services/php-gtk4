@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 01ea9ae3612cba58ce838a7af6ea855ae41a33a9 */
+ * Stub hash: b52f9531df1efae11b291f8b1bdc0cb2b15159ab */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GskBlendNode___construct, 0, 0, 3)
 	ZEND_ARG_OBJ_INFO(0, bottom, Gtk4\\GskRenderNode, 0)

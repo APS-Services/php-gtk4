@@ -1,5 +1,5 @@
 <?php
-// php-cs-fixer: PER-CS 2.0 + strict types, PHP 8.4 target. Runs in parallel
+// php-cs-fixer: PER-CS 2.0 + strict types, PHP 8.5 target. Runs in parallel
 // on all cores (ParallelConfigFactory::detect()). Invoked by ci.sh.
 declare(strict_types=1);
 
@@ -18,12 +18,12 @@ return (new Config())
     ->setParallelConfig(ParallelConfigFactory::detect())
     ->setRiskyAllowed(true)
     // release.yml's verify runs php-qa on every PHP in the matrix, and php-cs-fixer refuses a runtime newer
-    // than the syntax it knows (8.6). The code is PHP 8.4 (@PHP84Migration), which it parses on any runtime.
+    // than the syntax it knows (8.6). The code is PHP 8.5 (@PHP85Migration), which it parses on any runtime.
     ->setUnsupportedPhpVersionAllowed(true)
     ->setCacheFile('.php-cs-fixer.cache')
     ->setRules([
         '@PER-CS2.0' => true,
-        '@PHP84Migration' => true,
+        '@PHP85Migration' => true,
         'declare_strict_types' => true,
         'no_unused_imports' => true,
         'ordered_imports' => ['sort_algorithm' => 'alpha'],

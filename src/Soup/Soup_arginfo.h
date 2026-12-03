@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 6f9f7635fad7abb267baf51ec28d323d9118e629 */
+ * Stub hash: 24d84306a76a2eeac44f8045d7effec0bf468408 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_SoupCookie___construct, 0, 0, 5)
 	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)

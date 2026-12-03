@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  # ci.sh, bin/php-gtk4 and tests/run.sh default to the php8.4 binaries; setup-php provides plain names.
+  # ci.sh, bin/php-gtk4 and tests/run.sh default to the php8.5 binaries; setup-php provides plain names.
   PHP: php
   PHP_CONFIG: php-config
   PHPIZE: phpize
@@ -104,7 +104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5', '8.6']
+        php: ['8.5', '8.6']
         # A dev build is validated the way a pull request is; a real release is also validated
         # against the thread model it claims to support, which nothing else on main does.
         ts: ${{ needs.plan.outputs.kind == 'release' && fromJSON('["nts","ts"]') || fromJSON('["nts"]') }}
@@ -166,7 +166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5', '8.6']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -226,7 +226,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5', '8.6']
+        php: ['8.5', '8.6']
         ts: [nts, ts]
     uses: ./.github/workflows/windows-build.yml
     with:
@@ -238,7 +238,7 @@ jobs:
       # The binaries a release ships run the suite first: windows.yml only sees the pull
       # requests that touch what it depends on, so this is what covers the shipped dll.
       run-tests: true
-      # The patched gtk-4-1.dll, built fresh in this cell (VS 2022, as for the 8.4 and 8.5 cells)
+      # The patched gtk-4-1.dll, built fresh in this cell (VS 2022, as for the 8.5 cells)
       publish-gtk: ${{ matrix.php == '8.5' && matrix.ts == 'nts' }}
 
   # gcov on every merge: the floor (COVERAGE_MIN_LINES) is what matters, and once per merge is
@@ -260,7 +260,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: dom, mbstring, tokenizer, xml, xmlwriter
           tools: composer
           coverage: none
@@ -330,7 +330,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: dom, mbstring, tokenizer, xml, xmlwriter
           tools: composer
           coverage: none
@@ -488,14 +488,14 @@ jobs:
           soname in its filename; built on Ubuntu 24.04 (GTK 4.14, the supported floor), so they run
           on that and newer, not older. Anything else: build from source.
 
-          The `php_gtk4-*.zip` files are the Windows builds - PHP version, thread model, compiler (vs17 for PHP 8.4/8.5, vs18 for 8.6) and
+          The `php_gtk4-*.zip` files are the Windows builds - PHP version, thread model, compiler (vs17 for PHP 8.5, vs18 for 8.6) and
           x86_64 in the name, each holding the matching `.dll`. They are compiled against gvsbuild's
           MSVC GTK 4 and need the `bin\` directory of a gvsbuild GTK 4 tree on `PATH`
           (docs/BUILD.md "Windows"); PIE unpacks one for you.
 
           `gtk-4-1-gvsbuild-*-x86_64.zip` holds a `gtk-4-1.dll`: gvsbuild's, of the version in its
           name, rebuilt with php-gtk4's fixes to GTK (docs/BUILD.md "Patched GTK on Windows") and
-          Visual Studio 2022; the PHP 8.4 and 8.5 builds were tested with it. Put it in that tree's
+          Visual Studio 2022; the PHP 8.5 builds were tested with it. Put it in that tree's
           `bin\` in place of gvsbuild's.
 
           Verify with `sha256sum -c SHA256SUMS`, and `gh attestation verify <file> --repo OWNER/REPO`

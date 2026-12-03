@@ -18,7 +18,7 @@
     <!-- parallel=N is passed on the command line by ci.sh -->
     <arg name="cache" value=".phpcs.cache"/>
 
-    <config name="php_version" value="80400"/>
+    <config name="php_version" value="80500"/>
 
     <rule ref="PSR12"/>
     <rule ref="Generic.Files.LineLength">

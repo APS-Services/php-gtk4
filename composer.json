@@ -17,7 +17,7 @@
         "source": "https://github.com/apss-pohl/php-gtk4"
     },
     "require": {
-        "php": ">=8.4"
+        "php": ">=8.5"
     },
     "php-ext": {
         "extension-name": "gtk4",
@@ -56,7 +56,7 @@
     },
     "config": {
         "platform": {
-            "php": "8.4.0"
+            "php": "8.5.0"
         },
         "process-timeout": 0,
         "sort-packages": true

@@ -12,7 +12,7 @@ There are three ways to get it, on both platforms:
 | **Build from source** | Everything else — a different distribution, a newer GTK, or you want to hack on the extension. |
 
 PIE is the PHP Foundation's extension installer; it needs PHP 8.1+ to run and can install into any
-PHP 8.4+ you point it at. It does *not* install system dependencies: on Linux the GTK 4 development
+PHP 8.5+ you point it at. It does *not* install system dependencies: on Linux the GTK 4 development
 headers below have to be there first, because PIE builds the extension the same way you would.
 
 ```sh
@@ -47,23 +47,24 @@ options, the sanitizer/coverage variants, the CI stages — is [BUILD.md](BUILD.
 
 | What | Linux | Windows |
 | --- | --- | --- |
-| PHP | 8.4 or newer, CLI, NTS or ZTS | 8.4 or newer, CLI, x64, NTS or TS |
+| PHP | 8.5 or newer, CLI, NTS or ZTS | 8.5 or newer, CLI, x64, NTS or TS |
 | GTK | 4.14 or newer (runtime: `libgtk-4-1`) | 4.14 or newer from [gvsbuild](https://github.com/wingtk/gvsbuild) |
 | Display | X11 or Wayland session | the desktop |
-| To build | `php8.4-dev`, `libgtk-4-dev`, GCC 11+ / Clang 14+, `pkg-config` | VS 2022 (*Desktop development with C++*), PHP devel pack, PHP SDK |
+| To build | `php8.5-dev`, `libgtk-4-dev`, GCC 11+ / Clang 14+, `pkg-config` | VS 2022 (*Desktop development with C++*), PHP devel pack, PHP SDK |
 
-php-gtk4 refuses to build or load on PHP < 8.4 and GTK < 4.14.
+php-gtk4 refuses to build or load on PHP < 8.5 and GTK < 4.14.
 
 ## Linux
 
 ### Dependencies
 
-Debian / Ubuntu (24.04 or newer; PHP 8.4 comes from the
-[ondrej/php](https://launchpad.net/~ondrej/+archive/ubuntu/php) PPA on older releases):
+Debian / Ubuntu (24.04 or newer; PHP 8.5 comes from the
+[ondrej/php](https://launchpad.net/~ondrej/+archive/ubuntu/php) PPA, or packages.sury.org on Debian,
+where the release does not ship it):
 
 ```sh
-sudo apt install php8.4-cli libgtk-4-1                       # to run a prebuilt .so
-sudo apt install php8.4-dev libgtk-4-dev build-essential pkg-config   # to build from source
+sudo apt install php8.5-cli libgtk-4-1                       # to run a prebuilt .so
+sudo apt install php8.5-dev libgtk-4-dev build-essential pkg-config   # to build from source
 ```
 
 Fedora:
@@ -98,8 +99,8 @@ Pick the asset whose name matches your PHP and distribution, download it togethe
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
-ext=$(php-config8.4 --extension-dir)
-sudo install -m 644 gtk4-<ver>-php8.4-nts-x86_64-linux-gnu-<dist>.so "$ext/gtk4.so"
+ext=$(php-config8.5 --extension-dir)
+sudo install -m 644 gtk4-<ver>-php8.5-nts-x86_64-linux-gnu-<dist>.so "$ext/gtk4.so"
 ```
 
 The assets carry build provenance; `gh attestation verify <file> --repo apss-pohl/php-gtk4` checks it.
@@ -111,8 +112,8 @@ load — that is the naming doing its job. Build from source instead.
 
 ```sh
 tar xf php-gtk4-<ver>.tar.gz && cd php-gtk4-<ver>      # or: git clone + cd php-gtk4
-phpize8.4
-./configure --with-php-config=/usr/bin/php-config8.4
+phpize8.5
+./configure --with-php-config=/usr/bin/php-config8.5
 make -j"$(nproc)"                                      # -> modules/gtk4.so
 sudo make install                                      # -> PHP's extension dir
 ```
@@ -130,8 +131,8 @@ the launcher instead (see below).
 System-wide, on a machine without php-gtk3 (Debian/Ubuntu):
 
 ```sh
-echo 'extension=gtk4' | sudo tee /etc/php/8.4/mods-available/gtk4.ini
-sudo phpenmod -v 8.4 -s cli gtk4          # CLI only; php-gtk4 has no business in FPM
+echo 'extension=gtk4' | sudo tee /etc/php/8.5/mods-available/gtk4.ini
+sudo phpenmod -v 8.5 -s cli gtk4          # CLI only; php-gtk4 has no business in FPM
 ```
 
 Other distributions: put `extension=gtk4` into an ini file in the scanned directory that
@@ -140,24 +141,24 @@ Other distributions: put `extension=gtk4` into an ini file in the scanned direct
 Per script, no ini changes at all:
 
 ```sh
-php8.4 -d extension=gtk4 script.php       # from the extension dir
-php8.4 -d extension=/path/to/gtk4.so script.php
+php8.5 -d extension=gtk4 script.php       # from the extension dir
+php8.5 -d extension=/path/to/gtk4.so script.php
 bin/php-gtk4 script.php                   # from a clone: filters php-gtk3 out, keeps every other extension
 ```
 
 ### Verifying
 
 ```sh
-php8.4 -d extension=gtk4 -r 'echo Gtk4\VERSION, " ", Gtk4\BUILD_INFO, PHP_EOL;'
-php8.4 -d extension=gtk4 -m | grep gtk4
+php8.5 -d extension=gtk4 -r 'echo Gtk4\VERSION, " ", Gtk4\BUILD_INFO, PHP_EOL;'
+php8.5 -d extension=gtk4 -m | grep gtk4
 ```
 
 ## Windows
 
 ### Dependencies
 
-1. **PHP 8.4+ for Windows**, x64, from <https://windows.php.net/download/> — the *NTS* build unless
-   you specifically need TS. Prebuilt DLLs exist for both, x64, VS17 for PHP 8.4/8.5 and VS18 for 8.6.
+1. **PHP 8.5+ for Windows**, x64, from <https://windows.php.net/download/> — the *NTS* build unless
+   you specifically need TS. Prebuilt DLLs exist for both, x64, VS17 for PHP 8.5 and VS18 for 8.6.
 2. **GTK 4** built with MSVC, from gvsbuild — php-gtk4, PHP and GTK must share one CRT, so a MinGW
    or MSYS2 GTK will not do. Unpack the prebuilt release asset:
 
@@ -174,7 +175,7 @@ php8.4 -d extension=gtk4 -m | grep gtk4
    [Environment]::SetEnvironmentVariable('Path', $env:Path + ';C:\gtk\bin', 'User')
    ```
 
-Building additionally needs Visual Studio 2022 (PHP 8.4/8.5) or 2026 (PHP 8.6) with *Desktop
+Building additionally needs Visual Studio 2022 (PHP 8.5) or 2026 (PHP 8.6) with *Desktop
 development with C++*, the PHP *development package* matching your `php.exe`, and
 [php-sdk-binary-tools](https://github.com/php/php-sdk-binary-tools).
 
@@ -190,14 +191,14 @@ architecture, puts the DLL in `ext\` as `php_gtk4.dll` and can enable it for you
 
 ### Option B — a prebuilt `.dll`
 
-Download `php_gtk4-<ver>-8.4-nts-vs17-x86_64.zip` from the releases page (`-ts-` if your PHP is
+Download `php_gtk4-<ver>-8.5-nts-vs17-x86_64.zip` from the releases page (`-ts-` if your PHP is
 thread-safe), verify it against `SHA256SUMS`, and copy the DLL inside it into PHP's `ext\`
 directory as `php_gtk4.dll`:
 
 ```powershell
-Get-FileHash php_gtk4-<ver>-8.4-nts-vs17-x86_64.zip -Algorithm SHA256
-Expand-Archive php_gtk4-<ver>-8.4-nts-vs17-x86_64.zip -DestinationPath .
-Copy-Item php_gtk4-<ver>-8.4-nts-vs17-x86_64.dll C:\php\ext\php_gtk4.dll
+Get-FileHash php_gtk4-<ver>-8.5-nts-vs17-x86_64.zip -Algorithm SHA256
+Expand-Archive php_gtk4-<ver>-8.5-nts-vs17-x86_64.zip -DestinationPath .
+Copy-Item php_gtk4-<ver>-8.5-nts-vs17-x86_64.dll C:\php\ext\php_gtk4.dll
 ```
 
 PHP version, threading (NTS) and compiler series (VS17; `-vs18-` for PHP 8.6) in the name must all
@@ -272,7 +273,7 @@ the demo application: every bound class with its own page.
 | `Unable to load dynamic library 'gtk4'` | Wrong `extension_dir`, or the file is not there. `php --ini`, `php-config --extension-dir`. |
 | `undefined symbol: ...` at load | The `.so` was built for another PHP or another GTK. Build from source. |
 | `Cannot load module 'gtk4' ... module compiled with module API=...` | PHP version mismatch (NTS vs ZTS counts too). Build against the PHP you run. |
-| `configure: error: PHP 8.4 or newer required` | Older `phpize`/`php-config`. Pass `--with-php-config=/usr/bin/php-config8.4`. |
+| `configure: error: PHP 8.5 or newer required` | Older `phpize`/`php-config`. Pass `--with-php-config=/usr/bin/php-config8.5`. |
 | `configure: error: gtk4 >= 4.14 required` | `libgtk-4-dev` too old or absent; check `pkg-config --modversion gtk4`. |
 | `php-gtk3 is loaded` warning at startup | Both bindings in one process. Use `bin/php-gtk4`, or `php -n -d extension=gtk4`, or disable gtk3. |
 | `cannot open display` / no window | No X11/Wayland session. Over SSH use X forwarding, or `xvfb-run` for headless runs. |
@@ -315,7 +316,7 @@ false and hands the extension an empty string, which it takes as `off`. Writing
 
 ## Uninstalling
 
-Remove the ini entry (`sudo phpdismod -v 8.4 gtk4`, or delete the `extension=` line) and delete
+Remove the ini entry (`sudo phpdismod -v 8.5 gtk4`, or delete the `extension=` line) and delete
 `gtk4.so` / `php_gtk4.dll` from the extension directory. Nothing else is written outside it.
 
 ## See also

@@ -22,9 +22,9 @@ ARG_ENABLE("gtk4-webkit", "Enable WebKitGTK 6 support in gtk4 (not available on 
 if (PHP_GTK4 != "no") {
 	var gtk4_src = configure_module_dirname;
 
-	// ---- PHP >= 8.4 (config.m4 and src/php_gtk4.h refuse older PHP too).
+	// ---- PHP >= 8.5 (config.m4 and src/php_gtk4.h refuse older PHP too).
 	if (PHP_VERSION < 8 || (PHP_VERSION == 8 && PHP_MINOR_VERSION < 4)) {
-		ERROR("php-gtk4 requires PHP >= 8.4, this tree is " + PHP_VERSION_STRING);
+		ERROR("php-gtk4 requires PHP >= 8.5, this tree is " + PHP_VERSION_STRING);
 	}
 	if (PHP_GTK4_WEBKIT != "no") {
 		ERROR("--enable-gtk4-webkit is not available on Windows (WebKitGTK 6 is Linux-only; WebView2 is planned)");

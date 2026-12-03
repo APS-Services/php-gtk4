@@ -374,7 +374,7 @@ final class GLib
         return false;
     }
     /**
-     * The program name GLib knows the process by (g_set_prgname), `php` or `php8.4` otherwise:
+     * The program name GLib knows the process by (g_set_prgname), `php` or `php8.5` otherwise:
      * on X11 it is the window class (`WM_CLASS`) a taskbar matches a desktop entry's
      * `StartupWMClass` against, so an application sets it to its application id before
      * {@see Gtk::init()}. A NUL-free, non-empty string.

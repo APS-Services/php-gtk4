@@ -25,7 +25,7 @@ param(
     [Parameter(Mandatory)] [string] $Out,
     [string] $Patches = (Join-Path $PSScriptRoot '..\.github\gtk-patches'),
     # The Visual Studio series (vswhere range): a DLL from a newer MSVC needs a Visual C++ runtime at
-    # least as new, so it is built with the series of the PHP it runs with, 2022 for PHP 8.4 and 8.5
+    # least as new, so it is built with the series of the PHP it runs with, 2022 for PHP 8.5
     [string] $VsVersion = '[17.0,18.0)',
     # Short: the object paths below it get long, and cl.exe still meets MAX_PATH
     [string] $WorkDir = (Join-Path ([IO.Path]::GetTempPath()) 'gtkb')

@@ -11,7 +11,7 @@ A decision leaves this file when it stops being true, not when it stops being ne
   signatures, enums, attributes or object handlers and forced a non-standard build. The API is
   declared once in a php-src style stub (`src/gtk4.stub.php` and the generated per-namespace
   stubs), `gen_stub.php` derives the arginfo, `phpize`/`config.m4` build it (PIE-installable), and
-  the same sources build on Windows through `config.w32`. PHP 8.4+, C++20, GTK 4.14+, CLI only.
+  the same sources build on Windows through `config.w32`. PHP 8.5+, C++20, GTK 4.14+, CLI only.
 - **Most of the code is generated, and the rest was written with an AI.** The class bindings
   (`src/<Ns>/`, the stubs, the smoke tests, the example skeletons, the class map's status) come
   out of `gen/gir.php`; the runtime core, the generator itself, the tests and the documentation

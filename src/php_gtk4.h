@@ -25,8 +25,8 @@ extern "C" {
 // need them. The include directory is already on the search path through pkg-config gtk4.
 #include <graphene-gobject.h>
 
-#if PHP_VERSION_ID < 80400
-#error "php-gtk4 requires PHP >= 8.4"
+#if PHP_VERSION_ID < 80500
+#error "php-gtk4 requires PHP >= 8.5"
 #endif
 // ZTS is supported (per-request state is in module globals, core/globals.h);
 // GTK itself stays single-threaded - see assert_gui_thread().

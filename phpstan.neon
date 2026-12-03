@@ -8,7 +8,7 @@ includes:
 # from stubs/gtk4.php (scanFiles), so this runs without the extension loaded.
 parameters:
     level: max
-    phpVersion: 80400
+    phpVersion: 80500
     # src/gtk4.stub.php is php-src stub syntax (empty bodies, UNKNOWN) - not analysable;
     # the derived stubs/gtk4.php is scanned for the Gtk4\ symbols instead.
     excludePaths:

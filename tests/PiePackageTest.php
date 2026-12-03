@@ -111,7 +111,7 @@ final class PiePackageTest extends TestCase
      *
      * That class accepts two orders - `...-<ts>-<compiler>-...` and `...-<compiler>-<ts>-...`,
      * a leftover from PIE's own development - and its unit test spells the first one out as
-     * `php_foo-1.2.3-8.4-ts-vc14-x86_64.zip`. This is that one, and the version carries no `v`.
+     * `php_foo-1.2.3-8.5-ts-vc14-x86_64.zip`. This is that one, and the version carries no `v`.
      * PIE's extension-maintainers guide describes a different, longer convention under
      * "pre-packaged-binary"; that one is not what the Windows path uses, so do not "fix" this
      * against the prose. Verified against php/pie at 2026-09-10.
@@ -128,7 +128,7 @@ final class PiePackageTest extends TestCase
         self::assertSame('php_' . $extension . '-${{ needs.plan.outputs.relver }}', trim($m[1]));
 
         // windows-build.yml adds PHP version, thread model and compiler: the one the PHP minor is
-        // built with (vs17 for 8.4/8.5, vs18 from 8.6), from its PHP_SDK_VS table.
+        // built with (vs17 for 8.5, vs18 from 8.6), from its PHP_SDK_VS table.
         self::assertStringContainsString(
             '"$stem-${{ inputs.php }}-${{ inputs.ts }}-$env:PHP_SDK_VS-x86_64.dll"',
             $build,
