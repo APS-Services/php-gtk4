@@ -7,6 +7,14 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows: `Gtk::init()` no longer crashes in a session without Windows' text services (TSF), such as
+  that of a service or a self-hosted CI runner. The cause is in GTK (`gdkwin32misc.c`), so the Windows
+  build now rebuilds gvsbuild's `gtk-4-1.dll` with a fix (`.github/gtk-patches/`,
+  `bin/build-gtk-windows.ps1`), tests against it and publishes it with each release as
+  `gtk-4-1-gvsbuild-<ver>-x86_64.zip` (docs/BUILD.md "Patched GTK on Windows").
+
 ### Changed
 
 - The CI job on Debian 13's GTK 4.18 runs what the GTK 4.14 jobs run: the whole PHPUnit suite and

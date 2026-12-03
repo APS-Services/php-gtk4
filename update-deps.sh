@@ -180,7 +180,8 @@ fi
 if enabled actions; then
     step "github actions"
     while read -r use; do
-        repo=${use%@*}; ref=${use#*@}
+        # owner/repo/path@ref (actions/cache/save): the tag and the commit are the repository's
+        action=${use%@*}; ref=${use#*@}; repo=$(cut -d/ -f1,2 <<<"$action")
         tag=$(latest_tag "$repo" || true)
         [[ -z "$tag" ]] && { note "$repo: no release or tag found (API rate limit? gh auth login)"; continue; }
         major=${tag#v}; major="v${major%%.*}"
@@ -189,27 +190,27 @@ if enabled actions; then
             v[0-9][0-9])            want=$major ;;
             v[0-9]*.[0-9]*)         want=$tag ;;
             [0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) want=$(gh_api "repos/$repo/commits/$tag" .sha || true) ;;
-            *)                      note "$repo@$ref: unrecognised pin style, left alone"; continue ;;
+            *)                      note "$action@$ref: unrecognised pin style, left alone"; continue ;;
         esac
-        [[ -z "$want" ]] && { note "$repo@$ref: could not resolve $tag"; continue; }
-        if [[ "$want" == "$ref" ]]; then ok "$repo@$ref"; continue; fi
+        [[ -z "$want" ]] && { note "$action@$ref: could not resolve $tag"; continue; }
+        if [[ "$want" == "$ref" ]]; then ok "$action@$ref"; continue; fi
         behind
-        printf '  %s %s -> %s (%s)\n' "$repo" "$ref" "$want" "$tag"
+        printf '  %s %s -> %s (%s)\n' "$action" "$ref" "$want" "$tag"
         if [[ $CHECK -eq 0 ]]; then
-            pat="$(quotemeta "$repo")@$(quotemeta "$ref")"
+            pat="$(quotemeta "$action")@$(quotemeta "$ref")"
             for yml in "$WORKFLOWS"/*.yml; do
                 grep -q "$pat" "$yml" || continue
                 # A SHA pin carries the human-readable tag as a trailing comment; keep it truthful.
                 if [[ ${#want} -eq 40 ]]; then
-                    sed -i "s|$pat[[:space:]]*\(#.*\)\?$|$repo@$want # $tag|" "$yml"
+                    sed -i "s|$pat[[:space:]]*\(#.*\)\?$|$action@$want # $tag|" "$yml"
                 else
-                    sed -i "s|$pat|$repo@$want|g" "$yml"
+                    sed -i "s|$pat|$action@$want|g" "$yml"
                 fi
                 changed "$yml"
             done
             todo "commit: ci(deps): update the GitHub Actions pins"
         fi
-    done < <(grep -hoE 'uses:[[:space:]]*[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[A-Za-z0-9._-]+' "$WORKFLOWS"/*.yml |
+    done < <(grep -hoE 'uses:[[:space:]]*[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*@[A-Za-z0-9._-]+' "$WORKFLOWS"/*.yml |
         sed -E 's/uses:[[:space:]]*//' | sort -u)
 fi
 

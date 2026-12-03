@@ -35,7 +35,9 @@ Hard constraints:
   `pin_gtk_library()` in `src/gtk4.cpp` and the one `GIOChannel` constructor switch in
   `GLib::io_add_watch()` (a Windows `SOCKET` is not a C fd); everything else compiles unchanged on both. `ci.sh`,
   `tests/phpt` and the sanitizer/coverage stages are Linux-only; `bin/php-gtk4.cmd` and
-  `tests/run.cmd` are the Windows launchers. **No header under `src/` may equal a GLib/GTK header
+  `tests/run.cmd` are the Windows launchers. A GTK bug php-gtk4 cannot work around in `src/` is
+  fixed by a patch in `.github/gtk-patches/`, which `bin/build-gtk-windows.ps1` builds into gvsbuild's
+  `gtk-4-1.dll` (docs/BUILD.md "Patched GTK on Windows"). **No header under `src/` may equal a GLib/GTK header
   path case-insensitively** (a former src/Gio/GListModel.h shadowed `gio/glistmodel.h` on Windows — hence
   the generated prototypes live in `src/gen_prototypes.h`; `HeaderNamesTest` enforces it).
 - **WebKitGTK is optional and Linux-only.** `--enable-gtk4-webkit` compiles `src/WebKit/` and

@@ -238,6 +238,8 @@ jobs:
       # The binaries a release ships run the suite first: windows.yml only sees the pull
       # requests that touch what it depends on, so this is what covers the shipped dll.
       run-tests: true
+      # The patched gtk-4-1.dll, built fresh in this cell (VS 2022, as for the 8.4 and 8.5 cells)
+      publish-gtk: ${{ matrix.php == '8.5' && matrix.ts == 'nts' }}
 
   # gcov on every merge: the floor (COVERAGE_MIN_LINES) is what matters, and once per merge is
   # soon enough to act on while still being direct.
@@ -388,6 +390,12 @@ jobs:
             zip -qj "${dll%.dll}.zip" "$dll"
             rm -- "$dll"
           done
+          # The patched GTK: staged under its release name, zipped under the name it is loaded by
+          for dll in gtk-4-1-gvsbuild-*.dll; do
+            mkdir gtk && mv -- "$dll" gtk/gtk-4-1.dll
+            zip -qj "${dll%.dll}.zip" gtk/gtk-4-1.dll
+            rm -r gtk
+          done
           ls -l
 
       # The source dist is the supported install path (phpize layout); the .so
@@ -484,6 +492,11 @@ jobs:
           x86_64 in the name, each holding the matching `.dll`. They are compiled against gvsbuild's
           MSVC GTK 4 and need the `bin\` directory of a gvsbuild GTK 4 tree on `PATH`
           (docs/BUILD.md "Windows"); PIE unpacks one for you.
+
+          `gtk-4-1-gvsbuild-*-x86_64.zip` holds a `gtk-4-1.dll`: gvsbuild's, of the version in its
+          name, rebuilt with php-gtk4's fixes to GTK (docs/BUILD.md "Patched GTK on Windows") and
+          Visual Studio 2022; the PHP 8.4 and 8.5 builds were tested with it. Put it in that tree's
+          `bin\` in place of gvsbuild's.
 
           Verify with `sha256sum -c SHA256SUMS`, and `gh attestation verify <file> --repo OWNER/REPO`
           for build provenance.

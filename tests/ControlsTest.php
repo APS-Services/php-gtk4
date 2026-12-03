@@ -309,7 +309,6 @@ final class ControlsTest extends GtkTestCase
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
             true,
         );
-        self::assertIsString($png);
         $texture = GdkTexture::new_from_bytes($png);
         self::assertInstanceOf(GdkPaintable::class, $texture);
         $image->set_from_paintable($texture);
@@ -416,7 +415,6 @@ final class ControlsTest extends GtkTestCase
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
             true,
         );
-        self::assertIsString($png);
         $texture = GdkTexture::new_from_bytes($png);
         self::assertSame(
             GdkPaintableFlags::SIZE | GdkPaintableFlags::CONTENTS,

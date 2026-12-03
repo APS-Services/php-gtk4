@@ -275,6 +275,33 @@ checklist in `docs/RELEASING.md`), not on a schedule; an old pin is not a failur
 4.14 floor — `config.w32` checks `gtk4 >= 4.14` (through pkgconf, or `gtkversion.h` on the
 fallback path).
 
+### Patched GTK on Windows
+
+Some GTK bugs crash a process before php-gtk4's code can do anything about them. Their fixes are
+patches to GTK itself, in `.github/gtk-patches/`, and `bin/build-gtk-windows.ps1` rebuilds gvsbuild's
+`gtk-4-1.dll` with them. It takes everything else from gvsbuild's recipe at `GVSBUILD_VERSION`
+(`gvsbuild/projects/gtk.py`): the GTK version and the hash of its tarball, gvsbuild's own patches,
+which go first, and its meson options. It builds against the headers and import libraries of the
+gvsbuild tree, with gvsbuild's build type (`debugoptimized`, so GTK keeps its cast checks and
+assertions), and only that one DLL. A missing library fails the build (`--wrap-mode=nofallback`)
+instead of being built from GTK's own copy. `windows-build.yml` builds it
+once per Visual Studio series, gvsbuild pin, patch set and script (an Actions cache), puts it into the
+tree before the extension is built and tested, and a release publishes the VS 2022 build as
+`gtk-4-1-gvsbuild-<ver>-x86_64.zip`: a DLL from a newer MSVC needs a Visual C++ runtime as new as it.
+Its exports are gvsbuild's, so an extension built against either DLL runs with both.
+
+A new gvsbuild needs each patch looked at: the script stops when one no longer applies, and a patch
+whose fix GTK has taken is deleted. By hand (Visual Studio with the C++ tools, Python 3 and Git for
+Windows; meson and ninja go into a virtual environment):
+
+```powershell
+bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -Out C:\gtk-patched\gtk-4-1.dll
+```
+
+| Patch | Fixes |
+| --- | --- |
+| `0001-gdk-win32-no-null-tsf-sink.patch` | Without Windows' text services (TSF), as in the session of a service such as a self-hosted CI runner, GDK keeps no input-locale sink and dereferenced that NULL when GtkSettings reads `gtk-im-module` for a new display: `Gtk::init()` crashed the process (`gdkwin32misc.c:393` in GTK 4.22.4, unchanged in GTK's main). A desktop session has TSF and was never affected. |
+
 ### What is Linux-only
 
 - `ci.sh` and all of its stages (clang-tidy, sanitizers, coverage, valgrind, `run-tests.php` over

@@ -23,6 +23,8 @@ on:
       - 'config.w32'
       - 'VERSION'
       - 'bin/php-gtk4.cmd'
+      - 'bin/build-gtk-windows.ps1'
+      - '.github/gtk-patches/**'
       - 'tests/run.cmd'
       - '.github/workflows/windows.yml'
       - '.github/workflows/windows-build.yml'

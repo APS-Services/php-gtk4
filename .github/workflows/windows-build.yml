@@ -38,6 +38,13 @@ on:
         required: false
         type: string
         default: ''
+      publish-gtk:
+        description: >-
+          also stage the patched gtk-4-1.dll (bin/build-gtk-windows.ps1) in the artifact, as
+          gtk-4-1-gvsbuild-<GVSBUILD_VERSION>-x86_64.dll; a release takes it from one cell
+        required: false
+        type: boolean
+        default: false
 
 env:
   # https://github.com/wingtk/gvsbuild/releases - prebuilt GTK4_Gvsbuild_<ver>_x64.zip.
@@ -111,10 +118,12 @@ jobs:
       - name: PHP SDK binary tools
         run: git clone --depth 1 --branch $env:PHP_SDK_REF https://github.com/php/php-sdk-binary-tools C:\php-sdk
 
-      # The hash is part of the key: bumping the pin can never resolve to the old tree.
+      # The hash is part of the key: bumping the pin can never resolve to the old tree. Restore and
+      # save are apart: the tree is saved right after the download, before the patched gtk-4-1.dll
+      # below goes into it, so the cache holds gvsbuild's archive and nothing of ours.
       - name: Cache gvsbuild GTK 4
         id: gtk-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: C:\gtk
           key: gvsbuild-gtk4-${{ env.GVSBUILD_VERSION }}-${{ env.GVSBUILD_SHA256 }}-x64
@@ -142,6 +151,13 @@ jobs:
           Set-Content -Path C:\gtk\.gvsbuild-sha256 -Value $env:GVSBUILD_SHA256 -NoNewline
           Get-ChildItem C:\gtk
 
+      - name: Save gvsbuild GTK 4 to the cache
+        if: steps.gtk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:\gtk
+          key: ${{ steps.gtk-cache.outputs.cache-primary-key }}
+
       # A cache entry is not the archive: an Actions cache can be written by other workflow runs
       # in this repository, so the restored tree has to say which archive it came from.
       - name: Verify the restored gvsbuild cache
@@ -154,6 +170,39 @@ jobs:
             throw "restored gvsbuild cache says $got, GVSBUILD_SHA256 says $env:GVSBUILD_SHA256"
           }
           Write-Host "gvsbuild cache verified: $got"
+
+      # GTK bugs php-gtk4 cannot work around from its own code are fixed in GTK:
+      # bin/build-gtk-windows.ps1 rebuilds gvsbuild's gtk-4-1.dll with .github/gtk-patches (docs/BUILD.md
+      # "Patched GTK on Windows"). Once per gvsbuild, patch set and script, then from the cache; the
+      # build, the load check and the suite below all run against it. The cell that publishes it builds
+      # it fresh: a cache entry can be written by any run of this repository, and a release attests
+      # only what it built. Saved right after the build, so a red suite does not build it again.
+      - name: Cache the patched GTK
+        id: gtk-patched
+        if: ${{ !inputs.publish-gtk }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:\gtk-patched
+          # Per Visual Studio series: a DLL from a newer MSVC needs a newer Visual C++ runtime than
+          # the PHP of a vs17 cell brings, so the cells of one series never take the other's
+          key: gtk-patched-${{ env.PHP_SDK_VS }}-${{ env.GVSBUILD_VERSION }}-${{ env.GVSBUILD_SHA256 }}-${{ hashFiles('.github/gtk-patches/*.patch', 'bin/build-gtk-windows.ps1') }}
+
+      - name: Build the patched GTK
+        if: steps.gtk-patched.outputs.cache-hit != 'true'
+        run: |
+          $vs = @{ vs17 = '[17.0,18.0)'; vs18 = '[18.0,19.0)' }[$env:PHP_SDK_VS]
+          if (-not $vs) { throw "no Visual Studio range for $env:PHP_SDK_VS" }
+          bin\build-gtk-windows.ps1 -GtkRoot $env:GTK4_ROOT -GvsbuildVersion $env:GVSBUILD_VERSION -VsVersion $vs -Out C:\gtk-patched\gtk-4-1.dll
+
+      - name: Save the patched GTK to the cache
+        if: ${{ !inputs.publish-gtk && steps.gtk-patched.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:\gtk-patched
+          key: ${{ steps.gtk-patched.outputs.cache-primary-key }}
+
+      - name: Use the patched GTK
+        run: Copy-Item C:\gtk-patched\gtk-4-1.dll "$env:GTK4_ROOT\bin\gtk-4-1.dll" -Force
 
       # phpize.bat (devel pack) -> configure.js from config.w32 -> configure -> nmake, inside the
       # SDK shell so cl/link/nmake for the VS series PHP was built with are on PATH. The build
@@ -232,6 +281,9 @@ jobs:
           $name = if ($stem) { "$stem-${{ inputs.php }}-${{ inputs.ts }}-$env:PHP_SDK_VS-x86_64.dll" } else { 'php_gtk4.dll' }
           New-Item -ItemType Directory dist | Out-Null
           Copy-Item $env:GTK4_DLL "dist\$name"
+          if ('${{ inputs.publish-gtk }}' -eq 'true') {
+            Copy-Item C:\gtk-patched\gtk-4-1.dll "dist\gtk-4-1-gvsbuild-$env:GVSBUILD_VERSION-x86_64.dll"
+          }
 
       - name: Upload php_gtk4.dll
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
