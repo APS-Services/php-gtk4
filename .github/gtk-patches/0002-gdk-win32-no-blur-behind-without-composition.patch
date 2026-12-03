@@ -1,0 +1,28 @@
+From: php-gtk4
+Subject: [PATCH] gdk/win32: no blur-behind, and no warning, without desktop composition
+
+gdk_win32_surface_enable_transparency() returned early only when
+DwmIsCompositionEnabled() failed, not when it answered FALSE, as it does in
+the session of a service (a self-hosted CI runner). DwmEnableBlurBehindWindow
+then failed with DWM_E_COMPOSITIONDISABLED (0x80263001) and GDK warned on
+every new surface, which applications that treat warnings as errors stop at.
+---
+--- a/gdk/win32/gdksurface-win32.c
++++ b/gdk/win32/gdksurface-win32.c
+@@ -203,13 +203,13 @@
+   HRGN empty_region;
+   HRESULT call_result;
+   HWND this_hwnd;
+-  BOOL dummy;
++  BOOL composited;
+ 
+   if (surface == NULL || GDK_SURFACE_HWND (surface) == NULL)
+     return;
+ 
+-  /* happens while dwm.exe is restarting */
+-  if (FAILED (DwmIsCompositionEnabled (&dummy)))
++  /* Fails while dwm.exe is restarting; FALSE without desktop composition (a service's session), where blur-behind fails too */
++  if (FAILED (DwmIsCompositionEnabled (&composited)) || !composited)
+     return;
+ 
+   this_hwnd = GDK_SURFACE_HWND (surface);

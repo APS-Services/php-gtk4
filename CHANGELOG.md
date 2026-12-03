@@ -14,6 +14,9 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   build now rebuilds gvsbuild's `gtk-4-1.dll` with a fix (`.github/gtk-patches/`,
   `bin/build-gtk-windows.ps1`), tests against it and publishes it with each release as
   `gtk-4-1-gvsbuild-<ver>-x86_64.zip` (docs/BUILD.md "Patched GTK on Windows").
+- Windows: a new window no longer raises a GDK warning (`DwmEnableBlurBehindWindow … failed: 80263001`)
+  in a session without desktop composition, the same service session. GDK asked for blur-behind there
+  although nothing composes; the second patch in `.github/gtk-patches/` skips it then.
 
 ### Changed
 

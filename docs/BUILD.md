@@ -301,6 +301,7 @@ bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -Out C:\gtk-
 | Patch | Fixes |
 | --- | --- |
 | `0001-gdk-win32-no-null-tsf-sink.patch` | Without Windows' text services (TSF), as in the session of a service such as a self-hosted CI runner, GDK keeps no input-locale sink and dereferenced that NULL when GtkSettings reads `gtk-im-module` for a new display: `Gtk::init()` crashed the process (`gdkwin32misc.c:393` in GTK 4.22.4, unchanged in GTK's main). A desktop session has TSF and was never affected. |
+| `0002-gdk-win32-no-blur-behind-without-composition.patch` | Without desktop composition, as in the same session, every new surface asked DWM for blur-behind anyway: `DwmEnableBlurBehindWindow` failed with `DWM_E_COMPOSITIONDISABLED` (0x80263001) and GDK warned once per window (`gdksurface-win32.c:230` in GTK 4.22.4, unchanged in GTK's main), which an application that treats warnings as errors stops at. GDK now skips blur-behind when `DwmIsCompositionEnabled()` answers FALSE, as it already did when the call failed. A desktop session has composition (always, since Windows 8). |
 
 ### What is Linux-only
 
