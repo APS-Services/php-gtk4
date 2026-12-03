@@ -7,6 +7,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+GTK 4 on Windows in a session without a desktop, such as a Windows service: the Windows release now carries a
+`gtk-4-1.dll` with php-gtk4's fixes to GTK.
+
 ### Fixed
 
 - Windows: `Gtk::init()` no longer crashes in a session without Windows' text services (TSF), such as
