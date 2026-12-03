@@ -85,13 +85,15 @@ if ($LASTEXITCODE -ne 0) { throw "Python could not unpack gtk-$gtkVersion.tar.xz
 $src = Join-Path $WorkDir 'g'
 Move-Item (Join-Path $WorkDir "gtk-$gtkVersion") $src
 
-# gvsbuild applies its patches with GNU patch, which allows fuzz; git apply refuses one of them
+# gvsbuild applies its patches with GNU patch, which allows fuzz (2 by default); git apply refuses one of
+# them. Ours get none: a context a newer GTK has moved fails here instead of patching the wrong spot.
 $patchExe = Join-Path (Split-Path (Split-Path (Get-Command git.exe).Source)) 'usr\bin\patch.exe'
 if (-not (Test-Path $patchExe)) { throw "no patch.exe next to Git for Windows ($patchExe)" }
 foreach ($p in @($theirs) + @($ours.FullName)) {
     Write-Host "applying $(Split-Path $p -Leaf)"
-    $log = & $patchExe -p1 --batch --forward -d $src -i $p 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "$(Split-Path $p -Leaf) does not apply to GTK $gtkVersion`: $($log -join ' ')" }
+    $mine = $p -in $ours.FullName
+    $log = & $patchExe -p1 --batch --forward "--fuzz=$(if ($mine) { 0 } else { 2 })" -d $src -i $p 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "$(Split-Path $p -Leaf) does not apply to GTK $gtkVersion$(if ($mine) { ' - if this GTK already has the fix, delete the patch from .github/gtk-patches' })`: $($log -join ' ')" }
 }
 
 $venv = Join-Path $WorkDir 'venv'

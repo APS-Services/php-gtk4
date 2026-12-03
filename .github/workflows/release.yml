@@ -238,8 +238,10 @@ jobs:
       # The binaries a release ships run the suite first: windows.yml only sees the pull
       # requests that touch what it depends on, so this is what covers the shipped dll.
       run-tests: true
-      # The patched gtk-4-1.dll, built fresh in this cell (VS 2022, as for the 8.5 cells)
-      publish-gtk: ${{ matrix.php == '8.5' && matrix.ts == 'nts' }}
+      # The patched gtk-4-1.dll, built fresh in one cell: the first, i.e. the lowest PHP (the list is
+      # ascending) and its Visual Studio, the oldest - a DLL from a newer MSVC needs a newer runtime.
+      # Not a literal PHP version, which left no cell publishing it once that version was dropped.
+      publish-gtk: ${{ strategy.job-index == 0 }}
 
   # gcov on every merge: the floor (COVERAGE_MIN_LINES) is what matters, and once per merge is
   # soon enough to act on while still being direct.
@@ -386,6 +388,14 @@ jobs:
           set -euo pipefail
           cd dist
           shopt -s nullglob            # a dev build has no Windows dlls to wrap
+          # Every Windows build is tested against the patched GTK, so they ship with exactly one of it
+          # (build-windows' publish-gtk cell); PHP_8.6_GTK's update-bundle.ps1 takes it from here.
+          exts=(php_gtk4-*.dll)
+          gtks=(gtk-4-1-gvsbuild-*.dll)
+          if (( ${#exts[@]} && ${#gtks[@]} != 1 )); then
+            echo "::error::${#exts[@]} php_gtk4 dlls but ${#gtks[@]} patched gtk-4-1 dlls (expected 1)"
+            exit 1
+          fi
           for dll in php_gtk4-*.dll; do
             zip -qj "${dll%.dll}.zip" "$dll"
             rm -- "$dll"

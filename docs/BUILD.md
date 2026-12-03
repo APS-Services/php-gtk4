@@ -286,8 +286,9 @@ gvsbuild tree, with gvsbuild's build type (`debugoptimized`, so GTK keeps its ca
 assertions), and only that one DLL. A missing library fails the build (`--wrap-mode=nofallback`)
 instead of being built from GTK's own copy. `windows-build.yml` builds it
 once per Visual Studio series, gvsbuild pin, patch set and script (an Actions cache), puts it into the
-tree before the extension is built and tested, and a release publishes the VS 2022 build as
-`gtk-4-1-gvsbuild-<ver>-x86_64.zip`: a DLL from a newer MSVC needs a Visual C++ runtime as new as it.
+tree before the extension is built and tested, and a release publishes the build of the first
+`build-windows` cell, the lowest PHP's Visual Studio (2022 today), as `gtk-4-1-gvsbuild-<ver>-x86_64.zip`:
+a DLL from a newer MSVC needs a Visual C++ runtime as new as it.
 Its exports are gvsbuild's, so an extension built against either DLL runs with both.
 
 A new gvsbuild needs each patch looked at: the script stops when one no longer applies, and a patch
@@ -302,6 +303,17 @@ bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -Out C:\gtk-
 | --- | --- |
 | `0001-gdk-win32-no-null-tsf-sink.patch` | Without Windows' text services (TSF), as in the session of a service such as a self-hosted CI runner, GDK keeps no input-locale sink and dereferenced that NULL when GtkSettings reads `gtk-im-module` for a new display: `Gtk::init()` crashed the process (`gdkwin32misc.c:393` in GTK 4.22.4, unchanged in GTK's main). A desktop session has TSF and was never affected. |
 | `0002-gdk-win32-no-blur-behind-without-composition.patch` | Without desktop composition, as in the same session, every new surface asked DWM for blur-behind anyway: `DwmEnableBlurBehindWindow` failed with `DWM_E_COMPOSITIONDISABLED` (0x80263001) and GDK warned once per window (`gdksurface-win32.c:230` in GTK 4.22.4, unchanged in GTK's main), which an application that treats warnings as errors stops at. GDK now skips blur-behind when `DwmIsCompositionEnabled()` answers FALSE, as it already did when the call failed. A desktop session has composition (always, since Windows 8). |
+
+When GTK has taken the last patch, the patched GTK goes as a whole, in one change: the patch files
+with `.github/gtk-patches/` and `bin/build-gtk-windows.ps1` (and their entries in `windows.yml`'s
+`paths:`); in `windows-build.yml` the `publish-gtk` input and the steps "Cache the patched GTK",
+"Build the patched GTK", "Save the patched GTK to the cache" and "Use the patched GTK", and the
+`publish-gtk` copy in "Stage the dll under its artifact name"; in `release.yml` the `publish-gtk` cell of
+`build-windows`, the `gtk-4-1-gvsbuild-*` count and loop in "Zip the Windows builds the way PIE looks for
+them" and the `gtk-4-1-gvsbuild-*-x86_64.zip` paragraph of the release notes; `CLAUDE.md`'s sentence on
+it; and this section. PHP_8.6_GTK's
+`update-bundle.ps1` takes `gtk-4-1.dll` from php-gtk4's release in its step 6 and throws when the zip is
+missing: that step goes before the first release without it (PHP_8.6_GTK's `BUILD.md` says which lines).
 
 ### What is Linux-only
 
