@@ -106,7 +106,12 @@ final class MainLoopTest extends GtkTestCase
         GLib::idle_add(static function (): bool {
             throw new \LogicException('logged');
         });
-        GLib::main_context_iteration(true);   // Log mode: handler, no propagation
+        // Log mode: handler, no propagation. Not one iteration: a source another test left pending
+        // can run first (Windows), and the idle then threw into the next test (testReentrantRunIsRefused).
+        // Non-blocking: once the idle ran, a blocking iteration would wait forever if the handler missed it.
+        for ($i = 0; $i < 20 && $seen === null; $i++) {
+            GLib::main_context_iteration(false);
+        }
         Gtk::set_exception_handler(null);
         self::assertInstanceOf(\LogicException::class, $seen);
     }

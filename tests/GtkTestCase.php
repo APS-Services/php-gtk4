@@ -151,14 +151,18 @@ abstract class GtkTestCase extends TestCase
      * an expectsGtkCritical() can hold it - it would fail in one environment or the other.
      * RobustnessTest::gateAgainstPinnedList() filters its sweeps the same way, for the same
      * reason. Only what is genuinely environmental belongs here, with the test that met it.
+     * {@see GtkInstances::webView()} filters with it too, where no test's handler runs yet.
      */
-    private const array ENVIRONMENTAL = [
+    public const array ENVIRONMENTAL = [
         // No notification daemon on a CI runner, so GtkPrintOperation cannot deliver the
         // "printing finished" notification it sends when the job completes (PrintTest).
         'unable to send notifications through org.freedesktop.Notifications',
         // The same shape on Windows, where GIO's backend has no actions at all: a notification
         // with a button is delivered without it rather than refused (NotificationTest).
         'Notification actions are unsupported by this Windows backend',
+        // The suite runs with GL off (tests/run.sh, ci.sh's GL_OFF), and WebKit says so once per
+        // process, when its first web view asks GTK for GL (the WebKit* tests, GtkInstances).
+        'Disabled hardware acceleration because GTK failed to initialize GL',
     ];
 
     protected function tearDown(): void

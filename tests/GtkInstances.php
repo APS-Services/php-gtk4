@@ -485,10 +485,33 @@ final class GtkInstances
      * The one web view of the run, for the WebKit branches above. A web view starts a web
      * process and a network process; one is plenty for sweeping getters and argument checks,
      * and it is never destroyed, like {@see display()}'s handles.
+     *
+     * It is usually the run's first web view, made in RobustnessTest's data providers, before any
+     * test's handler is installed: WebKit's once-per-process GL notice landed in PHPUnit's own
+     * handler there, which counts it as a warning and fails the run (PHPUnit 13; 12 let it go to
+     * stderr). So the same environmental messages GtkTestCase drops are dropped here, and
+     * everything else goes on to the handler that was installed.
      */
     private static function webView(): \Gtk4\WebKitWebView
     {
-        return self::$webView ??= new \Gtk4\WebKitWebView();
+        if (self::$webView !== null) {
+            return self::$webView;
+        }
+        $previous = set_error_handler(
+            static function (int $severity, string $message, string $file, int $line) use (&$previous): bool {
+                foreach (GtkTestCase::ENVIRONMENTAL as $substring) {
+                    if (str_contains($message, $substring)) {
+                        return true;
+                    }
+                }
+                return $previous !== null && (bool) $previous($severity, $message, $file, $line);
+            },
+        );
+        try {
+            return self::$webView = new \Gtk4\WebKitWebView();
+        } finally {
+            restore_error_handler();
+        }
     }
 
     private static ?\Gtk4\JSCContext $jsContext = null;
