@@ -76,6 +76,7 @@ classes automatically and must not be edited for one.
 ./ci.sh --skip=cpp-lint,php-qa             # fast edit-build-test loop
 ./ci.sh --only=test --filter WidgetTest    # one test class
 ./tests/run.sh --filter 'ErrorTest::testNullRemovesHandler$'
+GTK4_TEST_GL=1 ./tests/run.sh              # the suite on GTK's GL renderer (Mesa llvmpipe), like CI's gl job
 ./ci.sh --only=phpt                        # php-src run-tests.php over tests/phpt (stderr, fatals, exit codes)
 ./ci.sh --only=asan --filter X             # sanitizer run of one class
 ./ci.sh --with=asan,coverage,valgrind      # what CI runs in total

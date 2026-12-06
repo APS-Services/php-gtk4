@@ -9,19 +9,27 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PHP=${PHP:-php8.5}
 export GTK4_SO=${GTK4_SO:-./gtk4.so}
-# Xvfb has no GL/DRI3: use the cairo renderer so GTK never initialises EGL
-# (avoids "libEGL warning: DRI3 error" noise and any GL-driver flakiness).
-export GSK_RENDERER=${GSK_RENDERER:-cairo}
+# Xvfb has no GPU: GL there is Mesa's software rasterizer (llvmpipe), never a driver.
 export LIBGL_ALWAYS_SOFTWARE=1
-# ...and keep GDK from initialising GL at all (Mesa's llvmpipe leaks thread pools under
-# valgrind/LSan on CI runners, and Xvfb prints libEGL DRI3 warnings on stderr).
-# GTK 4.14 (the CI floor) honours GDK_DEBUG=gl-disable; GDK_DISABLE=gl is the 4.16+ spelling and
-# is ignored on 4.14 - and setting both makes 4.14 ignore GDK_DEBUG, while 4.16+ prints
-# "Unrecognized value" on stderr for the old one. So set the one this GTK knows (ci.sh does the same).
-if pkg-config --atleast-version=4.16 gtk4 2>/dev/null; then
-    export GDK_DISABLE=${GDK_DISABLE:-gl}
+if [[ ${GTK4_TEST_GL:-} == 1 ]]; then
+    # GTK4_TEST_GL=1: GTK's GL renderer, the one the applications get on real hardware (tests.yml's
+    # gl job). GTK falls back to cairo without a word when GL does not come up, even forced:
+    # RenderNodeTest::testAWindowGetsTheRendererTheRunAskedFor is what fails then.
+    export GSK_RENDERER=${GSK_RENDERER:-ngl}
 else
-    export GDK_DEBUG=${GDK_DEBUG:-gl-disable}
+    # By default the cairo renderer, so GTK never initialises EGL (avoids "libEGL warning: DRI3
+    # error" noise and any GL-driver flakiness)...
+    export GSK_RENDERER=${GSK_RENDERER:-cairo}
+    # ...and keep GDK from initialising GL at all (Mesa's llvmpipe leaks thread pools under
+    # valgrind/LSan on CI runners, and Xvfb prints libEGL DRI3 warnings on stderr).
+    # GTK 4.14 (the CI floor) honours GDK_DEBUG=gl-disable; GDK_DISABLE=gl is the 4.16+ spelling and
+    # is ignored on 4.14 - and setting both makes 4.14 ignore GDK_DEBUG, while 4.16+ prints
+    # "Unrecognized value" on stderr for the old one. So set the one this GTK knows (ci.sh does the same).
+    if pkg-config --atleast-version=4.16 gtk4 2>/dev/null; then
+        export GDK_DISABLE=${GDK_DISABLE:-gl}
+    else
+        export GDK_DEBUG=${GDK_DEBUG:-gl-disable}
+    fi
 fi
 # No accessibility bus under Xvfb: silences the "Unable to acquire the address of the
 # accessibility bus" warning on runners that have a session bus but no a11y service.

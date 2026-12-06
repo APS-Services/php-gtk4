@@ -6,6 +6,7 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GdkRGBA;
 use Gtk4\GdkTexture;
+use Gtk4\GLib;
 use Gtk4\GrapheneMatrix;
 use Gtk4\GraphenePoint;
 use Gtk4\GrapheneRect;
@@ -204,6 +205,30 @@ final class RenderNodeTest extends GtkTestCase
         self::assertStringStartsWith("\x89PNG", $png);
         $renderer->unrealize();
         self::assertFalse($renderer->is_realized());
+    }
+
+    /**
+     * A window gets the renderer the run asked for: cairo by default, a GL one under
+     * GTK4_TEST_GL=1 (tests.yml's `gl` job). GTK falls back to cairo without a word when GL does
+     * not come up, so this is what proves the GL run draws with GL. Not "is a GskGLRenderer":
+     * `ngl` is GskGLRenderer from GTK 4.16 on, but GTK 4.14's GskNglRenderer, which is not
+     * bound (gen/allowlist.txt) and so wraps as the base GskRenderer.
+     */
+    public function testAWindowGetsTheRendererTheRunAskedFor(): void
+    {
+        $asked = getenv('GSK_RENDERER');
+        if (!in_array($asked, ['cairo', 'ngl', 'gl'], true)) {
+            self::markTestSkipped('GSK_RENDERER names no renderer this test knows: GTK picks one itself');
+        }
+        $window = $this->window();
+        $window->present();
+        for ($i = 0; $i < 50 && $window->get_renderer() === null; $i++) {
+            GLib::main_context_iteration(false);
+        }
+        $renderer = $window->get_renderer();
+        self::assertInstanceOf(GskRenderer::class, $renderer);
+        self::assertTrue($renderer->is_realized());
+        self::assertSame($asked === 'cairo', $renderer instanceof GskCairoRenderer, "GSK_RENDERER=$asked");
     }
 
     public function testARealizedRendererMayBeDropped(): void

@@ -317,3 +317,68 @@ jobs:
             phpunit-junit.xml
             phpunit-events.txt
           if-no-files-found: ignore
+
+  # Every other job runs with GL off (tests/run.sh), so GTK draws with cairo - not what an
+  # application gets on real hardware, where GTK picks its GL renderer. This leg runs the whole
+  # PHPUnit suite on that renderer, on Mesa's software rasterizer (llvmpipe) under Xvfb:
+  # GTK4_TEST_GL=1 sets GSK_RENDERER=ngl, and RenderNodeTest::testAWindowGetsTheRendererTheRunAskedFor
+  # fails if GTK still fell back to cairo, which it does silently. No phpt (Mesa's notes on stderr) and no
+  # sanitizers (llvmpipe's thread pools leak there). Not a required check.
+  gl:
+    name: GL renderer (llvmpipe), PHP 8.5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PHP: php
+      PHP_CONFIG: php-config
+      PHPIZE: phpize
+      GTK4_TEST_GL: 1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: dom, mbstring, tokenizer, xml, xmlwriter
+          tools: composer
+          coverage: none
+
+      # libegl-mesa0 + libgl1-mesa-dri: the EGL vendor library and llvmpipe, which libgtk-4-dev
+      # does not pull in with --no-install-recommends.
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libgtk-4-dev glib-networking xvfb libxtst6 dbus build-essential \
+            libegl-mesa0 libgl1-mesa-dri
+
+      - name: Build and load
+        run: GTK4_CONFIGURE_ARGS= ./ci.sh --only=build,load
+
+      - name: Cache Composer packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor
+          key: composer-php8.5-${{ hashFiles('composer.lock') }}
+
+      - name: Install PHPUnit
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run PHPUnit
+        run: ./ci.sh --only=test -- --log-junit phpunit-junit.xml --log-events-text phpunit-events.txt --display-warnings
+
+      - name: Name the last test on a crash
+        if: failure()
+        run: tail -20 phpunit-events.txt || true
+
+      - name: Upload PHPUnit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phpunit-junit-php8.5-gl
+          path: |
+            phpunit-junit.xml
+            phpunit-events.txt
+          if-no-files-found: ignore

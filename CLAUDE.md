@@ -341,7 +341,8 @@ display, and calls `Gtk::init()` once.
   symbols.
 - `tests/run.sh` **forces `GDK_BACKEND=x11`** and unsets `WAYLAND_DISPLAY` (forced, not defaulted;
   `GSK_RENDERER=cairo` and the GL switch (`GDK_DEBUG=gl-disable`, `GDK_DISABLE=gl` from GTK 4.16)
-  stay overridable — a follow-up wants a `GSK_RENDERER=gl` run). A desktop session exports
+  stay overridable; **`GTK4_TEST_GL=1`** turns both around - `GSK_RENDERER=ngl`, forced, on Mesa's
+  llvmpipe - which is the `gl` job). A desktop session exports
   `GDK_BACKEND=wayland`, GDK then prefers the real compositor over the display Xvfb provides, and
   GTK 4.14's Wayland backend corrupts the heap
   partway through the suite (`gtk_widget_queue_draw: assertion 'GTK_IS_WIDGET (widget)' failed`,
@@ -453,7 +454,10 @@ and a release runs it regardless), on Ubuntu 24.04 (`fail-fast: false`;
 failing `.out`/`.diff` files upload as the `phpt-failures-php*-<ts>` artifact), plus `sanitizers`
 (`ci.sh --only=valgrind` + `--only=asan`) and a
 `webkit` job on 8.5 (`--enable-gtk4-webkit` build, load and the whole PHPUnit suite — the only run
-in which the `WebKit*`/`JSC*` classes and their tests exist), and `newer-gtk`: the floor's checks on a
+in which the `WebKit*`/`JSC*` classes and their tests exist), a `gl` job on 8.5 (the whole PHPUnit suite
+on GTK's GL renderer, `GTK4_TEST_GL=1`, Mesa's llvmpipe under Xvfb: every other run draws with cairo, the
+applications draw with GL; no phpt or sanitizers there; not a required check), and `newer-gtk`: the
+floor's checks on a
 newer GTK, in a `debian:trixie` container (GTK 4.18, GLib 2.84, PHP 8.5 from packages.sury.org) and two parallel
 parts: `tests` (build, load, the whole PHPUnit suite, phpt) and `sanitizers` (`--only=valgrind,asan` under
 `dbus-run-session`). It catches what the floor cannot: an API a later GTK or GIR deprecates (a deprecated
