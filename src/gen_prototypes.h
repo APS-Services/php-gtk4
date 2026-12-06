@@ -4,6 +4,12 @@
 #pragma once
 #include "php_gtk4.h"
 
+void register_vfuncs_GtkActionable();
+ZEND_METHOD(Gtk4_GtkActionable, get_action_name);
+ZEND_METHOD(Gtk4_GtkActionable, get_action_target_value);
+ZEND_METHOD(Gtk4_GtkActionable, set_action_name);
+ZEND_METHOD(Gtk4_GtkActionable, set_action_target_value);
+ZEND_METHOD(Gtk4_GtkActionable, set_detailed_action_name);
 void register_vfuncs_GtkAdjustment();
 void register_vfuncs_GtkApplication();
 namespace phpgtk {

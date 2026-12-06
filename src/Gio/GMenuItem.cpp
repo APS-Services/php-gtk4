@@ -21,6 +21,10 @@ ZEND_METHOD(Gtk4_GMenuItem, __construct) {
   ZEND_PARSE_PARAMETERS_END();
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   if (detailed_action != nullptr && !phpgtk::check_utf8(detailed_action, 2)) RETURN_THROWS();
+  if (detailed_action != nullptr && !(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   GObject *obj =
       G_OBJECT(g_menu_item_new(label != nullptr ? ZSTR_VAL(label) : nullptr,
                                detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr));
@@ -217,6 +221,10 @@ ZEND_METHOD(Gtk4_GMenuItem, set_detailed_action) {
   ZEND_PARSE_PARAMETERS_END();
   GMenuItem *self = PHPGTK_SELF(GMenuItem, G_TYPE_MENU_ITEM);
   if (!phpgtk::check_utf8(detailed_action, 1)) RETURN_THROWS();
+  if (!(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(1, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   g_menu_item_set_detailed_action(self, ZSTR_VAL(detailed_action));
 }
 

@@ -157,6 +157,9 @@ Gtk.HeaderBar
 Gtk.ApplicationWindow
 Gtk.PopoverMenuFlags
 Gtk.ArrowType
+# The interface that ties a button, check or toggle button or list row to an action by name
+# (set_action_name('win.back')): GTK activates the action on a click and follows its enabled state.
+Gtk.Actionable
 
 # The widget behind GtkEntry/GtkPasswordEntry/GtkSpinButton: their get_delegate() declares
 # GtkEditable, and without GtkText bound wrap() answered with a plain GtkWidget - a value

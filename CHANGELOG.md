@@ -7,10 +7,26 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ## [Unreleased]
 
+### Added
+
+- `GtkActionable` on `GtkButton`, `GtkToggleButton`, `GtkCheckButton` and `GtkListBoxRow`: `set_action_name()`,
+  `set_detailed_action_name()`, `set_action_target_value()` and their getters. A button that names its action
+  (`$button->set_action_name('win.back')`) activates it on a click and is greyed out while the action is
+  disabled; a toggle or check button follows a boolean state, toggles sharing a string state form a radio
+  group.
+
 ### Changed
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
   releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
+
+### Fixed
+
+- A detailed action name GLib cannot parse (`''`, `'a b'`, `'x(1'`) is a `ValueError` in
+  `GtkActionable::set_detailed_action_name()`, `GMenuItem` (constructor, `set_detailed_action()`),
+  `GMenu::append/insert/prepend()`, `GNotification::add_button()`/`set_default_action()` and
+  `GtkApplication::set/get_accels_for_action()`. The menu calls ended the process, the others logged a GTK
+  CRITICAL or warning.
 
 ## [0.6.0] - 2026-12-03
 

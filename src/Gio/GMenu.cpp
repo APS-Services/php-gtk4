@@ -44,6 +44,10 @@ ZEND_METHOD(Gtk4_GMenu, append) {
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   if (detailed_action != nullptr && !phpgtk::check_utf8(detailed_action, 2)) RETURN_THROWS();
+  if (detailed_action != nullptr && !(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   g_menu_append(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
                 detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }
@@ -136,6 +140,10 @@ ZEND_METHOD(Gtk4_GMenu, insert) {
   if (!phpgtk::check_range<gint>(position, 1)) RETURN_THROWS();
   if (label != nullptr && !phpgtk::check_utf8(label, 2)) RETURN_THROWS();
   if (detailed_action != nullptr && !phpgtk::check_utf8(detailed_action, 3)) RETURN_THROWS();
+  if (detailed_action != nullptr && !(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(3, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   g_menu_insert(self, static_cast<gint>(position), label != nullptr ? ZSTR_VAL(label) : nullptr,
                 detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }
@@ -223,6 +231,10 @@ ZEND_METHOD(Gtk4_GMenu, prepend) {
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   if (detailed_action != nullptr && !phpgtk::check_utf8(detailed_action, 2)) RETURN_THROWS();
+  if (detailed_action != nullptr && !(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   g_menu_prepend(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
                  detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }

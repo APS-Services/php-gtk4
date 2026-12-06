@@ -850,6 +850,43 @@ final class ArgumentGuardTest extends GtkTestCase
         $item->set_link('9bad', new GMenu());
     }
 
+    /**
+     * A detailed action name GLib cannot parse is a g_error() in GtkActionable and GMenuItem - the
+     * end of the process - a CRITICAL in the accel map and a warning in GNotification. Each entry
+     * point refuses it first; null stays "no action".
+     */
+    public function testADetailedActionNameHasToParse(): void
+    {
+        $refused = [
+            'set_detailed_action_name' => fn() => new GtkButton()->set_detailed_action_name(''),
+            'GMenuItem::__construct' => fn() => new GMenuItem('x', 'a b'),
+            'set_detailed_action' => fn() => new GMenuItem('x', null)->set_detailed_action('x:y'),
+            'append' => fn() => new GMenu()->append('x', 'x(1'),
+            'insert' => fn() => new GMenu()->insert(0, 'x', ' x'),
+            'prepend' => fn() => new GMenu()->prepend('x', 'x(@@)'),
+            'set_accels_for_action' => fn() => new GtkApplication(null, GApplicationFlags::NON_UNIQUE)
+                ->set_accels_for_action('', ['<Control>q']),
+            'get_accels_for_action' => fn() => new GtkApplication(null, GApplicationFlags::NON_UNIQUE)
+                ->get_accels_for_action('a b'),
+            'add_button' => fn() => new GNotification('t')->add_button('x', 'app.a b'),
+            'set_default_action' => fn() => new GNotification('t')->set_default_action('app.x('),
+        ];
+        foreach ($refused as $call => $make) {
+            try {
+                $make();
+                self::fail("$call() accepted an unparsable detailed action name");
+            } catch (\ValueError $e) {
+                self::assertStringContainsString('must be a detailed action', $e->getMessage(), $call);
+            }
+        }
+
+        $menu = new GMenu();
+        $menu->append('none', null);
+        $menu->append('target', 'app.pick::two');
+        $menu->append('value', "app.pick('two')");
+        self::assertSame(3, $menu->get_n_items());
+    }
+
     public function testAnAcceleratorStringHasToParse(): void
     {
         $app = new GtkApplication(null, GApplicationFlags::NON_UNIQUE);

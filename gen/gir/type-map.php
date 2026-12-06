@@ -394,6 +394,14 @@ final class TypeMap
                 ['if (Z_TYPE(ret) != IS_NULL) {', "  result = php_to_variant(&ret, $type);",
                     '  if (result != nullptr) g_variant_ref_sink(result);  // transfer full', '}'], 'result'];
         }
+        if ($t->name === 'GLib.Variant' && $v->retTransfer === 'none') {
+            // borrowed by the caller: the instance keeps it (core/subtype)
+            $type = VFUNC_VARIANT_TYPE[$slot] ?? 'nullptr';
+            return [['decl' => 'GVariant *result = nullptr;', 'default' => 'nullptr'],
+                ['if (Z_TYPE(ret) != IS_NULL) {',
+                    "  result = subtype_keep_variant(G_OBJECT(self), \"{$v->name}\", php_to_variant(&ret, $type));",
+                    '}'], 'result'];
+        }
         if ($t->name === 'GLib.VariantType' && $v->retTransfer === 'none') {
             return [['decl' => 'const GVariantType *result = nullptr;', 'default' => 'nullptr'],
                 ['if (Z_TYPE(ret) == IS_STRING) {',

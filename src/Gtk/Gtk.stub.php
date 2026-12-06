@@ -218,6 +218,55 @@ class GtkActionBar extends GtkWidget
 }
 
 /**
+ * The `GtkActionable` interface provides a convenient way of associating widgets with actions.
+ *
+ * @property ?string $action_name
+ * @property mixed $action_target
+ */
+interface GtkActionable
+{
+    /** Gets the action name for $actionable. */
+    public function get_action_name(): ?string;
+
+    /** Gets the current target value of $actionable. */
+    public function get_action_target_value(): mixed;
+
+    /** Specifies the name of the action with which this widget should be associated. */
+    public function set_action_name(?string $action_name): void;
+
+    /** Sets the target value of an actionable widget. */
+    public function set_action_target_value(mixed $target_value = null): void;
+}
+
+/**
+ * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
+ * registered interface is {@see GtkActionable} - a private list model behind a `get_pages()`, for
+ * instance. Not a GType of its own and never constructed; it is {@see GtkActionable} with a body.
+ *
+ * @not-serializable
+ */
+final class GtkActionableObject extends GObject implements GtkActionable
+{
+    /** Never called: these handles only come from wrap(). */
+    private function __construct() {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_name */
+    public function get_action_name(): ?string {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_target_value */
+    public function get_action_target_value(): mixed {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_name */
+    public function set_action_name(?string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_target_value */
+    public function set_action_target_value(mixed $target_value = null): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_detailed_action_name */
+    public function set_detailed_action_name(string $detailed_action_name): void {}
+}
+
+/**
  * `GtkAdjustment` is a model for a numeric value.
  *
  * @property float $lower
@@ -1001,7 +1050,7 @@ final class GtkBuilderScopeObject extends GObject implements GtkBuilderScope
  * @property ?string $label
  * @property bool $use_underline
  */
-class GtkButton extends GtkWidget
+class GtkButton extends GtkWidget implements GtkActionable
 {
     /** Creates a new `GtkButton` widget. */
     public function __construct() {}
@@ -1050,6 +1099,21 @@ class GtkButton extends GtkWidget
 
     /** Sets whether to use underlines as mnemonics. */
     public function set_use_underline(bool $use_underline): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_name */
+    public function get_action_name(): ?string {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_target_value */
+    public function get_action_target_value(): mixed {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_name */
+    public function set_action_name(?string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_target_value */
+    public function set_action_target_value(mixed $target_value = null): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_detailed_action_name */
+    public function set_detailed_action_name(string $detailed_action_name): void {}
 
     /**
      * Native `activate` (ButtonClass.activate): the GTK implementation below any PHP subclass, for
@@ -1245,7 +1309,7 @@ class GtkCenterLayout extends GtkLayoutManager
  * @property ?string $label
  * @property bool $use_underline
  */
-class GtkCheckButton extends GtkWidget
+class GtkCheckButton extends GtkWidget implements GtkActionable
 {
     /** Creates a new `GtkCheckButton`. */
     public function __construct() {}
@@ -1288,6 +1352,21 @@ class GtkCheckButton extends GtkWidget
 
     /** Sets whether underlines in the label indicate mnemonics. */
     public function set_use_underline(bool $setting): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_name */
+    public function get_action_name(): ?string {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_target_value */
+    public function get_action_target_value(): mixed {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_name */
+    public function set_action_name(?string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_target_value */
+    public function set_action_target_value(mixed $target_value = null): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_detailed_action_name */
+    public function set_detailed_action_name(string $detailed_action_name): void {}
 
     /**
      * Native `activate` (CheckButtonClass.activate): the GTK implementation below any PHP
@@ -4701,7 +4780,7 @@ class GtkListBox extends GtkWidget
  * @property ?GtkWidget $child
  * @property bool $selectable
  */
-class GtkListBoxRow extends GtkWidget
+class GtkListBoxRow extends GtkWidget implements GtkActionable
 {
     /** Creates a new `GtkListBoxRow`. */
     public function __construct() {}
@@ -4738,6 +4817,21 @@ class GtkListBoxRow extends GtkWidget
 
     /** Set whether the row can be selected. */
     public function set_selectable(bool $selectable): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_name */
+    public function get_action_name(): ?string {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_target_value */
+    public function get_action_target_value(): mixed {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_name */
+    public function set_action_name(?string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_target_value */
+    public function set_action_target_value(mixed $target_value = null): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_detailed_action_name */
+    public function set_detailed_action_name(string $detailed_action_name): void {}
 
     /**
      * Native `activate` (ListBoxRowClass.activate): the GTK implementation below any PHP subclass,
@@ -10234,7 +10328,7 @@ enum GtkTextWindowType: int
  * @property bool $active
  * @property-write ?GtkToggleButton $group
  */
-class GtkToggleButton extends GtkButton
+class GtkToggleButton extends GtkButton implements GtkActionable
 {
     /** Creates a new toggle button. */
     public function __construct() {}
@@ -10253,6 +10347,21 @@ class GtkToggleButton extends GtkButton
 
     /** Adds $self to the group of $group. */
     public function set_group(?GtkToggleButton $group): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_name */
+    public function get_action_name(): ?string {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_target_value */
+    public function get_action_target_value(): mixed {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_name */
+    public function set_action_name(?string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_target_value */
+    public function set_action_target_value(mixed $target_value = null): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_detailed_action_name */
+    public function set_detailed_action_name(string $detailed_action_name): void {}
 }
 
 /**

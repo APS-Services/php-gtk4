@@ -160,8 +160,8 @@ final class Demo
             'GtkBitset', 'GtkTreeListModel', 'GtkTreeListRow', 'GtkTreeExpander',
         ],
         'Buttons & ranges' => [
-            'GtkCheckButton', 'GtkToggleButton', 'GtkSpinButton', 'GtkSpinButtonUpdatePolicy', 'GtkSpinType',
-            'GtkRange', 'GtkScale', 'GtkProgressBar', 'GtkSpinner',
+            'GtkActionable', 'GtkCheckButton', 'GtkToggleButton', 'GtkSpinButton', 'GtkSpinButtonUpdatePolicy',
+            'GtkSpinType', 'GtkRange', 'GtkScale', 'GtkProgressBar', 'GtkSpinner',
         ],
         'Images & dates' => [
             'GtkImage', 'GtkPicture', 'GdkPaintable', 'GdkPaintableFlags', 'GtkContentFit', 'GtkIconSize',

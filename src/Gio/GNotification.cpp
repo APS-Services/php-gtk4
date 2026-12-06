@@ -46,6 +46,10 @@ ZEND_METHOD(Gtk4_GNotification, add_button) {
   GNotification *self = PHPGTK_SELF(GNotification, G_TYPE_NOTIFICATION);
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(detailed_action, 2)) RETURN_THROWS();
+  if (!(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   const bool precondition_0 = g_str_has_prefix(ZSTR_VAL(detailed_action), "app.");
   if (!precondition_0) {
     zend_argument_value_error(2, "must name an application action (app.<name>)");
@@ -134,6 +138,10 @@ ZEND_METHOD(Gtk4_GNotification, set_default_action) {
   ZEND_PARSE_PARAMETERS_END();
   GNotification *self = PHPGTK_SELF(GNotification, G_TYPE_NOTIFICATION);
   if (!phpgtk::check_utf8(detailed_action, 1)) RETURN_THROWS();
+  if (!(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
+    zend_argument_value_error(1, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   const bool precondition_0 = g_str_has_prefix(ZSTR_VAL(detailed_action), "app.");
   if (!precondition_0) {
     zend_argument_value_error(1, "must name an application action (app.<name>)");

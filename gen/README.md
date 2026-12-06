@@ -104,7 +104,8 @@
   in `gen/gir/config.php`), and a borrowed return (`get_name()`'s `const char *`) is kept by the
   instance. The interface's *properties* (`GAction`'s `name`, `state`, ...) are overridden on the
   GType and routed to the PHP accessors of the same name (`GtkOrientable`, all property, is
-  implementable for that reason alone).
+  implementable for that reason alone; `GtkActionable`'s `action-target` goes to the
+  `get/set_action_target_value()` the interface declares).
   Every GIR `<virtual-method>` of a non-final class whose types are in the closure becomes a
   thunk + installer (`vfunc_thunk_x`/`vfunc_install_x`, registered by `register_vfuncs_<Class>()`
   from `gen_minit.inc`) and a native `vfunc_x()` method for `parent::` chaining; the rest is

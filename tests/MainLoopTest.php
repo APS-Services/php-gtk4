@@ -77,13 +77,19 @@ final class MainLoopTest extends GtkTestCase
 
     public function testMainContextIterationDispatchesWithoutRun(): void
     {
-        $ran = false;
-        GLib::idle_add(function () use (&$ran): bool {
-            $ran = true;
+        $latch = $this->latch();
+        GLib::idle_add(function () use ($latch): bool {
+            $latch();
             return false;
         });
-        self::assertTrue(GLib::main_context_iteration(false), 'one source dispatched');
-        self::assertTrue($ran);
+        // One non-blocking iteration dispatches the ready sources of the highest priority only: a
+        // source another test left pending (seen on Windows) runs ahead of this idle (priority 200).
+        $dispatched = false;
+        for ($i = 0; $i < 20 && !$this->latched(); $i++) {
+            $dispatched = GLib::main_context_iteration(false) || $dispatched;
+        }
+        self::assertTrue($dispatched, 'an iteration that dispatched answers true');
+        self::assertTrue($this->latched(), 'the idle ran without run()');
         // Drain whatever else is ready, then a non-blocking iteration dispatches nothing.
         for ($i = 0; $i < 20; $i++) {
             GLib::main_context_iteration(false);

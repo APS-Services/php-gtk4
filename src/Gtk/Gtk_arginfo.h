@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 94dbd45850216f9a5fe74263707023fd97452943 */
+ * Stub hash: fc95d59abe0e0777bec73a73c8fd9bfca4cc229b */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -153,6 +153,33 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkActionBar_set_revealed, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, revealed, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkActionable_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkActionable_get_action_target_value, 0, 0, IS_MIXED, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkActionable_set_action_name, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, action_name, IS_STRING, 1)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkActionable_set_action_target_value, 0, 0, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, target_value, IS_MIXED, 0, "null")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkActionableObject___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+#define arginfo_class_Gtk4_GtkActionableObject_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+#define arginfo_class_Gtk4_GtkActionableObject_get_action_target_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
+
+#define arginfo_class_Gtk4_GtkActionableObject_set_action_name arginfo_class_Gtk4_GtkActionable_set_action_name
+
+#define arginfo_class_Gtk4_GtkActionableObject_set_action_target_value arginfo_class_Gtk4_GtkActionable_set_action_target_value
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, detailed_action_name, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAdjustment___construct, 0, 0, 6)
@@ -726,6 +753,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkButton_set_use_und
 	ZEND_ARG_TYPE_INFO(0, use_underline, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkButton_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+#define arginfo_class_Gtk4_GtkButton_get_action_target_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
+
+#define arginfo_class_Gtk4_GtkButton_set_action_name arginfo_class_Gtk4_GtkActionable_set_action_name
+
+#define arginfo_class_Gtk4_GtkButton_set_action_target_value arginfo_class_Gtk4_GtkActionable_set_action_target_value
+
+#define arginfo_class_Gtk4_GtkButton_set_detailed_action_name arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name
+
 #define arginfo_class_Gtk4_GtkButton_vfunc_activate arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkButton_vfunc_clicked arginfo_class_Gtk4_GtkAboutDialog_realize
@@ -876,6 +913,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCheckButton_set_la
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkCheckButton_set_use_underline arginfo_class_Gtk4_GtkCheckButton_set_active
+
+#define arginfo_class_Gtk4_GtkCheckButton_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+#define arginfo_class_Gtk4_GtkCheckButton_get_action_target_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
+
+#define arginfo_class_Gtk4_GtkCheckButton_set_action_name arginfo_class_Gtk4_GtkActionable_set_action_name
+
+#define arginfo_class_Gtk4_GtkCheckButton_set_action_target_value arginfo_class_Gtk4_GtkActionable_set_action_target_value
+
+#define arginfo_class_Gtk4_GtkCheckButton_set_detailed_action_name arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name
 
 #define arginfo_class_Gtk4_GtkCheckButton_vfunc_activate arginfo_class_Gtk4_GtkAboutDialog_realize
 
@@ -1304,8 +1351,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkDropTarget_get_gtypes arginfo_class_Gtk4_GtkAboutDialog_get_artists
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkDropTarget_get_value, 0, 0, IS_MIXED, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkDropTarget_get_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkDropTarget_set_gtypes, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, types, IS_ARRAY, 0)
@@ -1889,7 +1935,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkFileFilter_set_name arginfo_class_Gtk4_GtkAboutDialog_set_program_name
 
-#define arginfo_class_Gtk4_GtkFileFilter_to_gvariant arginfo_class_Gtk4_GtkDropTarget_get_value
+#define arginfo_class_Gtk4_GtkFileFilter_to_gvariant arginfo_class_Gtk4_GtkActionable_get_action_target_value
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkFileFilter_new_from_gvariant, 0, 1, Gtk4\\GtkFileFilter, 0)
 	ZEND_ARG_TYPE_INFO(0, variant, IS_MIXED, 0)
@@ -3008,6 +3054,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkListBoxRow_set_sel
 	ZEND_ARG_TYPE_INFO(0, selectable, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkListBoxRow_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+#define arginfo_class_Gtk4_GtkListBoxRow_get_action_target_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
+
+#define arginfo_class_Gtk4_GtkListBoxRow_set_action_name arginfo_class_Gtk4_GtkActionable_set_action_name
+
+#define arginfo_class_Gtk4_GtkListBoxRow_set_action_target_value arginfo_class_Gtk4_GtkActionable_set_action_target_value
+
+#define arginfo_class_Gtk4_GtkListBoxRow_set_detailed_action_name arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name
+
 #define arginfo_class_Gtk4_GtkListBoxRow_vfunc_activate arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkListItem___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -3564,7 +3620,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkPageSetup_to_file arginfo_class_Gtk4_GtkPageSetup_load_file
 
-#define arginfo_class_Gtk4_GtkPageSetup_to_gvariant arginfo_class_Gtk4_GtkDropTarget_get_value
+#define arginfo_class_Gtk4_GtkPageSetup_to_gvariant arginfo_class_Gtk4_GtkActionable_get_action_target_value
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPageSetup_to_key_file, 0, 2, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, key_file, Gtk4\\GKeyFile, 0)
@@ -3679,7 +3735,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPaperSize_set_size
 	ZEND_ARG_OBJ_INFO(0, unit, Gtk4\\GtkUnit, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_GtkPaperSize_to_gvariant arginfo_class_Gtk4_GtkDropTarget_get_value
+#define arginfo_class_Gtk4_GtkPaperSize_to_gvariant arginfo_class_Gtk4_GtkActionable_get_action_target_value
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPaperSize_to_key_file, 0, 2, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, key_file, Gtk4\\GKeyFile, 0)
@@ -4375,7 +4431,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkPrintSettings_to_file arginfo_class_Gtk4_GtkPageSetup_load_file
 
-#define arginfo_class_Gtk4_GtkPrintSettings_to_gvariant arginfo_class_Gtk4_GtkDropTarget_get_value
+#define arginfo_class_Gtk4_GtkPrintSettings_to_gvariant arginfo_class_Gtk4_GtkActionable_get_action_target_value
 
 #define arginfo_class_Gtk4_GtkPrintSettings_to_key_file arginfo_class_Gtk4_GtkPageSetup_to_key_file
 
@@ -6366,6 +6422,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkToggleButton_set_g
 	ZEND_ARG_OBJ_INFO(0, group, Gtk4\\GtkToggleButton, 1)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkToggleButton_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+#define arginfo_class_Gtk4_GtkToggleButton_get_action_target_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
+
+#define arginfo_class_Gtk4_GtkToggleButton_set_action_name arginfo_class_Gtk4_GtkActionable_set_action_name
+
+#define arginfo_class_Gtk4_GtkToggleButton_set_action_target_value arginfo_class_Gtk4_GtkActionable_set_action_target_value
+
+#define arginfo_class_Gtk4_GtkToggleButton_set_detailed_action_name arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name
+
 #define arginfo_class_Gtk4_GtkTreeExpander___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
 #define arginfo_class_Gtk4_GtkTreeExpander_get_child arginfo_class_Gtk4_GtkAboutDialog_get_focus
@@ -7171,6 +7237,8 @@ ZEND_METHOD(Gtk4_GtkActionBar, pack_start);
 ZEND_METHOD(Gtk4_GtkActionBar, remove);
 ZEND_METHOD(Gtk4_GtkActionBar, set_center_widget);
 ZEND_METHOD(Gtk4_GtkActionBar, set_revealed);
+ZEND_METHOD(Gtk4_GtkActionableObject, __construct);
+ZEND_METHOD(Gtk4_GtkActionable, set_detailed_action_name);
 ZEND_METHOD(Gtk4_GtkAdjustment, __construct);
 ZEND_METHOD(Gtk4_GtkAdjustment, clamp_page);
 ZEND_METHOD(Gtk4_GtkAdjustment, configure);
@@ -9427,6 +9495,24 @@ static const zend_function_entry class_Gtk4_GtkActionBar_methods[] = {
 	ZEND_FE_END
 };
 
+static const zend_function_entry class_Gtk4_GtkActionable_methods[] = {
+	ZEND_RAW_FENTRY("get_action_name", NULL, arginfo_class_Gtk4_GtkActionable_get_action_name, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("get_action_target_value", NULL, arginfo_class_Gtk4_GtkActionable_get_action_target_value, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_name", NULL, arginfo_class_Gtk4_GtkActionable_set_action_name, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_target_value", NULL, arginfo_class_Gtk4_GtkActionable_set_action_target_value, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Gtk4_GtkActionableObject_methods[] = {
+	ZEND_ME(Gtk4_GtkActionableObject, __construct, arginfo_class_Gtk4_GtkActionableObject___construct, ZEND_ACC_PRIVATE)
+	ZEND_RAW_FENTRY("get_action_name", zim_Gtk4_GtkActionable_get_action_name, arginfo_class_Gtk4_GtkActionableObject_get_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("get_action_target_value", zim_Gtk4_GtkActionable_get_action_target_value, arginfo_class_Gtk4_GtkActionableObject_get_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_name", zim_Gtk4_GtkActionable_set_action_name, arginfo_class_Gtk4_GtkActionableObject_set_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_target_value", zim_Gtk4_GtkActionable_set_action_target_value, arginfo_class_Gtk4_GtkActionableObject_set_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_detailed_action_name", zim_Gtk4_GtkActionable_set_detailed_action_name, arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_FE_END
+};
+
 static const zend_function_entry class_Gtk4_GtkAdjustment_methods[] = {
 	ZEND_ME(Gtk4_GtkAdjustment, __construct, arginfo_class_Gtk4_GtkAdjustment___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkAdjustment, clamp_page, arginfo_class_Gtk4_GtkAdjustment_clamp_page, ZEND_ACC_PUBLIC)
@@ -9653,6 +9739,11 @@ static const zend_function_entry class_Gtk4_GtkButton_methods[] = {
 	ZEND_ME(Gtk4_GtkButton, set_icon_name, arginfo_class_Gtk4_GtkButton_set_icon_name, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkButton, set_label, arginfo_class_Gtk4_GtkButton_set_label, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkButton, set_use_underline, arginfo_class_Gtk4_GtkButton_set_use_underline, ZEND_ACC_PUBLIC)
+	ZEND_RAW_FENTRY("get_action_name", zim_Gtk4_GtkActionable_get_action_name, arginfo_class_Gtk4_GtkButton_get_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("get_action_target_value", zim_Gtk4_GtkActionable_get_action_target_value, arginfo_class_Gtk4_GtkButton_get_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_name", zim_Gtk4_GtkActionable_set_action_name, arginfo_class_Gtk4_GtkButton_set_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_target_value", zim_Gtk4_GtkActionable_set_action_target_value, arginfo_class_Gtk4_GtkButton_set_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_detailed_action_name", zim_Gtk4_GtkActionable_set_detailed_action_name, arginfo_class_Gtk4_GtkButton_set_detailed_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_ME(Gtk4_GtkButton, vfunc_activate, arginfo_class_Gtk4_GtkButton_vfunc_activate, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkButton, vfunc_clicked, arginfo_class_Gtk4_GtkButton_vfunc_clicked, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
@@ -9730,6 +9821,11 @@ static const zend_function_entry class_Gtk4_GtkCheckButton_methods[] = {
 	ZEND_ME(Gtk4_GtkCheckButton, set_inconsistent, arginfo_class_Gtk4_GtkCheckButton_set_inconsistent, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCheckButton, set_label, arginfo_class_Gtk4_GtkCheckButton_set_label, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCheckButton, set_use_underline, arginfo_class_Gtk4_GtkCheckButton_set_use_underline, ZEND_ACC_PUBLIC)
+	ZEND_RAW_FENTRY("get_action_name", zim_Gtk4_GtkActionable_get_action_name, arginfo_class_Gtk4_GtkCheckButton_get_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("get_action_target_value", zim_Gtk4_GtkActionable_get_action_target_value, arginfo_class_Gtk4_GtkCheckButton_get_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_name", zim_Gtk4_GtkActionable_set_action_name, arginfo_class_Gtk4_GtkCheckButton_set_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_target_value", zim_Gtk4_GtkActionable_set_action_target_value, arginfo_class_Gtk4_GtkCheckButton_set_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_detailed_action_name", zim_Gtk4_GtkActionable_set_detailed_action_name, arginfo_class_Gtk4_GtkCheckButton_set_detailed_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_ME(Gtk4_GtkCheckButton, vfunc_activate, arginfo_class_Gtk4_GtkCheckButton_vfunc_activate, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCheckButton, vfunc_toggled, arginfo_class_Gtk4_GtkCheckButton_vfunc_toggled, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
@@ -10713,6 +10809,11 @@ static const zend_function_entry class_Gtk4_GtkListBoxRow_methods[] = {
 	ZEND_ME(Gtk4_GtkListBoxRow, set_child, arginfo_class_Gtk4_GtkListBoxRow_set_child, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkListBoxRow, set_header, arginfo_class_Gtk4_GtkListBoxRow_set_header, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkListBoxRow, set_selectable, arginfo_class_Gtk4_GtkListBoxRow_set_selectable, ZEND_ACC_PUBLIC)
+	ZEND_RAW_FENTRY("get_action_name", zim_Gtk4_GtkActionable_get_action_name, arginfo_class_Gtk4_GtkListBoxRow_get_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("get_action_target_value", zim_Gtk4_GtkActionable_get_action_target_value, arginfo_class_Gtk4_GtkListBoxRow_get_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_name", zim_Gtk4_GtkActionable_set_action_name, arginfo_class_Gtk4_GtkListBoxRow_set_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_target_value", zim_Gtk4_GtkActionable_set_action_target_value, arginfo_class_Gtk4_GtkListBoxRow_set_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_detailed_action_name", zim_Gtk4_GtkActionable_set_detailed_action_name, arginfo_class_Gtk4_GtkListBoxRow_set_detailed_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_ME(Gtk4_GtkListBoxRow, vfunc_activate, arginfo_class_Gtk4_GtkListBoxRow_vfunc_activate, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
@@ -12179,6 +12280,11 @@ static const zend_function_entry class_Gtk4_GtkToggleButton_methods[] = {
 	ZEND_ME(Gtk4_GtkToggleButton, get_active, arginfo_class_Gtk4_GtkToggleButton_get_active, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkToggleButton, set_active, arginfo_class_Gtk4_GtkToggleButton_set_active, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkToggleButton, set_group, arginfo_class_Gtk4_GtkToggleButton_set_group, ZEND_ACC_PUBLIC)
+	ZEND_RAW_FENTRY("get_action_name", zim_Gtk4_GtkActionable_get_action_name, arginfo_class_Gtk4_GtkToggleButton_get_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("get_action_target_value", zim_Gtk4_GtkActionable_get_action_target_value, arginfo_class_Gtk4_GtkToggleButton_get_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_name", zim_Gtk4_GtkActionable_set_action_name, arginfo_class_Gtk4_GtkToggleButton_set_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_action_target_value", zim_Gtk4_GtkActionable_set_action_target_value, arginfo_class_Gtk4_GtkToggleButton_set_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("set_detailed_action_name", zim_Gtk4_GtkActionable_set_detailed_action_name, arginfo_class_Gtk4_GtkToggleButton_set_detailed_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_FE_END
 };
 
@@ -12540,6 +12646,27 @@ static zend_class_entry *register_class_Gtk4_GtkActionBar(zend_class_entry *clas
 	return class_entry;
 }
 
+static zend_class_entry *register_class_Gtk4_GtkActionable(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkActionable", class_Gtk4_GtkActionable_methods);
+	class_entry = zend_register_internal_interface(&ce);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GtkActionableObject(zend_class_entry *class_entry_Gtk4_GObject, zend_class_entry *class_entry_Gtk4_GtkActionable)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkActionableObject", class_Gtk4_GtkActionableObject_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, ZEND_ACC_FINAL|ZEND_ACC_NOT_SERIALIZABLE);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
+
+	return class_entry;
+}
+
 static zend_class_entry *register_class_Gtk4_GtkAdjustment(zend_class_entry *class_entry_Gtk4_GObject)
 {
 	zend_class_entry ce, *class_entry;
@@ -12758,12 +12885,13 @@ static zend_class_entry *register_class_Gtk4_GtkBuilderScopeObject(zend_class_en
 	return class_entry;
 }
 
-static zend_class_entry *register_class_Gtk4_GtkButton(zend_class_entry *class_entry_Gtk4_GtkWidget)
+static zend_class_entry *register_class_Gtk4_GtkButton(zend_class_entry *class_entry_Gtk4_GtkWidget, zend_class_entry *class_entry_Gtk4_GtkActionable)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkButton", class_Gtk4_GtkButton_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkWidget, 0);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
 
 	return class_entry;
 }
@@ -12799,12 +12927,13 @@ static zend_class_entry *register_class_Gtk4_GtkCenterLayout(zend_class_entry *c
 	return class_entry;
 }
 
-static zend_class_entry *register_class_Gtk4_GtkCheckButton(zend_class_entry *class_entry_Gtk4_GtkWidget)
+static zend_class_entry *register_class_Gtk4_GtkCheckButton(zend_class_entry *class_entry_Gtk4_GtkWidget, zend_class_entry *class_entry_Gtk4_GtkActionable)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkCheckButton", class_Gtk4_GtkCheckButton_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkWidget, 0);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
 
 	return class_entry;
 }
@@ -13922,12 +14051,13 @@ static zend_class_entry *register_class_Gtk4_GtkListBox(zend_class_entry *class_
 	return class_entry;
 }
 
-static zend_class_entry *register_class_Gtk4_GtkListBoxRow(zend_class_entry *class_entry_Gtk4_GtkWidget)
+static zend_class_entry *register_class_Gtk4_GtkListBoxRow(zend_class_entry *class_entry_Gtk4_GtkWidget, zend_class_entry *class_entry_Gtk4_GtkActionable)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkListBoxRow", class_Gtk4_GtkListBoxRow_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkWidget, 0);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
 
 	return class_entry;
 }
@@ -15676,12 +15806,13 @@ static zend_class_entry *register_class_Gtk4_GtkTextWindowType(void)
 	return class_entry;
 }
 
-static zend_class_entry *register_class_Gtk4_GtkToggleButton(zend_class_entry *class_entry_Gtk4_GtkButton)
+static zend_class_entry *register_class_Gtk4_GtkToggleButton(zend_class_entry *class_entry_Gtk4_GtkButton, zend_class_entry *class_entry_Gtk4_GtkActionable)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkToggleButton", class_Gtk4_GtkToggleButton_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkButton, 0);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
 
 	return class_entry;
 }

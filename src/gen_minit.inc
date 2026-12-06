@@ -129,6 +129,10 @@
   phpgtk::register_enum(GDK_TYPE_INTERP_TYPE, register_class_Gtk4_GdkInterpType());
   phpgtk::register_enum(GDK_TYPE_PIXBUF_ROTATION, register_class_Gtk4_GdkPixbufRotation());
 // --- interfaces and classes, parents first
+  zend_class_entry *ce_GtkActionable = register_class_Gtk4_GtkActionable();
+  phpgtk::register_interface("GtkActionable", ce_GtkActionable, GTK_TYPE_ACTIONABLE);
+  zend_class_entry *ce_GtkActionableObject = register_class_Gtk4_GtkActionableObject(ce_GObject, ce_GtkActionable);
+  phpgtk::register_interface_fallback(GTK_TYPE_ACTIONABLE, ce_GtkActionableObject);
   zend_class_entry *ce_GtkAdjustment = register_class_Gtk4_GtkAdjustment(ce_GObject);
   phpgtk::register_class("GtkAdjustment", ce_GtkAdjustment, GTK_TYPE_ADJUSTMENT);
   zend_class_entry *ce_GtkAlertDialog = register_class_Gtk4_GtkAlertDialog(ce_GObject);
@@ -479,7 +483,7 @@
   phpgtk::register_class("GtkBox", ce_GtkBox, GTK_TYPE_BOX);
   zend_class_entry *ce_GtkBoxLayout = register_class_Gtk4_GtkBoxLayout(ce_GtkLayoutManager, ce_GtkOrientable);
   phpgtk::register_class("GtkBoxLayout", ce_GtkBoxLayout, GTK_TYPE_BOX_LAYOUT);
-  zend_class_entry *ce_GtkButton = register_class_Gtk4_GtkButton(ce_GtkWidget);
+  zend_class_entry *ce_GtkButton = register_class_Gtk4_GtkButton(ce_GtkWidget, ce_GtkActionable);
   phpgtk::register_class("GtkButton", ce_GtkButton, GTK_TYPE_BUTTON);
   zend_class_entry *ce_GtkCalendar = register_class_Gtk4_GtkCalendar(ce_GtkWidget);
   phpgtk::register_class("GtkCalendar", ce_GtkCalendar, GTK_TYPE_CALENDAR);
@@ -487,7 +491,7 @@
   phpgtk::register_class("GtkCenterBox", ce_GtkCenterBox, GTK_TYPE_CENTER_BOX);
   zend_class_entry *ce_GtkCenterLayout = register_class_Gtk4_GtkCenterLayout(ce_GtkLayoutManager);
   phpgtk::register_class("GtkCenterLayout", ce_GtkCenterLayout, GTK_TYPE_CENTER_LAYOUT);
-  zend_class_entry *ce_GtkCheckButton = register_class_Gtk4_GtkCheckButton(ce_GtkWidget);
+  zend_class_entry *ce_GtkCheckButton = register_class_Gtk4_GtkCheckButton(ce_GtkWidget, ce_GtkActionable);
   phpgtk::register_class("GtkCheckButton", ce_GtkCheckButton, GTK_TYPE_CHECK_BUTTON);
   zend_class_entry *ce_GtkColorDialogButton = register_class_Gtk4_GtkColorDialogButton(ce_GtkWidget);
   phpgtk::register_class("GtkColorDialogButton", ce_GtkColorDialogButton, GTK_TYPE_COLOR_DIALOG_BUTTON);
@@ -559,7 +563,7 @@
   phpgtk::register_class("GtkLabel", ce_GtkLabel, GTK_TYPE_LABEL);
   zend_class_entry *ce_GtkListBox = register_class_Gtk4_GtkListBox(ce_GtkWidget);
   phpgtk::register_class("GtkListBox", ce_GtkListBox, GTK_TYPE_LIST_BOX);
-  zend_class_entry *ce_GtkListBoxRow = register_class_Gtk4_GtkListBoxRow(ce_GtkWidget);
+  zend_class_entry *ce_GtkListBoxRow = register_class_Gtk4_GtkListBoxRow(ce_GtkWidget, ce_GtkActionable);
   phpgtk::register_class("GtkListBoxRow", ce_GtkListBoxRow, GTK_TYPE_LIST_BOX_ROW);
   zend_class_entry *ce_GtkListView = register_class_Gtk4_GtkListView(ce_GtkWidget, ce_GtkOrientable, ce_GtkScrollable);
   phpgtk::register_class("GtkListView", ce_GtkListView, GTK_TYPE_LIST_VIEW);
@@ -619,7 +623,7 @@
   phpgtk::register_class("GtkText", ce_GtkText, GTK_TYPE_TEXT);
   zend_class_entry *ce_GtkTextView = register_class_Gtk4_GtkTextView(ce_GtkWidget, ce_GtkScrollable);
   phpgtk::register_class("GtkTextView", ce_GtkTextView, GTK_TYPE_TEXT_VIEW);
-  zend_class_entry *ce_GtkToggleButton = register_class_Gtk4_GtkToggleButton(ce_GtkButton);
+  zend_class_entry *ce_GtkToggleButton = register_class_Gtk4_GtkToggleButton(ce_GtkButton, ce_GtkActionable);
   phpgtk::register_class("GtkToggleButton", ce_GtkToggleButton, GTK_TYPE_TOGGLE_BUTTON);
   zend_class_entry *ce_GtkTreeExpander = register_class_Gtk4_GtkTreeExpander(ce_GtkWidget);
   phpgtk::register_class("GtkTreeExpander", ce_GtkTreeExpander, GTK_TYPE_TREE_EXPANDER);
@@ -682,6 +686,7 @@
   zend_class_entry *ce_GtkNoSelection = register_class_Gtk4_GtkNoSelection(ce_GObject, ce_GListModel, ce_GtkSelectionModel);
   phpgtk::register_class("GtkNoSelection", ce_GtkNoSelection, GTK_TYPE_NO_SELECTION);
 // --- vfunc thunks for PHP subclasses (core/subtype.h)
+  register_vfuncs_GtkActionable();
   register_vfuncs_GtkAdjustment();
   register_vfuncs_GtkApplication();
   register_vfuncs_GtkButton();

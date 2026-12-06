@@ -33,6 +33,8 @@ final class GtkCheckButtonSmokeTest extends GtkTestCase
         self::assertSame('smoke', $o->get_label());
         $o->set_use_underline(true);
         self::assertTrue($o->get_use_underline());
+        $o->set_action_name('smoke');
+        self::assertSame('smoke', $o->get_action_name());
     }
 
     public function testPropertyRoundTrips(): void

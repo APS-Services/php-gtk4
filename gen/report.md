@@ -693,6 +693,10 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
+## GtkActionable
+
+- `set_action_target` — varargs
+
 ## GtkAdjustment
 
 - `smoke test` — smoke-skip.txt: the sample (every argument 1.0: upper == lower with a page size) is refused by newer GTK (gvsbuild on Windows); LayoutTest builds it with a real range
@@ -1648,6 +1652,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `Gtk/GtkAboutDialog.cpp`
 - `Gtk/GtkActionBar.cpp`
+- `Gtk/GtkActionable.cpp`
 - `Gtk/GtkAdjustment.cpp`
 - `Gtk/GtkAlertDialog.cpp`
 - `Gtk/GtkApplication.cpp`

@@ -59,6 +59,9 @@ const char *subtype_keep_string(GObject *obj, const char *slot, const char *valu
 // The GVariantType twin: validated first, nullptr with a TypeError naming `origin` otherwise.
 const GVariantType *subtype_keep_variant_type(GObject *obj, const char *origin, const char *slot,
                                               const char *value);
+// The GVariant twin (GtkActionable.get_action_target_value): takes `value` (floating or new,
+// nullptr passes through), returns the kept one.
+GVariant *subtype_keep_variant(GObject *obj, const char *slot, GVariant *value);
 
 // RSHUTDOWN: drop the per-request vfunc lookup cache (keyed by class entries that die now).
 void subtype_request_shutdown();

@@ -29,6 +29,8 @@ final class GtkListBoxRowSmokeTest extends GtkTestCase
         self::assertTrue($o->get_activatable());
         $o->set_selectable(true);
         self::assertTrue($o->get_selectable());
+        $o->set_action_name('smoke');
+        self::assertSame('smoke', $o->get_action_name());
     }
 
     public function testPropertyRoundTrips(): void

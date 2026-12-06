@@ -13,6 +13,7 @@
 #include <deque>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -193,10 +194,12 @@ void warn_about_unbound_vfuncs(zend_class_entry *ce, GType type) {
 
 // The PHP method a property of an interface the class implements maps to: GAction's
 // `state-type` is answered by get_state_type() and GtkOrientable's `orientation` set by
-// set_orientation() - the interface declares the accessor next to the property.
+// set_orientation() - the interface declares the accessor next to the property. GtkActionable's
+// `action-target` is the one whose accessors say more: get/set_action_target_value().
 std::string property_accessor(const char *prefix, const char *property) {
   std::string method = prefix;
   for (const char *c = property; *c != '\0'; c++) method += *c == '-' ? '_' : *c;
+  if (std::string_view(property) == "action-target") method += "_value";
   return method;
 }
 
@@ -522,6 +525,20 @@ const GVariantType *subtype_keep_variant_type(GObject *obj, const char *origin, 
   kept = g_variant_type_new(value);
   g_object_set_qdata_full(obj, q, kept, reinterpret_cast<GDestroyNotify>(g_variant_type_free));
   return kept;
+}
+
+// Thunks returning a borrowed `GVariant *`: the instance keeps PHP's answer, sunk.
+GVariant *subtype_keep_variant(GObject *obj, const char *slot, GVariant *value) {
+  if (value == nullptr) return nullptr;
+  g_variant_ref_sink(value);
+  const GQuark q = keep_quark(slot);
+  auto *kept = static_cast<GVariant *>(g_object_get_qdata(obj, q));
+  if (kept != nullptr && g_variant_equal(kept, value) == TRUE) {
+    g_variant_unref(value);
+    return kept;
+  }
+  g_object_set_qdata_full(obj, q, value, reinterpret_cast<GDestroyNotify>(g_variant_unref));
+  return value;
 }
 
 // wrap(): the PHP class behind a PHP GType in this request (no autoload), or nullptr.

@@ -180,7 +180,7 @@ GVariant *fail(zval *value, const GVariantType *type) {
 }
 }  // namespace
 
-// PHP value -> GVariant of `type` (or inferred when nullptr), `depth` levels into the value.
+// PHP value -> GVariant of `type` (inferred when nullptr or `*`), `depth` levels into the value.
 static GVariant *php_to_variant_at(zval *value, const GVariantType *type, int depth) {
   ZVAL_DEREF(value);
   // A GVariant cannot be deeper than this either (GVariant's own limit is 64 for a type
@@ -191,6 +191,8 @@ static GVariant *php_to_variant_at(zval *value, const GVariantType *type, int de
     return nullptr;
   }
   if (GVariant *given = variant_of_handle(value); given != nullptr) return from_handle(given, type);
+  // `*` is any type: what inference picks (GtkActionable's `action-target` property declares it)
+  if (type != nullptr && g_variant_type_equal(type, G_VARIANT_TYPE_ANY)) type = nullptr;
   if (type == nullptr) {
     // Inference
     switch (Z_TYPE_P(value)) {
@@ -401,7 +403,7 @@ static GVariant *php_to_variant_at(zval *value, const GVariantType *type, int de
   return fail(value, type);
 }
 
-// PHP value -> GVariant of `type` (or inferred when nullptr); see variant.h.
+// PHP value -> GVariant of `type` (inferred when nullptr or `*`); see variant.h.
 GVariant *php_to_variant(zval *value, const GVariantType *type) {
   return php_to_variant_at(value, type, 0);
 }

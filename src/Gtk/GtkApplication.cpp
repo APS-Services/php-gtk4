@@ -70,6 +70,10 @@ ZEND_METHOD(Gtk4_GtkApplication, get_accels_for_action) {
   ZEND_PARSE_PARAMETERS_END();
   GtkApplication *self = PHPGTK_SELF(GtkApplication, GTK_TYPE_APPLICATION);
   if (!phpgtk::check_utf8(detailed_action_name, 1)) RETURN_THROWS();
+  if (!(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action_name)))) {
+    zend_argument_value_error(1, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   strv_to_php(gtk_application_get_accels_for_action(self, ZSTR_VAL(detailed_action_name)),
               Transfer::Full, return_value);
 }
@@ -202,6 +206,10 @@ ZEND_METHOD(Gtk4_GtkApplication, set_accels_for_action) {
   ZEND_PARSE_PARAMETERS_END();
   GtkApplication *self = PHPGTK_SELF(GtkApplication, GTK_TYPE_APPLICATION);
   if (!phpgtk::check_utf8(detailed_action_name, 1)) RETURN_THROWS();
+  if (!(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action_name)))) {
+    zend_argument_value_error(1, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
   char **accels_v = strv_from_php(accels);
   if (accels_v == nullptr) RETURN_THROWS();
   gtk_application_set_accels_for_action(self, ZSTR_VAL(detailed_action_name),

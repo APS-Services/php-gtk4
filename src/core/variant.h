@@ -19,7 +19,7 @@ void variant_to_php(GVariant *variant, zval *rv);
 
 // Returns a floating-or-full reference the caller sinks/owns, or nullptr
 // (TypeError thrown) if the value does not fit `type`. `type` may be nullptr
-// to infer.
+// or `*` (any type) to infer.
 GVariant *php_to_variant(zval *value, const GVariantType *type);
 
 // A D-Bus message body: always a tuple. `type` is the tuple type (a method's in/out

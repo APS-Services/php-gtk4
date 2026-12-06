@@ -27,6 +27,8 @@ final class GtkToggleButtonSmokeTest extends GtkTestCase
         $o = $this->subject();
         $o->set_active(true);
         self::assertTrue($o->get_active());
+        $o->set_action_name('smoke');
+        self::assertSame('smoke', $o->get_action_name());
     }
 
     public function testPropertyRoundTrips(): void

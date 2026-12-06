@@ -247,6 +247,19 @@ inline bool valid_menu_attribute_name(const char *name) {
   return true;
 }
 
+// A name g_action_parse_detailed_name() accepts (`name`, `name::target`, `name(gvariant)`):
+// GtkActionable and GMenuItem call g_error(), which ends the process, on one it refuses.
+inline bool is_detailed_action(const char *name) {
+  gchar *action = nullptr;
+  GVariant *target = nullptr;
+  GError *error = nullptr;
+  const bool ok = g_action_parse_detailed_name(name, &action, &target, &error) == TRUE;
+  g_free(action);
+  if (target != nullptr) g_variant_unref(target);
+  g_clear_error(&error);
+  return ok;
+}
+
 // g_application_bind_busy_property() asserts the property exists and is a boolean.
 inline bool has_boolean_property(GObject *object, const char *property) {
   GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(object), property);

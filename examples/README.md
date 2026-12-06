@@ -261,6 +261,7 @@ The other GSK and printing classes have generated pages so far.
 
 | File | Shows |
 | ---- | ----- |
+| [GtkActionable.php](GtkActionable.php) | buttons bound to actions by name: a click activates, a disabled action greys out, a boolean state checks the box |
 | [GtkCheckButton.php](GtkCheckButton.php) | check boxes, radio groups via set_group(), and the inconsistent state |
 | [GtkToggleButton.php](GtkToggleButton.php) | a button that stays pressed; set_group() makes a radio bar |
 | [GtkSpinButton.php](GtkSpinButton.php) | a number entry with arrows - ranges, increments, digits, wrap and spin() |
