@@ -236,6 +236,7 @@ ZEND_METHOD(Gtk4_GskStroke, set_dash) {
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(dash), item) {
+    ZVAL_DEREF(item);
     if (Z_TYPE_P(item) != IS_DOUBLE && Z_TYPE_P(item) != IS_LONG) {
       zend_argument_type_error(1, "must be a list of float, %s found in it",
                                zend_zval_value_name(item));

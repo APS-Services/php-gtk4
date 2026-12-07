@@ -144,7 +144,8 @@ back on a thread of its own: `GTK4_G()` resolves through per-thread storage unde
 callback that runs on one of GTK's worker threads reads globals that do not exist there. A
 `GLogWriterFunc` that recorded into the module globals segfaulted exactly this way — NTS has a
 single globals block and never noticed, and the sanitizer and valgrind stages did not either.
-`phpgtk::on_gui_thread()` (`src/core/mainloop.h`) is the guard for that case.
+`ours()` in `src/core/diagnostics.cpp` is the guard for that case: the log writer touches the module globals
+only on the thread that claimed them at RINIT.
 
 **Using GTK from more than one thread** does not work, and that is GTK's rule, not ours: every
 `gtk_*` call must come from the thread that owns the default `GMainContext` — the one that ran

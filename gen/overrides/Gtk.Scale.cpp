@@ -1,5 +1,6 @@
 // GtkScaleFormatValueFunc (notified scope): the PHP callable lives in a Callback owned by GTK.
 #include "core/callback.h"
+#include "core/error.h"
 #include "core/teardown.h"
 
 #include <array>
@@ -14,12 +15,17 @@ char *format_value_func(GtkScale *scale, double value, gpointer data) {
   wrap(G_OBJECT(scale), args.data());
   ZVAL_DOUBLE(&args[1], value);
   zval retval;
+  const char *origin = cb->origin;  // the call (or a __toString()) may free cb
   const bool ok = callback_invoke(cb, 2, args.data(), &retval);
   char *text = nullptr;
   if (ok && !Z_ISUNDEF(retval)) {
-    zend_string *s = zval_get_string(&retval);
-    text = g_strdup(ZSTR_VAL(s));
-    zend_string_release(s);
+    zend_string *s = zval_try_get_string(&retval);
+    if (s == nullptr) {  // __toString() threw: through the boundary like the callable's own throw
+      report_pending_exception(origin);
+    } else {
+      text = g_strdup(ZSTR_VAL(s));
+      zend_string_release(s);
+    }
   }
   zval_ptr_dtor(&retval);
   zval_ptr_dtor(args.data());

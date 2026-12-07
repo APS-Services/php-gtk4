@@ -380,11 +380,12 @@ final class TypeMap
                 'result'];
         }
         // GActionGroup.list_actions: GLib walks the result without a NULL check, so a refused
-        // value (TypeError reported) still yields an empty list rather than a crash.
+        // value (TypeError reported) or a throw still yields an empty list rather than a crash.
         if (self::isStrv($t) && $v->retTransfer === 'full') {
-            return [['decl' => 'char **result = nullptr;', 'default' => 'g_new0(char *, 1)'],
-                ['if (Z_TYPE(ret) == IS_ARRAY) result = strv_from_php(&ret);',
-                    'if (result == nullptr) result = g_new0(char *, 1);'], 'result'];
+            return [['decl' => 'char **result = g_new0(char *, 1);', 'default' => 'g_new0(char *, 1)'],
+                ['char **list = Z_TYPE(ret) == IS_ARRAY ? strv_from_php(&ret) : nullptr;',
+                    'if (list != nullptr) {', '  g_free(static_cast<void *>(result));', '  result = list;', '}'],
+                'result'];
         }
         if ($t->name === 'GLib.Variant' && $v->retTransfer === 'full') {
             // converted against the type the object itself declares for the value where there is

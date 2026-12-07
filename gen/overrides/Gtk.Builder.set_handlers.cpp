@@ -20,6 +20,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, set_handlers) {
   zval *entry = nullptr;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_STR_KEY_VAL(Z_ARRVAL_P(handlers), name, entry) {
+    ZVAL_DEREF(entry);
     if (name == nullptr) {
       zend_argument_value_error(1, "must be keyed by handler name, not by position");
       RETURN_THROWS();

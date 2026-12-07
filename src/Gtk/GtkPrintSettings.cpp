@@ -1240,8 +1240,11 @@ ZEND_METHOD(Gtk4_GtkPrintSettings, set_page_ranges) {
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(ranges), item) {
-    zval *start = Z_TYPE_P(item) == IS_ARRAY ? zend_hash_index_find(Z_ARRVAL_P(item), 0) : nullptr;
-    zval *end = Z_TYPE_P(item) == IS_ARRAY ? zend_hash_index_find(Z_ARRVAL_P(item), 1) : nullptr;
+    ZVAL_DEREF(item);
+    zval *start =
+        Z_TYPE_P(item) == IS_ARRAY ? zend_hash_index_find_deref(Z_ARRVAL_P(item), 0) : nullptr;
+    zval *end =
+        Z_TYPE_P(item) == IS_ARRAY ? zend_hash_index_find_deref(Z_ARRVAL_P(item), 1) : nullptr;
     if (start == nullptr || end == nullptr || Z_TYPE_P(start) != IS_LONG ||
         Z_TYPE_P(end) != IS_LONG || zend_hash_num_elements(Z_ARRVAL_P(item)) != 2) {
       zend_argument_value_error(1, "item " ZEND_LONG_FMT " must be an [int $start, int $end] pair",

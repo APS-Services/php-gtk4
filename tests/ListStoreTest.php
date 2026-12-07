@@ -8,6 +8,7 @@ use Gtk4\GListModel;
 use Gtk4\GListStore;
 use Gtk4\GObject;
 use Gtk4\PhpValue;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Gtk4\PhpValue (PHP data as a GObject) and Gtk4\GListStore / GListModel. */
 final class ListStoreTest extends GtkTestCase
@@ -118,5 +119,21 @@ final class ListStoreTest extends GtkTestCase
         $store->append(new PhpValue(2));
         $store->remove(0);
         self::assertSame([[0, 0, 1, 1], [1, 0, 1, 2], [0, 1, 0, 1]], $events);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notAGObjectClass(): iterable
+    {
+        yield 'unknown name' => ['NoSuchClass'];
+        yield 'a scalar' => ['int'];
+        yield 'a boxed type' => ['Gtk4\GdkRGBA'];
+    }
+
+    #[DataProvider('notAGObjectClass')]
+    public function testTheItemTypeMustNameARegisteredGObjectClass(string $type): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage("must name a registered GObject class, \"$type\" given");
+        new GListStore($type);
     }
 }

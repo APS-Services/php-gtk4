@@ -63,6 +63,7 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
     diagnostic("php-gtk4: callback installed by %s is no longer callable", cb->origin);
     return false;
   }
+  const char *origin = cb->origin;  // the call may free cb: a callable that removes itself
   fci.retval = retval;
   fci.params = args;
   fci.param_count = argc;
@@ -71,7 +72,7 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   if (!ok) {
     zval_ptr_dtor(retval);
     ZVAL_UNDEF(retval);
-    report_pending_exception(cb->origin);
+    report_pending_exception(origin);
   }
   callback_drain();  // the call may have replaced/removed callbacks
   return ok;

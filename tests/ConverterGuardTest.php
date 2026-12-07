@@ -16,6 +16,7 @@ use Gtk4\GtkLabel;
 use Gtk4\GtkNoSelection;
 use Gtk4\GtkStringList;
 use Gtk4\GtkTextBuffer;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * The shared converters that sit behind the guarded method surface convert like a typed
@@ -212,5 +213,33 @@ final class ConverterGuardTest extends GtkTestCase
         self::assertSame(0.25, $label->get_xalign());
         $this->expectException(\ValueError::class);
         $label->xalign = 5.0;
+    }
+
+    /**
+     * The bound is checked on the converted values: a weak caller's '200000' or 200000.0 becomes
+     * the same gint as 200000, and used to slip past a check that only looked at PHP ints.
+     */
+    #[TestWith(["'200000'"])]
+    #[TestWith(['200000.0'])]
+    public function testEmitBoundsALengthHoweverAWeakCallerSpellsIt(string $length): void
+    {
+        $buffer = new GtkTextBuffer(null);
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('byte length of the string before it (2)');
+        $this->weakly("\$b->emit('insert-text', \$b->get_start_iter(), 'ab', $length);", ['b' => $buffer]);
+    }
+
+    /** A length needs a text to measure: GTK takes strlen(NULL) for -1 and reads NULL for more. */
+    #[TestWith([5])]
+    #[TestWith([-1])]
+    #[TestWith([0])]
+    public function testEmitRefusesANullTextBeforeALength(int $length): void
+    {
+        $buffer = new GtkTextBuffer(null);
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #3 must not be null when a length follows it');
+        $buffer->emit('insert-text', $buffer->get_start_iter(), null, $length);
     }
 }

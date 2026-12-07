@@ -6,6 +6,7 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GSimpleAction;
 use Gtk4\GVariant;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Gtk4\GVariant: a value with a type PHP spelled, accepted wherever a plain value would be
@@ -139,5 +140,42 @@ final class GVariantTest extends GtkTestCase
             return;
         }
         self::fail("expected $class");
+    }
+
+    #[TestWith(['i'])]
+    #[TestWith(['b'])]
+    #[TestWith(['d'])]
+    public function testNullIsNotAScalarForAWeakCallerEither(string $type): void
+    {
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage("cannot convert null to GVariant type $type");
+        $this->weakly('return new \Gtk4\GVariant($type, null);', ['type' => $type]);
+    }
+
+    /**
+     * Object-path and signature keys are strings too; they used to go through zval_get_long()
+     * and land on index 0, each overwriting the last.
+     *
+     * @param array<mixed> $entries
+     */
+    #[TestWith(['a{os}', ['/a' => 'x', '/b' => 'y']])]
+    #[TestWith(['a{gs}', ['i' => 'x', 's' => 'y']])]
+    #[TestWith(['a{is}', [5 => 'x', 7 => 'y']])]
+    public function testADictionaryKeepsEveryKey(string $type, array $entries): void
+    {
+        self::assertSame($entries, new GVariant($type, $entries)->unpack());
+    }
+
+    /**
+     * A string key follows PHP's own array-key rule both ways: "1" is the int key 1, as in
+     * ['1' => ...], and that key goes back as the string it was.
+     */
+    public function testANumericLookingStringKeyIsAnOrdinaryArrayKey(): void
+    {
+        $unpacked = new GVariant('a{ss}', ['1' => 'x', 'b' => 'y'])->unpack();
+
+        self::assertSame([1 => 'x', 'b' => 'y'], $unpacked);
+        self::assertSame('x', $unpacked['1']);
+        self::assertSame("{'1': 'x', 'b': 'y'}", new GVariant('a{ss}', $unpacked)->print());
     }
 }

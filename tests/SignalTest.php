@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GObject;
+use Gtk4\GtkLabel;
 
 /** src/core/gsignal: connect(), marshalling of signal args, return values. */
 final class SignalTest extends GtkTestCase
@@ -24,6 +25,33 @@ final class SignalTest extends GtkTestCase
         self::assertInstanceOf(\Gtk4\GParamSpec::class, $args[1]);
         self::assertSame('title', $args[1]->get_name());
         self::assertSame('captured with use()', $args[2]);
+    }
+
+    /**
+     * A method callable whose object is a reference ([&$target, 'method']): the connection keeps the
+     * object itself, so reassigning the variable neither frees it nor changes what the handler is.
+     */
+    public function testAMethodCallableWhoseObjectIsAReferenceKeepsTheObject(): void
+    {
+        $target = new class {
+            public int $calls = 0;
+
+            public function hit(): void
+            {
+                $this->calls++;
+            }
+        };
+        $weak = \WeakReference::create($target);
+        $handler = [&$target, 'hit'];
+        $label = new GtkLabel('x');
+        $label->connect('notify::label', $handler);
+        $target = null;
+        unset($handler);
+
+        $alive = $weak->get();
+        self::assertNotNull($alive, 'the connection keeps the handler\'s object alive');
+        $label->set_label('y');
+        self::assertSame(1, $alive->calls);
     }
 
     public function testExtraArgumentsAreRejected(): void
@@ -189,5 +217,32 @@ final class SignalTest extends GtkTestCase
         self::assertTrue($signals['notify']['detailed']);
         self::assertSame('gboolean', $signals['query-tooltip']['return']);
         self::assertSame(['gint', 'gint', 'gboolean', 'GtkTooltip'], $signals['query-tooltip']['params']);
+    }
+
+    /**
+     * A handler without a return statement is the common case; its null must not reach the
+     * return value's conversion, which refused it from a strict caller and, from a weak one,
+     * handed it to Zend's weak parser (a deprecation naming parameter #0 of the running function).
+     */
+    public function testAHandlerThatReturnsNothingAnswersTheSignalsDefault(): void
+    {
+        $w = $this->window();
+        $w->connect('close-request', static function (): void {
+            // no return statement
+        });
+        $reports = [];
+        set_error_handler(static function (int $no, string $message) use (&$reports): bool {
+            $reports[] = $message;
+            return true;
+        });
+        try {
+            $strict = $w->emit('close-request');
+            $weak = $this->weakly("return \$w->emit('close-request');", ['w' => $w]);
+        } finally {
+            restore_error_handler();
+        }
+        self::assertFalse($strict);
+        self::assertFalse($weak);
+        self::assertSame([], $reports);
     }
 }

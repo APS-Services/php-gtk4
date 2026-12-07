@@ -20,6 +20,7 @@ GListModel *create_model_func(gpointer item, gpointer data) {
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;
+  const char *origin = cb->origin;  // the call (or a __toString()) may free cb
   const bool ok = callback_invoke(cb, 1, &arg, &retval);
   GListModel *children = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) != IS_NULL) {
@@ -28,9 +29,9 @@ GListModel *create_model_func(gpointer item, gpointer data) {
       children = G_LIST_MODEL(g_object_ref(obj));  // transfer full
     } else {
       if (EG(exception) == nullptr) {
-        zend_type_error("%s(): the create function must return a GListModel or null", cb->origin);
+        zend_type_error("%s(): the create function must return a GListModel or null", origin);
       }
-      report_pending_exception(cb->origin);
+      report_pending_exception(origin);
     }
   }
   zval_ptr_dtor(&retval);

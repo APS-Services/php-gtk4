@@ -833,11 +833,14 @@ gchar **vfunc_thunk_list_actions(GActionGroup *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  char **result = nullptr;
+  char **result = g_new0(char *, 1);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    if (Z_TYPE(ret) == IS_ARRAY) result = strv_from_php(&ret);
-    if (result == nullptr) result = g_new0(char *, 1);
+    char **list = Z_TYPE(ret) == IS_ARRAY ? strv_from_php(&ret) : nullptr;
+    if (list != nullptr) {
+      g_free(static_cast<void *>(result));
+      result = list;
+    }
   }
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

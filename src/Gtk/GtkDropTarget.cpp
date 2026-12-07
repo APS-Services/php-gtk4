@@ -177,6 +177,7 @@ ZEND_METHOD(Gtk4_GtkDropTarget, set_gtypes) {
   zval *entry = nullptr;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(types, entry) {
+    ZVAL_DEREF(entry);
     if (Z_TYPE_P(entry) != IS_STRING) {
       zend_argument_type_error(1, "must be a list of type names");
       RETURN_THROWS();

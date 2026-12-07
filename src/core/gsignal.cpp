@@ -20,6 +20,32 @@ struct PhpClosure {
 
 namespace {
 
+// The callable as values: a reference is followed, and so is one inside a method callable
+// ([&$target, 'method']). The call cache borrows from what this keeps, and a reference could be
+// reassigned under it.
+void own_callable(zval *dst, zval *callable) {
+  ZVAL_DEREF(callable);
+  if (Z_TYPE_P(callable) != IS_ARRAY) {
+    ZVAL_COPY(dst, callable);
+    return;
+  }
+  array_init_size(dst, zend_hash_num_elements(Z_ARRVAL_P(callable)));
+  zend_ulong idx = 0;
+  zend_string *key = nullptr;
+  zval *item = nullptr;
+  // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
+  ZEND_HASH_FOREACH_KEY_VAL(Z_ARRVAL_P(callable), idx, key, item) {
+    ZVAL_DEREF(item);
+    Z_TRY_ADDREF_P(item);
+    if (key != nullptr) {
+      zend_hash_update(Z_ARRVAL_P(dst), key, item);
+    } else {
+      zend_hash_index_update(Z_ARRVAL_P(dst), idx, item);
+    }
+  }
+  ZEND_HASH_FOREACH_END();
+}
+
 // GClosure finalize notifier: untrack, release the callable and the signal name.
 void closure_finalize(gpointer, GClosure *c) {
   auto *pc = reinterpret_cast<PhpClosure *>(c);
@@ -71,8 +97,11 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
     ZVAL_UNDEF(&retval);
     zend_call_known_fcc(fcc, &retval, n_params, args, nullptr);
 
+    // A handler without a return statement is the common case: its null leaves the signal's
+    // return value as it stands (the type's zero unless an earlier handler set it) instead of
+    // being converted and refused.
     if (EG(exception) == nullptr && return_value != nullptr && !Z_ISUNDEF(retval) &&
-        G_VALUE_TYPE(return_value) != G_TYPE_INVALID) {
+        !Z_ISNULL(retval) && G_VALUE_TYPE(return_value) != G_TYPE_INVALID) {
       GValue tmp = G_VALUE_INIT;
       if (to_gvalue(&retval, G_VALUE_TYPE(return_value), &tmp)) {
         g_value_copy(&tmp, return_value);
@@ -88,13 +117,54 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
   // goes through the exception policy; nothing unwinds into GLib.
   report_pending_exception(origin);
 }
+
+// A signal whose class handler takes (text, length) - GtkTextBuffer::insert-text,
+// GtkEditable::insert-text - reads `length` bytes of `text` without looking: the methods bound
+// that pair (check_text_len) and so does emit(), or a length past the string was a heap
+// over-read inside GTK's own handler. Checked on the converted values, so a weak caller's '9'
+// or 9.0 is the same gint as 9, and a null text is refused outright. False with a ValueError
+// pending, numbered as emit()'s argument.
+bool text_lengths_fit(const GValue *params, uint32_t argc) {
+  for (uint32_t i = 1; i < argc; i++) {
+    const GValue *text = &params[i - 1];
+    const GValue *length = &params[i];
+    if (G_TYPE_FUNDAMENTAL(G_VALUE_TYPE(text)) != G_TYPE_STRING) continue;
+    zend_long len = 0;
+    switch (G_TYPE_FUNDAMENTAL(G_VALUE_TYPE(length))) {
+      case G_TYPE_INT:
+        len = g_value_get_int(length);
+        break;
+      case G_TYPE_LONG:
+        len = g_value_get_long(length);
+        break;
+      case G_TYPE_INT64:
+        len = static_cast<zend_long>(g_value_get_int64(length));
+        break;
+      default:
+        continue;
+    }
+    const char *str = g_value_get_string(text);
+    if (str == nullptr) {  // nothing to measure: GTK would take strlen(NULL) or read NULL
+      zend_argument_value_error(i + 1, "must not be null when a length follows it");
+      return false;
+    }
+    const auto size = static_cast<zend_long>(strlen(str));
+    if (len == -1 || (len >= 0 && len <= size)) continue;
+    zend_argument_value_error(i + 2,
+                              "must be -1 or between 0 and the byte length of the string before "
+                              "it (" ZEND_LONG_FMT ")",
+                              size);
+    return false;
+  }
+  return true;
+}
 }  // namespace
 
 // A floating GClosure around a PHP callable, marshalled like a signal handler. connect() sinks it
 // into the instance; GtkBuilder's scope hands it to GTK, which does the same.
 GClosure *php_closure_new(zval *callable, zend_string *origin) {
   auto *pc = reinterpret_cast<PhpClosure *>(g_closure_new_simple(sizeof(PhpClosure), nullptr));
-  ZVAL_COPY(&pc->callable, callable);
+  own_callable(&pc->callable, callable);
   pc->signal_name = zend_string_copy(origin);
   // Resolve the callable now, not per emission. The cache points at what `callable` already
   // keeps alive (a closure, its bound object, a method's class) for exactly as long as the
@@ -186,27 +256,6 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
     RETURN_THROWS();
   }
 
-  // A signal whose class handler takes (text, length) - GtkTextBuffer::insert-text,
-  // GtkEditable::insert-text - reads `length` bytes of `text` without looking: the methods bound
-  // that pair (check_text_len) and so does emit(), or a length past the string was a heap
-  // over-read inside GTK's own handler.
-  for (uint32_t i = 1; i < argc; i++) {
-    const GType prev = G_TYPE_FUNDAMENTAL(query.param_types[i - 1] & ~G_SIGNAL_TYPE_STATIC_SCOPE);
-    const GType cur = G_TYPE_FUNDAMENTAL(query.param_types[i] & ~G_SIGNAL_TYPE_STATIC_SCOPE);
-    const bool int_after_string =
-        prev == G_TYPE_STRING && (cur == G_TYPE_INT || cur == G_TYPE_LONG || cur == G_TYPE_INT64);
-    if (!int_after_string || Z_TYPE(args[i - 1]) != IS_STRING || Z_TYPE(args[i]) != IS_LONG)
-      continue;
-    const auto size = static_cast<zend_long>(Z_STRLEN(args[i - 1]));
-    const zend_long len = Z_LVAL(args[i]);
-    if (len == -1 || (len >= 0 && len <= size)) continue;
-    zend_argument_value_error(i + 2,
-                              "must be -1 or between 0 and the byte length of the string before "
-                              "it (" ZEND_LONG_FMT ")",
-                              size);
-    RETURN_THROWS();
-  }
-
   // instance + params
   auto *values = static_cast<GValue *>(safe_emalloc(argc + 1, sizeof(GValue), 0));
   // NOLINTNEXTLINE(readability-math-missing-parentheses) G_VALUE_INIT expands to a brace list
@@ -218,6 +267,7 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
     ok = phpgtk::to_gvalue(&args[i], query.param_types[i] & ~G_SIGNAL_TYPE_STATIC_SCOPE,
                            &values[i + 1]);
   }
+  ok = ok && text_lengths_fit(values + 1, argc);
   if (ok) {
     GValue ret = G_VALUE_INIT;
     const GType rtype = query.return_type & ~G_SIGNAL_TYPE_STATIC_SCOPE;

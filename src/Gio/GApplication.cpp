@@ -610,7 +610,9 @@ ZEND_METHOD(Gtk4_GApplication, run) {
     zval *item;
     // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
     ZEND_HASH_FOREACH_VAL(argv_ht, item) {
-      zend_string *s = zval_get_string(item);
+      ZVAL_DEREF(item);
+      zend_string *s = zval_try_get_string(item);
+      if (s == nullptr) RETURN_THROWS();  // __toString() threw: never run with it pending
       strings.emplace_back(ZSTR_VAL(s), ZSTR_LEN(s));
       zend_string_release(s);
     }

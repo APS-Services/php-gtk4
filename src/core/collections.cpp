@@ -112,7 +112,6 @@ void strv_to_php(const char *const *strv, zval *rv) {
     add_next_index_string(rv, *s);
 }
 
-// list<string> -> char** (NULL-terminated, owned by the caller).
 // PHP list -> C array of gint. Every element converts like an int parameter would.
 gint *int_array_from_php(zval *value, gsize *n, uint32_t arg) {
   HashTable *ht = Z_ARRVAL_P(value);
@@ -122,12 +121,15 @@ gint *int_array_from_php(zval *value, gsize *n, uint32_t arg) {
   zval *item = nullptr;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) inside ZEND_HASH_FOREACH_VAL
   ZEND_HASH_FOREACH_VAL(ht, item) {
-    if (Z_TYPE_P(item) != IS_LONG && Z_TYPE_P(item) != IS_DOUBLE && Z_TYPE_P(item) != IS_STRING) {
+    ZVAL_DEREF(item);  // after foreach (... as &$x), an element is a reference
+    zend_long v = 0;
+    if (Z_TYPE_P(item) == IS_LONG) {
+      v = Z_LVAL_P(item);
+    } else if (caller_is_strict() || !parse_long_weak(item, &v)) {
       g_free(out);
       zend_argument_type_error(arg, "must be a list of int, %s given", zend_zval_type_name(item));
       return nullptr;
     }
-    const zend_long v = zval_get_long(item);
     if (!check_range<gint>(v, arg)) {
       g_free(out);
       return nullptr;
@@ -138,7 +140,7 @@ gint *int_array_from_php(zval *value, gsize *n, uint32_t arg) {
   return out;
 }
 
-// PHP list -> C array of gdouble.
+// PHP list -> C array of gdouble. Every element converts like a float parameter would.
 gdouble *double_array_from_php(zval *value, gsize *n, uint32_t arg) {
   HashTable *ht = Z_ARRVAL_P(value);
   *n = zend_hash_num_elements(ht);
@@ -147,12 +149,18 @@ gdouble *double_array_from_php(zval *value, gsize *n, uint32_t arg) {
   zval *item = nullptr;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) inside ZEND_HASH_FOREACH_VAL
   ZEND_HASH_FOREACH_VAL(ht, item) {
-    if (Z_TYPE_P(item) != IS_LONG && Z_TYPE_P(item) != IS_DOUBLE && Z_TYPE_P(item) != IS_STRING) {
+    ZVAL_DEREF(item);
+    double v = 0;
+    if (Z_TYPE_P(item) == IS_DOUBLE) {
+      v = Z_DVAL_P(item);
+    } else if (Z_TYPE_P(item) == IS_LONG) {  // widening, allowed even under strict_types
+      v = static_cast<double>(Z_LVAL_P(item));
+    } else if (caller_is_strict() || !parse_double_weak(item, &v)) {
       g_free(out);
       zend_argument_type_error(arg, "must be a list of float, %s given", zend_zval_type_name(item));
       return nullptr;
     }
-    out[i++] = zval_get_double(item);
+    out[i++] = v;
   }
   ZEND_HASH_FOREACH_END();
   return out;
@@ -167,6 +175,7 @@ gboolean *bool_array_from_php(zval *value, gsize *n, uint32_t arg) {
   zval *item = nullptr;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) inside ZEND_HASH_FOREACH_VAL
   ZEND_HASH_FOREACH_VAL(ht, item) {
+    ZVAL_DEREF(item);
     if (Z_TYPE_P(item) == IS_ARRAY || Z_TYPE_P(item) == IS_OBJECT) {
       g_free(out);
       zend_argument_type_error(arg, "must be a list of bool, %s given", zend_zval_type_name(item));
@@ -189,6 +198,7 @@ char **strv_from_php(zval *value) {
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(value), item) {
+    ZVAL_DEREF(item);
     // each element like a string parameter: strict_types where the array was written, weak
     // coercion otherwise, and no NUL / invalid UTF-8 (a GStrv element is a C string)
     if (Z_TYPE_P(item) != IS_STRING && (caller_is_strict() || !weak_to_string_ok(item))) {
@@ -196,9 +206,9 @@ char **strv_from_php(zval *value) {
       zend_type_error("expected an array of strings, element is %s", zend_zval_value_name(item));
       return nullptr;
     }
-    zend_string *s = zval_get_string(item);
-    if (!check_utf8(s, 0)) {
-      zend_string_release(s);
+    zend_string *s = zval_try_get_string(item);  // nullptr when __toString() threw
+    if (s == nullptr || !check_utf8(s, 0)) {
+      if (s != nullptr) zend_string_release(s);
       g_strv_builder_unref(builder);
       return nullptr;
     }

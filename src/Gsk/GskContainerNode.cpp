@@ -54,6 +54,7 @@ ZEND_METHOD(Gtk4_GskContainerNode, __construct) {
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(children), item) {
+    ZVAL_DEREF(item);
     gpointer node = unwrap_fundamental(item, GSK_TYPE_RENDER_NODE);
     if (node == nullptr) {
       if (EG(exception) != nullptr) zend_clear_exception();

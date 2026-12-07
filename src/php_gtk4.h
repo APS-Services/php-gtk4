@@ -112,11 +112,21 @@ inline bool check_range(zend_long v, uint32_t arg) {
   return true;
 }
 
-// Zend's weak (coercive) conversion of a non-double / non-bool zval, as a non-strict caller's
-// argument gets it. PHP 8.6 returns the value instead of filling an out parameter: NAN for a
-// double that does not convert (no numeric string yields NAN), a status for a bool. These keep
-// the shape every caller used before, on both sides of that change.
+// Zend's weak (coercive) conversion of a non-long / non-double / non-bool zval, as a non-strict
+// caller's argument gets it. null is refused here, before Zend sees it: Zend accepts null for an
+// internal function's scalar parameter with a deprecation, and looks up the argument info of
+// parameter `arg_num` of whatever function is running - with 0 that is a NULL pointer in one
+// without parameters (a script's top level, a zero-argument closure) and a bogus "parameter #0"
+// notice in any other. The long one is only that null filter.
+inline bool parse_long_weak(const zval *v, zend_long *out) {
+  if (Z_TYPE_P(v) == IS_NULL) return false;
+  return zend_parse_arg_long_weak(v, out, 0);
+}
+// The double and bool ones also keep one shape on both sides of PHP 8.6, which returns the value
+// instead of filling an out parameter: NAN for a double that does not convert (no numeric string
+// yields NAN), a status for a bool.
 inline bool parse_double_weak(const zval *v, double *out) {
+  if (Z_TYPE_P(v) == IS_NULL) return false;
 #if PHP_VERSION_ID >= 80600
   const double d = zend_parse_arg_double_weak(v, 0);
   if (zend_isnan(d)) return false;
@@ -126,7 +136,9 @@ inline bool parse_double_weak(const zval *v, double *out) {
   return zend_parse_arg_double_weak(v, out, 0);
 #endif
 }
+// See parse_double_weak().
 inline bool parse_bool_weak(const zval *v, bool *out) {
+  if (Z_TYPE_P(v) == IS_NULL) return false;
 #if PHP_VERSION_ID >= 80600
   const zpp_parse_bool_status status = zend_parse_arg_bool_weak(v, 0);
   if (status == ZPP_PARSE_BOOL_STATUS_ERROR) return false;

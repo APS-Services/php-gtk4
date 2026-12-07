@@ -240,4 +240,21 @@ abstract class GtkTestCase extends TestCase
         Gtk::set_exception_handler(null);
         return $captured;
     }
+
+    /**
+     * Run $body as the body of a zero-parameter closure compiled without this file's strict_types
+     * (eval'd code has none): the weak coercion paths, from a frame that has no parameters.
+     *
+     * @param array<string, mixed> $vars bound into the closure by name
+     */
+    protected function weakly(string $body, array $vars = []): mixed
+    {
+        $use = $vars === [] ? '' : ' use ($' . implode(', $', array_keys($vars)) . ')';
+        $factory = eval('return static function (array $vars) { extract($vars); '
+            . "return static function ()$use { $body }; };");
+        self::assertIsCallable($factory);
+        $run = $factory($vars);
+        self::assertIsCallable($run);
+        return $run();
+    }
 }

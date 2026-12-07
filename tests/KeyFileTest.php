@@ -9,6 +9,7 @@ use Gtk4\GKeyFile;
 use Gtk4\GtkPageSetup;
 use Gtk4\GtkPaperSize;
 use Gtk4\GtkUnit;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * GLib's .ini-shaped file, which is how GTK's print settings, page setup and paper size are
@@ -114,6 +115,44 @@ final class KeyFileTest extends GtkTestCase
         $this->expectException(\TypeError::class);
         $this->expectExceptionMessage('Argument #3 ($list) must be a list of int');
         $file->set_integer_list('L', 'numbers', $wrong);
+    }
+
+    /** @return iterable<string, array{string, list<mixed>, string}> */
+    public static function numberListsAStrictCallerCannotPass(): iterable
+    {
+        yield 'text as int' => ['set_integer_list', ['abc'], 'must be a list of int, string given'];
+        yield 'numeric text as int' => ['set_integer_list', ['12'], 'must be a list of int, string given'];
+        yield 'fraction as int' => ['set_integer_list', [1.9], 'must be a list of int, float given'];
+        yield 'text as float' => ['set_double_list', ['1.5'], 'must be a list of float, string given'];
+    }
+
+    /**
+     * Each element converts like an int or float parameter: under strict_types, only that type (or int for float).
+     *
+     * @param list<mixed> $list
+     */
+    #[DataProvider('numberListsAStrictCallerCannotPass')]
+    public function testAStrictCallerPassesNumbersAsNumbers(string $method, array $list, string $message): void
+    {
+        $file = new GKeyFile();
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage($message);
+        $file->$method('L', 'numbers', $list);
+    }
+
+    /** Without strict_types an element coerces like a parameter would: numeric text does, other text does not. */
+    public function testAWeakCallerCoercesNumericTextAndNothingElse(): void
+    {
+        $file = new GKeyFile();
+        $this->weakly('$file->set_integer_list(\'L\', \'i\', [\'12\', 3.0]);', ['file' => $file]);
+        $this->weakly('$file->set_double_list(\'L\', \'d\', [\'1.5\', 2]);', ['file' => $file]);
+        self::assertSame([12, 3], $file->get_integer_list('L', 'i'));
+        self::assertSame([1.5, 2.0], $file->get_double_list('L', 'd'));
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be a list of int, string given');
+        $this->weakly('$file->set_integer_list(\'L\', \'i\', [\'abc\']);', ['file' => $file]);
     }
 
     /** GLib asserts on an empty localised list, so the binding refuses it first. */

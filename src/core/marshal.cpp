@@ -201,7 +201,7 @@ bool as_long(zval *pv, GType t, zend_long *out) {
     *out = Z_LVAL_P(pv);
     return true;
   }
-  if (caller_is_strict() || !zend_parse_arg_long_weak(pv, out, 0)) {
+  if (caller_is_strict() || !parse_long_weak(pv, out)) {
     zend_type_error("cannot assign %s to a value of type %s", zend_zval_value_name(pv),
                     g_type_name(t));
     return false;
@@ -254,6 +254,14 @@ bool set_or_unset(zval *pv, GType t, GValue *out, Setter set) {
   return true;
 }
 
+// The GType of the registered class a PHP class name spells - see marshal.h.
+GType gtype_for_class_name(const zend_string *name) {
+  const char *s = ZSTR_VAL(name);
+  const char *slash = strrchr(s, '\\');
+  zend_class_entry *ce = class_for_gtype_name(slash != nullptr ? slash + 1 : s);
+  return ce != nullptr ? gtype_for_class(ce) : 0;
+}
+
 // A GType named the way PHP names one - see marshal.h. The four scalars a payload realistically
 // carries, plus any registered class; the class arm is how a GdkTexture or a PhpValue crosses.
 GType gtype_from_php_name(zend_string *name, uint32_t arg) {
@@ -262,9 +270,7 @@ GType gtype_from_php_name(zend_string *name, uint32_t arg) {
   if (strcmp(s, "int") == 0) return G_TYPE_INT64;
   if (strcmp(s, "float") == 0 || strcmp(s, "double") == 0) return G_TYPE_DOUBLE;
   if (strcmp(s, "bool") == 0) return G_TYPE_BOOLEAN;
-  const char *slash = strrchr(s, '\\');
-  zend_class_entry *ce = class_for_gtype_name(slash != nullptr ? slash + 1 : s);
-  const GType t = ce != nullptr ? gtype_for_class(ce) : 0;
+  const GType t = gtype_for_class_name(name);
   if (t == 0) {
     zend_argument_value_error(arg,
                               "must be \"string\", \"int\", \"float\", \"bool\" or a registered "
@@ -416,15 +422,20 @@ bool to_gvalue(zval *pv, GType t, GValue *out) {
         g_value_set_string(out, nullptr);
       } else {
         // Weak mode converts what PHP would convert for a string parameter (scalars and
-        // __toString); strict mode takes a string and nothing else. zval_get_string() is what
-        // does the conversion either way, so the reference it returns is released below.
+        // __toString); strict mode takes a string and nothing else. zval_try_get_string() is what
+        // does the conversion either way (nullptr when __toString() threw: nothing is written),
+        // so the reference it returns is released below.
         if (Z_TYPE_P(pv) != IS_STRING && (caller_is_strict() || !weak_to_string_ok(pv))) {
           g_value_unset(out);
           zend_type_error("cannot assign %s to a value of type %s", zend_zval_value_name(pv),
                           g_type_name(t));
           return false;
         }
-        zend_string *s = zval_get_string(pv);
+        zend_string *s = zval_try_get_string(pv);
+        if (s == nullptr) {
+          g_value_unset(out);
+          return false;
+        }
         const bool ok = check_utf8(s, 0);
         if (ok) g_value_set_string(out, ZSTR_VAL(s));
         zend_string_release(s);
@@ -457,7 +468,11 @@ bool to_gvalue(zval *pv, GType t, GValue *out) {
           zend_type_error("expected string for GBytes, %s given", zend_zval_value_name(pv));
           return false;
         }
-        zend_string *str = zval_get_string(pv);
+        zend_string *str = zval_try_get_string(pv);
+        if (str == nullptr) {  // __toString() threw
+          g_value_unset(out);
+          return false;
+        }
         g_value_take_boxed(out, g_bytes_new(ZSTR_VAL(str), ZSTR_LEN(str)));
         zend_string_release(str);
         return true;

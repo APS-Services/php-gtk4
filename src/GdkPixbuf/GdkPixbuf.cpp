@@ -29,6 +29,7 @@ bool options_from_php(zval *options, uint32_t arg, std::vector<char *> &keys,
   zval *value;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_KEY_VAL(Z_ARRVAL_P(options), index, key, value) {
+    ZVAL_DEREF(value);
     (void)index;
     if (key == nullptr || Z_TYPE_P(value) != IS_STRING) {
       zend_argument_value_error(arg, "must map option names to string values ('quality' => '90')");

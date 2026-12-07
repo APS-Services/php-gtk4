@@ -312,13 +312,23 @@ bool refuse_dead(Object *self, zend_string *member) {
   return true;
 }
 
+// The one property whose getter asserts a state: g_application_get_is_remote() before
+// register() is a GLib CRITICAL. The method says so with a LogicException
+// (gen/overrides/Gio.Application.get_is_remote.cpp); the property read must not say less.
+bool is_remote_unanswerable(const Object *self, const GParamSpec *spec) {
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
+  return strcmp(spec->name, "is-remote") == 0 && G_IS_APPLICATION(self->obj) &&
+         g_application_get_is_registered(G_APPLICATION(self->obj)) == FALSE;
+}
+
 // read_property handler: GObject properties first, then standard (declared/dynamic) ones.
 zval *read_property(zend_object *o, zend_string *member, int type, void **cache_slot, zval *rv) {
   Object *self = object_from_zend(o);
   GParamSpec *spec = find_property(self, member);
   if (spec == nullptr) return zend_std_read_property(o, member, type, cache_slot, rv);
-  if (type == BP_VAR_IS && (dead(self) || (spec->flags & G_PARAM_READABLE) == 0)) {
-    return &EG(uninitialized_zval);  // isset(): not set
+  if (type == BP_VAR_IS &&
+      (dead(self) || (spec->flags & G_PARAM_READABLE) == 0 || is_remote_unanswerable(self, spec))) {
+    return &EG(uninitialized_zval);  // isset(), ??: not set
   }
   if ((spec->flags & G_PARAM_READABLE) == 0) {  // write-only: the Error, not "undefined property"
     zend_throw_error(nullptr, "Cannot read write-only property %s::$%s", ZSTR_VAL(o->ce->name),
@@ -326,12 +336,7 @@ zval *read_property(zend_object *o, zend_string *member, int type, void **cache_
     return &EG(uninitialized_zval);
   }
   if (refuse_dead(self, member)) return &EG(uninitialized_zval);
-  // The one property whose getter asserts a state: g_application_get_is_remote() before
-  // register() is a GLib CRITICAL. The method says so with a LogicException
-  // (gen/overrides/Gio.Application.get_is_remote.cpp); the property read must not say less.
-  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
-  if (strcmp(spec->name, "is-remote") == 0 && G_IS_APPLICATION(self->obj) &&
-      g_application_get_is_registered(G_APPLICATION(self->obj)) == FALSE) {
+  if (is_remote_unanswerable(self, spec)) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s::$%s: the application is not registered yet, so there is no "
                             "primary instance to be remote from",
@@ -370,10 +375,11 @@ int has_property(zend_object *o, zend_string *member, int has_set_exists, void *
   if (spec == nullptr) return zend_std_has_property(o, member, has_set_exists, cache_slot);
   if (has_set_exists == ZEND_PROPERTY_EXISTS) return 1;
   if (dead(self) || (spec->flags & G_PARAM_READABLE) == 0) return 0;
+  // Judge what read_property() returned: when it declines it leaves rv unwritten.
   zval rv;
-  read_property(o, member, BP_VAR_IS, nullptr, &rv);
-  int result = has_set_exists == ZEND_PROPERTY_NOT_EMPTY ? zend_is_true(&rv) : !Z_ISNULL(rv);
-  zval_ptr_dtor(&rv);
+  zval *value = read_property(o, member, BP_VAR_IS, nullptr, &rv);
+  int result = has_set_exists == ZEND_PROPERTY_NOT_EMPTY ? zend_is_true(value) : !Z_ISNULL_P(value);
+  if (value == &rv) zval_ptr_dtor(&rv);
   return result;
 }
 
@@ -427,6 +433,7 @@ HashTable *get_debug_info(zend_object *o, int *is_temp) {
     if ((specs[i]->flags & G_PARAM_READABLE) == 0) continue;
     if (!to_php_supported(specs[i]->value_type)) continue;
     if (shadowed(o->ce, specs[i]->name)) continue;
+    if (is_remote_unanswerable(self, specs[i])) continue;  // a GLib CRITICAL, and no answer
     GValue v = G_VALUE_INIT;
     g_value_init(&v, specs[i]->value_type);
     g_object_get_property(self->obj, specs[i]->name, &v);

@@ -38,6 +38,7 @@ use Gtk4\GtkStringFilterMatchMode;
 use Gtk4\GtkStringList;
 use Gtk4\GtkStringObject;
 use Gtk4\GtkToggleButton;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Wave 2 (controls): behaviour the generated smoke tests cannot see - text flowing through
@@ -429,5 +430,74 @@ final class ControlsTest extends GtkTestCase
         for ($i = 0; $i < 30; $i++) {
             \Gtk4\GLib::main_context_iteration(false);
         }
+    }
+
+    public function testAFormatResultWhoseStringConversionThrowsIsReported(): void
+    {
+        $scale = GtkScale::new_with_range(GtkOrientation::Vertical, 0.0, 1.0, 0.1);
+        $scale->set_draw_value(true);
+        $win = $this->window();
+        $win->set_child($scale);
+        $thrower = new class {
+            public function __toString(): string
+            {
+                throw new \RuntimeException('no string today');
+            }
+        };
+        $seen = $this->captureHandlerException(function () use ($scale, $win, $thrower): void {
+            $this->weakly('$s->set_format_value_func(static fn() => $o);', ['s' => $scale, 'o' => $thrower]);
+            $scale->set_value(0.5);
+            $win->present();
+            self::settle();
+        });
+        self::assertNotNull($seen, 'the conversion\'s Throwable went through the boundary');
+        self::assertSame(['no string today', 'GtkScale::set_format_value_func'], [$seen[0], $seen[1]]);
+    }
+
+    /**
+     * A formatter that removes itself and then fails frees what GTK handed the trampoline: the
+     * report still names the method that installed it (an ASan build catches a read of the freed one).
+     *
+     * @return iterable<string, array{bool}>
+     */
+    public static function whereTheFormatterRemovesItself(): iterable
+    {
+        yield 'in the call' => [false];
+        yield 'in the result\'s __toString()' => [true];
+    }
+
+    #[DataProvider('whereTheFormatterRemovesItself')]
+    public function testAFormatterThatRemovesItselfAndThrowsIsReported(bool $inToString): void
+    {
+        $scale = GtkScale::new_with_range(GtkOrientation::Vertical, 0.0, 1.0, 0.1);
+        $scale->set_draw_value(true);
+        $win = $this->window();
+        $win->set_child($scale);
+        $remover = new class ($scale) {
+            private GtkScale $scale;
+
+            public function __construct(GtkScale $scale)
+            {
+                $this->scale = $scale;
+            }
+
+            public function __toString(): string
+            {
+                $this->scale->set_format_value_func(null);
+                throw new \RuntimeException('removed myself');
+            }
+        };
+        $seen = $this->captureHandlerException(function () use ($scale, $win, $remover, $inToString): void {
+            if ($inToString) {
+                $this->weakly('$s->set_format_value_func(static fn() => $o);', ['s' => $scale, 'o' => $remover]);
+            } else {
+                $scale->set_format_value_func(static fn(): string => (string) $remover);
+            }
+            $scale->set_value(0.5);
+            $win->present();
+            self::settle();
+        });
+        self::assertNotNull($seen);
+        self::assertSame(['removed myself', 'GtkScale::set_format_value_func'], [$seen[0], $seen[1]]);
     }
 }

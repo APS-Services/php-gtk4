@@ -89,7 +89,7 @@ class GObject
      * (`realize`, `map`) is not guarded beyond what GTK asserts.
      *
      * @throws \ValueError If the signal does not exist, the argument count is wrong, or a
-     *                     length exceeds the string before it
+     *                     length exceeds the string before it or follows a null one
      */
     public function emit(string $signal, mixed ...$args): mixed {}
 

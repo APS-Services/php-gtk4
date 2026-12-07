@@ -27,6 +27,44 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- An object whose `__toString()` throws no longer overwrites a string property or list element with `""`
+  before the exception arrives, no longer starts `GApplication::run()` when it is an argument, and is
+  reported like any other exception when a `GtkScale` format callback returns it.
+- `emit()` checks a text length against the text before it after converting both, so `'3000'` or `3000.0`
+  from code without `strict_types` is a `ValueError` like `3000`, and a `null` text before a length is
+  refused; GTK aborted the process or crashed it.
+- A `GtkBuilder::set_handlers()` handler given by reference (`['on_click' => &$handler]`) lives as long as
+  the signal connection made from it; reassigning the variable freed it while the connection still called
+  it.
+- A list whose elements are PHP references - what `foreach ($list as &$item)` leaves behind - is accepted
+  wherever a list of strings, numbers, objects or pairs is (`set_css_classes()`, `GKeyFile` lists, render
+  node children, gradient stops, page ranges, ...); it was a `TypeError` that named the right type as the
+  wrong one. A `GVariant` inferred from such a list of strings is `as`, not `av`.
+- A `GVariant` dictionary keyed by object paths or signatures (`a{os}`, D-Bus' `a{oa{sa{sv}}}` of managed
+  objects) unpacks with every entry; it collapsed to one under the key 0. A string key such as `"1"` is the
+  int key `1`, as in PHP's own `['1' => ...]`, so `$array['1']` finds it, and it converts back under
+  `strict_types`.
+- `isset()`, `empty()` and `??` on `GApplication::$is_remote` before `register()` answer "not set";
+  `isset()` threw the `LogicException` a plain read gives, and `empty()` crashed PHP.
+- `null` assigned to an integer, float or boolean property, a record field (`$rect->x`) or a `GVariant` of
+  type `i`, `b` or `d` from code without `strict_types` is a `TypeError`. It crashed PHP when the assigning
+  function had no parameters (a script's top level, a closure without arguments) and was otherwise read as
+  0 or false.
+- A signal handler without a `return` leaves the signal's return value as it is (the type's zero unless an
+  earlier handler set it): from a strict file its `null` was a `TypeError` reported as an uncaught
+  exception, from any other a deprecation notice.
+- A callback that removes itself and then throws (a `GtkScale` formatter calling
+  `set_format_value_func(null)`, a list box create function unbinding its model) is reported with the method
+  that installed it; the report read the freed callback.
+- A signal handler given as `[&$object, 'method']` keeps the object alive; reassigning the variable freed it
+  while the connection still called it.
+- A list of integers or floats (`GKeyFile::set_integer_list()`, `set_double_list()`, ...) converts each
+  element like an `int` or `float` parameter: under `strict_types` a string or a fraction where an integer
+  belongs is a `TypeError`, and without it only numeric text is taken. `'abc'` was silently 0 and `1.9` was 1.
+- A PHP `GActionGroup` whose `list_actions()` throws answers GTK with an empty list and the exception is
+  reported; GTK got no list at all and crashed when the group was inserted into a widget.
+- `var_dump()` of a `GApplication` before `register()` leaves out `is-remote`, which GLib cannot answer yet;
+  it printed a GLib `CRITICAL` and a made-up `false`.
 - Windows: `GtkPopover::popup()`, and every other popup (a `GtkDropDown`'s list, a menu), no longer ends
   the process with an access violation in a session without a monitor, such as that of a service.
   GDK laid the popup out against the work area of a monitor that does not exist; the third patch in

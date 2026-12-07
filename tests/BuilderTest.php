@@ -227,4 +227,34 @@ final class BuilderTest extends GtkTestCase
             self::assertInstanceOf(GObject::class, $object);
         }
     }
+
+    /**
+     * A handler given by reference: the signal closure kept the reference, not the object, so
+     * reassigning the variable freed the handler while the closure still pointed at it.
+     */
+    public function testAHandlerGivenByReferenceLivesAsLongAsItsClosure(): void
+    {
+        $handler = new class {
+            public int $calls = 0;
+
+            public function __invoke(): void
+            {
+                $this->calls++;
+            }
+        };
+        $weak = \WeakReference::create($handler);
+        $handlers = ['on_click' => &$handler];
+        $builder = new GtkBuilder();
+        $builder->set_handlers($handlers);
+        $builder->add_from_string(self::UI);
+        $handler = null;
+        unset($handlers);
+
+        $alive = $weak->get();
+        self::assertNotNull($alive, 'the closure keeps the handler alive');
+        $button = $builder->get_object('btn');
+        self::assertInstanceOf(GtkButton::class, $button);
+        $button->emit('clicked');
+        self::assertSame(1, $alive->calls);
+    }
 }

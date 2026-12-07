@@ -14,6 +14,9 @@ bool to_php_supported(GType type);
 // of a registered class ("GdkTexture", "Gtk4\\GdkTexture"). Drag and drop and the clipboard
 // declare payload types that way. 0 with a ValueError thrown when it is neither.
 GType gtype_from_php_name(zend_string *name, uint32_t arg);
+// The GType of the registered class a PHP class name spells ("GdkTexture", "Gtk4\\GdkTexture");
+// 0 when there is none. Never throws: each caller words its own refusal.
+GType gtype_for_class_name(const zend_string *name);
 // The reverse, so a getter answers in the spelling its setter accepts.
 zend_string *php_name_for_gtype(GType type);
 

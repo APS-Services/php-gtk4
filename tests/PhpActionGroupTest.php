@@ -73,6 +73,22 @@ final class PhpActionGroupTest extends GtkTestCase
     }
 
     /**
+     * GTK walks the list it gets from the slot without a NULL check, so a list_actions() that throws
+     * still answers with an (empty) list, and the exception is reported like any other.
+     */
+    public function testAListingThatThrowsIsReportedAndAnswersAnEmptyList(): void
+    {
+        $group = new PhpActionGroup();
+        $group->listingFails = new \RuntimeException('no listing');
+        $button = new GtkMenuButton();
+
+        $captured = $this->captureHandlerException(fn() => $button->insert_action_group('t', $group));
+
+        self::assertSame(['no listing', 'GActionGroup::list_actions', 0], $captured);
+        self::assertSame(['list_actions'], $group->calls);
+    }
+
+    /**
      * A menu bound to the group queries it the way every GTK consumer does - through the
      * interface slots, via the widget's action muxer: the action list at insertion, then the
      * whole of g_action_group_query_action() for the item's action. The state is converted

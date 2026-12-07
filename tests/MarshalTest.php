@@ -348,4 +348,35 @@ final class MarshalTest extends GtkTestCase
         $this->expectException(\ValueError::class);
         $download->emit('received-data', -1);
     }
+
+    /**
+     * zval_get_string() answers "" when __toString() throws; the value was then written and the
+     * exception arrived afterwards. Nothing is written now.
+     */
+    public function testAStringConversionThatThrowsWritesNothing(): void
+    {
+        $w = $this->window();
+        $w->title = 'kept';
+        $w->set_css_classes(['kept']);
+        $thrower = new class {
+            public function __toString(): string
+            {
+                throw new \RuntimeException('no string today');
+            }
+        };
+        $attempts = [
+            '$w->title = $o;',
+            '$w->css_classes = ["a", $o];',
+        ];
+        foreach ($attempts as $code) {
+            try {
+                $this->weakly($code, ['w' => $w, 'o' => $thrower]);
+                self::fail("$code did not throw");
+            } catch (\RuntimeException $e) {
+                self::assertSame('no string today', $e->getMessage());
+            }
+        }
+        self::assertSame('kept', $w->title);
+        self::assertSame(['kept'], $w->css_classes);
+    }
 }

@@ -21,6 +21,7 @@ bool jsc_values_from_list(zval *list, uint32_t pos, std::vector<JSCValue *> &out
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(list), item) {
+    ZVAL_DEREF(item);
     GObject *value = unwrap(item, JSC_TYPE_VALUE);
     if (value == nullptr) {
       if (EG(exception) != nullptr) zend_clear_exception();

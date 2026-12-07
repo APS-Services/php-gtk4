@@ -107,6 +107,7 @@ GtkWidget *list_box_create_widget_func(gpointer item, gpointer data) {
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;
+  const char *origin = cb->origin;  // the call (or a __toString()) may free cb
   const bool ok = callback_invoke(cb, 1, &arg, &retval);
   GtkWidget *widget = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) == IS_OBJECT) {
@@ -115,9 +116,9 @@ GtkWidget *list_box_create_widget_func(gpointer item, gpointer data) {
   }
   if (widget == nullptr) {
     if (EG(exception) == nullptr && ok) {
-      zend_type_error("%s(): the create function must return a GtkWidget", cb->origin);
+      zend_type_error("%s(): the create function must return a GtkWidget", origin);
     }
-    report_pending_exception(cb->origin);
+    report_pending_exception(origin);
     widget = gtk_label_new(nullptr);  // GTK would dereference a NULL row
   }
   zval_ptr_dtor(&retval);

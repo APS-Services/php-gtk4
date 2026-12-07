@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GApplication;
+use Gtk4\GApplicationFlags;
 use PhpGtk4\Tests\Subclass\ShadowingWindow;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** src/core/object handlers: GObject properties as PHP properties, var_dump(). */
 final class PropertyAccessTest extends GtkTestCase
@@ -180,5 +183,87 @@ final class PropertyAccessTest extends GtkTestCase
         $w->set_title('pr');
         $out = print_r($w, true);
         self::assertStringContainsString('[title] => pr', $out);
+    }
+
+    /**
+     * Kept values a coerced null would not write (false, 0); GTK stores opacity in 1/255 steps, 1.0 is exact.
+     *
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function numberProperties(): iterable
+    {
+        yield 'int' => ['default_width', 300];
+        yield 'bool' => ['resizable', true];
+        yield 'float' => ['opacity', 1.0];
+    }
+
+    /**
+     * Zend's weak parsers take null for a deprecated internal-function argument and look up that
+     * argument's info in whatever function is running: in one without parameters, a NULL pointer.
+     */
+    #[DataProvider('numberProperties')]
+    public function testNullIsNotANumberForAWeakCallerEither(string $property, mixed $kept): void
+    {
+        $w = $this->window();
+        $w->$property = $kept;
+        try {
+            $this->weakly('$w->' . $property . ' = null;', ['w' => $w]);
+            self::fail('null was accepted');
+        } catch (\TypeError $e) {
+            self::assertStringContainsString('cannot assign null to a value of type', $e->getMessage());
+        }
+        self::assertSame($kept, $w->$property);
+    }
+
+    public function testAStringPropertyStillTakesNull(): void
+    {
+        $w = $this->window();
+        $w->title = 'x';
+        $this->weakly('$w->title = null;', ['w' => $w]);
+        self::assertNull($w->title);
+        $w->title = 'x';
+        $w->title = null;
+        self::assertNull($w->title);
+    }
+
+    /**
+     * isset(), empty() and ?? never throw for a property that cannot be read right now, as for a
+     * write-only one; a plain read before register() keeps its LogicException. empty() used to
+     * evaluate a zval the refused read never wrote.
+     */
+    public function testIssetAndEmptyAreQuietAboutIsRemoteBeforeRegistration(): void
+    {
+        $app = new GApplication('org.phpgtk4.tests.isremote', GApplicationFlags::NON_UNIQUE);
+
+        self::assertFalse(isset($app->is_remote));
+        self::assertTrue(empty($app->is_remote));
+        self::assertSame('unknown', $app->is_remote ?? 'unknown');
+
+        $app->register(null);
+        self::assertTrue(isset($app->is_remote));
+        self::assertFalse($app->is_remote);
+    }
+
+    public function testAPlainReadOfIsRemoteBeforeRegistrationSaysWhy(): void
+    {
+        $app = new GApplication('org.phpgtk4.tests.isremote', GApplicationFlags::NON_UNIQUE);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('not registered yet');
+        $remote = $app->is_remote;
+        self::fail('read ' . var_export($remote, true) . ' before register()');
+    }
+
+    /** var_dump() reads every property; one GLib cannot answer yet is left out, not made up. */
+    public function testADumpBeforeRegistrationLeavesIsRemoteOut(): void
+    {
+        $app = new GApplication('org.phpgtk4.tests.isremote', GApplicationFlags::NON_UNIQUE);
+
+        ob_start();
+        var_dump($app);
+        $dump = (string) ob_get_clean();
+
+        self::assertStringContainsString('["application-id"]', $dump);
+        self::assertStringNotContainsString('["is-remote"]', $dump);
     }
 }

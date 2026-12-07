@@ -19,6 +19,9 @@ final class PhpActionGroup extends GObject implements GActionGroup
     /** @var list<string> slot names in call order */
     public array $calls = [];
 
+    /** Thrown from list_actions() when set. */
+    public ?\Throwable $listingFails = null;
+
     /** @var array<string, array{enabled: bool, parameter: ?string, state_type: ?string, state: mixed}> */
     public array $actions = [
         'go' => ['enabled' => true, 'parameter' => null, 'state_type' => null, 'state' => null],
@@ -103,6 +106,9 @@ final class PhpActionGroup extends GObject implements GActionGroup
     public function list_actions(): array
     {
         $this->calls[] = 'list_actions';
+        if ($this->listingFails !== null) {
+            throw $this->listingFails;
+        }
 
         return array_keys($this->actions);
     }

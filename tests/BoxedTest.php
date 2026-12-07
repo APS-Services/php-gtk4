@@ -169,4 +169,21 @@ final class BoxedTest extends GtkTestCase
         $this->expectExceptionMessageMatches('/PangoAttrList/');
         new GtkLabel()->set_property('attributes', 'x');
     }
+
+    public function testNullIsNotAFieldValueForAWeakCallerEither(): void
+    {
+        $rect = new GdkRectangle(1, 2, 3, 4);
+        $rgba = new GdkRGBA();
+        $cases = [['$r->x = null;', $rect, 'of type int'], ['$r->red = null;', $rgba, 'of type float']];
+        foreach ($cases as [$code, $r, $says]) {
+            try {
+                $this->weakly($code, ['r' => $r]);
+                self::fail("$code was accepted");
+            } catch (\TypeError $e) {
+                self::assertStringContainsString('Cannot assign null to property', $e->getMessage());
+                self::assertStringContainsString($says, $e->getMessage());
+            }
+        }
+        self::assertSame(1, $rect->x);
+    }
 }

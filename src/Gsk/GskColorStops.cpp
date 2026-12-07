@@ -44,12 +44,13 @@ bool color_stops_from_php(zval *list, uint32_t arg, std::vector<GskColorStop> &o
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(list), item) {
+    ZVAL_DEREF(item);
     if (Z_TYPE_P(item) != IS_ARRAY || zend_hash_num_elements(Z_ARRVAL_P(item)) != 2) {
       refuse(arg, index, "must be a [float $offset, GdkRGBA $color] pair");
       return false;
     }
-    zval *offset = zend_hash_index_find(Z_ARRVAL_P(item), 0);
-    zval *color = zend_hash_index_find(Z_ARRVAL_P(item), 1);
+    zval *offset = zend_hash_index_find_deref(Z_ARRVAL_P(item), 0);
+    zval *color = zend_hash_index_find_deref(Z_ARRVAL_P(item), 1);
     if (offset == nullptr || color == nullptr) {
       refuse(arg, index, "must be a [float $offset, GdkRGBA $color] pair (a list, not a map)");
       return false;
@@ -96,13 +97,14 @@ bool shadows_from_php(zval *list, uint32_t arg, std::vector<GskShadow> &out) {
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(list), item) {
+    ZVAL_DEREF(item);
     if (Z_TYPE_P(item) != IS_ARRAY || zend_hash_num_elements(Z_ARRVAL_P(item)) != 4) {
       refuse(arg, index, "must be a [GdkRGBA $color, float $dx, float $dy, float $radius] list");
       return false;
     }
     std::array<zval *, 4> parts{};
     for (size_t k = 0; k < parts.size(); k++) {
-      parts.at(k) = zend_hash_index_find(Z_ARRVAL_P(item), static_cast<zend_ulong>(k));
+      parts.at(k) = zend_hash_index_find_deref(Z_ARRVAL_P(item), static_cast<zend_ulong>(k));
       if (parts.at(k) == nullptr) {
         refuse(arg, index, "must be a [GdkRGBA $color, float $dx, float $dy, float $radius] list");
         return false;
@@ -150,7 +152,7 @@ bool border_from_php(zval *widths, uint32_t widths_arg, zval *colors, uint32_t c
     return false;
   }
   for (zend_long i = 0; i < 4; i++) {
-    zval *w = zend_hash_index_find(Z_ARRVAL_P(widths), i);
+    zval *w = zend_hash_index_find_deref(Z_ARRVAL_P(widths), i);
     double width = 0;
     if (w == nullptr || !number_of(w, widths_arg, i, "must be a float width", &width)) return false;
     if (width < 0) {
@@ -158,7 +160,7 @@ bool border_from_php(zval *widths, uint32_t widths_arg, zval *colors, uint32_t c
       return false;
     }
     width_out.at(static_cast<size_t>(i)) = static_cast<float>(width);
-    zval *c = zend_hash_index_find(Z_ARRVAL_P(colors), i);
+    zval *c = zend_hash_index_find_deref(Z_ARRVAL_P(colors), i);
     if (c == nullptr) {
       refuse(colors_arg, i, "must be a GdkRGBA (a list of four, not a map)");
       return false;

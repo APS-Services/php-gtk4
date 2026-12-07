@@ -233,7 +233,7 @@ bool boxed_field_long(zval *v, const char *class_name, const char *field, zend_l
     *out = Z_LVAL_P(v);
     return true;
   }
-  if (!caller_is_strict() && zend_parse_arg_long_weak(v, out, 0)) return true;
+  if (!caller_is_strict() && parse_long_weak(v, out)) return true;
   zend_type_error("Cannot assign %s to property %s::$%s of type int", zend_zval_value_name(v),
                   class_name, field);
   return false;

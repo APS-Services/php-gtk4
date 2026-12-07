@@ -19,6 +19,7 @@ ZEND_METHOD(Gtk4_GdkToplevel, set_icon_list) {
   zval *entry = nullptr;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(surfaces, entry) {
+    ZVAL_DEREF(entry);
     GObject *texture = Z_TYPE_P(entry) == IS_OBJECT ? unwrap(entry, GDK_TYPE_TEXTURE) : nullptr;
     if (texture == nullptr) {
       g_list_free(list);

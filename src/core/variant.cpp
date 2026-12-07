@@ -77,9 +77,13 @@ void variant_to_php(GVariant *v, zval *rv) {
           GVariant *val = g_variant_get_child_value(child, 1);
           zval zv;
           variant_to_php(val, &zv);
-          if (g_variant_classify(key) == G_VARIANT_CLASS_STRING) {
-            zend_hash_str_update(Z_ARRVAL_P(rv), g_variant_get_string(key, nullptr),
-                                 g_variant_get_size(key) - 1, &zv);
+          const GVariantClass key_class = g_variant_classify(key);
+          if (key_class == G_VARIANT_CLASS_STRING || key_class == G_VARIANT_CLASS_OBJECT_PATH ||
+              key_class == G_VARIANT_CLASS_SIGNATURE) {
+            // PHP's own key rule: "1" is the int key 1, as in ['1' => ...], or $a['1'] misses it.
+            gsize len = 0;
+            const char *str = g_variant_get_string(key, &len);
+            zend_symtable_str_update(Z_ARRVAL_P(rv), str, len, &zv);
           } else {
             zval zk;
             variant_to_php(key, &zk);
@@ -119,12 +123,20 @@ void variant_to_php(GVariant *v, zval *rv) {
 
 namespace {
 
+// A dictionary key type that is a string to GVariant: s, o (object path), g (signature).
+bool string_key_type(const GVariantType *t) {
+  return g_variant_type_equal(t, G_VARIANT_TYPE_STRING) ||
+         g_variant_type_equal(t, G_VARIANT_TYPE_OBJECT_PATH) ||
+         g_variant_type_equal(t, G_VARIANT_TYPE_SIGNATURE);
+}
+
 // True for a list (0..n-1 keys) whose values are all strings -> inferred as "as".
 bool array_is_string_list(HashTable *ht) {
   if (!zend_array_is_list(ht)) return false;
   zval *item;
   // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
   ZEND_HASH_FOREACH_VAL(ht, item) {
+    ZVAL_DEREF(item);
     if (Z_TYPE_P(item) != IS_STRING) return false;
   }
   ZEND_HASH_FOREACH_END();
@@ -248,7 +260,7 @@ static GVariant *php_to_variant_at(zval *value, const GVariantType *type, int de
       using T = decltype(width);
       if (Z_TYPE_P(value) == IS_LONG) {
         l = Z_LVAL_P(value);
-      } else if (caller_is_strict() || !zend_parse_arg_long_weak(value, &l, 0)) {
+      } else if (caller_is_strict() || !parse_long_weak(value, &l)) {
         fail(value, type);
         return false;
       }
@@ -346,6 +358,8 @@ static GVariant *php_to_variant_at(zval *value, const GVariantType *type, int de
         zval zk;
         if (key != nullptr)
           ZVAL_STR_COPY(&zk, key);
+        else if (string_key_type(kt))
+          ZVAL_STR(&zk, zend_long_to_str(static_cast<zend_long>(idx)));  // PHP made "1" an int key
         else
           ZVAL_LONG(&zk, static_cast<zend_long>(idx));
         GVariant *vk = php_to_variant_at(&zk, kt, depth + 1);
