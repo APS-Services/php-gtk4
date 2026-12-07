@@ -518,6 +518,11 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, get_iter_at_child_anchor) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 = anchor_in_buffer(GTK_TEXT_CHILD_ANCHOR(anchor_o), self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not an anchor in this buffer");
+    RETURN_THROWS();
+  }
   GtkTextIter iter{};
   gtk_text_buffer_get_iter_at_child_anchor(self, &iter, GTK_TEXT_CHILD_ANCHOR(anchor_o));
   wrap_boxed(GTK_TYPE_TEXT_ITER, &iter, return_value);
@@ -597,6 +602,11 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, get_iter_at_mark) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 = gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this buffer");
+    RETURN_THROWS();
+  }
   GtkTextIter iter{};
   gtk_text_buffer_get_iter_at_mark(self, &iter, GTK_TEXT_MARK(mark_o));
   wrap_boxed(GTK_TYPE_TEXT_ITER, &iter, return_value);

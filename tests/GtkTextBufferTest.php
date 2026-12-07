@@ -130,6 +130,28 @@ final class GtkTextBufferTest extends GtkTestCase
         self::assertNull($b->get_mark('here'));
     }
 
+    /**
+     * A mark that is not in this buffer - never added, deleted, or another buffer's - is refused:
+     * GTK left the iterator unset (wrapping it was a SIGSEGV) or pointed it into the other buffer.
+     */
+    public function testOnlyAMarkOfThisBufferHasAnIterator(): void
+    {
+        $b = new GtkTextBuffer();
+        $b->set_text('abc');
+        $deleted = $b->create_mark(null, $b->get_end_iter(), false);
+        $b->delete_mark($deleted);
+        $other = new GtkTextBuffer();
+        $foreign = $other->create_mark(null, $other->get_start_iter(), false);
+        foreach ([new GtkTextMark(null, false), $deleted, $foreign] as $mark) {
+            try {
+                $b->get_iter_at_mark($mark);
+                self::fail('a mark outside the buffer was accepted');
+            } catch (\ValueError $e) {
+                self::assertStringContainsString('Argument #1 ($mark) is not a mark in this buffer', $e->getMessage());
+            }
+        }
+    }
+
     public function testAnonymousMarkAndDeleteByName(): void
     {
         $b = new GtkTextBuffer();

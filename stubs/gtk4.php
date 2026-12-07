@@ -23340,10 +23340,6 @@ class GtkPrintOperation extends GObject
     public function cancel(): void
     {
     }
-    /** Signal that drawing of particular page is complete. */
-    public function draw_page_finish(): void
-    {
-    }
     /** Returns the default page setup. */
     public function get_default_page_setup(): ?GtkPageSetup
     {
@@ -23408,13 +23404,6 @@ class GtkPrintOperation extends GObject
     public function set_default_page_setup(?GtkPageSetup $default_page_setup): void
     {
         unset($default_page_setup);
-    }
-    /**
-     * Sets up the `GtkPrintOperation` to wait for calling of
-     * [method@Gtk.PrintOperation.draw_page_finish from application.
-     */
-    public function set_defer_drawing(): void
-    {
     }
     /** Embed page size combo box and orientation combo box into page setup page. */
     public function set_embed_page_setup(bool $embed): void
@@ -23484,6 +23473,13 @@ class GtkPrintOperation extends GObject
         unset($full_page);
     }
     /**
+     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
+     * is waiting.
+     */
+    public function draw_page_finish(): void
+    {
+    }
+    /**
      * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
      * signal reports the same result); a LogicException when the last run did not end in one.
      *
@@ -23507,6 +23503,13 @@ class GtkPrintOperation extends GObject
         unset($action);
         unset($parent);
         return null;
+    }
+    /**
+     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
+     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
+     */
+    public function set_defer_drawing(): void
+    {
     }
     /**
      * Native `begin_print` (PrintOperationClass.begin_print): the GTK implementation below any PHP

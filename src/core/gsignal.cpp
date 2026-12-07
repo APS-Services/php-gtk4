@@ -1,6 +1,7 @@
 #include "gsignal.h"
 #include "error.h"
 #include "diagnostics.h"
+#include "globals.h"
 #include "marshal.h"
 #include "object.h"
 #include "teardown.h"
@@ -227,6 +228,15 @@ void signal_connect_method(INTERNAL_FUNCTION_PARAMETERS, bool after) {
   RETURN_LONG(static_cast<zend_long>(id));
 }
 
+// Claims the mark signal_emit_method() leaves for the emission it starts (see gsignal.h).
+bool emission_from_php(gpointer instance, guint signal_id) {
+  if (GTK4_G(php_emission_instance) != instance || GTK4_G(php_emission_signal) != signal_id)
+    return false;
+  GTK4_G(php_emission_instance) = nullptr;
+  GTK4_G(php_emission_signal) = 0;
+  return true;
+}
+
 // Body of GObject::emit(): validates the signal, converts the arguments, g_signal_emitv().
 void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
   zend_string *signal;
@@ -272,7 +282,11 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
     GValue ret = G_VALUE_INIT;
     const GType rtype = query.return_type & ~G_SIGNAL_TYPE_STATIC_SCOPE;
     if (rtype != G_TYPE_NONE) g_value_init(&ret, rtype);
+    GTK4_G(php_emission_instance) = obj;  // emission_from_php()
+    GTK4_G(php_emission_signal) = signal_id;
     g_signal_emitv(values, signal_id, detail, rtype != G_TYPE_NONE ? &ret : nullptr);
+    GTK4_G(php_emission_instance) = nullptr;
+    GTK4_G(php_emission_signal) = 0;
     if (rtype != G_TYPE_NONE) {
       if (EG(exception) == nullptr) phpgtk::to_php(&ret, return_value);
       g_value_unset(&ret);

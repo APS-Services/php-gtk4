@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GLib;
 use Gtk4\GtkPageOrientation;
 use Gtk4\GtkPageSetup;
 use Gtk4\GtkPaperSize;
@@ -167,6 +168,136 @@ final class PrintTest extends GtkTestCase
         self::assertFileExists($this->file);
         self::assertStringStartsWith('%PDF', (string) file_get_contents($this->file, false, null, 0, 4));
         self::assertSame(2, $op->get_n_pages_to_print());
+    }
+
+    /** A page held back with set_defer_drawing() is finished later, from the main loop. */
+    public function testADeferredPageIsFinishedLater(): void
+    {
+        $op = new GtkPrintOperation();
+        $op->set_n_pages(2);
+        $op->set_export_filename($this->file);
+        $finished = 0;
+        $op->connect('draw-page', function (GtkPrintOperation $o) use (&$finished): void {
+            $o->set_defer_drawing();
+            GLib::idle_add(function () use ($o, &$finished): bool {
+                $finished++;
+                $o->draw_page_finish();
+                return false;
+            });
+        });
+        self::assertSame(GtkPrintOperationResult::Apply, $op->run(GtkPrintOperationAction::Export, null));
+        self::assertSame(2, $finished);
+        self::assertStringStartsWith('%PDF', (string) file_get_contents($this->file, false, null, 0, 4));
+    }
+
+    /** GTK keeps the deferred state private and draw_page_finish() checked none of it: a SIGSEGV. */
+    public function testFinishingWithoutADeferredPageIsALogicError(): void
+    {
+        $op = new GtkPrintOperation();
+        $op->set_n_pages(1);
+        $op->set_export_filename($this->file);
+        $op->connect('draw-page', function (GtkPrintOperation $o): void {
+            $this->expectLogic('no page is waiting', $o->draw_page_finish(...));
+            $o->set_defer_drawing();
+            $this->expectLogic('only from a draw-page handler', $o->set_defer_drawing(...));
+            $o->draw_page_finish();
+            // GTK is done with the page now: deferring it again would flag a page GTK never holds back
+            $this->expectLogic('only from a draw-page handler', $o->set_defer_drawing(...));
+        });
+        $op->run(GtkPrintOperationAction::Export, null);
+        $this->expectLogic('no page is waiting', $op->draw_page_finish(...));
+        $this->expectLogic('only from a draw-page handler', $op->set_defer_drawing(...));
+    }
+
+    /**
+     * A draw-page emitted from PHP is not GTK drawing a page: after an export run (whose status
+     * stays GeneratingData) a deferral there would leave draw_page_finish() a print context GTK freed.
+     */
+    public function testADrawPageEmittedByHandCannotDefer(): void
+    {
+        $op = new GtkPrintOperation();
+        $op->set_n_pages(1);
+        $op->set_export_filename($this->file);
+        $context = null;
+        $refused = [];
+        $op->connect('draw-page', function (GtkPrintOperation $o, GtkPrintContext $c) use (&$context, &$refused): void {
+            if ($context === null) {
+                $context = $c;
+                return;
+            }
+            try {
+                $o->set_defer_drawing();
+            } catch (\LogicException $e) {
+                $refused[] = $e->getMessage();
+            }
+        });
+        $op->run(GtkPrintOperationAction::Export, null);
+        $op->emit('draw-page', $context, 0);
+        self::assertCount(1, $refused);
+        $this->expectLogic('no page is waiting', $op->draw_page_finish(...));
+    }
+
+    /**
+     * A page handler that emits a draw-page itself still draws GTK's page: the emission it started
+     * is told apart from GTK's by emit(), not by where it came from, so deferring afterwards works.
+     */
+    public function testAPageHandlerThatEmitsADrawPageCanStillDefer(): void
+    {
+        $op = new GtkPrintOperation();
+        $op->set_n_pages(1);
+        $op->set_export_filename($this->file);
+        $finished = 0;
+        $op->connect('draw-page', function (
+            GtkPrintOperation $o,
+            GtkPrintContext $c,
+            int $page,
+        ) use (
+            &$finished,
+        ): void {
+            if ($page === 99) {  // the emission below
+                $this->expectLogic('only from a draw-page handler', $o->set_defer_drawing(...));
+                return;
+            }
+            $o->emit('draw-page', $c, 99);
+            $o->set_defer_drawing();
+            GLib::idle_add(function () use ($o, &$finished): bool {
+                $finished++;
+                $o->draw_page_finish();
+                return false;
+            });
+        });
+        self::assertSame(GtkPrintOperationResult::Apply, $op->run(GtkPrintOperationAction::Export, null));
+        self::assertSame(1, $finished);
+    }
+
+    /** Only a draw-page emission can hold its page back: in end-print there is no page to defer. */
+    public function testDeferringFromAnotherSignalIsALogicError(): void
+    {
+        $op = new GtkPrintOperation();
+        $op->set_n_pages(1);
+        $op->set_export_filename($this->file);
+        $op->connect('draw-page', static fn() => null);
+        $refused = null;
+        $op->connect('end-print', function (GtkPrintOperation $o) use (&$refused): void {
+            try {
+                $o->set_defer_drawing();
+            } catch (\LogicException $e) {
+                $refused = $e->getMessage();
+            }
+        });
+        $op->run(GtkPrintOperationAction::Export, null);
+        self::assertIsString($refused);
+        self::assertStringContainsString('only from a draw-page handler', $refused);
+    }
+
+    private function expectLogic(string $message, \Closure $call): void
+    {
+        try {
+            $call();
+            self::fail('no LogicException');
+        } catch (\LogicException $e) {
+            self::assertStringContainsString($message, $e->getMessage());
+        }
     }
 
     public function testAnExportWithoutAFilenameIsAnError(): void

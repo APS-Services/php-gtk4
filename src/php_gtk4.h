@@ -285,6 +285,21 @@ inline bool check_display(const char *what) {
   return false;
 }
 
+// Whether `anchor` sits in `buffer`. GTK names no anchor's buffer and its lookups take the
+// anchor's own B-tree line on trust: one in no buffer is a CRITICAL that leaves the iterator unset
+// (and add_child_at_anchor() crashes on a never-inserted one), one in another buffer yields an
+// iterator that writes into that buffer. So: the anchor has to be in a buffer at all (its segment,
+// a field of the public struct GTK marks private - get_deleted() warns on a never-inserted one),
+// and looking it up in `buffer` and back by offset has to find it again.
+inline bool anchor_in_buffer(GtkTextChildAnchor *anchor, GtkTextBuffer *buffer) {
+  if (anchor->segment == nullptr || gtk_text_child_anchor_get_deleted(anchor) == TRUE) return false;
+  GtkTextIter at{};
+  gtk_text_buffer_get_iter_at_child_anchor(buffer, &at, anchor);
+  GtkTextIter back{};
+  gtk_text_buffer_get_iter_at_offset(buffer, &back, gtk_text_iter_get_offset(&at));
+  return gtk_text_iter_get_child_anchor(&back) == anchor;
+}
+
 // g_application_bind_busy_property() asserts the property exists and is a boolean.
 inline bool has_boolean_property(GObject *object, const char *property) {
   GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(object), property);

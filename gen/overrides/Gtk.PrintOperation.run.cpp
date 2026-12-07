@@ -39,6 +39,7 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
     parent_o = unwrap(parent, GTK_TYPE_WINDOW);
     if (parent_o == nullptr) RETURN_THROWS();
   }
+  watch_draw_page();
   GError *error = nullptr;
   const GtkPrintOperationResult result = gtk_print_operation_run(
       self, static_cast<GtkPrintOperationAction>(action_v),

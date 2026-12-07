@@ -34,6 +34,77 @@ final class ShutdownTest extends TestCase
     }
 
     /**
+     * gtk_init() starts Pango's fontconfig thread even when it finds no display, and the CLI frees
+     * its environment as it exits: a thread still loading the configuration then read freed memory
+     * in getenv() (a SIGSEGV now and then on a cold font cache). MSHUTDOWN waits for the load. A
+     * FIFO as the configuration file holds the thread there until the test writes one, so the
+     * child has to be alive after its last line - and exit cleanly once the configuration comes.
+     */
+    public function testExitWaitsForTheFontconfigLoad(): void
+    {
+        if (!function_exists('posix_mkfifo')) {
+            self::markTestSkipped('needs posix_mkfifo()');
+        }
+        $so = getenv('GTK4_SO') ?: './gtk4.so';
+        $fifo = sys_get_temp_dir() . '/php-gtk4-fonts-' . getmypid() . '-' . uniqid() . '.conf';
+        self::assertTrue(posix_mkfifo($fifo, 0o600));
+        // the parent's environment (the asan stage preloads libasan through it), minus the display
+        $env = array_diff_key(getenv(), ['DISPLAY' => true, 'WAYLAND_DISPLAY' => true]);
+        $env['FONTCONFIG_FILE'] = $fifo;
+        $env['GDK_BACKEND'] = 'x11';
+        $child = proc_open(
+            [PHP_BINARY, '-n', '-dextension=' . $so, __DIR__ . '/scripts/font-wait.php'],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            null,
+            $env,
+        );
+        self::assertIsResource($child);
+        try {
+            // non-blocking, against a deadline: a child that hangs fails the test instead of the suite
+            stream_set_blocking($pipes[1], false);
+            stream_set_blocking($pipes[2], false);
+            $out = '';
+            $deadline = microtime(true) + 30.0;
+            while (!str_contains($out, 'exiting') && !feof($pipes[1]) && microtime(true) < $deadline) {
+                $out .= (string) fread($pipes[1], 8192);
+                usleep(20_000);
+            }
+            self::assertStringContainsString("bool(false)\nexiting", $out, 'Gtk::init() found no display');
+            self::assertNull(self::exitCode($child, 0.5), 'exited while fontconfig was still loading');
+            // r+ never blocks on a FIFO (Linux), so a child that is gone cannot hang the test
+            $writer = fopen($fifo, 'r+');
+            self::assertIsResource($writer);
+            fwrite($writer, '<?xml version="1.0"?><fontconfig></fontconfig>');
+            fclose($writer);
+            self::assertSame(0, self::exitCode($child, 30.0), (string) stream_get_contents($pipes[2]));
+        } finally {
+            if (proc_get_status($child)['running']) {
+                proc_terminate($child, 9);
+            }
+            proc_close($child);
+            unlink($fifo);
+        }
+    }
+
+    /**
+     * The exit code of $process once it ends within $seconds, null while it still runs (polled:
+     * proc_get_status() reports the code once, to the first call that finds the process gone).
+     *
+     * @param resource $process
+     */
+    private static function exitCode($process, float $seconds): ?int
+    {
+        for ($deadline = microtime(true) + $seconds; microtime(true) < $deadline; usleep(50_000)) {
+            $status = proc_get_status($process);
+            if (!$status['running']) {
+                return $status['exitcode'];
+            }
+        }
+        return null;
+    }
+
+    /**
      * dl() registers every class at runtime, where OPcache leaves the enum case names
      * un-interned; the engine freed them with the wrong allocator when it unloaded the
      * module ("zend_mm_heap corrupted", src/core/enums.h). The Windows PHP bundles load

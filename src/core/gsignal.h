@@ -22,6 +22,9 @@ void php_closure_release(GClosure *closure);
 void signal_connect_method(INTERNAL_FUNCTION_PARAMETERS, bool after);
 // Implements emit(); parses its own arguments.
 void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS);
+// For an emission hook (which runs before any handler): whether the emission of `signal_id` on
+// `instance` now starting is one GObject::emit() started. Answers true once.
+bool emission_from_php(gpointer instance, guint signal_id);
 // Implements list_signals(); parses its own (no) arguments.
 void signal_list_method(INTERNAL_FUNCTION_PARAMETERS);
 

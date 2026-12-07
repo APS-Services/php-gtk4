@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 37adede4fc696e538dfe775b07864f77435190e7 */
+ * Stub hash: 5283c978caf4474bf4248e3fe74a3b26a9e2f81f */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -4126,8 +4126,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkPrintOperation_cancel arginfo_class_Gtk4_GtkAboutDialog_realize
 
-#define arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish arginfo_class_Gtk4_GtkAboutDialog_realize
-
 #define arginfo_class_Gtk4_GtkPrintOperation_get_default_page_setup arginfo_class_Gtk4_GtkPrintDialog_get_page_setup
 
 #define arginfo_class_Gtk4_GtkPrintOperation_get_embed_page_setup arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
@@ -4160,8 +4158,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_set_default_page_setup, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, default_page_setup, Gtk4\\GtkPageSetup, 1)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing arginfo_class_Gtk4_GtkAboutDialog_realize
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_set_embed_page_setup, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, embed, _IS_BOOL, 0)
@@ -4207,12 +4203,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_set
 	ZEND_ARG_TYPE_INFO(0, full_page, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish arginfo_class_Gtk4_GtkAboutDialog_realize
+
 #define arginfo_class_Gtk4_GtkPrintOperation_get_error arginfo_class_Gtk4_GtkAboutDialog_realize
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_run, 0, 2, Gtk4\\GtkPrintOperationResult, 0)
 	ZEND_ARG_OBJ_INFO(0, action, Gtk4\\GtkPrintOperationAction, 0)
 	ZEND_ARG_OBJ_INFO(0, parent, Gtk4\\GtkWindow, 1)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing arginfo_class_Gtk4_GtkAboutDialog_realize
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_vfunc_begin_print, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, context, Gtk4\\GtkPrintContext, 0)
@@ -8552,7 +8552,6 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, setup);
 ZEND_METHOD(Gtk4_GtkPrintDialog, setup_finish);
 ZEND_METHOD(Gtk4_GtkPrintOperation, __construct);
 ZEND_METHOD(Gtk4_GtkPrintOperation, cancel);
-ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_default_page_setup);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_embed_page_setup);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_has_selection);
@@ -8566,7 +8565,6 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_allow_async);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_current_page);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_custom_tab_label);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_default_page_setup);
-ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_embed_page_setup);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_export_filename);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_has_selection);
@@ -8578,8 +8576,10 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_support_selection);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_track_print_status);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_unit);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_use_full_page);
+ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_error);
 ZEND_METHOD(Gtk4_GtkPrintOperation, run);
+ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_begin_print);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_create_custom_widget);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_custom_widget_apply);
@@ -11423,7 +11423,6 @@ static const zend_function_entry class_Gtk4_GtkPrintDialog_methods[] = {
 static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, __construct, arginfo_class_Gtk4_GtkPrintOperation___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, cancel, arginfo_class_Gtk4_GtkPrintOperation_cancel, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPrintOperation, draw_page_finish, arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_default_page_setup, arginfo_class_Gtk4_GtkPrintOperation_get_default_page_setup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_embed_page_setup, arginfo_class_Gtk4_GtkPrintOperation_get_embed_page_setup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_has_selection, arginfo_class_Gtk4_GtkPrintOperation_get_has_selection, ZEND_ACC_PUBLIC)
@@ -11437,7 +11436,6 @@ static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, set_current_page, arginfo_class_Gtk4_GtkPrintOperation_set_current_page, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_custom_tab_label, arginfo_class_Gtk4_GtkPrintOperation_set_custom_tab_label, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_default_page_setup, arginfo_class_Gtk4_GtkPrintOperation_set_default_page_setup, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPrintOperation, set_defer_drawing, arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_embed_page_setup, arginfo_class_Gtk4_GtkPrintOperation_set_embed_page_setup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_export_filename, arginfo_class_Gtk4_GtkPrintOperation_set_export_filename, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_has_selection, arginfo_class_Gtk4_GtkPrintOperation_set_has_selection, ZEND_ACC_PUBLIC)
@@ -11449,8 +11447,10 @@ static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, set_track_print_status, arginfo_class_Gtk4_GtkPrintOperation_set_track_print_status, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_unit, arginfo_class_Gtk4_GtkPrintOperation_set_unit, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_use_full_page, arginfo_class_Gtk4_GtkPrintOperation_set_use_full_page, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPrintOperation, draw_page_finish, arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_error, arginfo_class_Gtk4_GtkPrintOperation_get_error, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, run, arginfo_class_Gtk4_GtkPrintOperation_run, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPrintOperation, set_defer_drawing, arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_begin_print, arginfo_class_Gtk4_GtkPrintOperation_vfunc_begin_print, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_create_custom_widget, arginfo_class_Gtk4_GtkPrintOperation_vfunc_create_custom_widget, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_custom_widget_apply, arginfo_class_Gtk4_GtkPrintOperation_vfunc_custom_widget_apply, ZEND_ACC_PUBLIC)

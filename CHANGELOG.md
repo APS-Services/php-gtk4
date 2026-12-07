@@ -85,6 +85,16 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `GdkContentFormats::union_serialize_*()` and `GtkWindow::set_interactive_debugging()`. They were a SIGSEGV
   or an abort inside GTK. `GdkDisplay::open()` before `Gtk::init()` is an `\Error` too, where GDK ended the
   process.
+- Crashes found by calling every method with no display, which happen with a display too:
+  `GtkTextBuffer::get_iter_at_mark()` with a mark that is not in the buffer (never added, deleted, or another
+  buffer's), and `get_iter_at_child_anchor()` / `GtkTextView::add_child_at_anchor()` with such an anchor, are
+  a `ValueError` (another buffer's mark or anchor used to give an iterator that edited that buffer);
+  `GtkPrintOperation::draw_page_finish()` without a page held back by `set_defer_drawing()` is a
+  `LogicException`, as is `set_defer_drawing()` anywhere but once in a `draw-page` handler while GTK draws
+  that page.
+- A script whose `Gtk::init()` failed (no display) could crash as it exited: Pango's fontconfig thread was
+  still loading the configuration when PHP freed the environment. The module now waits for that load at
+  shutdown (not in a child `fork()`ed meanwhile, which has no such thread).
 
 ## [0.6.0] - 2026-12-03
 

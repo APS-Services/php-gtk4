@@ -1021,8 +1021,8 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkTextChildAnchor
 
-- `get_deleted` — skip.txt: GTK warns ("hasn't been in a buffer yet") and answers TRUE for an anchor that was never inserted; the state it checks (the anchor's line segment) is private, so the binding cannot refuse the call before GTK complains
-- `get_widgets` — skip.txt: same: it needs the anchor to be in a buffer, and nothing here can ask whether it is
+- `get_deleted` — skip.txt: GTK warns ("hasn't been in a buffer yet") and answers TRUE for an anchor that was never inserted; answering without that warning would mean reading the anchor's line segment, a GTK-private field the binding reads only to guard the lookups that crash (anchor_in_buffer())
+- `get_widgets` — skip.txt: same: it warns on an anchor that is in no buffer, and telling which anchor that is takes the same private field
 
 ## GtkTextIter
 
@@ -1648,7 +1648,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.ListBox`: bind_model, set_filter_func, set_header_func, set_sort_func
 - `Gtk.MenuButton`: set_create_popup_func
 - `Gtk.Popover`: get_pointing_to, popup
-- `Gtk.PrintOperation`: get_error, run
+- `Gtk.PrintOperation`: draw_page_finish, get_error, run, set_defer_drawing
 - `Gtk.PrintSettings`: get_page_ranges, set_page_ranges
 - `Gtk.Scale`: set_format_value_func
 - `Gtk.SelectionModel`: selection_changed

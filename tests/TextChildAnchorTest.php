@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GtkButton;
+use Gtk4\GtkLabel;
+use Gtk4\GtkTextBuffer;
 use Gtk4\GtkTextChildAnchor;
 use Gtk4\GtkTextView;
 
@@ -73,6 +75,40 @@ final class TextChildAnchorTest extends GtkTestCase
         $view->add_child_at_anchor($button, $anchor);
 
         self::assertSame($view, $button->get_parent(), 'the view took the widget');
+    }
+
+    /**
+     * An anchor outside the view's buffer - never inserted, deleted with its text, or another
+     * buffer's - is refused: GTK left the iterator unset (wrapping it was a SIGSEGV), aborted on a
+     * never-inserted anchor in the view, and wrote another buffer's text through its iterator.
+     */
+    public function testAnAnchorOutsideTheBufferIsAValueError(): void
+    {
+        $view = $this->view();
+        $buffer = $view->get_buffer();
+        $deleted = $buffer->create_child_anchor($buffer->get_start_iter());
+        $buffer->set_text('gone', -1);
+        $other = new GtkTextBuffer();
+        $other->set_text('xyz', -1);
+        $foreign = $other->create_child_anchor($other->get_end_iter());
+        foreach ([new GtkTextChildAnchor(), $deleted, $foreign] as $anchor) {
+            foreach (
+                [
+                    'Argument #1 ($anchor) is not an anchor in this buffer'
+                        => fn() => $buffer->get_iter_at_child_anchor($anchor),
+                    "Argument #2 (\$anchor) is not an anchor in this view's buffer"
+                        => fn() => $view->add_child_at_anchor(new GtkLabel('x'), $anchor),
+                ] as $message => $attempt
+            ) {
+                try {
+                    $attempt();
+                    self::fail("accepted: $message");
+                } catch (\ValueError $e) {
+                    self::assertStringContainsString($message, $e->getMessage());
+                }
+            }
+        }
+        self::assertSame('xyz' . "\u{FFFC}", $other->get_slice($other->get_start_iter(), $other->get_end_iter(), true));
     }
 
     /** A replacement character is what a copy of the text shows where the widget sits. */

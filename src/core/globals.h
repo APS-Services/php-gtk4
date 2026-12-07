@@ -78,6 +78,10 @@ std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
 std::unordered_set<struct _PhpValue *> phpvalues;  // live PhpValue instances
 std::unordered_set<phpgtk::Object *> held;         // handles their GObject holds a ref on (toggle)
 std::unordered_set<phpgtk::Object *> owner_holders;  // handles with an `owner` (object_hold_owner)
+// The emission GObject::emit() is starting (instance and signal), until an emission hook claims
+// it with emission_from_php() or emit() returns.
+gpointer php_emission_instance;
+guint php_emission_signal;
 // subtype_vfunc(): the PHP method (or nullptr) per class and slot, resolved once per request.
 // Keyed by both halves at once rather than a map of maps: this is looked up for every vfunc GTK
 // routes through PHP, and a widget's measure/snapshot/size_allocate run on every frame.

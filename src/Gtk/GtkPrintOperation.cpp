@@ -10,7 +10,10 @@
 
 using namespace phpgtk;
 
-// run() remembers its result so get_error() can tell whether there is one to hand out.
+// run() remembers its result so get_error() can tell whether there is one to hand out, and
+// set_defer_drawing() that a page waits for draw_page_finish().
+#include "core/gsignal.h"
+
 namespace {
 
 // The GtkPrintOperationResult of the last run(), kept as qdata on the operation (a heap gint,
@@ -18,6 +21,52 @@ namespace {
 GQuark last_result_quark() {
   static const GQuark quark = g_quark_from_static_string("php-gtk4-print-last-result");
   return quark;
+}
+
+// GTK keeps a page's drawing state private, and draw_page_finish() checks none of it: without a
+// deferred page it ends a page of a print context that is not there (SIGSEGV). The binding
+// follows the state itself. Every draw-page emission passes on_draw_page() before any handler:
+// one GTK started is recorded as `drawing` and clears `emitted`, one GObject::emit() started is
+// recorded as `emitted`. Both are invocation hints, compared and never dereferenced (they live on
+// their emission's stack): set_defer_drawing() takes effect only in a draw-page emission that is
+// `drawing` and not `emitted`, and turns it into `deferred`, which draw_page_finish() takes. A
+// stale hint cannot pass: the current emission's own hook wrote one of the two after it.
+GQuark drawing_quark() {
+  static const GQuark quark = g_quark_from_static_string("php-gtk4-print-drawing");
+  return quark;
+}
+
+// The last draw-page emission GObject::emit() started (see drawing_quark()).
+GQuark emitted_quark() {
+  static const GQuark quark = g_quark_from_static_string("php-gtk4-print-emitted");
+  return quark;
+}
+
+// Set while a page waits for draw_page_finish() (any non-null pointer: the operation itself).
+GQuark deferred_quark() {
+  static const GQuark quark = g_quark_from_static_string("php-gtk4-print-deferred");
+  return quark;
+}
+
+// Emission hook on draw-page: runs before every handler and the class closure (RUN_LAST), and
+// records who started the emission (see drawing_quark()).
+gboolean on_draw_page(GSignalInvocationHint *hint, guint /*n_values*/, const GValue *values,
+                      gpointer /*data*/) {
+  GObject *op = G_OBJECT(g_value_get_object(&values[0]));
+  if (emission_from_php(op, hint->signal_id)) {
+    g_object_set_qdata(op, emitted_quark(), hint);
+  } else {
+    g_object_set_qdata(op, drawing_quark(), hint);
+    g_object_set_qdata(op, emitted_quark(), nullptr);
+  }
+  return TRUE;  // stay installed
+}
+
+// Installs on_draw_page() once per process, before the first run() can draw a page.
+void watch_draw_page() {
+  static const gulong hook = g_signal_add_emission_hook(
+      g_signal_lookup("draw-page", GTK_TYPE_PRINT_OPERATION), 0, on_draw_page, nullptr, nullptr);
+  (void)hook;
 }
 
 }  // namespace
@@ -53,17 +102,6 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, cancel) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
   gtk_print_operation_cancel(self);
-}
-
-/**
- * Gtk4\GtkPrintOperation::draw_page_finish(): void
- *
- * Signal that drawing of particular page is complete.
- */
-ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
-  gtk_print_operation_draw_page_finish(self);
 }
 
 /**
@@ -232,18 +270,6 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_default_page_setup) {
   }
   gtk_print_operation_set_default_page_setup(
       self, default_page_setup_o != nullptr ? GTK_PAGE_SETUP(default_page_setup_o) : nullptr);
-}
-
-/**
- * Gtk4\GtkPrintOperation::set_defer_drawing(): void
- *
- * Sets up the `GtkPrintOperation` to wait for calling of
- * [method@Gtk.PrintOperation.draw_page_finish from application.
- */
-ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
-  gtk_print_operation_set_defer_drawing(self);
 }
 
 /**
@@ -419,6 +445,24 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_use_full_page) {
 }
 
 /**
+ * public function draw_page_finish(): void
+ * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
+ * is waiting.
+ */
+ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
+  if (g_object_steal_qdata(G_OBJECT(self), deferred_quark()) == nullptr) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "Gtk4\\GtkPrintOperation::draw_page_finish(): no page is waiting - call "
+        "set_defer_drawing() in draw-page first");
+    RETURN_THROWS();
+  }
+  gtk_print_operation_draw_page_finish(self);
+}
+
+/**
  * public function get_error(): void
  * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
  * signal reports the same result); a LogicException when the last run did not end in one.
@@ -489,6 +533,7 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
     parent_o = unwrap(parent, GTK_TYPE_WINDOW);
     if (parent_o == nullptr) RETURN_THROWS();
   }
+  watch_draw_page();
   GError *error = nullptr;
   const GtkPrintOperationResult result =
       gtk_print_operation_run(self, static_cast<GtkPrintOperationAction>(action_v),
@@ -501,6 +546,30 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
     RETURN_THROWS();
   }
   enum_to_php(GTK_TYPE_PRINT_OPERATION_RESULT, static_cast<gint>(result), return_value);
+}
+
+/**
+ * public function set_defer_drawing(): void
+ * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
+ * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
+ */
+ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
+  const GSignalInvocationHint *hint = g_signal_get_invocation_hint(self);
+  if (hint == nullptr ||
+      hint->signal_id != g_signal_lookup("draw-page", GTK_TYPE_PRINT_OPERATION) ||
+      g_object_get_qdata(G_OBJECT(self), drawing_quark()) != hint ||
+      g_object_get_qdata(G_OBJECT(self), emitted_quark()) == hint) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "Gtk4\\GtkPrintOperation::set_defer_drawing(): only from a draw-page handler while "
+        "GTK draws the page, and once");
+    RETURN_THROWS();
+  }
+  gtk_print_operation_set_defer_drawing(self);
+  g_object_set_qdata(G_OBJECT(self), drawing_quark(), nullptr);
+  g_object_set_qdata(G_OBJECT(self), deferred_quark(), self);
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype

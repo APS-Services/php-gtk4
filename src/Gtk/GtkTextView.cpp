@@ -68,6 +68,12 @@ ZEND_METHOD(Gtk4_GtkTextView, add_child_at_anchor) {
   if (child_o == nullptr) RETURN_THROWS();
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      anchor_in_buffer(GTK_TEXT_CHILD_ANCHOR(anchor_o), gtk_text_view_get_buffer(self));
+  if (!precondition_0) {
+    zend_argument_value_error(2, "is not an anchor in this view's buffer");
+    RETURN_THROWS();
+  }
   gtk_text_view_add_child_at_anchor(self, GTK_WIDGET(child_o), GTK_TEXT_CHILD_ANCHOR(anchor_o));
 }
 

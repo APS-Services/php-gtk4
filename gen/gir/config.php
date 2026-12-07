@@ -610,6 +610,18 @@ const ARG_PRECONDITIONS = [
         'is not the name of a child of this stack']],
     'gtk_stack_add_titled' => [[2, 'name == nullptr || gtk_stack_get_child_by_name(self, ZSTR_VAL(name)) == nullptr',
         'is already the name of a child of this stack']],
+    // A mark or child anchor in no buffer (never added, or deleted since): GTK refuses it with a
+    // CRITICAL and leaves the iterator unset, and wrapping that zero iterator was a SIGSEGV;
+    // add_child_at_anchor() crashes in GTK on a never-inserted anchor. One of another buffer gives
+    // an iterator that edits that buffer. A mark names its buffer; anchor_in_buffer() (php_gtk4.h)
+    // finds an anchor's.
+    'gtk_text_buffer_get_iter_at_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
+        'is not a mark in this buffer']],
+    'gtk_text_buffer_get_iter_at_child_anchor' => [[1, 'anchor_in_buffer(GTK_TEXT_CHILD_ANCHOR(anchor_o), self)',
+        'is not an anchor in this buffer']],
+    'gtk_text_view_add_child_at_anchor' => [[2,
+        'anchor_in_buffer(GTK_TEXT_CHILD_ANCHOR(anchor_o), gtk_text_view_get_buffer(self))',
+        'is not an anchor in this view\'s buffer']],
     'gtk_text_buffer_delete_mark_by_name' => [[1, 'gtk_text_buffer_get_mark(self, ZSTR_VAL(name)) != nullptr',
         'is not the name of a mark in this buffer']],
     'gtk_text_view_set_gutter' => [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',

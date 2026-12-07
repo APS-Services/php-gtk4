@@ -102,10 +102,15 @@ static void pin_gtk_library() {
 #endif
 }
 
+// The process that loaded the module (wait_for_font_thread()); process-wide on purpose, it is what
+// fork() changes. int: getpid() on POSIX, _getpid() on Windows (php.h maps it) both return one.
+static int module_pid = 0;
+
 // Module init: ini entries, constants, handlers, class registration (parents first).
 static PHP_MINIT_FUNCTION(gtk4) {
   REGISTER_INI_ENTRIES();
   pin_gtk_library();
+  module_pid = getpid();
   phpgtk::diagnostics_minit();           // before anything can log
   register_gtk4_symbols(module_number);  // Gtk4\VERSION, BUILD_INFO, FEATURES
   phpgtk::object_handlers_init();
@@ -180,8 +185,27 @@ static PHP_MINIT_FUNCTION(gtk4) {
   return SUCCESS;
 }
 
+// Pango loads the fontconfig configuration on a thread of its own, started with the first font
+// map - gtk_init() makes one, also when it fails for want of a display. The PHP CLI frees its
+// copy of the environment as it exits, after MSHUTDOWN, and a thread still inside FcInit() then
+// reads freed memory in getenv(): a SIGSEGV after a short script, more often on a cold font
+// cache. Listing the families waits for that load (pango's wait_for_fc_init()); without GTK
+// there is no such thread. Nor in a child fork()ed while it ran: the child inherits Pango's
+// "loading" state but not the thread, and would wait forever. The process that loaded the
+// module is the one whose thread it is.
+// shortcut: a child that forks before any GTK call and starts GTK itself skips the wait too (the
+// old exit race, no hang); record the pid at gtk_init() if that pattern shows up.
+static void wait_for_font_thread() {
+  if (gtk_is_initialized() == FALSE || getpid() != module_pid) return;
+  PangoFontFamily **families = nullptr;
+  int count = 0;
+  pango_font_map_list_families(pango_cairo_font_map_get_default(), &families, &count);
+  g_free(static_cast<void *>(families));  // the array; the families belong to the map
+}
+
 // Module shutdown.
 static PHP_MSHUTDOWN_FUNCTION(gtk4) {
+  wait_for_font_thread();
   phpgtk::diagnostics_mshutdown();  // the engine must not keep pointing into this .so
   UNREGISTER_INI_ENTRIES();
   return SUCCESS;
