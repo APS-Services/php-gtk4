@@ -79,7 +79,7 @@ ZEND_METHOD(Gtk4_GSimpleAction, new_stateful) {
   if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
   if (state_v != nullptr) g_variant_unref(state_v);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

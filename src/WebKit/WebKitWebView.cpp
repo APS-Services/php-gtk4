@@ -141,7 +141,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, call_async_javascript_function_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -269,7 +269,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, download_uri) {
   WebKitWebView *self = PHPGTK_SELF(WebKitWebView, WEBKIT_TYPE_WEB_VIEW);
   if (!phpgtk::check_utf8(uri, 1)) RETURN_THROWS();
   WebKitDownload *phpgtk_ret = webkit_web_view_download_uri(self, ZSTR_VAL(uri));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -363,7 +363,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, evaluate_javascript_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -742,7 +742,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, get_snapshot_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -1197,7 +1197,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, save_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -1351,7 +1351,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, send_message_to_page_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

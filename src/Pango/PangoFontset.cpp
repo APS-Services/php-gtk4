@@ -33,7 +33,7 @@ ZEND_METHOD(Gtk4_PangoFontset, get_font) {
   PangoFontset *self = PHPGTK_SELF(PangoFontset, PANGO_TYPE_FONTSET);
   if (!phpgtk::check_range<guint>(wc, 1)) RETURN_THROWS();
   PangoFont *phpgtk_ret = pango_fontset_get_font(self, static_cast<guint>(wc));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -121,7 +121,7 @@ ZEND_METHOD(Gtk4_PangoFontset, vfunc_get_font) {
     return;
   }
   PangoFont *phpgtk_ret = klass->get_font(self, static_cast<guint>(wc));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

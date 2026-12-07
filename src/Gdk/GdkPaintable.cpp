@@ -17,7 +17,7 @@ ZEND_METHOD(Gtk4_GdkPaintable, get_current_image) {
   ZEND_PARSE_PARAMETERS_NONE();
   GdkPaintable *self = PHPGTK_SELF(GdkPaintable, GDK_TYPE_PAINTABLE);
   GdkPaintable *phpgtk_ret = gdk_paintable_get_current_image(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

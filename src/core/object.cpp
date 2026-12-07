@@ -161,14 +161,22 @@ void object_threaded_type(GType type) {
   threaded_types().push_back(type);
 }
 
-// Take ownership: ref_sink, then the toggle-ref dance.
-void attach(Object *self, GObject *obj) {
+namespace {
+// attach(), wrap() and wrap_new(): a reference of our own (`sink`: the floating one, which the
+// caller owned and hands over), then the toggle-ref dance.
+void take(Object *self, GObject *obj, bool sink) {
   if ((self->obj != nullptr && !prebound(self, obj)) || obj == nullptr) {
     diagnostic("php-gtk4: attach() misuse");
     return;
   }
-  self->obj = G_OBJECT(g_object_ref_sink(obj));
+  self->obj = G_OBJECT(sink ? g_object_ref_sink(obj) : g_object_ref(obj));
   arm(self);
+}
+}  // namespace
+
+// Borrow: a plain reference of our own; a floating reference stays whoever's it is.
+void attach(Object *self, GObject *obj) {
+  take(self, obj, false);
 }
 
 // Constructor variant of attach(): adopt the initial ref instead of adding one.
@@ -613,8 +621,9 @@ zend_class_entry *class_for_gtype_name(const char *gtype_name) {
 
 // ---------------------------------------------------------------- conversions
 
-// C -> PHP: the existing handle (qdata) or a new one of the nearest registered class.
-void wrap(GObject *obj, zval *rv) {
+namespace {
+// wrap() and wrap_new(): the existing handle (qdata) or a new one of the nearest registered class.
+void wrap_as(GObject *obj, zval *rv, bool sink) {
   if (obj == nullptr) {
     ZVAL_NULL(rv);
     return;
@@ -631,12 +640,23 @@ void wrap(GObject *obj, zval *rv) {
         ZVAL_NULL(rv);
         return;
       }
-      attach(object_from_zval(rv), obj);
+      take(object_from_zval(rv), obj, sink);
       return;
     }
   }
   ZVAL_NULL(rv);
   zend_throw_error(nullptr, "no PHP class registered for %s", G_OBJECT_TYPE_NAME(obj));
+}
+}  // namespace
+
+// C -> PHP for an object GTK owns: see object.h.
+void wrap(GObject *obj, zval *rv) {
+  wrap_as(obj, rv, false);
+}
+
+// C -> PHP for an object the caller owns (constructors, transfer full): see object.h.
+void wrap_new(GObject *obj, zval *rv) {
+  wrap_as(obj, rv, true);
 }
 
 // PHP -> C: the live GObject behind a handle that is-a `expected`, else TypeError + nullptr.

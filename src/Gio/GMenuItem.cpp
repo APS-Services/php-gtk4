@@ -55,7 +55,7 @@ ZEND_METHOD(Gtk4_GMenuItem, new_from_model) {
   if (!phpgtk::check_range<gint>(item_index, 2)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(g_menu_item_new_from_model(G_MENU_MODEL(model_o), static_cast<gint>(item_index)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -76,7 +76,7 @@ ZEND_METHOD(Gtk4_GMenuItem, new_section) {
   if (section_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(g_menu_item_new_section(label != nullptr ? ZSTR_VAL(label) : nullptr,
                                                   G_MENU_MODEL(section_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -97,7 +97,7 @@ ZEND_METHOD(Gtk4_GMenuItem, new_submenu) {
   if (submenu_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(g_menu_item_new_submenu(label != nullptr ? ZSTR_VAL(label) : nullptr,
                                                   G_MENU_MODEL(submenu_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -150,7 +150,7 @@ ZEND_METHOD(Gtk4_GMenuItem, get_link) {
     RETURN_THROWS();
   }
   GMenuModel *phpgtk_ret = g_menu_item_get_link(self, ZSTR_VAL(link));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

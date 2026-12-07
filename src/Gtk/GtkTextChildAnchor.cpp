@@ -45,6 +45,6 @@ ZEND_METHOD(Gtk4_GtkTextChildAnchor, new_with_replacement) {
     RETURN_THROWS();
   }
   GObject *obj = G_OBJECT(gtk_text_child_anchor_new_with_replacement(ZSTR_VAL(character)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

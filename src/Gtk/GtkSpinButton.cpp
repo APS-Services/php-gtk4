@@ -68,7 +68,7 @@ ZEND_METHOD(Gtk4_GtkSpinButton, new_with_range) {
     RETURN_THROWS();
   }
   GObject *obj = G_OBJECT(gtk_spin_button_new_with_range(min, max, step));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

@@ -34,7 +34,7 @@ ZEND_METHOD(Gtk4_GdkTexture, new_for_pixbuf) {
   GObject *pixbuf_o = unwrap(pixbuf, GDK_TYPE_PIXBUF);
   if (pixbuf_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gdk_texture_new_for_pixbuf(GDK_PIXBUF(pixbuf_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -57,7 +57,7 @@ ZEND_METHOD(Gtk4_GdkTexture, new_from_bytes) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -80,7 +80,7 @@ ZEND_METHOD(Gtk4_GdkTexture, new_from_file) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -104,7 +104,7 @@ ZEND_METHOD(Gtk4_GdkTexture, new_from_filename) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

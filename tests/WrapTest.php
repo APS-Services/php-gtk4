@@ -23,6 +23,17 @@ use PhpGtk4\Tests\Subclass\StatefulButton;
 /** src/core/wrap: object handles, identity, ownership. */
 final class WrapTest extends GtkTestCase
 {
+    /**
+     * A static factory's floating result is the caller's: wrap_new() sinks it, so the handle owns
+     * the only reference and the widget goes with it. A borrowing wrap() there would leave the
+     * floating reference to nobody and keep the handle held forever.
+     */
+    public function testAFactoryWidgetDiesWithItsLastHandle(): void
+    {
+        $weak = \WeakReference::create(GtkButton::new_with_label('x'));
+        self::assertNull($weak->get());
+    }
+
     public function testSameCObjectYieldsSamePhpObject(): void
     {
         $a = $this->window();

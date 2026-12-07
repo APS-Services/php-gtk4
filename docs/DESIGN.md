@@ -43,9 +43,13 @@ A decision leaves this file when it stops being true, not when it stops being ne
   subclass' state lives only as long as the script's own reference (`object_threaded_type()`). The
   ownership rule at construction is fixed, not per class: floating references are sunk, `transfer
   full` results adopted, a `GtkRoot`
-  belongs to GTK's toplevel list. Boxed structs are value handles (cloneable, compared by value,
-  in-place C operations bound as copies); refcounted non-GObject types (`GdkEvent`, cairo,
-  `GskRenderNode`) are handles on a registry with the type's ref/unref pair.
+  belongs to GTK's toplevel list. Only what the caller owns is sunk (constructors, `attach_new()`; static
+  factories and `transfer full` results, `wrap_new()`): a handle on an object GTK hands out (`wrap()`: a
+  signal argument, a getter) takes a plain reference and leaves a floating one to its creator - a list
+  view's row widget is still floating while the `bind` handler runs, and sinking it there gave GTK's
+  reference to the handle, which finalized the row when the handle went (issue #58). Boxed structs are value
+  handles (cloneable, compared by value, in-place C operations bound as copies); refcounted non-GObject
+  types (`GdkEvent`, cairo, `GskRenderNode`) are handles on a registry with the type's ref/unref pair.
 - **PHP subclasses are real GTypes.** `class MyWidget extends GtkWidget` registers a GType at its
   first `new`; `vfunc_<name>()` methods override class-struct slots through generated thunks and
   `parent::vfunc_<name>()` chains down to GTK; `implements GListModel` adds the GTK interface to the

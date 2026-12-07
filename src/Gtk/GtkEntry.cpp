@@ -46,7 +46,7 @@ ZEND_METHOD(Gtk4_GtkEntry, new_with_buffer) {
   GObject *buffer_o = unwrap(buffer, GTK_TYPE_ENTRY_BUFFER);
   if (buffer_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_entry_new_with_buffer(GTK_ENTRY_BUFFER(buffer_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

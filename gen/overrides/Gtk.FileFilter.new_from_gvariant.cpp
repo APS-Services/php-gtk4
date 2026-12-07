@@ -17,6 +17,6 @@ ZEND_METHOD(Gtk4_GtkFileFilter, new_from_gvariant) {
   GtkFileFilter *filter = gtk_file_filter_new_from_gvariant(variant_v);
   g_variant_unref(variant_v);
   GObject *obj = G_OBJECT(filter);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

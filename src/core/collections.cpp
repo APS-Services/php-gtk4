@@ -20,8 +20,12 @@ void element_to_php(gpointer element, GType type, Transfer transfer, zval *rv) {
     return;
   }
   if (g_type_is_a(type, G_TYPE_OBJECT)) {
-    wrap(G_OBJECT(element), rv);
-    if (transfer == Transfer::Full) g_object_unref(element);
+    if (transfer == Transfer::Full) {
+      wrap_new(G_OBJECT(element), rv);
+      g_object_unref(element);
+    } else {
+      wrap(G_OBJECT(element), rv);
+    }
     return;
   }
   if (G_TYPE_IS_BOXED(type)) {

@@ -17,7 +17,7 @@ ZEND_METHOD(Gtk4_GAsyncResult, get_source_object) {
   ZEND_PARSE_PARAMETERS_NONE();
   GAsyncResult *self = PHPGTK_SELF(GAsyncResult, G_TYPE_ASYNC_RESULT);
   GObject *phpgtk_ret = g_async_result_get_source_object(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

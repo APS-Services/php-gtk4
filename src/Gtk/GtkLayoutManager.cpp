@@ -505,7 +505,7 @@ ZEND_METHOD(Gtk4_GtkLayoutManager, vfunc_create_layout_child) {
   }
   GtkLayoutChild *phpgtk_ret =
       klass->create_layout_child(self, GTK_WIDGET(widget_o), GTK_WIDGET(for_child_o));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

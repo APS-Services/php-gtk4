@@ -75,8 +75,9 @@ void object_prebind(Object *self, GObject *obj);
 // reference on them, never a toggle ref (see the header comment). GLib's D-Bus classes.
 void object_threaded_type(GType type);
 
-// Bind a handle to an object we are BORROWING (wrap() of something GTK owns,
-// or a floating widget): takes its own reference with g_object_ref_sink().
+// Bind a handle to an object someone else owns (a GtkRoot constructor: GTK's toplevel list holds
+// the initial reference): takes a plain reference of its own and leaves a floating one alone, as
+// wrap() does.
 void attach(Object *self, GObject *obj);
 // Bind a handle to an object we just CREATED (constructors): a floating
 // instance is sunk, a plain GObject's initial reference is adopted as ours -
@@ -116,7 +117,16 @@ GType gtype_for_class(zend_class_entry *ce);
 
 // C -> PHP. Writes the handle into rv (existing object if one is registered,
 // else a new one of the nearest registered ancestor class); null for nullptr.
+// A new handle borrows, like attach(): for an object someone else owns, and every object a
+// signal, a getter or a callback hands out with `transfer none`. A floating reference is left
+// to whoever created the object - a list view's row widget is still floating while the bind
+// handler runs, and sinking it there gave GTK's reference to the handle (issue #58).
 void wrap(GObject *obj, zval *rv);
+// wrap() for an object the CALLER owns: a static factory's result (floating by GIR's
+// convention) or a `transfer full` return. A new handle sinks a floating reference
+// (g_object_ref_sink()) instead of leaving it to nobody; the caller still drops the
+// reference it was given when that was a full one.
+void wrap_new(GObject *obj, zval *rv);
 
 // PHP -> C. Throws TypeError and returns nullptr if zv is not a live handle of
 // a GObject that is-a `expected`.

@@ -88,7 +88,7 @@ ZEND_METHOD(Gtk4_GtkTreeListModel, get_child_row) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   GtkTreeListRow *phpgtk_ret =
       gtk_tree_list_model_get_child_row(self, static_cast<guint>(position));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -128,7 +128,7 @@ ZEND_METHOD(Gtk4_GtkTreeListModel, get_row) {
   GtkTreeListModel *self = PHPGTK_SELF(GtkTreeListModel, GTK_TYPE_TREE_LIST_MODEL);
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   GtkTreeListRow *phpgtk_ret = gtk_tree_list_model_get_row(self, static_cast<guint>(position));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

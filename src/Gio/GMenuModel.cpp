@@ -149,7 +149,7 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_link) {
   if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
   GMenuModel *phpgtk_ret =
       g_menu_model_get_item_link(self, static_cast<gint>(item_index), ZSTR_VAL(link));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -404,7 +404,7 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_link) {
   }
   GMenuModel *phpgtk_ret =
       klass->get_item_link(self, static_cast<gint>(item_index), ZSTR_VAL(link));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

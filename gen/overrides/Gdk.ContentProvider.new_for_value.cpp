@@ -38,6 +38,6 @@ ZEND_METHOD(Gtk4_GdkContentProvider, new_for_value) {
   if (!to_gvalue(value, t, &gv)) RETURN_THROWS();
   GdkContentProvider *provider = gdk_content_provider_new_for_value(&gv);
   g_value_unset(&gv);
-  wrap(G_OBJECT(provider), return_value);
+  wrap_new(G_OBJECT(provider), return_value);
   g_object_unref(provider);
 }

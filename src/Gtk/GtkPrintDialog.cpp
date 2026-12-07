@@ -265,7 +265,7 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, print_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

@@ -62,7 +62,7 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, __construct) {
 ZEND_METHOD(Gtk4_WebKitNetworkSession, new_ephemeral) {
   ZEND_PARSE_PARAMETERS_NONE();
   GObject *obj = G_OBJECT(webkit_network_session_new_ephemeral());
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -129,7 +129,7 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, download_uri) {
   WebKitNetworkSession *self = PHPGTK_SELF(WebKitNetworkSession, WEBKIT_TYPE_NETWORK_SESSION);
   if (!phpgtk::check_utf8(uri, 1)) RETURN_THROWS();
   WebKitDownload *phpgtk_ret = webkit_network_session_download_uri(self, ZSTR_VAL(uri));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

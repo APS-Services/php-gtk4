@@ -53,7 +53,7 @@ ZEND_METHOD(Gtk4_JSCException, new_with_name) {
   if (!phpgtk::check_utf8(message, 3)) RETURN_THROWS();
   GObject *obj = G_OBJECT(
       jsc_exception_new_with_name(JSC_CONTEXT(context_o), ZSTR_VAL(name), ZSTR_VAL(message)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

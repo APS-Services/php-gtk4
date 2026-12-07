@@ -67,7 +67,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_array_from_strv) {
       jsc_value_new_array_from_strv(JSC_CONTEXT(context_o), const_cast<const char **>(strv_v));
   g_strfreev(strv_v);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -86,7 +86,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_boolean) {
   GObject *context_o = unwrap(context, JSC_TYPE_CONTEXT);
   if (context_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_value_new_boolean(JSC_CONTEXT(context_o), value));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -106,7 +106,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_from_json) {
   if (context_o == nullptr) RETURN_THROWS();
   if (!phpgtk::check_utf8(json, 2)) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_value_new_from_json(JSC_CONTEXT(context_o), ZSTR_VAL(json)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -123,7 +123,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_null) {
   GObject *context_o = unwrap(context, JSC_TYPE_CONTEXT);
   if (context_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_value_new_null(JSC_CONTEXT(context_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -142,7 +142,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_number) {
   GObject *context_o = unwrap(context, JSC_TYPE_CONTEXT);
   if (context_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_value_new_number(JSC_CONTEXT(context_o), number));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -188,7 +188,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_promise) {
     callback_drain();
   }
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -211,7 +211,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_string) {
   if (string != nullptr && !phpgtk::check_utf8(string, 2)) RETURN_THROWS();
   GObject *obj = G_OBJECT(
       jsc_value_new_string(JSC_CONTEXT(context_o), string != nullptr ? ZSTR_VAL(string) : nullptr));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -234,7 +234,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_string_from_bytes) {
   JSCValue *call_result = jsc_value_new_string_from_bytes(JSC_CONTEXT(context_o), bytes_b);
   if (bytes_b != nullptr) g_bytes_unref(bytes_b);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -251,7 +251,7 @@ ZEND_METHOD(Gtk4_JSCValue, new_undefined) {
   GObject *context_o = unwrap(context, JSC_TYPE_CONTEXT);
   if (context_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_value_new_undefined(JSC_CONTEXT(context_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -480,7 +480,7 @@ ZEND_METHOD(Gtk4_JSCValue, object_get_property) {
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   JSCValue *phpgtk_ret = jsc_value_object_get_property(self, ZSTR_VAL(name));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -497,7 +497,7 @@ ZEND_METHOD(Gtk4_JSCValue, object_get_property_at_index) {
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
   if (!phpgtk::check_range<guint>(index, 1)) RETURN_THROWS();
   JSCValue *phpgtk_ret = jsc_value_object_get_property_at_index(self, static_cast<guint>(index));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -661,7 +661,7 @@ ZEND_METHOD(Gtk4_JSCValue, typed_array_get_buffer) {
   ZEND_PARSE_PARAMETERS_NONE();
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
   JSCValue *phpgtk_ret = jsc_value_typed_array_get_buffer(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -726,7 +726,7 @@ ZEND_METHOD(Gtk4_JSCValue, constructor_call) {
   if (parameters != nullptr && !jsc_values_from_list(parameters, 1, args)) RETURN_THROWS();
   JSCValue *phpgtk_ret =
       jsc_value_constructor_callv(self, static_cast<guint>(args.size()), args.data());
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -747,7 +747,7 @@ ZEND_METHOD(Gtk4_JSCValue, function_call) {
   if (parameters != nullptr && !jsc_values_from_list(parameters, 1, args)) RETURN_THROWS();
   JSCValue *phpgtk_ret =
       jsc_value_function_callv(self, static_cast<guint>(args.size()), args.data());
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -771,6 +771,6 @@ ZEND_METHOD(Gtk4_JSCValue, object_invoke_method) {
   if (parameters != nullptr && !jsc_values_from_list(parameters, 2, args)) RETURN_THROWS();
   JSCValue *phpgtk_ret = jsc_value_object_invoke_methodv(
       self, ZSTR_VAL(name), static_cast<guint>(args.size()), args.data());
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }

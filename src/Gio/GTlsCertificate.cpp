@@ -38,7 +38,7 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_file) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -67,7 +67,7 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_file_with_password) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -103,7 +103,7 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_files) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -136,7 +136,7 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_pem) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -166,7 +166,7 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_pkcs11_uris) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

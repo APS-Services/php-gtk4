@@ -47,7 +47,7 @@ ZEND_METHOD(Gtk4_GdkDrag, begin) {
   GdkDrag *phpgtk_ret =
       gdk_drag_begin(GDK_SURFACE(surface_o), GDK_DEVICE(device_o), GDK_CONTENT_PROVIDER(content_o),
                      static_cast<GdkDragAction>(actions), dx, dy);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

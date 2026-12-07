@@ -621,7 +621,7 @@ ZEND_METHOD(Gtk4_GtkSnapshot, to_paintable) {
   }
   GdkPaintable *phpgtk_ret =
       gtk_snapshot_to_paintable(self, static_cast<graphene_size_t *>(size_b));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

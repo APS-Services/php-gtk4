@@ -127,7 +127,7 @@ ZEND_METHOD(Gtk4_GtkScale, new_with_range) {
   }
   GObject *obj = G_OBJECT(
       gtk_scale_new_with_range(static_cast<GtkOrientation>(orientation_v), min, max, step));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

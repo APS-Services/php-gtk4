@@ -51,7 +51,7 @@ ZEND_METHOD(Gtk4_GdkContentProvider, new_for_bytes) {
       gdk_content_provider_new_for_bytes(ZSTR_VAL(mime_type), bytes_b);
   g_bytes_unref(bytes_b);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -271,7 +271,7 @@ ZEND_METHOD(Gtk4_GdkContentProvider, new_for_value) {
   if (!to_gvalue(value, t, &gv)) RETURN_THROWS();
   GdkContentProvider *provider = gdk_content_provider_new_for_value(&gv);
   g_value_unset(&gv);
-  wrap(G_OBJECT(provider), return_value);
+  wrap_new(G_OBJECT(provider), return_value);
   g_object_unref(provider);
 }
 

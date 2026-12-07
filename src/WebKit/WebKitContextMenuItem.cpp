@@ -47,7 +47,7 @@ ZEND_METHOD(Gtk4_WebKitContextMenuItem, new_from_gaction) {
       webkit_context_menu_item_new_from_gaction(G_ACTION(action_o), ZSTR_VAL(label), target_v);
   if (target_v != nullptr) g_variant_unref(target_v);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -71,7 +71,7 @@ ZEND_METHOD(Gtk4_WebKitContextMenuItem, new_from_stock_action) {
   }
   GObject *obj = G_OBJECT(webkit_context_menu_item_new_from_stock_action(
       static_cast<WebKitContextMenuAction>(action_v)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -98,7 +98,7 @@ ZEND_METHOD(Gtk4_WebKitContextMenuItem, new_from_stock_action_with_label) {
   }
   GObject *obj = G_OBJECT(webkit_context_menu_item_new_from_stock_action_with_label(
       static_cast<WebKitContextMenuAction>(action_v), ZSTR_VAL(label)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -109,7 +109,7 @@ ZEND_METHOD(Gtk4_WebKitContextMenuItem, new_from_stock_action_with_label) {
 ZEND_METHOD(Gtk4_WebKitContextMenuItem, new_separator) {
   ZEND_PARSE_PARAMETERS_NONE();
   GObject *obj = G_OBJECT(webkit_context_menu_item_new_separator());
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -130,7 +130,7 @@ ZEND_METHOD(Gtk4_WebKitContextMenuItem, new_with_submenu) {
   if (submenu_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(
       webkit_context_menu_item_new_with_submenu(ZSTR_VAL(label), WEBKIT_CONTEXT_MENU(submenu_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

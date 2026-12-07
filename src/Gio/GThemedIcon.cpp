@@ -49,7 +49,7 @@ ZEND_METHOD(Gtk4_GThemedIcon, new_from_names) {
   GIcon *call_result = g_themed_icon_new_from_names(iconnames_v, static_cast<int>(iconnames_n));
   g_strfreev(iconnames_v);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -66,7 +66,7 @@ ZEND_METHOD(Gtk4_GThemedIcon, new_with_default_fallbacks) {
   ZEND_PARSE_PARAMETERS_END();
   if (!phpgtk::check_utf8(iconname, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(g_themed_icon_new_with_default_fallbacks(ZSTR_VAL(iconname)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

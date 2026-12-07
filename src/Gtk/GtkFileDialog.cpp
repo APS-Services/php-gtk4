@@ -294,7 +294,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, open_multiple_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -542,7 +542,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, select_multiple_folders_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

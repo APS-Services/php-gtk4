@@ -38,7 +38,7 @@ ZEND_METHOD(Gtk4_GtkIconPaintable, new_for_file) {
       gtk_icon_paintable_new_for_file(file_f, static_cast<int>(size), static_cast<int>(scale));
   if (file_f != nullptr) g_object_unref(file_f);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

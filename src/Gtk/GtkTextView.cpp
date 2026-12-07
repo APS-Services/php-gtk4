@@ -48,7 +48,7 @@ ZEND_METHOD(Gtk4_GtkTextView, new_with_buffer) {
   GObject *buffer_o = unwrap(buffer, GTK_TYPE_TEXT_BUFFER);
   if (buffer_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_text_view_new_with_buffer(GTK_TEXT_BUFFER(buffer_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

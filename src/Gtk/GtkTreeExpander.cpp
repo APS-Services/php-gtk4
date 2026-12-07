@@ -83,7 +83,7 @@ ZEND_METHOD(Gtk4_GtkTreeExpander, get_item) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTreeExpander *self = PHPGTK_SELF(GtkTreeExpander, GTK_TYPE_TREE_EXPANDER);
   GObject *phpgtk_ret = static_cast<GObject *>(gtk_tree_expander_get_item(self));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

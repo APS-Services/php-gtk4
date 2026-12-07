@@ -43,7 +43,7 @@ ZEND_METHOD(Gtk4_GtkButton, new_from_icon_name) {
   if (!check_display("GtkButton::new_from_icon_name()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(icon_name, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_button_new_from_icon_name(ZSTR_VAL(icon_name)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -59,7 +59,7 @@ ZEND_METHOD(Gtk4_GtkButton, new_with_label) {
   if (!check_display("GtkButton::new_with_label()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_button_new_with_label(ZSTR_VAL(label)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -75,7 +75,7 @@ ZEND_METHOD(Gtk4_GtkButton, new_with_mnemonic) {
   if (!check_display("GtkButton::new_with_mnemonic()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_button_new_with_mnemonic(ZSTR_VAL(label)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

@@ -298,7 +298,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, new_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -320,7 +320,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, new_for_address_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -839,7 +839,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, bus_get_sync) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(G_OBJECT(conn), return_value);
+  wrap_new(G_OBJECT(conn), return_value);
   g_object_unref(conn);  // the handle took its own reference
 }
 

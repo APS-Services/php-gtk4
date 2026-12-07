@@ -28,6 +28,7 @@ use Gtk4\GtkSortListModel;
 use Gtk4\GtkSortType;
 use Gtk4\GtkStringList;
 use Gtk4\GtkStringObject;
+use Gtk4\GtkWidget;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -59,7 +60,7 @@ final class ListViewTest extends GtkTestCase
     }
 
     /** Show $widget in a window and let GTK build the rows (the factory runs while it does). */
-    private function realize(\Gtk4\GtkWidget $widget): void
+    private function realize(GtkWidget $widget): void
     {
         $win = $this->window();
         $win->set_default_size(200, 200);
@@ -368,5 +369,87 @@ final class ListViewTest extends GtkTestCase
         self::assertNull($column->get_sorter(), 'a column without a sorter cannot sort');
         $view->sort_by_column($column, GtkSortType::Descending);
         $view->sort_by_column(null, GtkSortType::Ascending);
+    }
+
+    /**
+     * Issue #58: a list view creates a row widget floating, runs `bind`, and only then inserts
+     * the row, so a handle the bind handler takes on the row wraps a widget nobody has sunk yet.
+     * wrap() used to sink it: the handle owned the only reference, and dropping it at the end of
+     * the handler finalized the row. Now the handle borrows, GTK's reference keeps it held, and
+     * the row the handler saw is the one GTK inserted.
+     */
+    public function testARowReachedFromBindStaysGtks(): void
+    {
+        $rows = [];
+        $factory = new GtkSignalListItemFactory();
+        $factory->connect('setup', function (GtkSignalListItemFactory $f, GtkListItem $item): void {
+            $item->set_child(new GtkLabel());
+        });
+        $factory->connect('bind', function (GtkSignalListItemFactory $f, GtkListItem $item) use (&$rows): void {
+            $row = $item->get_child()?->get_parent();
+            if ($row !== null) {
+                $rows[] = \WeakReference::create($row);
+            }
+        });
+        $view = new GtkListView(self::selection('a', 'b', 'c'), $factory);
+        $this->realize($view);
+
+        self::assertNotEmpty($rows, 'bind reached the rows');
+        foreach ($rows as $weak) {
+            $row = $weak->get();
+            self::assertNotNull($row, 'the handle was the row\'s only reference');
+            self::assertSame($view, $row->get_parent());
+        }
+    }
+
+    /**
+     * The shape the issue was found in: a sorted GtkColumnView re-creating its rows on every sort,
+     * a bind handler that walks from the cell's child to the row. GTK failed with
+     * `gtk_widget_insert_after: assertion 'GTK_IS_WIDGET (widget)' failed` and friends, which
+     * GtkTestCase fails on.
+     */
+    public function testABindHandlerMayReachTheRowGtkHasNotInsertedYet(): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 300; $i++) {
+            $rows[] = sprintf('row %03d', $i);
+        }
+        $view = new GtkColumnView();
+        $sorted = new GtkSortListModel(new GtkStringList($rows), $view->get_sorter());
+        $view->set_model(new GtkSingleSelection($sorted));
+
+        $reached = 0;
+        $columns = [];
+        for ($c = 0; $c < 8; $c++) {
+            $factory = new GtkSignalListItemFactory();
+            $factory->connect('setup', function (GtkSignalListItemFactory $f, GtkListItem $item): void {
+                $item->set_child(new GtkLabel());
+            });
+            $factory->connect('bind', function (GtkSignalListItemFactory $f, GtkListItem $item) use (&$reached): void {
+                $row = $item->get_child()?->get_parent()?->get_parent();  // label -> cell -> row
+                if ($row !== null) {
+                    $reached++;
+                }
+            });
+            $column = new GtkColumnViewColumn("Column $c", $factory);
+            $column->set_sorter(new GtkCustomSorter(
+                fn(GtkStringObject $a, GtkStringObject $b): int => strcmp($a->get_string(), $b->get_string()),
+            ));
+            $view->append_column($column);
+            $columns[] = $column;
+        }
+
+        $win = $this->window();
+        $win->set_default_size(800, 600);
+        $win->set_child($view);
+        $win->present();
+        foreach ([GtkSortType::Descending, GtkSortType::Ascending, GtkSortType::Descending] as $i => $order) {
+            $view->sort_by_column($columns[$i], $order);
+            for ($n = 0; $n < 40; $n++) {
+                GLib::main_context_iteration(false);
+            }
+        }
+
+        self::assertGreaterThan(0, $reached, 'the bind handler reached a row widget');
     }
 }

@@ -50,7 +50,7 @@ ZEND_METHOD(Gtk4_GtkExpander, new_with_mnemonic) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_expander_new_with_mnemonic(label != nullptr ? ZSTR_VAL(label) : nullptr));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

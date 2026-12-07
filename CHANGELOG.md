@@ -31,6 +31,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   the process with an access violation in a session without a monitor, such as that of a service.
   GDK laid the popup out against the work area of a monitor that does not exist; the third patch in
   `.github/gtk-patches/` lays it out against its parent window then.
+- A list view's `bind` handler may reach the row widget (`$cell->get_parent()?->get_parent()`, e.g. on a
+  sorted `GtkColumnView`): GTK has not inserted that widget yet, and the handle took GTK's reference to it, so
+  dropping the handle destroyed the row and GTK failed with `gtk_widget_insert_after` assertions. A handle on
+  an object GTK hands out now holds a reference of its own.
 - A detailed action name GLib cannot parse (`''`, `'a b'`, `'x(1'`) is a `ValueError` in
   `GtkActionable::set_detailed_action_name()`, `GMenuItem` (constructor, `set_detailed_action()`),
   `GMenu::append/insert/prepend()`, `GNotification::add_button()`/`set_default_action()` and

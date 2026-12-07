@@ -190,4 +190,9 @@ Which `attach*()` a generated constructor emits is decided by the return type, n
 `GtkRoot` is read from GIR (`implements`), never from a name list; `attach_new()` also catches a
 root at runtime with a `diagnostic()`.
 
+A static factory (`GtkButton::new_with_label()`) and every `transfer="full"` object result or out
+parameter go through `wrap_new()`, which sinks a floating reference; everything else the caller does
+not own (`transfer="none"` results, signal arguments) goes through `wrap()`, which only adds a plain
+reference and leaves a floating one to whoever created the object.
+
 Run everything via `./ci.sh --only=stubs [--fix]`.

@@ -42,7 +42,7 @@ ZEND_METHOD(Gtk4_GtkPopoverMenu, new_from_model) {
   }
   GObject *obj = G_OBJECT(
       gtk_popover_menu_new_from_model(model_o != nullptr ? G_MENU_MODEL(model_o) : nullptr));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -63,7 +63,7 @@ ZEND_METHOD(Gtk4_GtkPopoverMenu, new_from_model_full) {
   if (!phpgtk::check_flags(GTK_TYPE_POPOVER_MENU_FLAGS, flags, 2)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_popover_menu_new_from_model_full(
       G_MENU_MODEL(model_o), static_cast<GtkPopoverMenuFlags>(flags)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

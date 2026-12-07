@@ -39,7 +39,7 @@ ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_file) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -60,7 +60,7 @@ ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_resource) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -93,7 +93,7 @@ ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_stream) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -118,7 +118,7 @@ ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_stream_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

@@ -42,7 +42,7 @@ ZEND_METHOD(Gtk4_GMemoryInputStream, new_from_bytes) {
   GInputStream *call_result = g_memory_input_stream_new_from_bytes(bytes_b);
   g_bytes_unref(bytes_b);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

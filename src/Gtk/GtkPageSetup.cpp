@@ -52,7 +52,7 @@ ZEND_METHOD(Gtk4_GtkPageSetup, new_from_file) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -76,7 +76,7 @@ ZEND_METHOD(Gtk4_GtkPageSetup, new_from_gvariant) {
   GtkPageSetup *call_result = gtk_page_setup_new_from_gvariant(variant_v);
   if (variant_v != nullptr) g_variant_unref(variant_v);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -105,7 +105,7 @@ ZEND_METHOD(Gtk4_GtkPageSetup, new_from_key_file) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -118,7 +118,7 @@ ZEND_METHOD(Gtk4_GtkPageSetup, copy) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   GtkPageSetup *phpgtk_ret = gtk_page_setup_copy(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

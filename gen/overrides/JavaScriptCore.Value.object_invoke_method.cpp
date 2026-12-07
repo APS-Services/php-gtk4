@@ -18,6 +18,6 @@ ZEND_METHOD(Gtk4_JSCValue, object_invoke_method) {
   if (parameters != nullptr && !jsc_values_from_list(parameters, 2, args)) RETURN_THROWS();
   JSCValue *phpgtk_ret =
       jsc_value_object_invoke_methodv(self, ZSTR_VAL(name), static_cast<guint>(args.size()), args.data());
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }

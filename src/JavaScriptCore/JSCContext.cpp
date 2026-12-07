@@ -44,7 +44,7 @@ ZEND_METHOD(Gtk4_JSCContext, new_with_virtual_machine) {
   GObject *vm_o = unwrap(vm, JSC_TYPE_VIRTUAL_MACHINE);
   if (vm_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_context_new_with_virtual_machine(JSC_VIRTUAL_MACHINE(vm_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -92,7 +92,7 @@ ZEND_METHOD(Gtk4_JSCContext, evaluate) {
     RETURN_THROWS();
   }
   JSCValue *phpgtk_ret = jsc_context_evaluate(self, ZSTR_VAL(code), static_cast<gssize>(length));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -128,7 +128,7 @@ ZEND_METHOD(Gtk4_JSCContext, evaluate_with_source_uri) {
   JSCValue *phpgtk_ret =
       jsc_context_evaluate_with_source_uri(self, ZSTR_VAL(code), static_cast<gssize>(length),
                                            ZSTR_VAL(uri), static_cast<guint>(line_number));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -153,7 +153,7 @@ ZEND_METHOD(Gtk4_JSCContext, get_global_object) {
   ZEND_PARSE_PARAMETERS_NONE();
   JSCContext *self = PHPGTK_SELF(JSCContext, JSC_TYPE_CONTEXT);
   JSCValue *phpgtk_ret = jsc_context_get_global_object(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -170,7 +170,7 @@ ZEND_METHOD(Gtk4_JSCContext, get_value) {
   JSCContext *self = PHPGTK_SELF(JSCContext, JSC_TYPE_CONTEXT);
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   JSCValue *phpgtk_ret = jsc_context_get_value(self, ZSTR_VAL(name));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

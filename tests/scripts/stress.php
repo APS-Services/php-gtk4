@@ -141,9 +141,23 @@ for ($i = 0; $i < $rounds; $i++) {
         if ($child instanceof GtkLabel && $object instanceof GtkStringObject) {
             $child->set_text($object->get_string());
         }
+        // The row widget is still floating here (GTK inserts it after bind): a handle on it
+        // borrows and is dropped right away, which must leave GTK's reference alone (#58).
+        $child?->get_parent();
     });
     $list = new GtkListView($selection, $factory);
     $list->scroll_to(0, GtkListScrollFlags::SELECT, new GtkScrollInfo());
+    $listWindow = new GtkWindow();
+    $listWindow->set_child($list);
+    $listWindow->present();
+    for ($n = 0; $n < 5; $n++) {
+        GLib::main_context_iteration(false);
+    }
+    $strings->splice(0, 0, ["new$i"]);   // a row created and bound before it is inserted
+    for ($n = 0; $n < 5; $n++) {
+        GLib::main_context_iteration(false);
+    }
+    $listWindow->destroy();
     $set = $selection->get_selection();
     $union = clone $set;
     $union->union(GtkBitset::new_range(0, 3));
@@ -160,7 +174,7 @@ for ($i = 0; $i < $rounds; $i++) {
     if ($i % 2 === 0) {
         $keep[] = $tree;     // outlives the loop: its create func is released at shutdown
     }
-    unset($list, $factory, $selection, $tree, $strings, $set, $union);
+    unset($list, $listWindow, $factory, $selection, $tree, $strings, $set, $union);
 
     // owner-holding handles (object_hold_owner, BOXED_OWNERS): a composite widget and the private
     // child it handed out, a buffer and one of its iters - dropped together, collected together

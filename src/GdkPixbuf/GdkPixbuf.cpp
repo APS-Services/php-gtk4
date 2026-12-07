@@ -129,7 +129,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_bytes) {
                                 static_cast<int>(height), static_cast<int>(rowstride));
   g_bytes_unref(data_b);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -153,7 +153,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_file) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -188,7 +188,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_file_at_scale) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -220,7 +220,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_file_at_size) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -241,7 +241,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_resource) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -273,7 +273,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_resource_at_scale) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -306,7 +306,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -348,7 +348,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream_at_scale) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -372,7 +372,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream_finish) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -391,7 +391,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_xpm_data) {
   GdkPixbuf *call_result = gdk_pixbuf_new_from_xpm_data(const_cast<const char **>(data_v));
   g_strfreev(data_v);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -664,7 +664,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, add_alpha) {
   if (!phpgtk::check_range<guchar>(b, 4)) RETURN_THROWS();
   GdkPixbuf *phpgtk_ret = gdk_pixbuf_add_alpha(self, substitute_color, static_cast<guchar>(r),
                                                static_cast<guchar>(g), static_cast<guchar>(b));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -677,7 +677,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, apply_embedded_orientation) {
   ZEND_PARSE_PARAMETERS_NONE();
   GdkPixbuf *self = PHPGTK_SELF(GdkPixbuf, GDK_TYPE_PIXBUF);
   GdkPixbuf *phpgtk_ret = gdk_pixbuf_apply_embedded_orientation(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -771,7 +771,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, composite_color_simple) {
       self, static_cast<int>(dest_width), static_cast<int>(dest_height),
       static_cast<GdkInterpType>(interp_type_v), static_cast<int>(overall_alpha),
       static_cast<int>(check_size), static_cast<guint32>(color1), static_cast<guint32>(color2));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -784,7 +784,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, copy) {
   ZEND_PARSE_PARAMETERS_NONE();
   GdkPixbuf *self = PHPGTK_SELF(GdkPixbuf, GDK_TYPE_PIXBUF);
   GdkPixbuf *phpgtk_ret = gdk_pixbuf_copy(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -869,7 +869,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, flip) {
   ZEND_PARSE_PARAMETERS_END();
   GdkPixbuf *self = PHPGTK_SELF(GdkPixbuf, GDK_TYPE_PIXBUF);
   GdkPixbuf *phpgtk_ret = gdk_pixbuf_flip(self, horizontal);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -1016,7 +1016,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_subpixbuf) {
   GdkPixbuf *phpgtk_ret =
       gdk_pixbuf_new_subpixbuf(self, static_cast<int>(src_x), static_cast<int>(src_y),
                                static_cast<int>(width), static_cast<int>(height));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -1064,7 +1064,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, rotate_simple) {
   gint angle_v = 0;
   if (!enum_from_php(angle, GDK_TYPE_PIXBUF_ROTATION, &angle_v)) RETURN_THROWS();
   GdkPixbuf *phpgtk_ret = gdk_pixbuf_rotate_simple(self, static_cast<GdkPixbufRotation>(angle_v));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -1283,7 +1283,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, scale_simple) {
   GdkPixbuf *phpgtk_ret =
       gdk_pixbuf_scale_simple(self, static_cast<int>(dest_width), static_cast<int>(dest_height),
                               static_cast<GdkInterpType>(interp_type_v));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

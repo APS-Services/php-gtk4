@@ -46,7 +46,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_file) {
   GtkWidget *call_result = gtk_picture_new_for_file(file_f);
   if (file_f != nullptr) g_object_unref(file_f);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -70,7 +70,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_filename) {
       gtk_picture_new_for_filename(filename_abs != nullptr ? ZSTR_VAL(filename_abs) : nullptr);
   if (filename_abs != nullptr) zend_string_release(filename_abs);
   GObject *obj = G_OBJECT(call_result);
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -92,7 +92,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_paintable) {
   }
   GObject *obj = G_OBJECT(
       gtk_picture_new_for_paintable(paintable_o != nullptr ? GDK_PAINTABLE(paintable_o) : nullptr));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**
@@ -110,7 +110,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_resource) {
   if (resource_path != nullptr && !phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(
       gtk_picture_new_for_resource(resource_path != nullptr ? ZSTR_VAL(resource_path) : nullptr));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
 }
 
 /**

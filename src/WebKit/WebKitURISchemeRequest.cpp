@@ -87,7 +87,7 @@ ZEND_METHOD(Gtk4_WebKitURISchemeRequest, get_http_body) {
   WebKitURISchemeRequest *self =
       PHPGTK_SELF(WebKitURISchemeRequest, WEBKIT_TYPE_URI_SCHEME_REQUEST);
   GInputStream *phpgtk_ret = webkit_uri_scheme_request_get_http_body(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

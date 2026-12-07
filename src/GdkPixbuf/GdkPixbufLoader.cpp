@@ -50,7 +50,7 @@ ZEND_METHOD(Gtk4_GdkPixbufLoader, new_with_mime_type) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -72,7 +72,7 @@ ZEND_METHOD(Gtk4_GdkPixbufLoader, new_with_type) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 

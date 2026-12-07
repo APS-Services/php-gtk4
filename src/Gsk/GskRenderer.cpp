@@ -40,7 +40,7 @@ ZEND_METHOD(Gtk4_GskRenderer, new_for_surface) {
   GObject *surface_o = unwrap(surface, GDK_TYPE_SURFACE);
   if (surface_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gsk_renderer_new_for_surface(GDK_SURFACE(surface_o)));
-  wrap(obj, return_value);
+  wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
 
@@ -137,7 +137,7 @@ ZEND_METHOD(Gtk4_GskRenderer, render_texture) {
   }
   GdkTexture *phpgtk_ret = gsk_renderer_render_texture(self, static_cast<GskRenderNode *>(root_f),
                                                        static_cast<graphene_rect_t *>(viewport_b));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

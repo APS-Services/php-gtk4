@@ -229,7 +229,7 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_pages) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GListModel *phpgtk_ret = gtk_notebook_get_pages(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

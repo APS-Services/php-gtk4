@@ -187,7 +187,7 @@ ZEND_METHOD(Gtk4_GtkIconTheme, lookup_by_gicon) {
   GtkIconPaintable *phpgtk_ret = gtk_icon_theme_lookup_by_gicon(
       self, G_ICON(icon_o), static_cast<int>(size), static_cast<int>(scale),
       static_cast<GtkTextDirection>(direction_v), static_cast<GtkIconLookupFlags>(flags));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -231,7 +231,7 @@ ZEND_METHOD(Gtk4_GtkIconTheme, lookup_icon) {
       static_cast<GtkIconLookupFlags>(flags));
   if (fallbacks_v != nullptr) g_strfreev(fallbacks_v);
   GtkIconPaintable *phpgtk_ret = call_result;
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 

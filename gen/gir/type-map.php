@@ -678,7 +678,8 @@ final class TypeMap
         if (in_array($node->kind, ['class', 'interface'], true) && $this->phpTypeOfNode($t->name) !== null) {
             return $base + ['ctype' => "{$node->ctype} *", 'init' => 'nullptr', 'kind' => 'object',
                 'phpType' => '?' . $this->phpTypeOfNode($t->name),
-                'toZval' => fn(string $z) => ["wrap($name != nullptr ? G_OBJECT($name) : nullptr, $z);"],
+                'toZval' => fn(string $z) => [($p->transfer === 'full' ? 'wrap_new' : 'wrap')
+                    . "($name != nullptr ? G_OBJECT($name) : nullptr, $z);"],
                 'post' => $p->transfer === 'full' ? ["if ($name != nullptr) g_object_unref($name);"] : []];
         }
         return null;
@@ -1299,7 +1300,8 @@ final class TypeMap
             return ['phpType' => $php, 'lines' => function (string $call) use ($f, $throwCheck, $full) {
                 $l = ["GObject *obj = G_OBJECT($call);"];
                 array_push($l, ...$throwCheck('obj == nullptr'));
-                $l[] = 'wrap(obj, return_value);';
+                // ours: a factory's floating result is sunk, not left to nobody (core/object.h)
+                $l[] = 'wrap_new(obj, return_value);';
                 if ($full) {
                     $l[] = 'if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference';
                 }
@@ -1480,7 +1482,8 @@ final class TypeMap
             return ['phpType' => ($f->retNullable ? '?' : '') . $phpT, 'lines' => fn(string $call) => [
                 "{$node->ctype} *phpgtk_ret = " . (str_starts_with($t->ctype ?? '', 'gpointer')
                     ? "static_cast<{$node->ctype} *>($call)" : $call) . ';', ...$throwCheck('phpgtk_ret == nullptr'),
-                'wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);',
+                ($full ? 'wrap_new' : 'wrap')
+                    . '(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);',
                 ...($full
                     ? ['if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref']
                     : []),

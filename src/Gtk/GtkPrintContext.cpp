@@ -26,7 +26,7 @@ ZEND_METHOD(Gtk4_GtkPrintContext, create_pango_context) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkPrintContext *self = PHPGTK_SELF(GtkPrintContext, GTK_TYPE_PRINT_CONTEXT);
   PangoContext *phpgtk_ret = gtk_print_context_create_pango_context(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
@@ -39,7 +39,7 @@ ZEND_METHOD(Gtk4_GtkPrintContext, create_pango_layout) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkPrintContext *self = PHPGTK_SELF(GtkPrintContext, GTK_TYPE_PRINT_CONTEXT);
   PangoLayout *phpgtk_ret = gtk_print_context_create_pango_layout(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
