@@ -258,8 +258,19 @@ final class RobustnessTest extends GtkTestCase
         parent::setUp();
         $this->cwd = (string) getcwd();
         $this->scratch = sys_get_temp_dir() . '/php-gtk4-robustness-' . getmypid();
-        if (!is_dir($this->scratch) && !mkdir($this->scratch, 0o700, true) && !is_dir($this->scratch)) {
-            self::fail('cannot create ' . $this->scratch);
+        if (!is_dir($this->scratch)) {
+            if (!mkdir($this->scratch, 0o700, true) && !is_dir($this->scratch)) {
+                self::fail('cannot create ' . $this->scratch);
+            }
+            // Removed when the process ends, not after each test: a WebKit web process started
+            // during a sweep keeps this directory as its cwd and serves the later WebKit tests, and
+            // fontconfig cannot load its configuration in a cwd that is gone ("out of memory").
+            // A file an asynchronous save writes after its test ended goes then, too.
+            $scratch = $this->scratch;
+            register_shutdown_function(static function () use ($scratch): void {
+                array_map(unlink(...), array_filter(glob($scratch . '/*') ?: [], is_file(...)));
+                @rmdir($scratch);
+            });
         }
         chdir($this->scratch);
     }
@@ -276,7 +287,6 @@ final class RobustnessTest extends GtkTestCase
                 unlink($stray);
             }
         }
-        @rmdir($this->scratch);
         parent::tearDown();
         $this->gateAgainstPinnedList($key, $seen);
     }
