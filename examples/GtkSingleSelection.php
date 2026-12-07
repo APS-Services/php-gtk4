@@ -70,12 +70,12 @@ return Demo::page(
 
         $autoselect = GtkCheckButton::new_with_label('autoselect');
         $autoselect->set_active(true);
-        $autoselect->connect('toggled', function () use ($selection, $autoselect, $describe): void {
+        $autoselect->connect('toggled', function (GtkCheckButton $autoselect) use ($selection, $describe): void {
             $selection->set_autoselect($autoselect->get_active());
             $describe();
         });
         $canUnselect = GtkCheckButton::new_with_label('can-unselect (ctrl-click the selected row)');
-        $canUnselect->connect('toggled', function () use ($selection, $canUnselect, $describe): void {
+        $canUnselect->connect('toggled', function (GtkCheckButton $canUnselect) use ($selection, $describe): void {
             $selection->set_can_unselect($canUnselect->get_active());
             $describe();
         });

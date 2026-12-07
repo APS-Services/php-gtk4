@@ -9,6 +9,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Added
 
+- `GtkListHeader`, `GtkColumnViewRow` and `GtkColumnViewCell`: what a list view's header factory and a column
+  view's row and column factories hand to `setup` and `bind` is now typed, with its methods (`get_item()`,
+  `get_start()`/`get_end()`/`get_n_items()`, `set_selectable()`, the accessible label, ...) instead of a plain
+  `GObject` reachable only through untyped properties.
+
 - `GtkActionable` on `GtkButton`, `GtkToggleButton`, `GtkCheckButton` and `GtkListBoxRow`: `set_action_name()`,
   `set_detailed_action_name()`, `set_action_target_value()` and their getters. A button that names its action
   (`$button->set_action_name('win.back')`) activates it on a click and is greyed out while the action is

@@ -1586,6 +1586,47 @@ class GtkColumnView extends GtkWidget implements GtkScrollable
 }
 
 /**
+ * `GtkColumnViewCell` is used by `ColumnViewColumn` to represent items in a cell in `ColumnView`.
+ *
+ * @property ?GtkWidget $child
+ * @property bool $focusable
+ * @property-read ?GObject $item
+ * @property-read int $position
+ * @property-read bool $selected
+ */
+class GtkColumnViewCell extends GtkListItem
+{
+    /** GtkColumnViewCell has no constructor in GTK: instances come from GTK, never from `new`. */
+    private function __construct() {}
+
+    /**
+     * Gets the child previously set via gtk_column_view_cell_set_child() or `null` if none was
+     * set.
+     */
+    public function get_child(): ?GtkWidget {}
+
+    /**
+     * Checks if a list item has been set to be focusable via gtk_column_view_cell_set_focusable().
+     */
+    public function get_focusable(): bool {}
+
+    /** Gets the model item that associated with $self. */
+    public function get_item(): ?GObject {}
+
+    /** Gets the position in the model that $self currently displays. */
+    public function get_position(): int {}
+
+    /** Checks if the item is displayed as selected. */
+    public function get_selected(): bool {}
+
+    /** Sets the child to be used for this listitem. */
+    public function set_child(?GtkWidget $child): void {}
+
+    /** Sets $self to be focusable. */
+    public function set_focusable(bool $focusable): void {}
+}
+
+/**
  * `GtkColumnViewColumn` represents the columns being added to a `GtkColumnView`.
  *
  * @property-read ?GtkColumnView $column_view
@@ -1663,6 +1704,65 @@ class GtkColumnViewColumn extends GObject
 
     /** Sets whether this column should be visible in views. */
     public function set_visible(bool $visible): void {}
+}
+
+/**
+ * `GtkColumnViewRow` is used by `ColumnView` to allow configuring how rows are displayed.
+ *
+ * @property ?string $accessible_description
+ * @property ?string $accessible_label
+ * @property bool $activatable
+ * @property bool $focusable
+ * @property-read ?GObject $item
+ * @property-read int $position
+ * @property bool $selectable
+ * @property-read bool $selected
+ */
+class GtkColumnViewRow extends GObject
+{
+    /** GtkColumnViewRow has no constructor in GTK: instances come from GTK, never from `new`. */
+    private function __construct() {}
+
+    /** Gets the accessible description of $self. */
+    public function get_accessible_description(): string {}
+
+    /** Gets the accessible label of $self. */
+    public function get_accessible_label(): string {}
+
+    /**
+     * Checks if the row has been set to be activatable via gtk_column_view_row_set_activatable().
+     */
+    public function get_activatable(): bool {}
+
+    /** Checks if a row item has been set to be focusable via gtk_column_view_row_set_focusable(). */
+    public function get_focusable(): bool {}
+
+    /** Gets the model item that associated with $self. */
+    public function get_item(): ?GObject {}
+
+    /** Gets the position in the model that $self currently displays. */
+    public function get_position(): int {}
+
+    /** Checks if the row has been set to be selectable via gtk_column_view_row_set_selectable(). */
+    public function get_selectable(): bool {}
+
+    /** Checks if the item is selected that this row corresponds to. */
+    public function get_selected(): bool {}
+
+    /** Sets the accessible description for the row, which may be used by e.g. screen readers. */
+    public function set_accessible_description(string $description): void {}
+
+    /** Sets the accessible label for the row, which may be used by e.g. screen readers. */
+    public function set_accessible_label(string $label): void {}
+
+    /** Sets $self to be activatable. */
+    public function set_activatable(bool $activatable): void {}
+
+    /** Sets $self to be focusable. */
+    public function set_focusable(bool $focusable): void {}
+
+    /** Sets $self to be selectable. */
+    public function set_selectable(bool $selectable): void {}
 }
 
 /**
@@ -4838,6 +4938,44 @@ class GtkListBoxRow extends GtkWidget implements GtkActionable
      * for `parent::vfunc_activate()` from an override.
      */
     public function vfunc_activate(): void {}
+}
+
+/**
+ * `GtkListHeader` is used by list widgets to represent the headers they display.
+ *
+ * @property ?GtkWidget $child
+ * @property-read int $end
+ * @property-read ?GObject $item
+ * @property-read int $n_items
+ * @property-read int $start
+ */
+class GtkListHeader extends GObject
+{
+    /** GtkListHeader has no constructor in GTK: instances come from GTK, never from `new`. */
+    private function __construct() {}
+
+    /** Gets the child previously set via gtk_list_header_set_child() or `null` if none was set. */
+    public function get_child(): ?GtkWidget {}
+
+    /** Gets the end position in the model of the section that $self is currently the header for. */
+    public function get_end(): int {}
+
+    /**
+     * Gets the model item at the start of the section. This is the item that occupies the list
+     * model at position [property@Gtk.ListHeader:start].
+     */
+    public function get_item(): ?GObject {}
+
+    /** Gets the the number of items in the section. */
+    public function get_n_items(): int {}
+
+    /**
+     * Gets the start position in the model of the section that $self is currently the header for.
+     */
+    public function get_start(): int {}
+
+    /** Sets the child to be used for this listitem. */
+    public function set_child(?GtkWidget $child): void {}
 }
 
 /**

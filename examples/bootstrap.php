@@ -151,7 +151,8 @@ final class Demo
             'GtkTextTagTable', 'GtkWrapMode',
         ],
         'List views' => [
-            'GtkListView', 'GtkGridView', 'GtkColumnView', 'GtkColumnViewColumn', 'GtkListItem',
+            'GtkListView', 'GtkGridView', 'GtkColumnView', 'GtkColumnViewColumn', 'GtkColumnViewRow',
+            'GtkColumnViewCell', 'GtkListItem', 'GtkListHeader',
             'GtkListItemFactory', 'GtkSignalListItemFactory', 'GtkListScrollFlags',
             'GtkListTabBehavior', 'GtkSortType', 'GtkScrollInfo',
         ],

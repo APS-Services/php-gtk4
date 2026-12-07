@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: fc95d59abe0e0777bec73a73c8fd9bfca4cc229b */
+ * Stub hash: 37adede4fc696e538dfe775b07864f77435190e7 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -1087,6 +1087,24 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkColumnView_set_vscroll_policy arginfo_class_Gtk4_GtkColumnView_set_hscroll_policy
 
+#define arginfo_class_Gtk4_GtkColumnViewCell___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+#define arginfo_class_Gtk4_GtkColumnViewCell_get_child arginfo_class_Gtk4_GtkAboutDialog_get_focus
+
+#define arginfo_class_Gtk4_GtkColumnViewCell_get_focusable arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkColumnViewCell_get_item arginfo_class_Gtk4_GtkBuilder_get_current_object
+
+#define arginfo_class_Gtk4_GtkColumnViewCell_get_position arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
+
+#define arginfo_class_Gtk4_GtkColumnViewCell_get_selected arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkColumnViewCell_set_child arginfo_class_Gtk4_GtkAspectFrame_set_child
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkColumnViewCell_set_focusable, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, focusable, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkColumnViewColumn___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, title, IS_STRING, 1, "null")
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, factory, Gtk4\\GtkListItemFactory, 1, "null")
@@ -1145,6 +1163,40 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkColumnViewColumn_set_visible, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, visible, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkColumnViewRow___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_accessible_description arginfo_class_Gtk4_GtkAlertDialog_get_detail
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_accessible_label arginfo_class_Gtk4_GtkAlertDialog_get_detail
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_activatable arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_focusable arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_item arginfo_class_Gtk4_GtkBuilder_get_current_object
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_position arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_selectable arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_get_selected arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkColumnViewRow_set_accessible_description, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, description, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_set_accessible_label arginfo_class_Gtk4_GtkButton_set_label
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkColumnViewRow_set_activatable, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, activatable, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkColumnViewRow_set_focusable arginfo_class_Gtk4_GtkColumnViewCell_set_focusable
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkColumnViewRow_set_selectable, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, selectable, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkCssProvider___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -3040,9 +3092,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkListBoxRow_is_selected arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkListBoxRow_set_activatable, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, activatable, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkListBoxRow_set_activatable arginfo_class_Gtk4_GtkColumnViewRow_set_activatable
 
 #define arginfo_class_Gtk4_GtkListBoxRow_set_child arginfo_class_Gtk4_GtkAspectFrame_set_child
 
@@ -3050,9 +3100,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkListBoxRow_set_hea
 	ZEND_ARG_OBJ_INFO(0, header, Gtk4\\GtkWidget, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkListBoxRow_set_selectable, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, selectable, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkListBoxRow_set_selectable arginfo_class_Gtk4_GtkColumnViewRow_set_selectable
 
 #define arginfo_class_Gtk4_GtkListBoxRow_get_action_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
 
@@ -3065,6 +3113,20 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GtkListBoxRow_set_detailed_action_name arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name
 
 #define arginfo_class_Gtk4_GtkListBoxRow_vfunc_activate arginfo_class_Gtk4_GtkAboutDialog_realize
+
+#define arginfo_class_Gtk4_GtkListHeader___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+#define arginfo_class_Gtk4_GtkListHeader_get_child arginfo_class_Gtk4_GtkAboutDialog_get_focus
+
+#define arginfo_class_Gtk4_GtkListHeader_get_end arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
+
+#define arginfo_class_Gtk4_GtkListHeader_get_item arginfo_class_Gtk4_GtkBuilder_get_current_object
+
+#define arginfo_class_Gtk4_GtkListHeader_get_n_items arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
+
+#define arginfo_class_Gtk4_GtkListHeader_get_start arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
+
+#define arginfo_class_Gtk4_GtkListHeader_set_child arginfo_class_Gtk4_GtkAspectFrame_set_child
 
 #define arginfo_class_Gtk4_GtkListItem___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
@@ -3086,21 +3148,17 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkListItem_get_selected arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkListItem_set_accessible_description, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, description, IS_STRING, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkListItem_set_accessible_description arginfo_class_Gtk4_GtkColumnViewRow_set_accessible_description
 
 #define arginfo_class_Gtk4_GtkListItem_set_accessible_label arginfo_class_Gtk4_GtkButton_set_label
 
-#define arginfo_class_Gtk4_GtkListItem_set_activatable arginfo_class_Gtk4_GtkListBoxRow_set_activatable
+#define arginfo_class_Gtk4_GtkListItem_set_activatable arginfo_class_Gtk4_GtkColumnViewRow_set_activatable
 
 #define arginfo_class_Gtk4_GtkListItem_set_child arginfo_class_Gtk4_GtkAspectFrame_set_child
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkListItem_set_focusable, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, focusable, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkListItem_set_focusable arginfo_class_Gtk4_GtkColumnViewCell_set_focusable
 
-#define arginfo_class_Gtk4_GtkListItem_set_selectable arginfo_class_Gtk4_GtkListBoxRow_set_selectable
+#define arginfo_class_Gtk4_GtkListItem_set_selectable arginfo_class_Gtk4_GtkColumnViewRow_set_selectable
 
 #define arginfo_class_Gtk4_GtkListItemFactory___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
@@ -6862,7 +6920,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_set_focus_o
 	ZEND_ARG_TYPE_INFO(0, focus_on_click, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_GtkWidget_set_focusable arginfo_class_Gtk4_GtkListItem_set_focusable
+#define arginfo_class_Gtk4_GtkWidget_set_focusable arginfo_class_Gtk4_GtkColumnViewCell_set_focusable
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_set_font_map, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, font_map, Gtk4\\PangoFontMap, 1)
@@ -7516,6 +7574,14 @@ ZEND_METHOD(Gtk4_GtkScrollable, set_hadjustment);
 ZEND_METHOD(Gtk4_GtkScrollable, set_hscroll_policy);
 ZEND_METHOD(Gtk4_GtkScrollable, set_vadjustment);
 ZEND_METHOD(Gtk4_GtkScrollable, set_vscroll_policy);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, __construct);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, get_child);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, get_focusable);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, get_item);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, get_position);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, get_selected);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, set_child);
+ZEND_METHOD(Gtk4_GtkColumnViewCell, set_focusable);
 ZEND_METHOD(Gtk4_GtkColumnViewColumn, __construct);
 ZEND_METHOD(Gtk4_GtkColumnViewColumn, get_column_view);
 ZEND_METHOD(Gtk4_GtkColumnViewColumn, get_expand);
@@ -7536,6 +7602,20 @@ ZEND_METHOD(Gtk4_GtkColumnViewColumn, set_resizable);
 ZEND_METHOD(Gtk4_GtkColumnViewColumn, set_sorter);
 ZEND_METHOD(Gtk4_GtkColumnViewColumn, set_title);
 ZEND_METHOD(Gtk4_GtkColumnViewColumn, set_visible);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, __construct);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_accessible_description);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_accessible_label);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_activatable);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_focusable);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_item);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_position);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_selectable);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, get_selected);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, set_accessible_description);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, set_accessible_label);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, set_activatable);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, set_focusable);
+ZEND_METHOD(Gtk4_GtkColumnViewRow, set_selectable);
 ZEND_METHOD(Gtk4_GtkCssProvider, __construct);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_bytes);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_file);
@@ -8167,6 +8247,13 @@ ZEND_METHOD(Gtk4_GtkListBoxRow, set_child);
 ZEND_METHOD(Gtk4_GtkListBoxRow, set_header);
 ZEND_METHOD(Gtk4_GtkListBoxRow, set_selectable);
 ZEND_METHOD(Gtk4_GtkListBoxRow, vfunc_activate);
+ZEND_METHOD(Gtk4_GtkListHeader, __construct);
+ZEND_METHOD(Gtk4_GtkListHeader, get_child);
+ZEND_METHOD(Gtk4_GtkListHeader, get_end);
+ZEND_METHOD(Gtk4_GtkListHeader, get_item);
+ZEND_METHOD(Gtk4_GtkListHeader, get_n_items);
+ZEND_METHOD(Gtk4_GtkListHeader, get_start);
+ZEND_METHOD(Gtk4_GtkListHeader, set_child);
 ZEND_METHOD(Gtk4_GtkListItem, __construct);
 ZEND_METHOD(Gtk4_GtkListItem, get_accessible_description);
 ZEND_METHOD(Gtk4_GtkListItem, get_accessible_label);
@@ -9891,6 +9978,18 @@ static const zend_function_entry class_Gtk4_GtkColumnView_methods[] = {
 	ZEND_FE_END
 };
 
+static const zend_function_entry class_Gtk4_GtkColumnViewCell_methods[] = {
+	ZEND_ME(Gtk4_GtkColumnViewCell, __construct, arginfo_class_Gtk4_GtkColumnViewCell___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(Gtk4_GtkColumnViewCell, get_child, arginfo_class_Gtk4_GtkColumnViewCell_get_child, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewCell, get_focusable, arginfo_class_Gtk4_GtkColumnViewCell_get_focusable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewCell, get_item, arginfo_class_Gtk4_GtkColumnViewCell_get_item, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewCell, get_position, arginfo_class_Gtk4_GtkColumnViewCell_get_position, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewCell, get_selected, arginfo_class_Gtk4_GtkColumnViewCell_get_selected, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewCell, set_child, arginfo_class_Gtk4_GtkColumnViewCell_set_child, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewCell, set_focusable, arginfo_class_Gtk4_GtkColumnViewCell_set_focusable, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
 static const zend_function_entry class_Gtk4_GtkColumnViewColumn_methods[] = {
 	ZEND_ME(Gtk4_GtkColumnViewColumn, __construct, arginfo_class_Gtk4_GtkColumnViewColumn___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkColumnViewColumn, get_column_view, arginfo_class_Gtk4_GtkColumnViewColumn_get_column_view, ZEND_ACC_PUBLIC)
@@ -9912,6 +10011,24 @@ static const zend_function_entry class_Gtk4_GtkColumnViewColumn_methods[] = {
 	ZEND_ME(Gtk4_GtkColumnViewColumn, set_sorter, arginfo_class_Gtk4_GtkColumnViewColumn_set_sorter, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkColumnViewColumn, set_title, arginfo_class_Gtk4_GtkColumnViewColumn_set_title, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkColumnViewColumn, set_visible, arginfo_class_Gtk4_GtkColumnViewColumn_set_visible, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Gtk4_GtkColumnViewRow_methods[] = {
+	ZEND_ME(Gtk4_GtkColumnViewRow, __construct, arginfo_class_Gtk4_GtkColumnViewRow___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_accessible_description, arginfo_class_Gtk4_GtkColumnViewRow_get_accessible_description, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_accessible_label, arginfo_class_Gtk4_GtkColumnViewRow_get_accessible_label, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_activatable, arginfo_class_Gtk4_GtkColumnViewRow_get_activatable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_focusable, arginfo_class_Gtk4_GtkColumnViewRow_get_focusable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_item, arginfo_class_Gtk4_GtkColumnViewRow_get_item, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_position, arginfo_class_Gtk4_GtkColumnViewRow_get_position, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_selectable, arginfo_class_Gtk4_GtkColumnViewRow_get_selectable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, get_selected, arginfo_class_Gtk4_GtkColumnViewRow_get_selected, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, set_accessible_description, arginfo_class_Gtk4_GtkColumnViewRow_set_accessible_description, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, set_accessible_label, arginfo_class_Gtk4_GtkColumnViewRow_set_accessible_label, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, set_activatable, arginfo_class_Gtk4_GtkColumnViewRow_set_activatable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, set_focusable, arginfo_class_Gtk4_GtkColumnViewRow_set_focusable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkColumnViewRow, set_selectable, arginfo_class_Gtk4_GtkColumnViewRow_set_selectable, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -10815,6 +10932,17 @@ static const zend_function_entry class_Gtk4_GtkListBoxRow_methods[] = {
 	ZEND_RAW_FENTRY("set_action_target_value", zim_Gtk4_GtkActionable_set_action_target_value, arginfo_class_Gtk4_GtkListBoxRow_set_action_target_value, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("set_detailed_action_name", zim_Gtk4_GtkActionable_set_detailed_action_name, arginfo_class_Gtk4_GtkListBoxRow_set_detailed_action_name, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_ME(Gtk4_GtkListBoxRow, vfunc_activate, arginfo_class_Gtk4_GtkListBoxRow_vfunc_activate, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Gtk4_GtkListHeader_methods[] = {
+	ZEND_ME(Gtk4_GtkListHeader, __construct, arginfo_class_Gtk4_GtkListHeader___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(Gtk4_GtkListHeader, get_child, arginfo_class_Gtk4_GtkListHeader_get_child, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkListHeader, get_end, arginfo_class_Gtk4_GtkListHeader_get_end, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkListHeader, get_item, arginfo_class_Gtk4_GtkListHeader_get_item, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkListHeader, get_n_items, arginfo_class_Gtk4_GtkListHeader_get_n_items, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkListHeader, get_start, arginfo_class_Gtk4_GtkListHeader_get_start, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkListHeader, set_child, arginfo_class_Gtk4_GtkListHeader_set_child, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -12969,11 +13097,31 @@ static zend_class_entry *register_class_Gtk4_GtkColumnView(zend_class_entry *cla
 	return class_entry;
 }
 
+static zend_class_entry *register_class_Gtk4_GtkColumnViewCell(zend_class_entry *class_entry_Gtk4_GtkListItem)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkColumnViewCell", class_Gtk4_GtkColumnViewCell_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkListItem, 0);
+
+	return class_entry;
+}
+
 static zend_class_entry *register_class_Gtk4_GtkColumnViewColumn(zend_class_entry *class_entry_Gtk4_GObject)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkColumnViewColumn", class_Gtk4_GtkColumnViewColumn_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GtkColumnViewRow(zend_class_entry *class_entry_Gtk4_GObject)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkColumnViewRow", class_Gtk4_GtkColumnViewRow_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
 
 	return class_entry;
@@ -14058,6 +14206,16 @@ static zend_class_entry *register_class_Gtk4_GtkListBoxRow(zend_class_entry *cla
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkListBoxRow", class_Gtk4_GtkListBoxRow_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkWidget, 0);
 	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GtkListHeader(zend_class_entry *class_entry_Gtk4_GObject)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkListHeader", class_Gtk4_GtkListHeader_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
 
 	return class_entry;
 }

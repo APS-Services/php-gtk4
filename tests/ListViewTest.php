@@ -8,9 +8,13 @@ use Gtk4\GLib;
 use Gtk4\GListModel;
 use Gtk4\GMenu;
 use Gtk4\GtkColumnView;
+use Gtk4\GtkColumnViewCell;
 use Gtk4\GtkColumnViewColumn;
+use Gtk4\GtkColumnViewRow;
+use Gtk4\GtkCustomSorter;
 use Gtk4\GtkGridView;
 use Gtk4\GtkLabel;
+use Gtk4\GtkListHeader;
 use Gtk4\GtkListItem;
 use Gtk4\GtkListItemFactory;
 use Gtk4\GtkListScrollFlags;
@@ -20,9 +24,11 @@ use Gtk4\GtkScrollInfo;
 use Gtk4\GtkSignalListItemFactory;
 use Gtk4\GtkSingleSelection;
 use Gtk4\GtkSorter;
+use Gtk4\GtkSortListModel;
 use Gtk4\GtkSortType;
 use Gtk4\GtkStringList;
 use Gtk4\GtkStringObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The list widgets: GtkListView / GtkGridView / GtkColumnView over a selection model, with
@@ -119,6 +125,114 @@ final class ListViewTest extends GtkTestCase
         $this->expectException(\Error::class);
         /** @phpstan-ignore new.privateConstructor (GTK's factory creates them) */
         new GtkListItem();
+    }
+
+    /** @return list<array{class-string, \Closure(): object}> */
+    public static function factoryMadeClasses(): array
+    {
+        return [
+            // @phpstan-ignore new.privateConstructor (GTK's factories create them)
+            [GtkListHeader::class, static fn(): object => new GtkListHeader()],
+            // @phpstan-ignore new.privateConstructor (GTK's factories create them)
+            [GtkColumnViewRow::class, static fn(): object => new GtkColumnViewRow()],
+            // @phpstan-ignore new.privateConstructor (GTK's factories create them)
+            [GtkColumnViewCell::class, static fn(): object => new GtkColumnViewCell()],
+        ];
+    }
+
+    /**
+     * @param class-string $class
+     * @param \Closure(): object $construct
+     */
+    #[DataProvider('factoryMadeClasses')]
+    public function testWhatAFactoryHandsOutIsNeverConstructedFromPhp(string $class, \Closure $construct): void
+    {
+        $this->expectException(\Error::class);
+        $this->expectExceptionMessage("private $class::__construct()");
+        $construct();
+    }
+
+    public function testAHeaderFactoryHandsOutAListHeaderPerSection(): void
+    {
+        // Sections by first letter: the section sorter decides where one ends.
+        $byLetter = new GtkCustomSorter(
+            fn(GtkStringObject $a, GtkStringObject $b): int => strcmp($a->get_string()[0], $b->get_string()[0]),
+        );
+        $model = new GtkSortListModel(new GtkStringList(['apple', 'avocado', 'banana', 'cherry', 'cranberry']));
+        $model->set_section_sorter($byLetter);
+
+        $headers = new GtkSignalListItemFactory();
+        $headers->connect('setup', function (GtkSignalListItemFactory $f, GtkListHeader $header): void {
+            $header->set_child(new GtkLabel());
+        });
+        $sections = [];
+        $headers->connect('bind', function (GtkSignalListItemFactory $f, GtkListHeader $header) use (&$sections): void {
+            $first = $header->get_item();
+            self::assertInstanceOf(GtkStringObject::class, $first);
+            self::assertInstanceOf(GtkLabel::class, $header->get_child());
+            $sections[$first->get_string()] = [$header->get_start(), $header->get_end(), $header->get_n_items()];
+        });
+
+        $view = new GtkListView(new GtkSingleSelection($model), self::labelFactory());
+        $view->set_header_factory($headers);
+        $this->realize($view);
+
+        self::assertSame([0, 2, 2], $sections['apple'] ?? null);
+        self::assertSame([2, 3, 1], $sections['banana'] ?? null);
+        self::assertSame([3, 5, 2], $sections['cherry'] ?? null);
+    }
+
+    public function testAColumnViewHandsOutRowsAndCells(): void
+    {
+        $rows = new GtkSignalListItemFactory();
+        $seenRows = [];
+        $rows->connect('bind', function (GtkSignalListItemFactory $f, GtkColumnViewRow $row) use (&$seenRows): void {
+            $object = $row->get_item();
+            self::assertInstanceOf(GtkStringObject::class, $object);
+            // The second row refuses selection and activation, and says so to assistive technology.
+            if ($row->get_position() === 1) {
+                $row->set_selectable(false);
+                $row->set_activatable(false);
+                $row->set_focusable(false);
+                $row->set_accessible_label('locked row');
+                $row->set_accessible_description('cannot be selected');
+            }
+            $seenRows[$row->get_position()] = $row;
+        });
+
+        $cells = new GtkSignalListItemFactory();
+        $seenCells = [];
+        $cells->connect('setup', function (GtkSignalListItemFactory $f, GtkColumnViewCell $cell): void {
+            $cell->set_child(new GtkLabel());
+        });
+        $cells->connect('bind', function (
+            GtkSignalListItemFactory $f,
+            GtkColumnViewCell $cell,
+        ) use (
+            &$seenCells,
+        ): void {
+            $object = $cell->get_item();
+            self::assertInstanceOf(GtkStringObject::class, $object);
+            self::assertInstanceOf(GtkLabel::class, $cell->get_child());
+            $seenCells[$cell->get_position()] = $object->get_string();
+        });
+
+        $view = new GtkColumnView(self::selection('a', 'b', 'c'));
+        $view->set_row_factory($rows);
+        $view->append_column(new GtkColumnViewColumn('Name', $cells));
+        $this->realize($view);
+
+        self::assertSame(['a', 'b', 'c'], [$seenCells[0] ?? null, $seenCells[1] ?? null, $seenCells[2] ?? null]);
+        self::assertArrayHasKey(1, $seenRows);
+        $locked = $seenRows[1];
+        self::assertFalse($locked->get_selectable());
+        self::assertFalse($locked->get_activatable());
+        self::assertFalse($locked->get_focusable());
+        self::assertSame('locked row', $locked->get_accessible_label());
+        self::assertSame('cannot be selected', $locked->get_accessible_description());
+        self::assertTrue($seenRows[0]->get_selectable());
+        self::assertTrue($seenRows[0]->get_selected(), 'GtkSingleSelection autoselects the first item');
+        self::assertFalse($seenRows[2]->get_selected());
     }
 
     public function testListViewKeepsItsModelAndFactory(): void

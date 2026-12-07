@@ -85,7 +85,7 @@ return Demo::page(
             }
         });
         $close = GtkButton::new_with_label('close the other end (HUP)');
-        $close->connect('clicked', function () use (&$writer, $close): void {
+        $close->connect('clicked', function (GtkButton $close) use (&$writer): void {
             if (is_resource($writer)) {
                 fclose($writer);
                 $close->set_sensitive(false);

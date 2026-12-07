@@ -13,6 +13,9 @@ Gtk.MenuButton.set_direction   same; `$button->direction = GtkArrowType::Left` s
 Gio.MenuModel.__construct   abstract with NULL class-struct slots (get_n_items ...) and vfuncs on GHashTables that cannot be thunked; a PHP subtype would segfault on first use - build menus with GMenu, whose PHP subclasses do reach the vfunc_* slots (GMenuVfuncTest)
 Gio.Cancellable.release_fd   aborts the process (GLib-GIO:ERROR "priv->fd_refcount > 0") unless get_fd() was called first, and the refcount is not observable from here
 Gtk.ListItem.__construct    a list item belongs to the factory that created it (the setup/bind handlers get it); a standalone one has no item and no position
+Gtk.ListHeader.__construct  a list header belongs to the header factory that created it (its setup/bind handlers get it); a standalone one has no section
+Gtk.ColumnViewRow.__construct   a column view row belongs to the row factory that created it (GtkColumnView::set_row_factory()); a standalone one has no item and no position
+Gtk.ColumnViewCell.__construct  a column view cell belongs to the column's factory that created it, as Gtk.ListItem
 Gtk.TreeListRow.__construct GtkTreeListModel creates its rows (get_row()/get_child_row()); a row without a model has nothing to expand
 Gtk.LayoutChild.__construct   a layout manager creates its layout children (GtkLayoutManager::get_layout_child()); GTK stores the manager and the child widget *unowned* in construct-only properties, so one built from PHP CRITICALs when they are missing and dangles - get_layout_manager() then wraps freed memory - as soon as PHP drops what it was handed
 Gtk.FixedLayoutChild.__construct   GtkFixedLayout creates its layout children, as Gtk.LayoutChild

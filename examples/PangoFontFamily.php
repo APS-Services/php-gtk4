@@ -65,7 +65,7 @@ return Demo::page(
         $pick = GtkDropDown::new_from_strings(
             array_map(static fn(PangoFontFamily $f): string => $f->get_name(), $families),
         );
-        $pick->connect('notify::selected', function () use ($pick, $families, $show): void {
+        $pick->connect('notify::selected', function (GtkDropDown $pick) use ($families, $show): void {
             $show($families[$pick->get_selected()]);
         });
         // Start on Sans, the alias family every map lists.

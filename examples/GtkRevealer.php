@@ -52,7 +52,7 @@ return Demo::page(
         };
 
         // child-revealed is a property: notify:: tells us when the animation ends.
-        $revealer->connect('notify::child-revealed', function () use ($revealer, $describe): void {
+        $revealer->connect('notify::child-revealed', function (GtkRevealer $revealer) use ($describe): void {
             $describe();
             Demo::status('child_revealed ' . ($revealer->get_child_revealed() ? 'true' : 'false'));
         });

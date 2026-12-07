@@ -422,6 +422,9 @@ final class GtkInstances
             \Gtk4\GtkBuilderScopeObject::class => self::pin(new \Gtk4\GtkBuilder())->get_scope(),
             \Gtk4\GtkCssSection::class => self::cssSection(),
             \Gtk4\GtkListItem::class => self::listItem(),
+            \Gtk4\GtkListHeader::class => self::listHeader(),
+            \Gtk4\GtkColumnViewRow::class => self::columnViewPart('row'),
+            \Gtk4\GtkColumnViewCell::class => self::columnViewPart('cell'),
             // WebKit (--enable-gtk4-webkit): one web view for the whole run - each one starts a
             // web process - and what an application reaches through it; the records with
             // constructor arguments the generic path cannot invent (an enum case, a script).
@@ -784,6 +787,45 @@ final class GtkInstances
         $window->set_child($view);
         $window->present();
         return $item;
+    }
+
+    /** A section header, as the header factory of a live GtkListView over a sectioned model gets one. */
+    private static function listHeader(): ?\Gtk4\GtkListHeader
+    {
+        $header = null;
+        $headers = new \Gtk4\GtkSignalListItemFactory();
+        $headers->connect('setup', function (\Gtk4\GtkListItemFactory $f, \Gtk4\GtkListHeader $h) use (&$header): void {
+            $header ??= $h;
+        });
+        $model = new \Gtk4\GtkSortListModel(new \Gtk4\GtkStringList(['a', 'b']));
+        $model->set_section_sorter(new \Gtk4\GtkCustomSorter(static fn(): int => 0));
+        $view = new \Gtk4\GtkListView(new \Gtk4\GtkSingleSelection($model), new \Gtk4\GtkSignalListItemFactory());
+        $view->set_header_factory($headers);
+        $window = self::pin(new \Gtk4\GtkWindow());
+        $window->set_child($view);
+        $window->present();
+        return $header;
+    }
+
+    /** A row (row factory) or a cell (a column's factory) of a live GtkColumnView. */
+    private static function columnViewPart(string $which): ?\Gtk4\GObject
+    {
+        $part = null;
+        $factory = new \Gtk4\GtkSignalListItemFactory();
+        $factory->connect('setup', function (\Gtk4\GtkListItemFactory $f, \Gtk4\GObject $o) use (&$part): void {
+            $part ??= $o;
+        });
+        $view = new \Gtk4\GtkColumnView(new \Gtk4\GtkSingleSelection(new \Gtk4\GtkStringList(['a'])));
+        if ($which === 'row') {
+            $view->set_row_factory($factory);
+            $view->append_column(new \Gtk4\GtkColumnViewColumn('a', new \Gtk4\GtkSignalListItemFactory()));
+        } else {
+            $view->append_column(new \Gtk4\GtkColumnViewColumn('a', $factory));
+        }
+        $window = self::pin(new \Gtk4\GtkWindow());
+        $window->set_child($view);
+        $window->present();
+        return $part;
     }
 
     private static function treeListModel(): \Gtk4\GtkTreeListModel

@@ -85,7 +85,12 @@ return Demo::page(
             ['GtkNoSelection - nothing is ever selected', new GtkNoSelection($items)],
         ];
         foreach ($models as [$name, $model]) {
-            $model->connect('selection-changed', function () use ($model, $name, $describe): void {
+            $model->connect('selection-changed', function (
+                GtkSingleSelection|GtkMultiSelection|GtkNoSelection $model,
+            ) use (
+                $name,
+                $describe
+            ): void {
                 $describe($model, $name);
             });
         }

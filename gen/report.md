@@ -752,6 +752,16 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `vfunc get_type_from_function` — return or argument type not convertible in a thunk
 - `vfunc get_type_from_name` — return or argument type not convertible in a thunk
 
+## GtkColumnViewCell
+
+- `__construct` — skip.txt: a column view cell belongs to the column's factory that created it, as Gtk.ListItem
+- `smoke test` — no constructor or factory whose parameters can be sampled
+
+## GtkColumnViewRow
+
+- `__construct` — skip.txt: a column view row belongs to the row factory that created it (GtkColumnView::set_row_factory()); a standalone one has no item and no position
+- `smoke test` — no constructor or factory whose parameters can be sampled
+
 ## GtkCssProvider
 
 - `load_from_data` — deprecated (4.12)
@@ -855,6 +865,11 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## GtkLayoutChild
 
 - `__construct` — skip.txt: a layout manager creates its layout children (GtkLayoutManager::get_layout_child()); GTK stores the manager and the child widget *unowned* in construct-only properties, so one built from PHP CRITICALs when they are missing and dangles - get_layout_manager() then wraps freed memory - as soon as PHP drops what it was handed
+- `smoke test` — no constructor or factory whose parameters can be sampled
+
+## GtkListHeader
+
+- `__construct` — skip.txt: a list header belongs to the header factory that created it (its setup/bind handlers get it); a standalone one has no section
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## GtkListItem
@@ -1673,7 +1688,9 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkColorDialog.cpp`
 - `Gtk/GtkColorDialogButton.cpp`
 - `Gtk/GtkColumnView.cpp`
+- `Gtk/GtkColumnViewCell.cpp`
 - `Gtk/GtkColumnViewColumn.cpp`
+- `Gtk/GtkColumnViewRow.cpp`
 - `Gtk/GtkCssProvider.cpp`
 - `Gtk/GtkCustomFilter.cpp`
 - `Gtk/GtkCustomSorter.cpp`
@@ -1727,6 +1744,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkLayoutManager.cpp`
 - `Gtk/GtkListBox.cpp`
 - `Gtk/GtkListBoxRow.cpp`
+- `Gtk/GtkListHeader.cpp`
 - `Gtk/GtkListItem.cpp`
 - `Gtk/GtkListItemFactory.cpp`
 - `Gtk/GtkListView.cpp`

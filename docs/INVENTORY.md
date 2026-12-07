@@ -19,7 +19,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [Gio](#gio) | 53 | <https://docs.gtk.org/gio/> |
 | [Gdk](#gdk) | 53 | <https://docs.gtk.org/gdk4/> |
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
-| [Gtk](#gtk) | 216 | <https://docs.gtk.org/gtk4/> |
+| [Gtk](#gtk) | 219 | <https://docs.gtk.org/gtk4/> |
 | [Pango](#pango) | 29 | <https://docs.gtk.org/Pango/> |
 | [GdkPixbuf](#gdkpixbuf) | 8 | <https://docs.gtk.org/gdk-pixbuf/> |
 | [cairo](#cairo) | 2 | <https://www.cairographics.org/manual/> |
@@ -28,7 +28,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **563** | |
+| **all** | **566** | |
 
 ## GLib
 
@@ -266,7 +266,9 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkColorDialog` | class | generated | [Gtk.ColorDialog](https://docs.gtk.org/gtk4/class.ColorDialog.html) |
 | `GtkColorDialogButton` | class | generated | [Gtk.ColorDialogButton](https://docs.gtk.org/gtk4/class.ColorDialogButton.html) |
 | `GtkColumnView` | class | generated | [Gtk.ColumnView](https://docs.gtk.org/gtk4/class.ColumnView.html) |
+| `GtkColumnViewCell` | class | generated | [Gtk.ColumnViewCell](https://docs.gtk.org/gtk4/class.ColumnViewCell.html) |
 | `GtkColumnViewColumn` | class | generated | [Gtk.ColumnViewColumn](https://docs.gtk.org/gtk4/class.ColumnViewColumn.html) |
+| `GtkColumnViewRow` | class | generated | [Gtk.ColumnViewRow](https://docs.gtk.org/gtk4/class.ColumnViewRow.html) |
 | `GtkContentFit` | enum | generated | [Gtk.ContentFit](https://docs.gtk.org/gtk4/enum.ContentFit.html) |
 | `GtkCornerType` | enum | generated | [Gtk.CornerType](https://docs.gtk.org/gtk4/enum.CornerType.html) |
 | `GtkCssProvider` | class | generated | [Gtk.CssProvider](https://docs.gtk.org/gtk4/class.CssProvider.html) |
@@ -338,6 +340,7 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkLicense` | enum | generated | [Gtk.License](https://docs.gtk.org/gtk4/enum.License.html) |
 | `GtkListBox` | class | generated | [Gtk.ListBox](https://docs.gtk.org/gtk4/class.ListBox.html) |
 | `GtkListBoxRow` | class | generated | [Gtk.ListBoxRow](https://docs.gtk.org/gtk4/class.ListBoxRow.html) |
+| `GtkListHeader` | class | generated | [Gtk.ListHeader](https://docs.gtk.org/gtk4/class.ListHeader.html) |
 | `GtkListItem` | class | generated | [Gtk.ListItem](https://docs.gtk.org/gtk4/class.ListItem.html) |
 | `GtkListItemFactory` | class | generated | [Gtk.ListItemFactory](https://docs.gtk.org/gtk4/class.ListItemFactory.html) |
 | `GtkListScrollFlags` | flags | generated | [Gtk.ListScrollFlags](https://docs.gtk.org/gtk4/flags.ListScrollFlags.html) |

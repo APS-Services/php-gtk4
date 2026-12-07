@@ -201,6 +201,9 @@ Gtk.ListView
 Gtk.GridView
 Gtk.ColumnView
 Gtk.ColumnViewColumn
+Gtk.ColumnViewRow
+Gtk.ColumnViewCell
+Gtk.ListHeader
 Gtk.ListItem
 Gtk.ListItemFactory
 Gtk.SignalListItemFactory

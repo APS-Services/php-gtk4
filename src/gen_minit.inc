@@ -149,6 +149,8 @@
   phpgtk::register_class("GtkColorDialog", ce_GtkColorDialog, GTK_TYPE_COLOR_DIALOG);
   zend_class_entry *ce_GtkColumnViewColumn = register_class_Gtk4_GtkColumnViewColumn(ce_GObject);
   phpgtk::register_class("GtkColumnViewColumn", ce_GtkColumnViewColumn, GTK_TYPE_COLUMN_VIEW_COLUMN);
+  zend_class_entry *ce_GtkColumnViewRow = register_class_Gtk4_GtkColumnViewRow(ce_GObject);
+  phpgtk::register_class("GtkColumnViewRow", ce_GtkColumnViewRow, GTK_TYPE_COLUMN_VIEW_ROW);
   zend_class_entry *ce_GtkEditable = register_class_Gtk4_GtkEditable();
   phpgtk::register_interface("GtkEditable", ce_GtkEditable, GTK_TYPE_EDITABLE);
   zend_class_entry *ce_GtkEditableObject = register_class_Gtk4_GtkEditableObject(ce_GObject, ce_GtkEditable);
@@ -189,6 +191,8 @@
   phpgtk::register_class("GtkLayoutChild", ce_GtkLayoutChild, GTK_TYPE_LAYOUT_CHILD);
   zend_class_entry *ce_GtkLayoutManager = register_class_Gtk4_GtkLayoutManager(ce_GObject);
   phpgtk::register_class("GtkLayoutManager", ce_GtkLayoutManager, GTK_TYPE_LAYOUT_MANAGER);
+  zend_class_entry *ce_GtkListHeader = register_class_Gtk4_GtkListHeader(ce_GObject);
+  phpgtk::register_class("GtkListHeader", ce_GtkListHeader, GTK_TYPE_LIST_HEADER);
   zend_class_entry *ce_GtkListItem = register_class_Gtk4_GtkListItem(ce_GObject);
   phpgtk::register_class("GtkListItem", ce_GtkListItem, GTK_TYPE_LIST_ITEM);
   zend_class_entry *ce_GtkListItemFactory = register_class_Gtk4_GtkListItemFactory(ce_GObject);
@@ -497,6 +501,8 @@
   phpgtk::register_class("GtkColorDialogButton", ce_GtkColorDialogButton, GTK_TYPE_COLOR_DIALOG_BUTTON);
   zend_class_entry *ce_GtkColumnView = register_class_Gtk4_GtkColumnView(ce_GtkWidget, ce_GtkScrollable);
   phpgtk::register_class("GtkColumnView", ce_GtkColumnView, GTK_TYPE_COLUMN_VIEW);
+  zend_class_entry *ce_GtkColumnViewCell = register_class_Gtk4_GtkColumnViewCell(ce_GtkListItem);
+  phpgtk::register_class("GtkColumnViewCell", ce_GtkColumnViewCell, GTK_TYPE_COLUMN_VIEW_CELL);
   zend_class_entry *ce_GtkCssProvider = register_class_Gtk4_GtkCssProvider(ce_GObject, ce_GtkStyleProvider);
   phpgtk::register_class("GtkCssProvider", ce_GtkCssProvider, GTK_TYPE_CSS_PROVIDER);
   zend_class_entry *ce_GtkCustomFilter = register_class_Gtk4_GtkCustomFilter(ce_GtkFilter);

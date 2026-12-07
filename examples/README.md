@@ -236,7 +236,10 @@ The other GSK and printing classes have generated pages so far.
 | [GtkGridView.php](GtkGridView.php) | the same list, laid out in a grid of equal cells |
 | [GtkColumnView.php](GtkColumnView.php) | the same list model, shown as a table |
 | [GtkColumnViewColumn.php](GtkColumnViewColumn.php) | one column of a GtkColumnView: title, factory, sorter |
+| [GtkColumnViewRow.php](GtkColumnViewRow.php) | a whole row of a column view: selectable, activatable, accessible label |
+| [GtkColumnViewCell.php](GtkColumnViewCell.php) | one cell of a column view: the item, its position, whether the row is selected |
 | [GtkListItem.php](GtkListItem.php) | the row a factory fills in: child, item, position, selectable |
+| [GtkListHeader.php](GtkListHeader.php) | one header per section of a list view: first item, start, end, n_items |
 | [GtkListItemFactory.php](GtkListItemFactory.php) | the type every list widget asks for its rows |
 | [GtkSignalListItemFactory.php](GtkSignalListItemFactory.php) | rows built by four PHP handlers: setup, bind, unbind, teardown |
 | [GtkListScrollFlags.php](GtkListScrollFlags.php) | what scroll_to() does besides scrolling |

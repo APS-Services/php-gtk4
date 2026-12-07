@@ -54,7 +54,7 @@ return Demo::page(
 
         $toggle = new GtkButton();
         $toggle->set_child(Demo::label('hide the bar'));
-        $toggle->connect('clicked', static function (GtkButton $b) use ($bar, $toggle): void {
+        $toggle->connect('clicked', static function (GtkButton $toggle) use ($bar): void {
             $revealed = !$bar->get_revealed();
             $bar->set_revealed($revealed);
             $toggle->set_child(Demo::label($revealed ? 'hide the bar' : 'reveal the bar'));
