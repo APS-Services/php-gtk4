@@ -15,6 +15,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkAboutDialog, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkAboutDialog::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();

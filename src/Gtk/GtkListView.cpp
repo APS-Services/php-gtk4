@@ -22,6 +22,7 @@ ZEND_METHOD(Gtk4_GtkListView, __construct) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(model, class_for_gtype(GTK_TYPE_SELECTION_MODEL))
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(factory, class_for_gtype(GTK_TYPE_LIST_ITEM_FACTORY))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkListView::__construct()")) RETURN_THROWS();
   GObject *model_o = nullptr;
   if (model != nullptr) {
     model_o = unwrap(model, GTK_TYPE_SELECTION_MODEL);

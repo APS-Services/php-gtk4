@@ -15,6 +15,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkText, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkText::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -40,6 +41,7 @@ ZEND_METHOD(Gtk4_GtkText, new_with_buffer) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_OBJECT_OF_CLASS(buffer, class_for_gtype(GTK_TYPE_ENTRY_BUFFER))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkText::new_with_buffer()")) RETURN_THROWS();
   GObject *buffer_o = unwrap(buffer, GTK_TYPE_ENTRY_BUFFER);
   if (buffer_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_text_new_with_buffer(GTK_ENTRY_BUFFER(buffer_o)));

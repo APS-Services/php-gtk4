@@ -56,6 +56,7 @@ void install_create_popup_func(GtkMenuButton *button, zend_fcall_info *fci, cons
  */
 ZEND_METHOD(Gtk4_GtkMenuButton, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkMenuButton::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();

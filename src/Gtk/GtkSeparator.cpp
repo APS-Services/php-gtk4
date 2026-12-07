@@ -17,6 +17,7 @@ ZEND_METHOD(Gtk4_GtkSeparator, __construct) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_OBJECT_OF_CLASS(orientation, enum_class_for_type(GTK_TYPE_ORIENTATION))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkSeparator::__construct()")) RETURN_THROWS();
   gint orientation_v = 0;
   if (!enum_from_php(orientation, GTK_TYPE_ORIENTATION, &orientation_v)) RETURN_THROWS();
   GObject *obj =

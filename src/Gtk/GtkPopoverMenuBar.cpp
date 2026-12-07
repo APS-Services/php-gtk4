@@ -14,6 +14,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkPopoverMenuBar, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkPopoverMenuBar::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -33,6 +34,7 @@ ZEND_METHOD(Gtk4_GtkPopoverMenuBar, new_from_model) {
   Z_PARAM_OPTIONAL
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(model, class_for_gtype(G_TYPE_MENU_MODEL))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPopoverMenuBar::new_from_model()")) RETURN_THROWS();
   GObject *model_o = nullptr;
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_MENU_MODEL);

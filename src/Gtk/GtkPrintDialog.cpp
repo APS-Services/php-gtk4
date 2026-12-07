@@ -130,6 +130,7 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, print) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPrintDialog::print()")) RETURN_THROWS();
   GtkPrintDialog *self = PHPGTK_SELF(GtkPrintDialog, GTK_TYPE_PRINT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -193,6 +194,7 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, print_file) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPrintDialog::print_file()")) RETURN_THROWS();
   GtkPrintDialog *self = PHPGTK_SELF(GtkPrintDialog, GTK_TYPE_PRINT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -378,6 +380,7 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, setup) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPrintDialog::setup()")) RETURN_THROWS();
   GtkPrintDialog *self = PHPGTK_SELF(GtkPrintDialog, GTK_TYPE_PRINT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {

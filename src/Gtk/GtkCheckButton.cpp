@@ -14,6 +14,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkCheckButton, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkCheckButton::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -40,6 +41,7 @@ ZEND_METHOD(Gtk4_GtkCheckButton, new_with_label) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkCheckButton::new_with_label()")) RETURN_THROWS();
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_check_button_new_with_label(label != nullptr ? ZSTR_VAL(label) : nullptr));
@@ -57,6 +59,7 @@ ZEND_METHOD(Gtk4_GtkCheckButton, new_with_mnemonic) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkCheckButton::new_with_mnemonic()")) RETURN_THROWS();
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_check_button_new_with_mnemonic(label != nullptr ? ZSTR_VAL(label) : nullptr));

@@ -17,6 +17,7 @@ ZEND_METHOD(Gtk4_GtkExpander, __construct) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkExpander::__construct()")) RETURN_THROWS();
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       subtype_new(ZEND_THIS, "label", label != nullptr ? ZSTR_VAL(label) : nullptr, nullptr);
@@ -45,6 +46,7 @@ ZEND_METHOD(Gtk4_GtkExpander, new_with_mnemonic) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkExpander::new_with_mnemonic()")) RETURN_THROWS();
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_expander_new_with_mnemonic(label != nullptr ? ZSTR_VAL(label) : nullptr));

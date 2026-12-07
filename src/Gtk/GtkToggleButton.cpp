@@ -13,6 +13,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkToggleButton, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkToggleButton::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -38,6 +39,7 @@ ZEND_METHOD(Gtk4_GtkToggleButton, new_with_label) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkToggleButton::new_with_label()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_toggle_button_new_with_label(ZSTR_VAL(label)));
   wrap(obj, return_value);
@@ -53,6 +55,7 @@ ZEND_METHOD(Gtk4_GtkToggleButton, new_with_mnemonic) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkToggleButton::new_with_mnemonic()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_toggle_button_new_with_mnemonic(ZSTR_VAL(label)));
   wrap(obj, return_value);

@@ -19,6 +19,7 @@ ZEND_METHOD(Gtk4_GtkFontDialogButton, __construct) {
   Z_PARAM_OPTIONAL
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(dialog, class_for_gtype(GTK_TYPE_FONT_DIALOG))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFontDialogButton::__construct()")) RETURN_THROWS();
   GObject *dialog_o = nullptr;
   if (dialog != nullptr) {
     dialog_o = unwrap(dialog, GTK_TYPE_FONT_DIALOG);

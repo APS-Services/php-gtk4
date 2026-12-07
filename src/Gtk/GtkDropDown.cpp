@@ -16,6 +16,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkDropDown, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkDropDown::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -34,6 +35,7 @@ ZEND_METHOD(Gtk4_GtkDropDown, new_from_strings) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_ARRAY(strings)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkDropDown::new_from_strings()")) RETURN_THROWS();
   char **strings_v = strv_from_php(strings);
   if (strings_v == nullptr) RETURN_THROWS();
   GtkWidget *call_result = gtk_drop_down_new_from_strings(const_cast<const char **>(strings_v));

@@ -17,6 +17,7 @@ ZEND_METHOD(Gtk4_GtkFrame, __construct) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(label)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFrame::__construct()")) RETURN_THROWS();
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       subtype_new(ZEND_THIS, "label", label != nullptr ? ZSTR_VAL(label) : nullptr, nullptr);

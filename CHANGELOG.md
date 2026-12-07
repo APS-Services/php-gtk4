@@ -27,6 +27,13 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `GMenu::append/insert/prepend()`, `GNotification::add_button()`/`set_default_action()` and
   `GtkApplication::set/get_accels_for_action()`. The menu calls ended the process, the others logged a GTK
   CRITICAL or warning.
+- Without a display - before `Gtk::init()`, or after it returned false - building a widget throws `\Error`
+  (`GtkWindow::__construct(): no display - ...`): every widget constructor, static `new_*()` constructor and
+  PHP widget subclass, `GtkBuilder::add_*()`, the dialogs' `show()`/`choose*()`/`open*()`/`save()`/`select*()`
+  /`print*()`/`setup()`, `GtkPrintOperation::run()` (but for an export), `GtkUriLauncher::launch()`,
+  `GdkContentFormats::union_serialize_*()` and `GtkWindow::set_interactive_debugging()`. They were a SIGSEGV
+  or an abort inside GTK. `GdkDisplay::open()` before `Gtk::init()` is an `\Error` too, where GDK ended the
+  process.
 
 ## [0.6.0] - 2026-12-03
 

@@ -260,6 +260,19 @@ inline bool is_detailed_action(const char *name) {
   return ok;
 }
 
+// A widget needs GTK's default display: GTK computes its initial style from the default
+// GtkSettings, which is NULL without one - a SIGSEGV, not a CRITICAL. There is none before
+// Gtk::init(), nor after one that returned false (gtk_is_initialized() is true even then);
+// a GtkApplication opens it in `startup`. Throws \Error and returns false without one.
+inline bool check_display(const char *what) {
+  if (gdk_display_get_default() != nullptr) return true;
+  zend_throw_error(nullptr,
+                   "%s: no display - build widgets once Gtk4\\Gtk::init() returned true, or from a "
+                   "GtkApplication's startup or activate",
+                   what);
+  return false;
+}
+
 // g_application_bind_busy_property() asserts the property exists and is a boolean.
 inline bool has_boolean_property(GObject *object, const char *property) {
   GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(object), property);

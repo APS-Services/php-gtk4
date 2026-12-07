@@ -3,7 +3,7 @@
 php-src's `run-tests.php` harness, run by `./ci.sh --only=phpt` (or
 `GSK_RENDERER=cairo xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" make test TESTS=tests/phpt`;
 without `-noreset` Xvfb resets whenever the last test process disconnects, and a test that
-connects just then crashes).
+connects just then fails).
 
 This is the **second** harness. The primary suite is PHPUnit in `tests/*.php`
 (`./ci.sh --only=test`) and every new class/method is tested there — see the
@@ -33,7 +33,7 @@ What is here, by the rule above:
 | `error-rethrow-fatal`, `error-rethrow-mainloop` | a Throwable that escapes, and the exit code it leaves |
 | `shutdown-teardown`, `shutdown-subtype`, `shutdown-io-watch` | what request shutdown does with closures, a live PHP subclass and an armed I/O watch |
 | `variant-recursion-guard` | two inputs that used to be a SIGSEGV |
-| `init-no-display`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--` or on no display at all |
+| `init-no-display`, `widget-no-display`, `widget-display-from-application`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--`, on no display at all, or on who opens it |
 | `debug-info-boxed` | `var_dump()` output of a handle |
 | `diagnostics-fatal` | `gtk4.diagnostics=fatal` raises an `E_ERROR`, which ends the process mid-script |
 | `diagnostics-modes`, `diagnostics-stderr` | the mode an `--INI--` picks before the first line runs, and `gtk4.diagnostics=stderr`, whose whole output *is* the process' stderr |

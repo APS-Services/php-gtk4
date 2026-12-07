@@ -1585,6 +1585,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gdk.Clipboard`: read_async, set_value
 - `Gdk.ContentFormats`: __construct, contain_gtype, get_gtypes, get_mime_types
 - `Gdk.ContentProvider`: get_value, new_for_value
+- `Gdk.Display`: open
 - `Gdk.Paintable`: compute_concrete_size
 - `Gdk.Surface`: destroy
 - `Gdk.Texture`: download

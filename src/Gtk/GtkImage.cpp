@@ -14,6 +14,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkImage, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkImage::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -39,6 +40,7 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_file) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_PATH_STR(filename)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkImage::new_from_file()")) RETURN_THROWS();
   zend_string *filename_abs = phpgtk::absolute_filename(filename, 1);
   if (filename_abs == nullptr) RETURN_THROWS();
   GtkWidget *call_result = gtk_image_new_from_file(ZSTR_VAL(filename_abs));
@@ -57,6 +59,7 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_gicon) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_OBJECT_OF_CLASS(icon, class_for_gtype(G_TYPE_ICON))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkImage::new_from_gicon()")) RETURN_THROWS();
   GObject *icon_o = unwrap(icon, G_TYPE_ICON);
   if (icon_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_image_new_from_gicon(G_ICON(icon_o)));
@@ -74,6 +77,7 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_icon_name) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(icon_name)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkImage::new_from_icon_name()")) RETURN_THROWS();
   if (icon_name != nullptr && !phpgtk::check_utf8(icon_name, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_image_new_from_icon_name(icon_name != nullptr ? ZSTR_VAL(icon_name) : nullptr));
@@ -91,6 +95,7 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_paintable) {
   Z_PARAM_OPTIONAL
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(paintable, class_for_gtype(GDK_TYPE_PAINTABLE))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkImage::new_from_paintable()")) RETURN_THROWS();
   GObject *paintable_o = nullptr;
   if (paintable != nullptr) {
     paintable_o = unwrap(paintable, GDK_TYPE_PAINTABLE);
@@ -111,6 +116,7 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_resource) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(resource_path)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkImage::new_from_resource()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_image_new_from_resource(ZSTR_VAL(resource_path)));
   wrap(obj, return_value);

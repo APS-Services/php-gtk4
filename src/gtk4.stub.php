@@ -176,7 +176,10 @@ enum ExceptionMode: int
  */
 final class Gtk
 {
-    /** Initialise GTK (gtk_init_check). Returns false if no display is available. */
+    /**
+     * Initialise GTK (gtk_init_check). Returns false if no display is available; building a widget
+     * then throws \Error.
+     */
     public static function init(): bool {}
 
     /** The major version of the GTK library in use - 4 here (gtk_get_major_version). */

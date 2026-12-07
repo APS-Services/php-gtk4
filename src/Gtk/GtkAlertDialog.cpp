@@ -60,6 +60,7 @@ ZEND_METHOD(Gtk4_GtkAlertDialog, choose) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkAlertDialog::choose()")) RETURN_THROWS();
   GtkAlertDialog *self = PHPGTK_SELF(GtkAlertDialog, GTK_TYPE_ALERT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -273,6 +274,7 @@ ZEND_METHOD(Gtk4_GtkAlertDialog, show) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(parent, class_for_gtype(GTK_TYPE_WINDOW))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkAlertDialog::show()")) RETURN_THROWS();
   GtkAlertDialog *self = PHPGTK_SELF(GtkAlertDialog, GTK_TYPE_ALERT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {

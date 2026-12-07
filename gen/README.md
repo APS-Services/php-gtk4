@@ -66,6 +66,11 @@
 - `PARAM_VALIDATORS` / `SELF_PRECONDITIONS` — a string parameter GLib validates with a predicate of
   its own (an application id, an absolute resource path): a `ValueError` naming the argument; a
   method whose object must be in a state (registered): a `LogicException`.
+- `NEEDS_DISPLAY` — functions that need GTK's default display without being a widget's constructor
+  (`GtkBuilder`'s `add_*()`, the dialogs, what asks GDK about a portal). They and every constructor of a
+  `GtkWidget` descendant call `check_display()` (`src/php_gtk4.h`) right after argument parsing: an
+  `\Error` before `Gtk::init()` or after one that returned false, where GTK would dereference a NULL
+  `GtkSettings` or abort. An override of one of them calls it itself (the generator cannot add it there).
 - `CHILD_PARAMS` / `SELF_UNPARENTED_OR` — widget parameters GTK requires in a place (a child of
   `$this`, a page of the notebook, a child of another parameter; `$this` unparented or under the
   given parent): a `LogicException` naming the argument, where GTK would CRITICAL and do nothing.

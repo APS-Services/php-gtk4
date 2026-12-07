@@ -21,6 +21,7 @@ ZEND_METHOD(Gtk4_GtkSpinButton, __construct) {
   Z_PARAM_DOUBLE(climb_rate)
   Z_PARAM_LONG(digits)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkSpinButton::__construct()")) RETURN_THROWS();
   GObject *adjustment_o = nullptr;
   if (adjustment != nullptr) {
     adjustment_o = unwrap(adjustment, GTK_TYPE_ADJUSTMENT);
@@ -60,6 +61,7 @@ ZEND_METHOD(Gtk4_GtkSpinButton, new_with_range) {
   Z_PARAM_DOUBLE(max)
   Z_PARAM_DOUBLE(step)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkSpinButton::new_with_range()")) RETURN_THROWS();
   const bool precondition_0 = min <= max;
   if (!precondition_0) {
     zend_argument_value_error(2, "must not be below $min");

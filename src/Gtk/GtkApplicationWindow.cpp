@@ -16,6 +16,7 @@ ZEND_METHOD(Gtk4_GtkApplicationWindow, __construct) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_OBJECT_OF_CLASS(application, class_for_gtype(GTK_TYPE_APPLICATION))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkApplicationWindow::__construct()")) RETURN_THROWS();
   GObject *application_o = unwrap(application, GTK_TYPE_APPLICATION);
   if (application_o == nullptr) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, "application", GTK_APPLICATION(application_o), nullptr);

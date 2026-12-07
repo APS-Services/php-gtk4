@@ -155,6 +155,7 @@ ZEND_METHOD(Gtk4_GdkContentFormats, union_deserialize_mime_types) {
  */
 ZEND_METHOD(Gtk4_GdkContentFormats, union_serialize_gtypes) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GdkContentFormats::union_serialize_gtypes()")) RETURN_THROWS();
   GdkContentFormats *owned = PHPGTK_BOXED_SELF(GdkContentFormats);
   auto *self = static_cast<GdkContentFormats *>(
       g_boxed_copy(GDK_TYPE_CONTENT_FORMATS, owned));  // the call takes ownership of it
@@ -170,6 +171,7 @@ ZEND_METHOD(Gtk4_GdkContentFormats, union_serialize_gtypes) {
  */
 ZEND_METHOD(Gtk4_GdkContentFormats, union_serialize_mime_types) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GdkContentFormats::union_serialize_mime_types()")) RETURN_THROWS();
   GdkContentFormats *owned = PHPGTK_BOXED_SELF(GdkContentFormats);
   auto *self = static_cast<GdkContentFormats *>(
       g_boxed_copy(GDK_TYPE_CONTENT_FORMATS, owned));  // the call takes ownership of it

@@ -354,9 +354,6 @@ class GdkDisplay extends GObject
     /** Gets the default `GdkDisplay`. */
     public static function get_default(): ?GdkDisplay {}
 
-    /** Opens a display. */
-    public static function open(?string $display_name = null): ?GdkDisplay {}
-
     /** Emits a short beep on $display */
     public function beep(): void {}
 
@@ -430,6 +427,14 @@ class GdkDisplay extends GObject
      * @return array{int, int, int, int}|null
      */
     public function translate_key(int $keycode, int $state, int $group): ?array {}
+
+    /**
+     * Opens a display.
+     *
+     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
+     * called before gtk_init()"). After an init that returned false it may still open a display by name.
+     */
+    public static function open(?string $display_name = null): ?GdkDisplay {}
 }
 
 /**

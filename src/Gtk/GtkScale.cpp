@@ -74,6 +74,7 @@ ZEND_METHOD(Gtk4_GtkScale, __construct) {
   Z_PARAM_OPTIONAL
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(adjustment, class_for_gtype(GTK_TYPE_ADJUSTMENT))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkScale::__construct()")) RETURN_THROWS();
   gint orientation_v = 0;
   if (!enum_from_php(orientation, GTK_TYPE_ORIENTATION, &orientation_v)) RETURN_THROWS();
   GObject *adjustment_o = nullptr;
@@ -116,6 +117,7 @@ ZEND_METHOD(Gtk4_GtkScale, new_with_range) {
   Z_PARAM_DOUBLE(max)
   Z_PARAM_DOUBLE(step)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkScale::new_with_range()")) RETURN_THROWS();
   gint orientation_v = 0;
   if (!enum_from_php(orientation, GTK_TYPE_ORIENTATION, &orientation_v)) RETURN_THROWS();
   const bool precondition_0 = min < max;

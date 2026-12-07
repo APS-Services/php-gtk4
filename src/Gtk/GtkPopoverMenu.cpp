@@ -14,6 +14,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkPopoverMenu, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkPopoverMenu::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -33,6 +34,7 @@ ZEND_METHOD(Gtk4_GtkPopoverMenu, new_from_model) {
   Z_PARAM_OPTIONAL
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(model, class_for_gtype(G_TYPE_MENU_MODEL))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPopoverMenu::new_from_model()")) RETURN_THROWS();
   GObject *model_o = nullptr;
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_MENU_MODEL);
@@ -55,6 +57,7 @@ ZEND_METHOD(Gtk4_GtkPopoverMenu, new_from_model_full) {
   Z_PARAM_OBJECT_OF_CLASS(model, class_for_gtype(G_TYPE_MENU_MODEL))
   Z_PARAM_LONG(flags)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPopoverMenu::new_from_model_full()")) RETURN_THROWS();
   GObject *model_o = unwrap(model, G_TYPE_MENU_MODEL);
   if (model_o == nullptr) RETURN_THROWS();
   if (!phpgtk::check_flags(GTK_TYPE_POPOVER_MENU_FLAGS, flags, 2)) RETURN_THROWS();

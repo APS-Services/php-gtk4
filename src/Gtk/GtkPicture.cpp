@@ -14,6 +14,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkPicture, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkPicture::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -40,6 +41,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_file) {
   Z_PARAM_OPTIONAL
   Z_PARAM_PATH_STR_OR_NULL(file)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPicture::new_for_file()")) RETURN_THROWS();
   GFile *file_f = file != nullptr ? g_file_new_for_commandline_arg(ZSTR_VAL(file)) : nullptr;
   GtkWidget *call_result = gtk_picture_new_for_file(file_f);
   if (file_f != nullptr) g_object_unref(file_f);
@@ -58,6 +60,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_filename) {
   Z_PARAM_OPTIONAL
   Z_PARAM_PATH_STR_OR_NULL(filename)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPicture::new_for_filename()")) RETURN_THROWS();
   zend_string *filename_abs = nullptr;
   if (filename != nullptr) {
     filename_abs = phpgtk::absolute_filename(filename, 1);
@@ -81,6 +84,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_paintable) {
   Z_PARAM_OPTIONAL
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(paintable, class_for_gtype(GDK_TYPE_PAINTABLE))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPicture::new_for_paintable()")) RETURN_THROWS();
   GObject *paintable_o = nullptr;
   if (paintable != nullptr) {
     paintable_o = unwrap(paintable, GDK_TYPE_PAINTABLE);
@@ -102,6 +106,7 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_resource) {
   Z_PARAM_OPTIONAL
   Z_PARAM_STR_OR_NULL(resource_path)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkPicture::new_for_resource()")) RETURN_THROWS();
   if (resource_path != nullptr && !phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(
       gtk_picture_new_for_resource(resource_path != nullptr ? ZSTR_VAL(resource_path) : nullptr));

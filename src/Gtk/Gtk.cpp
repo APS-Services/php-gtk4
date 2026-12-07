@@ -13,7 +13,8 @@ using namespace phpgtk;
 /**
  * static Gtk4\Gtk::init(): bool
  *
- * Initialise GTK (gtk_init_check). Returns false if no display is available.
+ * Initialise GTK (gtk_init_check). Returns false if no display is available; building a widget
+ * then throws \Error.
  */
 ZEND_METHOD(Gtk4_Gtk, init) {
   ZEND_PARSE_PARAMETERS_NONE();

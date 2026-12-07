@@ -17,6 +17,11 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
   GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
   gint action_v = 0;
   if (!enum_from_php(action, GTK_TYPE_PRINT_OPERATION_ACTION, &action_v)) RETURN_THROWS();
+  // every action but an export (a PDF, no dialog) asks GDK whether to use a portal, which
+  // aborts without a display
+  if (action_v != GTK_PRINT_OPERATION_ACTION_EXPORT && !check_display("GtkPrintOperation::run()")) {
+    RETURN_THROWS();
+  }
   gchar *export_filename = nullptr;  // no getter in GTK: the property
   if (action_v == GTK_PRINT_OPERATION_ACTION_EXPORT) {
     g_object_get(self, "export-filename", &export_filename, nullptr);

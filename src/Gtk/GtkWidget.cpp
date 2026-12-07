@@ -105,6 +105,7 @@ const GVariantType *widget_action_parameter_type(GtkWidget *widget, const char *
  */
 ZEND_METHOD(Gtk4_GtkWidget, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkWidget::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) == nullptr) {

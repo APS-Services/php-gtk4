@@ -49,6 +49,7 @@ void draw_func_clear(GObject *owner) {
  */
 ZEND_METHOD(Gtk4_GtkDrawingArea, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkDrawingArea::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();

@@ -276,7 +276,7 @@ the demo application: every bound class with its own page.
 | `configure: error: PHP 8.5 or newer required` | Older `phpize`/`php-config`. Pass `--with-php-config=/usr/bin/php-config8.5`. |
 | `configure: error: gtk4 >= 4.14 required` | `libgtk-4-dev` too old or absent; check `pkg-config --modversion gtk4`. |
 | `php-gtk3 is loaded` warning at startup | Both bindings in one process. Use `bin/php-gtk4`, or `php -n -d extension=gtk4`, or disable gtk3. |
-| `cannot open display` / no window | No X11/Wayland session. Over SSH use X forwarding, or `xvfb-run` for headless runs. |
+| `cannot open display` / no window, or `Error: ...: no display - build widgets once ...` | No X11/Wayland session (`Gtk::init()` returned false, and widgets cannot be built): over SSH use X forwarding, or `xvfb-run` for headless runs. Or the script builds a widget before `Gtk::init()`, or outside a `GtkApplication`'s `startup`/`activate`. |
 | Windows: *The specified module could not be found* | `C:\gtk\bin` not on `PATH`, or a 32-bit/TS mismatch between `php.exe` and the DLL. |
 | Windows: window opens without icons or themes | GTK cannot find its `share\` tree — keep the DLLs in the unpacked gvsbuild tree instead of copying them out. |
 | `PHP Warning: Gtk: ... assertion '...' failed` | GTK refused a value your script passed; the line named is the call. Fix the call, or see `gtk4.diagnostics` below. |

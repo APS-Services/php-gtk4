@@ -217,7 +217,10 @@ enum ExceptionMode : int
  */
 final class Gtk
 {
-    /** Initialise GTK (gtk_init_check). Returns false if no display is available. */
+    /**
+     * Initialise GTK (gtk_init_check). Returns false if no display is available; building a widget
+     * then throws \Error.
+     */
     public static function init(): bool
     {
         return false;
@@ -2713,12 +2716,6 @@ class GdkDisplay extends GObject
     {
         return null;
     }
-    /** Opens a display. */
-    public static function open(?string $display_name = null): ?GdkDisplay
-    {
-        unset($display_name);
-        return null;
-    }
     /** Emits a short beep on $display */
     public function beep(): void
     {
@@ -2830,6 +2827,17 @@ class GdkDisplay extends GObject
         unset($keycode);
         unset($state);
         unset($group);
+        return null;
+    }
+    /**
+     * Opens a display.
+     *
+     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
+     * called before gtk_init()"). After an init that returned false it may still open a display by name.
+     */
+    public static function open(?string $display_name = null): ?GdkDisplay
+    {
+        unset($display_name);
         return null;
     }
 }

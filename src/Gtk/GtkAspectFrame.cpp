@@ -22,6 +22,7 @@ ZEND_METHOD(Gtk4_GtkAspectFrame, __construct) {
   Z_PARAM_DOUBLE(ratio)
   Z_PARAM_BOOL(obey_child)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkAspectFrame::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, "xalign", static_cast<float>(xalign), "yalign",
                              static_cast<float>(yalign), "ratio", static_cast<float>(ratio),
                              "obey-child", obey_child, nullptr);

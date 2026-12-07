@@ -19,6 +19,7 @@ ZEND_METHOD(Gtk4_GtkBox, __construct) {
   Z_PARAM_OBJECT_OF_CLASS(orientation, enum_class_for_type(GTK_TYPE_ORIENTATION))
   Z_PARAM_LONG(spacing)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBox::__construct()")) RETURN_THROWS();
   gint orientation_v = 0;
   if (!enum_from_php(orientation, GTK_TYPE_ORIENTATION, &orientation_v)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(spacing, 2)) RETURN_THROWS();

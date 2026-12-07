@@ -68,6 +68,7 @@ ZEND_METHOD(Gtk4_GtkColorDialog, choose_rgba) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkColorDialog::choose_rgba()")) RETURN_THROWS();
   GtkColorDialog *self = PHPGTK_SELF(GtkColorDialog, GTK_TYPE_COLOR_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {

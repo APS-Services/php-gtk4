@@ -16,6 +16,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_GtkWindow, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkWindow::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -100,6 +101,7 @@ ZEND_METHOD(Gtk4_GtkWindow, set_interactive_debugging) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_BOOL(enable)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkWindow::set_interactive_debugging()")) RETURN_THROWS();
   gtk_window_set_interactive_debugging(enable);
 }
 

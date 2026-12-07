@@ -69,6 +69,7 @@ ZEND_METHOD(Gtk4_GtkFontDialog, choose_face) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFontDialog::choose_face()")) RETURN_THROWS();
   GtkFontDialog *self = PHPGTK_SELF(GtkFontDialog, GTK_TYPE_FONT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -157,6 +158,7 @@ ZEND_METHOD(Gtk4_GtkFontDialog, choose_family) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFontDialog::choose_family()")) RETURN_THROWS();
   GtkFontDialog *self = PHPGTK_SELF(GtkFontDialog, GTK_TYPE_FONT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -246,6 +248,7 @@ ZEND_METHOD(Gtk4_GtkFontDialog, choose_font) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFontDialog::choose_font()")) RETURN_THROWS();
   GtkFontDialog *self = PHPGTK_SELF(GtkFontDialog, GTK_TYPE_FONT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -312,6 +315,7 @@ ZEND_METHOD(Gtk4_GtkFontDialog, choose_font_and_features) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFontDialog::choose_font_and_features()")) RETURN_THROWS();
   GtkFontDialog *self = PHPGTK_SELF(GtkFontDialog, GTK_TYPE_FONT_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {

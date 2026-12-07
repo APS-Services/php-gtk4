@@ -169,6 +169,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, open) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFileDialog::open()")) RETURN_THROWS();
   GtkFileDialog *self = PHPGTK_SELF(GtkFileDialog, GTK_TYPE_FILE_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -251,6 +252,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, open_multiple) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFileDialog::open_multiple()")) RETURN_THROWS();
   GtkFileDialog *self = PHPGTK_SELF(GtkFileDialog, GTK_TYPE_FILE_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -330,6 +332,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, save) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFileDialog::save()")) RETURN_THROWS();
   GtkFileDialog *self = PHPGTK_SELF(GtkFileDialog, GTK_TYPE_FILE_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -412,6 +415,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, select_folder) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFileDialog::select_folder()")) RETURN_THROWS();
   GtkFileDialog *self = PHPGTK_SELF(GtkFileDialog, GTK_TYPE_FILE_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {
@@ -496,6 +500,7 @@ ZEND_METHOD(Gtk4_GtkFileDialog, select_multiple_folders) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
   Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkFileDialog::select_multiple_folders()")) RETURN_THROWS();
   GtkFileDialog *self = PHPGTK_SELF(GtkFileDialog, GTK_TYPE_FILE_DIALOG);
   GObject *parent_o = nullptr;
   if (parent != nullptr) {

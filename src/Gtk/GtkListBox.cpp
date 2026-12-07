@@ -145,6 +145,7 @@ void list_box_create_widget_func_clear(GObject *owner) {
  */
 ZEND_METHOD(Gtk4_GtkListBox, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("GtkListBox::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();

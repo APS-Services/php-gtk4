@@ -178,6 +178,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_file) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_PATH_STR(filename)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_from_file()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   zend_string *filename_abs = phpgtk::absolute_filename(filename, 1);
   if (filename_abs == nullptr) RETURN_THROWS();
@@ -202,6 +203,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_resource) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(resource_path)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_from_resource()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   if (!phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   GError *error = nullptr;
@@ -226,6 +228,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_file) {
   Z_PARAM_PATH_STR(filename)
   Z_PARAM_ARRAY(object_ids)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_objects_from_file()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   zend_string *filename_abs = phpgtk::absolute_filename(filename, 1);
   if (filename_abs == nullptr) RETURN_THROWS();
@@ -261,6 +264,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_resource) {
   Z_PARAM_STR(resource_path)
   Z_PARAM_ARRAY(object_ids)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_objects_from_resource()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   if (!phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   char **object_ids_v = strv_from_php(object_ids);
@@ -434,6 +438,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_string) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(buffer)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_from_string()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   if (!check_utf8(buffer, 1)) RETURN_THROWS();
   GError *error = nullptr;
@@ -459,6 +464,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_string) {
   Z_PARAM_STR(buffer)
   Z_PARAM_ARRAY(object_ids)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_objects_from_string()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   if (!check_utf8(buffer, 1)) RETURN_THROWS();
   char **ids = strv_from_php(object_ids);

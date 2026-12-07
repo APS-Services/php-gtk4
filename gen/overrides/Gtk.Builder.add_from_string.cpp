@@ -10,6 +10,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_string) {
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(buffer)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkBuilder::add_from_string()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   if (!check_utf8(buffer, 1)) RETURN_THROWS();
   GError *error = nullptr;

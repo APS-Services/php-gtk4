@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: e12346a83039a4198105f0adba2d94e61deefd79 */
+ * Stub hash: 5d4a938cd63ade8817516f47a56f61bc95c9a200 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkClipboard___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -218,10 +218,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkDisplay_get_default, 0, 0, Gtk4\\GdkDisplay, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkDisplay_open, 0, 0, Gtk4\\GdkDisplay, 1)
-	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, display_name, IS_STRING, 1, "null")
-ZEND_END_ARG_INFO()
-
 #define arginfo_class_Gtk4_GdkDisplay_beep arginfo_class_Gtk4_GdkContentProvider_content_changed
 
 #define arginfo_class_Gtk4_GdkDisplay_close arginfo_class_Gtk4_GdkContentProvider_content_changed
@@ -269,6 +265,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkDisplay_translate_
 	ZEND_ARG_TYPE_INFO(0, keycode, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, state, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, group, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkDisplay_open, 0, 0, Gtk4\\GdkDisplay, 1)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, display_name, IS_STRING, 1, "null")
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GdkDrag___construct arginfo_class_Gtk4_GdkClipboard___construct
@@ -810,7 +810,6 @@ ZEND_METHOD(Gtk4_GdkDevice, get_vendor_id);
 ZEND_METHOD(Gtk4_GdkDevice, has_bidi_layouts);
 ZEND_METHOD(Gtk4_GdkDisplay, __construct);
 ZEND_METHOD(Gtk4_GdkDisplay, get_default);
-ZEND_METHOD(Gtk4_GdkDisplay, open);
 ZEND_METHOD(Gtk4_GdkDisplay, beep);
 ZEND_METHOD(Gtk4_GdkDisplay, close);
 ZEND_METHOD(Gtk4_GdkDisplay, device_is_grabbed);
@@ -830,6 +829,7 @@ ZEND_METHOD(Gtk4_GdkDisplay, supports_input_shapes);
 ZEND_METHOD(Gtk4_GdkDisplay, supports_shadow_width);
 ZEND_METHOD(Gtk4_GdkDisplay, sync);
 ZEND_METHOD(Gtk4_GdkDisplay, translate_key);
+ZEND_METHOD(Gtk4_GdkDisplay, open);
 ZEND_METHOD(Gtk4_GdkDrag, __construct);
 ZEND_METHOD(Gtk4_GdkDrag, begin);
 ZEND_METHOD(Gtk4_GdkDrag, drop_done);
@@ -1027,7 +1027,6 @@ static const zend_function_entry class_Gtk4_GdkDevice_methods[] = {
 static const zend_function_entry class_Gtk4_GdkDisplay_methods[] = {
 	ZEND_ME(Gtk4_GdkDisplay, __construct, arginfo_class_Gtk4_GdkDisplay___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(Gtk4_GdkDisplay, get_default, arginfo_class_Gtk4_GdkDisplay_get_default, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkDisplay, open, arginfo_class_Gtk4_GdkDisplay_open, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkDisplay, beep, arginfo_class_Gtk4_GdkDisplay_beep, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDisplay, close, arginfo_class_Gtk4_GdkDisplay_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDisplay, device_is_grabbed, arginfo_class_Gtk4_GdkDisplay_device_is_grabbed, ZEND_ACC_PUBLIC)
@@ -1047,6 +1046,7 @@ static const zend_function_entry class_Gtk4_GdkDisplay_methods[] = {
 	ZEND_ME(Gtk4_GdkDisplay, supports_shadow_width, arginfo_class_Gtk4_GdkDisplay_supports_shadow_width, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDisplay, sync, arginfo_class_Gtk4_GdkDisplay_sync, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDisplay, translate_key, arginfo_class_Gtk4_GdkDisplay_translate_key, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkDisplay, open, arginfo_class_Gtk4_GdkDisplay_open, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_FE_END
 };
 

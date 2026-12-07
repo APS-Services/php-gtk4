@@ -21,6 +21,7 @@ ZEND_METHOD(Gtk4_GtkViewport, __construct) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(hadjustment, class_for_gtype(GTK_TYPE_ADJUSTMENT))
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(vadjustment, class_for_gtype(GTK_TYPE_ADJUSTMENT))
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_display("GtkViewport::__construct()")) RETURN_THROWS();
   GObject *hadjustment_o = nullptr;
   if (hadjustment != nullptr) {
     hadjustment_o = unwrap(hadjustment, GTK_TYPE_ADJUSTMENT);

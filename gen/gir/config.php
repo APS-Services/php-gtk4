@@ -381,6 +381,47 @@ const SELF_PRECONDITIONS = [
 ];
 
 /**
+ * Functions that need GTK's default display without being a constructor of a GtkWidget
+ * descendant (which gets the check anyway), `<C identifier>`s: they build widgets, or ask GDK
+ * whether to go through a portal, and without a display GTK dereferences a NULL GtkSettings or
+ * aborts. The generator starts them with check_display() (src/php_gtk4.h), right after argument
+ * parsing. Hand-written ones call it themselves: GtkBuilder::add_from_string() /
+ * add_objects_from_string(), GtkPrintOperation::run() (but for an export). Found by calling every
+ * method of every non-widget class with no display.
+ */
+const NEEDS_DISPLAY = [
+    // a .ui document builds whatever it names. Refused whole, also one without widgets: GTK's
+    // contract is gtk_init() before any GTK call, and a finer check would have to sit inside
+    // GTK's type lookup, where PHP cannot throw (and a scope set with set_scope() bypasses it).
+    'gtk_builder_add_from_file',
+    'gtk_builder_add_from_resource',
+    'gtk_builder_add_objects_from_file',
+    'gtk_builder_add_objects_from_resource',
+    // the dialogs build their window (or a portal request for one) right away
+    'gtk_alert_dialog_choose',
+    'gtk_alert_dialog_show',
+    'gtk_color_dialog_choose_rgba',
+    'gtk_file_dialog_open',
+    'gtk_file_dialog_open_multiple',
+    'gtk_file_dialog_save',
+    'gtk_file_dialog_select_folder',
+    'gtk_file_dialog_select_multiple_folders',
+    'gtk_font_dialog_choose_face',
+    'gtk_font_dialog_choose_family',
+    'gtk_font_dialog_choose_font',
+    'gtk_font_dialog_choose_font_and_features',
+    'gtk_print_dialog_print',
+    'gtk_print_dialog_print_file',
+    'gtk_print_dialog_setup',
+    // gdk_display_should_use_portal() asserts a display
+    'gtk_uri_launcher_launch',
+    'gdk_content_formats_union_serialize_gtypes',
+    'gdk_content_formats_union_serialize_mime_types',
+    // opens the inspector window
+    'gtk_window_set_interactive_debugging',
+];
+
+/**
  * Preconditions over the *arguments* GLib asserts with g_return_if_fail() after the type check -
  * a position past the end, a minimum above the maximum, a name nothing answers to - as
  * `<C identifier>` -> a list of [argument number, the C predicate that has to hold, the
