@@ -13,7 +13,7 @@ ZEND_METHOD(Gtk4_GDBusMethodInvocation, return_gerror) {
   ZEND_PARSE_PARAMETERS_END();
   GDBusMethodInvocation *self = PHPGTK_SELF(GDBusMethodInvocation, G_TYPE_DBUS_METHOD_INVOCATION);
   if (!invocation_open(self, "return_gerror")) RETURN_THROWS();
-  GError *gerror = gerror_from_php(error);
+  GError *gerror = gerror_from_php(error, 1);
   if (gerror == nullptr) RETURN_THROWS();
   invocation_answered(self);
   g_dbus_method_invocation_return_gerror(self, gerror);

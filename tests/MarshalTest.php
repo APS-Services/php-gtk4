@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GError;
 use Gtk4\GtkAdjustment;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -347,6 +348,42 @@ final class MarshalTest extends GtkTestCase
 
         $this->expectException(\ValueError::class);
         $download->emit('received-data', -1);
+    }
+
+    /**
+     * A GError argument, both ways: it reached PHP as a Gtk4\GError, and a Gtk4\GError handed to
+     * emit() was refused ("expected GError, Gtk4\GError given") - only WebKit has such a signal.
+     */
+    public function testAGErrorArgumentTravelsBothWays(): void
+    {
+        Features::requires('webkit');
+        $view = new \Gtk4\WebKitWebView();
+        $got = null;
+        $view->connect(
+            'load-failed',
+            function (\Gtk4\WebKitWebView $v, \Gtk4\WebKitLoadEvent $e, string $uri, GError $error) use (&$got): bool {
+                $got = [$uri, $error->getMessage(), $error->getCode(), $error->getDomain()];
+                return true;   // handled: no error page
+            },
+        );
+        $sent = new GError('it failed', 7);
+        self::assertTrue($view->emit('load-failed', \Gtk4\WebKitLoadEvent::Started, 'php-gtk4:x', $sent));
+        self::assertSame(['php-gtk4:x', 'it failed', 7, 'php-gtk4-error-quark'], $got);
+
+        // GLib would cut the message at the NUL and wrap the code to 0: refused, nothing emitted
+        $view->connect('load-failed', $this->latch());
+        foreach ([new GError("before\0after", 7), new GError('x', 1 << 32)] as $bad) {
+            try {
+                $view->emit('load-failed', \Gtk4\WebKitLoadEvent::Started, 'php-gtk4:x', $bad);
+                self::fail('a GError GLib cannot carry was emitted');
+            } catch (\ValueError) {
+                self::assertFalse($this->latched(), 'the handler ran');
+            }
+        }
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('expected Gtk4\GError for GError, RuntimeException given');
+        $view->emit('load-failed', \Gtk4\WebKitLoadEvent::Started, 'php-gtk4:x', new \RuntimeException('no'));
     }
 
     /**

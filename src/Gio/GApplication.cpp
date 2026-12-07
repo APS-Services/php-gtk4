@@ -971,6 +971,7 @@ ZEND_METHOD(Gtk4_GApplication, vfunc_after_emit) {
     g_variant_ref_sink(platform_data_v);
   }
   if (klass->after_emit == nullptr) {
+    if (platform_data_v != nullptr) g_variant_unref(platform_data_v);
     return;
   }
   klass->after_emit(self, platform_data_v);
@@ -1007,6 +1008,7 @@ ZEND_METHOD(Gtk4_GApplication, vfunc_before_emit) {
     g_variant_ref_sink(platform_data_v);
   }
   if (klass->before_emit == nullptr) {
+    if (platform_data_v != nullptr) g_variant_unref(platform_data_v);
     return;
   }
   klass->before_emit(self, platform_data_v);

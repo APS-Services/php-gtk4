@@ -55,7 +55,8 @@ ZEND_METHOD(Gtk4_WebKitURISchemeRequest, finish_error) {
   ZEND_PARSE_PARAMETERS_END();
   WebKitURISchemeRequest *self =
       PHPGTK_SELF(WebKitURISchemeRequest, WEBKIT_TYPE_URI_SCHEME_REQUEST);
-  GError *error_e = gerror_from_php(error);
+  GError *error_e = gerror_from_php(error, 1);
+  if (error_e == nullptr) RETURN_THROWS();
   webkit_uri_scheme_request_finish_error(self, error_e);
   if (error_e != nullptr) g_error_free(error_e);
 }

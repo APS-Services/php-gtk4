@@ -503,6 +503,20 @@ bool to_gvalue(zval *pv, GType t, GValue *out) {
         g_value_take_boxed(out, g_variant_type_new(Z_STRVAL_P(pv)));
         return true;
       }
+      if (t == G_TYPE_ERROR) {  // the exception to_php() makes of one
+        if (Z_TYPE_P(pv) != IS_OBJECT || !instanceof_function(Z_OBJCE_P(pv), ce_GError)) {
+          g_value_unset(out);
+          zend_type_error("expected Gtk4\\GError for GError, %s given", zend_zval_value_name(pv));
+          return false;
+        }
+        GError *error = gerror_from_php(pv, 0);
+        if (error == nullptr) {
+          g_value_unset(out);
+          return false;
+        }
+        g_value_take_boxed(out, error);
+        return true;
+      }
       if (boxed_class_for_type(t) == nullptr && fundamental_class_for_type(t) != nullptr) {
         gpointer instance = unwrap_fundamental(pv, t);
         if (instance == nullptr) {

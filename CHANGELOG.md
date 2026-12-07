@@ -27,6 +27,14 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- `emit()` refuses, with a `LogicException`, the signals GTK emits itself while it changes state
+  (`GtkWidget`'s `realize`, `unrealize`, `map`, `unmap`, `show`, `hide`; `GtkApplication`'s `window-added`,
+  `window-removed`; `GApplication`'s `startup`, `shutdown`) and five keybinding signals outside the state
+  their handlers need (`move-focus` and `GtkPopover::activate-default` without a window,
+  `GtkPaned::cycle-handle-focus` and `insert-emoji` on an unrealized widget). Emitting them aborted or
+  crashed the process, or handed GLib a NULL instance.
+- A `Gtk4\GError` converts to a `GError` argument, so `emit()` of a signal that takes one (WebKit's
+  `load-failed`) works; it was refused with "expected GError, Gtk4\GError given".
 - An object whose `__toString()` throws no longer overwrites a string property or list element with `""`
   before the exception arrives, no longer starts `GApplication::run()` when it is an argument, and is
   reported like any other exception when a `GtkScale` format callback returns it.

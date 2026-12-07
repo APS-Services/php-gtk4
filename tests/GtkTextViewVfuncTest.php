@@ -49,6 +49,11 @@ final class GtkTextViewVfuncTest extends GtkTestCase
     {
         $view = new RecordingTextView();
         $view->get_buffer()->set_text('hello world');
+        if ($signal === 'insert-emoji') {
+            $window = $this->window();   // emit() refuses it on an unrealized view
+            $window->set_child($view);
+            $window->present();
+        }
         $view->calls = [];
 
         $view->emit($signal, ...$arguments);

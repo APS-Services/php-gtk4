@@ -85,12 +85,6 @@ parameters:
 			path: gen/gir.php
 
 		-
-			message: '#^Only iterables can be unpacked, mixed given in argument \#2\.$#'
-			identifier: argument.unpackNonIterable
-			count: 1
-			path: gen/gir.php
-
-		-
 			message: '#^Parameter \#1 \$body of static method PhpGtk4\\Gen\\Generator\:\:spliceCall\(\) expects list\<string\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -142,12 +136,6 @@ parameters:
 			message: '#^Parameter \#3 \$ins of method PhpGtk4\\Gen\\Generator\:\:vfuncThunk\(\) expects list\<array\<string, mixed\>\>, list\<array\> given\.$#'
 			identifier: argument.type
 			count: 2
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#3 \$posts of static method PhpGtk4\\Gen\\Generator\:\:spliceCall\(\) expects list\<string\>, non\-empty\-list given\.$#'
-			identifier: argument.type
-			count: 1
 			path: gen/gir.php
 
 		-

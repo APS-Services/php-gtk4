@@ -80,11 +80,19 @@ class GObject
      *
      * The class handler runs too, so this is GTK's own code being driven with PHP's values:
      * an `int` that follows a `string` parameter (`insert-text`'s length) is bounded by that
-     * string, but a signal whose handler needs the object in a state PHP cannot check
-     * (`realize`, `map`) is not guarded beyond what GTK asserts.
+     * string. A signal GTK emits itself while it changes the state its handler asserts is
+     * refused (`GtkWidget`'s `realize`, `unrealize`, `map`, `unmap`, `show`, `hide`;
+     * `GtkApplication`'s `window-added`, `window-removed`; `GApplication`'s `startup`,
+     * `shutdown`), and so is a keybinding signal outside the state its handler needs
+     * (`move-focus` in no window, `GtkPopover`'s `activate-default` in one where nothing has
+     * focus, `GtkPaned`'s `cycle-handle-focus` and the `insert-emoji` of `GtkText` and
+     * `GtkTextView` on an unrealized widget): emitting one of them ended the process.
      *
-     * @throws \ValueError If the signal does not exist, the argument count is wrong, or a
-     *                     length exceeds the string before it or follows a null one
+     * @throws \ValueError If the signal does not exist, or a length exceeds the string before
+     *                     it or follows a null one
+     * @throws \ArgumentCountError If the argument count is not the signal's
+     * @throws \TypeError If an argument does not convert to its parameter type
+     * @throws \LogicException For a signal GTK runs itself, or one outside the state it needs
      */
     public function emit(string $signal, mixed ...$args): mixed
     {

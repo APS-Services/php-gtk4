@@ -16,7 +16,8 @@ ZEND_METHOD(Gtk4_GTask, return_error) {
                             ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
-  GError *error_e = gerror_from_php(error);
+  GError *error_e = gerror_from_php(error, 1);
+  if (error_e == nullptr) RETURN_THROWS();
   g_task_return_error(self, error_e);  // takes ownership
   mark_task_result(self);
 }

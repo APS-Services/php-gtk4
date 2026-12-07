@@ -484,6 +484,12 @@ final class GtkInstances
 
     private static ?\Gtk4\WebKitWebView $webView = null;
 
+    /** Start the next WebKit branch on a new web view: a sweep has navigated this one. */
+    public static function forgetWebView(): void
+    {
+        self::$webView = null;
+    }
+
     /**
      * The one web view of the run, for the WebKit branches above. A web view starts a web
      * process and a network process; one is plenty for sweeping getters and argument checks,

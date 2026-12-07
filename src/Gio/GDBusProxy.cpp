@@ -824,6 +824,7 @@ ZEND_METHOD(Gtk4_GDBusProxy, vfunc_g_signal) {
     g_variant_ref_sink(parameters_v);
   }
   if (klass->g_signal == nullptr) {
+    if (parameters_v != nullptr) g_variant_unref(parameters_v);
     return;
   }
   klass->g_signal(self, ZSTR_VAL(sender_name), ZSTR_VAL(signal_name), parameters_v);

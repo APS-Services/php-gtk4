@@ -24,11 +24,11 @@
 # value, so silence does not mean the line is stale. Use it only where no `gtk>=` can express
 # the difference: a path GLib resolves against the process cwd (PHP's chdir() does not move it
 # under ZTS), a message only a GTK built with G_ENABLE_DEBUG / G_ENABLE_CONSISTENCY_CHECKS
-# emits, or a precondition only one GDK backend has. The strict half still holds everywhere - a
+# emits, a precondition only one GDK backend has, or a message GLib gives once per process (the
+# order of the run decides which sweep hears it). The strict half still holds everywhere - a
 # complaint with no line at all fails.
 #
 # To regenerate after a deliberate change, see tests/README-robustness-pin.md.
-Gtk4\GApplication::run#arguments
 Gtk4\GApplication::unbind_busy_property#arguments
 Gtk4\GtkCssProvider::load_from_bytes#arguments
 Gtk4\GtkCssProvider::load_from_bytes#values
@@ -70,6 +70,15 @@ Gtk4\GtkDropTarget::motion#emit
 Gtk4\GtkEntry::delete-text#emit
 Gtk4\GtkPasswordEntry::delete-text#emit
 Gtk4\GtkSpinButton::delete-text#emit
+# GIO's advice for an application activated with no handler and no activate() override ("Your
+# application does not implement g_application_activate()"): run() activates it, and so does
+# emitting activate. GIO says it once per process, so whichever of the two sweeps meets it first
+# hears it and the other stays quiet - which one depends on the order and filter of the run.
+Gtk4\GApplication::activate#emit	optional
+Gtk4\GApplication::run#arguments	optional
+# A label emitting mnemonic-activate with no mnemonic widget: "Couldn't find a target for a
+# mnemonic activation", GTK's own advice for a call that has nothing to activate.
+Gtk4\GtkLabel::mnemonic-activate#emit
 Gtk4\GtkPrintOperation::$current_page#properties
 Gtk4\GtkPrintOperation::$n_pages#properties
 Gtk4\GdkPixbuf::new_from_xpm_data#arguments

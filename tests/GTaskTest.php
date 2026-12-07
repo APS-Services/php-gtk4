@@ -33,6 +33,22 @@ final class GTaskTest extends GtkTestCase
         }
     }
 
+    /** GLib would cut the message at the NUL and wrap the code to 0; the task keeps no result. */
+    public function testAGErrorGLibCannotCarryIsRefused(): void
+    {
+        $task = new GTask();
+        foreach ([new GError("before\0after", 7), new GError("\xff", 7), new GError('x', 1 << 32)] as $bad) {
+            try {
+                $task->return_error($bad);
+                self::fail('a GError GLib cannot carry was accepted');
+            } catch (\ValueError $e) {
+                self::assertStringContainsString('Argument #1 ($error)', $e->getMessage());
+            }
+        }
+        $task->return_int(1);
+        self::assertSame(1, $task->propagate_int(), 'the refusals left the task without a result');
+    }
+
     public function testPropagateBooleanThrowsTheTaskError(): void
     {
         $task = new GTask();

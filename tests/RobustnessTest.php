@@ -275,6 +275,17 @@ final class RobustnessTest extends GtkTestCase
         chdir($this->scratch);
     }
 
+    /**
+     * The sweeps navigate the run's shared web view (load_html() with a valid string, the default
+     * handler of a valid load-failed): the next class gets a fresh one, as TypeDeclarationTest
+     * relies on.
+     */
+    public static function tearDownAfterClass(): void
+    {
+        GtkInstances::forgetWebView();
+        parent::tearDownAfterClass();
+    }
+
     protected function tearDown(): void
     {
         $key = $this->sweeping;
@@ -406,13 +417,6 @@ final class RobustnessTest extends GtkTestCase
     }
 
     /**
-     * Signals whose class handler needs the widget in a state PHP cannot put it in from a bare
-     * instance - realized, mapped, in a toplevel - and which GTK asserts on rather than refuses:
-     * emitting them is the lifecycle running backwards, never something a script means to do.
-     */
-    private const LIFECYCLE_SIGNALS = ['realize', 'unrealize', 'map', 'unmap', 'destroy', 'show', 'hide'];
-
-    /**
      * Every signal of every class {@see GtkInstances} can build, with what list_signals() says
      * about it.
      *
@@ -461,9 +465,10 @@ final class RobustnessTest extends GtkTestCase
 
     /**
      * emit() converts every argument like a typed parameter and then runs GTK's own class
-     * handler with it: each string parameter has to refuse a NUL and invalid UTF-8, each
-     * parameter has to refuse a value of another type, and the hostile values of the right
-     * type are survived. What GTK's handler complains about is pinned as `<class>::<signal>#emit`.
+     * handler with it: an emission with valid values is survived or refused, each string
+     * parameter has to refuse a NUL and invalid UTF-8, each parameter has to refuse a value of
+     * another type, and the hostile values of the right type are survived. What GTK's handler
+     * complains about is pinned as `<class>::<signal>#emit`.
      *
      * @param class-string $class
      * @param array{params: list<string>, return: ?string, action: bool, detailed: bool} $info
@@ -472,10 +477,6 @@ final class RobustnessTest extends GtkTestCase
     public function testHostileSignalEmissionsAreRefusedOrSurvived(string $class, string $signal, array $info): void
     {
         $this->sweeping = $class . '::' . $signal . '#emit';
-        if (in_array($signal, self::LIFECYCLE_SIGNALS, true)) {
-            $this->sweeping = '';
-            self::markTestSkipped("$signal is the widget lifecycle, not something a script emits");
-        }
         $target = $this->instance($class);
         if (!$target instanceof \Gtk4\GObject) {
             self::markTestSkipped(self::whyNoInstance($class));
@@ -488,6 +489,12 @@ final class RobustnessTest extends GtkTestCase
                 self::markTestSkipped("no value for a $gtype parameter");
             }
             $valid[] = $value;
+        }
+        try {
+            $target->emit($signal, ...$valid);   // what a script may mean: survived, or refused
+        } catch (\LogicException) {
+            // refused by emit_rules (src/core/gsignal.cpp); a TypeError or ValueError here is a
+            // value the sweep got wrong or one the marshaller cannot convert, and fails the case
         }
         foreach ($info['params'] as $i => $gtype) {
             $hostile = match ($gtype) {
@@ -850,10 +857,24 @@ final class RobustnessTest extends GtkTestCase
     }
 
     /** Sample value for a bound class or enum, or null when neither can be built. */
-    private static function sampleOf(string $name): ?object
+    /** A GFlags type: a class of int constants and nothing else (GtkStateFlags, GdkModifierType). */
+    private static function isFlags(string $name): bool
+    {
+        if (!class_exists($name)) {
+            return false;
+        }
+        $rc = new ReflectionClass($name);
+        return $rc->getParentClass() === false && $rc->getMethods() === [] && $rc->getConstants() !== []
+            && array_filter($rc->getConstants(), is_int(...)) === $rc->getConstants();
+    }
+
+    private static function sampleOf(string $name): int|object|null
     {
         if (enum_exists($name)) {
             return (new ReflectionEnum($name)->getCases()[0] ?? null)?->getValue();
+        }
+        if (self::isFlags($name)) {
+            return 0;   // a flags value crosses as an int; the class only names its bits
         }
 
         return class_exists($name) ? GtkInstances::plain($name) : null;

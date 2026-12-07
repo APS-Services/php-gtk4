@@ -7,6 +7,7 @@
 #include "teardown.h"
 
 #include <array>
+#include <cstdint>
 #include <vector>
 
 namespace phpgtk {
@@ -160,6 +161,123 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
   }
   return true;
 }
+
+// Signals emit() refuses, found by RobustnessTest's signal sweep: their class handlers crash,
+// abort or complain when a script emits them. Keyed on the class that owns the signal, so a
+// subclass signal of the same name is not caught.
+enum class EmitNeeds : std::uint8_t {
+  Gtk,       // never emitted by hand: GTK emits it itself while it changes the state the handler
+             // then asserts, which the methods in `hint` do
+  Root,      // the widget in a window: the handler forwards to get_root()
+  Focus,     // a focused widget in the widget's window: GtkPopover passes it on unchecked
+  Realized,  // the widget realized, in a shown window (GtkPaned finds no realized panes otherwise)
+};
+struct EmitRule {
+  GType (*owner)();
+  const char *signal;
+  EmitNeeds needs;
+  const char *hint;
+};
+constexpr EmitRule emit_rules[] = {
+    {.owner = gtk_widget_get_type,
+     .signal = "realize",
+     .needs = EmitNeeds::Gtk,
+     .hint = "realize()"},
+    {.owner = gtk_widget_get_type,
+     .signal = "unrealize",
+     .needs = EmitNeeds::Gtk,
+     .hint = "unrealize()"},
+    {.owner = gtk_widget_get_type,
+     .signal = "map",
+     .needs = EmitNeeds::Gtk,
+     .hint = "set_visible() in a shown window"},
+    {.owner = gtk_widget_get_type,
+     .signal = "unmap",
+     .needs = EmitNeeds::Gtk,
+     .hint = "set_visible() in a shown window"},
+    {.owner = gtk_widget_get_type,
+     .signal = "show",
+     .needs = EmitNeeds::Gtk,
+     .hint = "set_visible()"},
+    {.owner = gtk_widget_get_type,
+     .signal = "hide",
+     .needs = EmitNeeds::Gtk,
+     .hint = "set_visible()"},
+    {.owner = gtk_application_get_type,
+     .signal = "window-added",
+     .needs = EmitNeeds::Gtk,
+     .hint = "add_window()"},
+    {.owner = gtk_application_get_type,
+     .signal = "window-removed",
+     .needs = EmitNeeds::Gtk,
+     .hint = "remove_window()"},
+    {.owner = g_application_get_type,
+     .signal = "startup",
+     .needs = EmitNeeds::Gtk,
+     .hint = "register(), run()"},
+    {.owner = g_application_get_type,
+     .signal = "shutdown",
+     .needs = EmitNeeds::Gtk,
+     .hint = "run()"},
+    {.owner = gtk_widget_get_type,
+     .signal = "move-focus",
+     .needs = EmitNeeds::Root,
+     .hint = nullptr},
+    {.owner = gtk_popover_get_type,
+     .signal = "activate-default",
+     .needs = EmitNeeds::Focus,
+     .hint = nullptr},
+    {.owner = gtk_paned_get_type,
+     .signal = "cycle-handle-focus",
+     .needs = EmitNeeds::Realized,
+     .hint = nullptr},
+    {.owner = gtk_text_get_type,
+     .signal = "insert-emoji",
+     .needs = EmitNeeds::Realized,
+     .hint = nullptr},
+    {.owner = gtk_text_view_get_type,
+     .signal = "insert-emoji",
+     .needs = EmitNeeds::Realized,
+     .hint = nullptr},
+};
+
+// Throws and answers false when `query` is a signal emit_rules refuses on this instance.
+bool emit_allowed(GObject *obj, const GSignalQuery &query) {
+  for (const EmitRule &rule : emit_rules) {
+    if (query.itype != rule.owner() || g_strcmp0(query.signal_name, rule.signal) != 0) continue;
+    const char *owner = g_type_name(query.itype);
+    const char *needed = nullptr;
+    switch (rule.needs) {
+      case EmitNeeds::Gtk:
+        zend_throw_exception_ex(spl_ce_LogicException, 0,
+                                "emit(): %s::%s is run by GTK (%s), not emitted", owner,
+                                query.signal_name, rule.hint);
+        return false;
+      case EmitNeeds::Root:
+        if (gtk_widget_get_root(GTK_WIDGET(obj)) == nullptr) needed = "in a window";
+        break;
+      case EmitNeeds::Focus: {
+        GtkRoot *root = gtk_widget_get_root(GTK_WIDGET(obj));
+        // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WINDOW() macro expansion
+        if (!GTK_IS_WINDOW(root) || gtk_window_get_focus(GTK_WINDOW(root)) == nullptr) {
+          needed = "in a window that has a focused widget";
+        }
+        break;
+      }
+      case EmitNeeds::Realized:
+        if (gtk_widget_get_realized(GTK_WIDGET(obj)) == FALSE) {
+          needed = "realized (in a shown window)";
+        }
+        break;
+    }
+    if (needed != nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0, "emit(): %s::%s needs the widget %s", owner,
+                              query.signal_name, needed);
+      return false;
+    }
+  }
+  return true;
+}
 }  // namespace
 
 // A floating GClosure around a PHP callable, marshalled like a signal handler. connect() sinks it
@@ -261,6 +379,7 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
   }
   GSignalQuery query;
   g_signal_query(signal_id, &query);
+  if (!emit_allowed(obj, query)) RETURN_THROWS();
   if (query.n_params != argc) {
     zend_argument_count_error("signal '%s' takes %u argument(s), %u given", ZSTR_VAL(signal),
                               query.n_params, argc);

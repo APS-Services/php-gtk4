@@ -768,8 +768,21 @@ trait EmitsClasses
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
+        $posts = [];
+        foreach ($ins as $p) {
+            assert(is_array($p['post']));
+            foreach ($p['post'] as $l) {
+                assert(is_string($l));
+                $posts[] = $l;
+            }
+        }
         // A native vfunc's empty-slot answer goes here, after every argument check: a slot GTK
-        // left NULL is a no-op, but the arguments still have to be what the slot would take.
+        // left NULL is a no-op, but the arguments still have to be what the slot would take. It
+        // returns early, so what the conversions allocated (a GError) is released there too.
+        if ($vfuncChecked !== []) {
+            $released = array_map(fn($l) => "  $l", $posts);
+            $vfuncChecked = [$vfuncChecked[0], ...$released, ...array_slice($vfuncChecked, 1)];
+        }
         array_push($lines, ...array_map(fn($l) => "  $l", $vfuncChecked));
         foreach ($outs as $o) {
             $lines[] = $o['kind'] === 'boxed'
@@ -792,10 +805,6 @@ trait EmitsClasses
             $callArgs[] = '&error';
         }
         $call = $f->cid . '(' . implode(', ', $callArgs) . ')';
-        $posts = [];
-        foreach ($ins as $p) {
-            array_push($posts, ...$p['post']);
-        }
         $subtype = $phpName === '__construct' && $posts === [] && !$n->fundamental
             ? $this->subtypeCall($n, $f, $ins) : null;
         $body = $retMap['lines']($call, $isRoot, $subtype);

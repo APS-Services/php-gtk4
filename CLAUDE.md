@@ -682,7 +682,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `run()`/`main_context_iteration()` returning to PHP rethrows it — never drop it.
   `connect()` takes exactly `(string $signal, callable $handler)` — no user data, closures capture
   with `use`. `emit()` emits with converted arguments (use it in tests instead of `activate()`,
-  whose `clicked` needs a realized widget).
+  whose `clicked` needs a realized widget). It refuses with a `LogicException` what ended the process
+  when emitted by hand: the signals GTK runs itself while it changes state (`realize`, `map`, `show`,
+  `window-added`, `startup`, ...) and keybinding signals outside the state their handlers need -
+  `emit_rules` in `src/core/gsignal.cpp`, filled from what RobustnessTest's signal sweep found.
 - Actions: `GSimpleAction` + `GtkApplication::add_action()`; GVariant parameters/states are plain
   PHP values (a `Gtk4\GVariant` handle where the inferred type would be wrong; a `state` property
   write converts to the action's state type like `set_state()` does).

@@ -2853,8 +2853,10 @@ ZEND_METHOD(Gtk4_WebKitWebView, vfunc_load_failed) {
   gint load_event_v = 0;
   if (!enum_from_php(load_event, WEBKIT_TYPE_LOAD_EVENT, &load_event_v)) RETURN_THROWS();
   if (!phpgtk::check_utf8(failing_uri, 2)) RETURN_THROWS();
-  GError *error_e = gerror_from_php(error);
+  GError *error_e = gerror_from_php(error, 3);
+  if (error_e == nullptr) RETURN_THROWS();
   if (klass->load_failed == nullptr) {
+    if (error_e != nullptr) g_error_free(error_e);
     RETURN_FALSE;
   }
   gboolean call_result = klass->load_failed(self, static_cast<WebKitLoadEvent>(load_event_v),

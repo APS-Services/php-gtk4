@@ -1025,8 +1025,12 @@ final class TypeMap
             // Gtk4\GError is an exception class (core/gerror), not a boxed handle: a GError is
             // built from it for the call and freed afterwards unless the callee takes it.
             $pre = $nullable
-                ? ["GError *{$name}_e = nullptr;", "if ($name != nullptr) {$name}_e = gerror_from_php($name);"]
-                : ["GError *{$name}_e = gerror_from_php($name);"];
+                ? ["GError *{$name}_e = nullptr;", "if ($name != nullptr) {$name}_e = gerror_from_php($name, $argNum);",
+                    "if ($name != nullptr && {$name}_e == nullptr) RETURN_THROWS();"]
+                : [
+                    "GError *{$name}_e = gerror_from_php($name, $argNum);",
+                    "if ({$name}_e == nullptr) RETURN_THROWS();",
+                ];
             return array_merge($r, [
                 'phpType' => ($nullable ? '?' : '') . 'GError',
                 'decl' => "zval *$name" . ($nullable ? ' = nullptr' : '') . ';',

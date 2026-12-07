@@ -4,8 +4,20 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GApplicationFlags;
 use Gtk4\GObject;
+use Gtk4\GtkApplication;
+use Gtk4\GtkButton;
+use Gtk4\GtkDirectionType;
 use Gtk4\GtkLabel;
+use Gtk4\GtkOrientation;
+use Gtk4\GtkPaned;
+use Gtk4\GtkPopover;
+use Gtk4\GtkText;
+use Gtk4\GtkTextView;
+use Gtk4\GtkWidget;
+use Gtk4\GtkWindow;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /** src/core/gsignal: connect(), marshalling of signal args, return values. */
 final class SignalTest extends GtkTestCase
@@ -147,6 +159,122 @@ final class SignalTest extends GtkTestCase
     {
         $this->expectException(\ArgumentCountError::class);
         $this->window()->emit('close-request', 'extra');
+    }
+
+    /**
+     * GTK emits these itself while it changes the state their class handlers assert: emitting
+     * one by hand aborted the process (map on an unrealized widget, unrealize on a mapped one) or
+     * crashed it (unrealize on a window, show on a popover, window-added or startup on an
+     * application that was never started).
+     */
+    #[TestWith(['realize', 'bare', 'GtkWidget::realize is run by GTK (realize())'])]
+    #[TestWith(['unrealize', 'window', 'GtkWidget::unrealize is run by GTK'])]
+    #[TestWith(['unrealize', 'mapped', 'GtkWidget::unrealize is run by GTK'])]
+    #[TestWith(['map', 'bare', 'GtkWidget::map is run by GTK'])]
+    #[TestWith(['map', 'window', 'GtkWidget::map is run by GTK'])]
+    #[TestWith(['unmap', 'mapped', 'GtkWidget::unmap is run by GTK'])]
+    #[TestWith(['show', 'popover', 'GtkWidget::show is run by GTK (set_visible())'])]
+    #[TestWith(['hide', 'mapped', 'GtkWidget::hide is run by GTK'])]
+    #[TestWith(['window-added', 'application', 'GtkApplication::window-added is run by GTK (add_window())'])]
+    #[TestWith(['window-removed', 'application', 'GtkApplication::window-removed is run by GTK'])]
+    #[TestWith(['startup', 'application', 'GApplication::startup is run by GTK (register(), run())'])]
+    #[TestWith(['shutdown', 'application', 'GApplication::shutdown is run by GTK'])]
+    public function testASignalGtkRunsItselfIsNotEmittedByHand(string $signal, string $target, string $message): void
+    {
+        $object = match ($target) {
+            'bare' => new GtkLabel('x'),
+            'window' => $this->window(),
+            'popover' => new GtkPopover(),
+            'application' => new GtkApplication(null, GApplicationFlags::NON_UNIQUE),
+            default => $this->shownChild(new GtkButton()),
+        };
+        $args = str_starts_with($signal, 'window-') ? [new GtkWindow()] : [];
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage("emit(): $message");
+        $object->emit($signal, ...$args);
+    }
+
+    /**
+     * Keybinding signals whose class handlers need the widget realized: on one that is not they
+     * aborted (GtkPaned, also in a window that was never shown) or crashed (the emoji chooser of
+     * GtkText and GtkTextView).
+     */
+    #[TestWith(['paned'])]
+    #[TestWith(['text'])]
+    #[TestWith(['textview'])]
+    public function testAKeybindingSignalNeedsTheWidgetRealized(string $kind): void
+    {
+        [$widget, $signal, $args] = match ($kind) {
+            'paned' => [new GtkPaned(GtkOrientation::Horizontal), 'cycle-handle-focus', [true]],
+            'text' => [new GtkText(), 'insert-emoji', []],
+            default => [new GtkTextView(), 'insert-emoji', []],
+        };
+        if ($widget instanceof GtkPaned) {
+            $widget->set_start_child(new GtkLabel('a'));
+            $widget->set_end_child(new GtkLabel('b'));
+        }
+        $unshown = $this->window();
+        $unshown->set_child($widget);   // a root, but nothing realized
+        try {
+            $widget->emit($signal, ...$args);
+            self::fail("$signal was emitted on an unrealized widget");
+        } catch (\LogicException $e) {
+            self::assertStringContainsString("::$signal needs the widget realized", $e->getMessage());
+        }
+        $unshown->set_child(null);
+
+        $this->shownChild($widget);
+        $widget->emit($signal, ...$args);   // in a window: GTK runs it
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * move-focus forwards to the widget's window and GtkPopover's activate-default reads the
+     * window's focus widget: on a widget in no window - for activate-default also in one where
+     * nothing has focus - GTK went on with NULL (CRITICALs).
+     */
+    #[TestWith(['move-focus'])]
+    #[TestWith(['activate-default'])]
+    public function testASignalThatReadsTheWindowNeedsOne(string $signal): void
+    {
+        $widget = $signal === 'move-focus' ? new GtkButton() : new GtkPopover();
+        $args = $signal === 'move-focus' ? [GtkDirectionType::TabForward] : [];
+        try {
+            $widget->emit($signal, ...$args);
+            self::fail("$signal was emitted on a widget in no window");
+        } catch (\LogicException $e) {
+            self::assertStringContainsString("::$signal needs the widget in a window", $e->getMessage());
+        }
+
+        $window = $this->window();
+        if ($widget instanceof GtkPopover) {
+            $button = new GtkButton();
+            $window->set_child($button);
+            $widget->set_parent($button);
+            try {
+                $widget->emit($signal);
+                self::fail("$signal was emitted in a window where nothing has focus");
+            } catch (\LogicException $e) {
+                self::assertStringContainsString('in a window that has a focused widget', $e->getMessage());
+            }
+            $window->set_focus($button);
+        } else {
+            $window->set_child($widget);
+        }
+        $widget->emit($signal, ...$args);   // in a window: GTK runs it, and says nothing
+        if ($widget instanceof GtkPopover) {
+            $widget->unparent();   // a button finalized with a popover still parented warns
+        }
+        $this->addToAssertionCount(1);
+    }
+
+    private function shownChild(GtkWidget $child): GtkWidget
+    {
+        $window = $this->window();
+        $window->set_child($child);
+        $window->present();
+        return $child;
     }
 
     public function testEmitUnknownSignalThrows(): void
