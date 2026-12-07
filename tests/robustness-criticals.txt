@@ -99,3 +99,6 @@ Gtk4\GtkWidget::allocate#arguments	optional
 Gtk4\GtkWidget::allocate#values	optional
 Gtk4\GdkDisplay::translate_key#arguments	optional
 Gtk4\GdkDisplay::translate_key#values	optional
+# WebKit asserts that a reply is still unanswered and offers no way to ask; the sweep's reply was
+# answered by the handler that captured it (GtkInstances::capture()).
+Gtk4\WebKitScriptMessageReply::return_error_message#arguments

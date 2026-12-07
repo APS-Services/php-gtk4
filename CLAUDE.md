@@ -321,6 +321,11 @@ display, and calls `Gtk::init()` once.
   only alias its interfaces, each implemented by a class the factory builds, is no gap and no
   test case: `isInterfaceFallback()` leaves it out of both sweeps, and `GtkInstancesTest` proves
   the aliasing. `release()` (called from both tearDowns) drops the owners a handle needs alive.
+  What WebKit only hands out while a page runs (policy decisions, a script dialog, a form
+  submission, permission requests, a URI scheme request, ...) comes from `captured()`: once per
+  process a web view loads a page served from a PHP URI scheme and a `http://localhost/` page,
+  denies every permission (nothing real is opened) and keeps what each signal handed out and
+  what the finished loads give; `captureProblems()` says why one is missing.
 - The two `Gtk::testing_*` hooks — `testing_iterate_nested()` (a GTK-internal nested main loop)
   and `testing_run_dispose()` — are compiled into **every** build. They exist for tests that need
   C-driven behaviour PHP cannot produce; their docblocks say they are not part of the supported

@@ -34075,7 +34075,7 @@ final class WebKitDownload extends GObject
         return null;
     }
     /** Retrieves the #WebKitURIResponse object that backs the download process. */
-    public function get_response(): WebKitURIResponse
+    public function get_response(): ?WebKitURIResponse
     {
         return null;
     }
@@ -35638,10 +35638,6 @@ final class WebKitScriptDialog
     private function __construct()
     {
     }
-    /** Close $dialog. */
-    public function close(): void
-    {
-    }
     /** Set whether the user confirmed the dialog. */
     public function confirm_set_confirmed(bool $confirmed): void
     {
@@ -35666,6 +35662,17 @@ final class WebKitScriptDialog
     public function prompt_set_text(string $text): void
     {
         unset($text);
+    }
+    /**
+     * Close the dialog: the page's alert(), confirm(), prompt() or beforeunload confirmation returns,
+     * with the answer confirm_set_confirmed() or prompt_set_text() gave. The dialog closes once the
+     * main loop is back at the depth of the call, not during it - the page gets its answer when the
+     * loop runs again - so a ::script-dialog handler may close it right away, and may go on to run
+     * the loop itself: WebKit releases the dialog after the handler through a pointer that closing
+     * clears, and a close during the emission would hand it NULL.
+     */
+    public function close(): void
+    {
     }
 }
 /**
@@ -36561,7 +36568,7 @@ final class WebKitURIResponse extends GObject
         return 0;
     }
     /** Get the HTTP headers of a #WebKitURIResponse as a #SoupMessageHeaders. */
-    public function get_http_headers(): SoupMessageHeaders
+    public function get_http_headers(): ?SoupMessageHeaders
     {
         return null;
     }
@@ -36613,7 +36620,7 @@ final class WebKitURISchemeRequest extends GObject
         unset($response);
     }
     /** Get the request body. */
-    public function get_http_body(): GInputStream
+    public function get_http_body(): ?GInputStream
     {
         return null;
     }

@@ -168,6 +168,10 @@ const NULLABLE_RETURNS = [
     'webkit_uri_request_get_http_headers' => 'NULL for a request that is not being sent',
     // a credential built from a user name and password carries no certificate
     'webkit_credential_get_certificate' => 'NULL unless the credential was made for a certificate',
+    // Found by the sweeps on the objects GtkInstances::capture() keeps (WebKitGTK 2.52).
+    'webkit_download_get_response' => 'NULL until the download has a response',
+    'webkit_uri_response_get_http_headers' => 'NULL for a response that did not come over HTTP',
+    'webkit_uri_scheme_request_get_http_body' => 'NULL for a request without a body',
 ];
 
 /**
@@ -347,6 +351,8 @@ const PARAM_VALIDATORS = [
         'must be a valid accelerator string (like <Control>q)'],
     'g_application_set_application_id.application_id' => ['g_application_id_is_valid(%s)',
         'must be a valid application id (reverse-DNS, org.example.App)'],
+    // WebKit's download writes to a path, which it g_return_if_fail()s absolute
+    'webkit_download_set_destination.destination' => ['g_path_is_absolute(%s)', 'must be an absolute path'],
     'g_application_set_resource_base_path.resource_path' => ["%s[0] == '/'",  // not g_str_has_prefix(): a macro here
         'must be an absolute resource path'],
 ];
@@ -378,6 +384,18 @@ const SELF_PRECONDITIONS = [
         'the context has no font map - use a widget\'s context or set_font_map() first'],
     'pango_context_get_metrics' => ['pango_context_get_font_map(self) != nullptr',
         'the context has no font map - use a widget\'s context or set_font_map() first'],
+    // A script dialog's answer, and its default text, have to fit its kind: confirm() takes a
+    // yes/no, prompt() a text.
+    'webkit_script_dialog_confirm_set_confirmed' => [
+        'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_CONFIRM'
+        . ' || webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_BEFORE_UNLOAD_CONFIRM',
+        'only a confirm() or beforeunload dialog takes a confirmation'],
+    'webkit_script_dialog_prompt_set_text' => [
+        'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT',
+        'only a prompt() dialog takes a text'],
+    'webkit_script_dialog_prompt_get_default_text' => [
+        'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT',
+        'only a prompt() dialog has a default text'],
 ];
 
 /**

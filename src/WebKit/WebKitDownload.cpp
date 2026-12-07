@@ -97,7 +97,7 @@ ZEND_METHOD(Gtk4_WebKitDownload, get_request) {
 }
 
 /**
- * Gtk4\WebKitDownload::get_response(): WebKitURIResponse
+ * Gtk4\WebKitDownload::get_response(): ?WebKitURIResponse
  *
  * Retrieves the #WebKitURIResponse object that backs the download process.
  */
@@ -146,5 +146,9 @@ ZEND_METHOD(Gtk4_WebKitDownload, set_destination) {
   ZEND_PARSE_PARAMETERS_END();
   WebKitDownload *self = PHPGTK_SELF(WebKitDownload, WEBKIT_TYPE_DOWNLOAD);
   if (!phpgtk::check_utf8(destination, 1)) RETURN_THROWS();
+  if (!(g_path_is_absolute(ZSTR_VAL(destination)))) {
+    zend_argument_value_error(1, "must be an absolute path");
+    RETURN_THROWS();
+  }
   webkit_download_set_destination(self, ZSTR_VAL(destination));
 }

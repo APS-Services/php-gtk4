@@ -27,6 +27,14 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- `WebKitScriptDialog::close()` inside a `script-dialog` handler no longer ends the process: the dialog now
+  closes at the main loop's next turn, with the answer `confirm_set_confirmed()` or `prompt_set_text()` gave.
+  The confirm and prompt methods refuse, with a `LogicException`, a dialog of another kind, where WebKit
+  ignored the call with a GLib critical; `WebKitDownload::set_destination()` refuses a relative path with a
+  `ValueError`. `WebKitDownload::get_response()`, `WebKitURIResponse::get_http_headers()` and
+  `WebKitURISchemeRequest::get_http_body()` are declared nullable: they answer `null` before a response, for
+  a response that did not come over HTTP and for a request without a body.
+
 - `emit()` refuses, with a `LogicException`, the signals GTK emits itself while it changes state
   (`GtkWidget`'s `realize`, `unrealize`, `map`, `unmap`, `show`, `hide`; `GtkApplication`'s `window-added`,
   `window-removed`; `GApplication`'s `startup`, `shutdown`) and five keybinding signals outside the state

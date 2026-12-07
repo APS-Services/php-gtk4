@@ -265,7 +265,9 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($drag);
         XInput::move(40, 30);
         XInput::press(1);
-        self::pump(2.0, static fn(): bool => $seen !== null);
+        self::pump(2.0, static function () use (&$seen): bool {
+            return $seen !== null;
+        });
         XInput::release(1);
         self::pump(0.3);
         self::assertNotNull($seen);

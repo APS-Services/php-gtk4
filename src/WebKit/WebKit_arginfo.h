@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 184793434d29a60b9c42002a3d7edcf7b163555f */
+ * Stub hash: 2c48752f0f6daa775dacd445f921bd9cd1cf3ed6 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -320,7 +320,7 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitDownload_get_request, 0, 0, Gtk4\\WebKitURIRequest, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitDownload_get_response, 0, 0, Gtk4\\WebKitURIResponse, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitDownload_get_response, 0, 0, Gtk4\\WebKitURIResponse, 1)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitDownload_get_web_view, 0, 0, Gtk4\\WebKitWebView, 0)
@@ -840,15 +840,14 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitResponsePolicyDecision_get_request arginfo_class_Gtk4_WebKitDownload_get_request
 
-#define arginfo_class_Gtk4_WebKitResponsePolicyDecision_get_response arginfo_class_Gtk4_WebKitDownload_get_response
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitResponsePolicyDecision_get_response, 0, 0, Gtk4\\WebKitURIResponse, 0)
+ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitResponsePolicyDecision_is_main_frame_main_resource arginfo_class_Gtk4_WebKitAuthenticationRequest_can_save_credentials
 
 #define arginfo_class_Gtk4_WebKitResponsePolicyDecision_is_mime_type_supported arginfo_class_Gtk4_WebKitAuthenticationRequest_can_save_credentials
 
 #define arginfo_class_Gtk4_WebKitScriptDialog___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
-
-#define arginfo_class_Gtk4_WebKitScriptDialog_close arginfo_class_Gtk4_WebKitAuthenticationRequest_cancel
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitScriptDialog_confirm_set_confirmed, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, confirmed, _IS_BOOL, 0)
@@ -862,6 +861,8 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_WebKitScriptDialog_prompt_get_default_text arginfo_class_Gtk4_WebKitApplicationInfo_get_name
 
 #define arginfo_class_Gtk4_WebKitScriptDialog_prompt_set_text arginfo_class_Gtk4_WebKitInputMethodContext_vfunc_committed
+
+#define arginfo_class_Gtk4_WebKitScriptDialog_close arginfo_class_Gtk4_WebKitAuthenticationRequest_cancel
 
 #define arginfo_class_Gtk4_WebKitScriptMessageReply___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
 
@@ -1225,8 +1226,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitURIResponse_get_content_length arginfo_class_Gtk4_WebKitAuthenticationRequest_get_certificate_pin_flags
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitURIResponse_get_http_headers, 0, 0, Gtk4\\SoupMessageHeaders, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_WebKitURIResponse_get_http_headers arginfo_class_Gtk4_WebKitURIRequest_get_http_headers
 
 #define arginfo_class_Gtk4_WebKitURIResponse_get_mime_type arginfo_class_Gtk4_WebKitApplicationInfo_get_name
 
@@ -1252,10 +1252,11 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitURISchemeReques
 	ZEND_ARG_OBJ_INFO(0, response, Gtk4\\WebKitURISchemeResponse, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitURISchemeRequest_get_http_body, 0, 0, Gtk4\\GInputStream, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitURISchemeRequest_get_http_body, 0, 0, Gtk4\\GInputStream, 1)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_WebKitURISchemeRequest_get_http_headers arginfo_class_Gtk4_WebKitURIResponse_get_http_headers
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitURISchemeRequest_get_http_headers, 0, 0, Gtk4\\SoupMessageHeaders, 0)
+ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitURISchemeRequest_get_http_method arginfo_class_Gtk4_WebKitApplicationInfo_get_name
 
@@ -1515,7 +1516,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitWebResource_get_data arginfo_class_Gtk4_WebKitCookieManager_get_accept_policy
 
-#define arginfo_class_Gtk4_WebKitWebResource_get_response arginfo_class_Gtk4_WebKitDownload_get_response
+#define arginfo_class_Gtk4_WebKitWebResource_get_response arginfo_class_Gtk4_WebKitResponsePolicyDecision_get_response
 
 #define arginfo_class_Gtk4_WebKitWebResource_get_uri arginfo_class_Gtk4_WebKitApplicationInfo_get_name
 
@@ -2312,12 +2313,12 @@ ZEND_METHOD(Gtk4_WebKitResponsePolicyDecision, get_response);
 ZEND_METHOD(Gtk4_WebKitResponsePolicyDecision, is_main_frame_main_resource);
 ZEND_METHOD(Gtk4_WebKitResponsePolicyDecision, is_mime_type_supported);
 ZEND_METHOD(Gtk4_WebKitScriptDialog, __construct);
-ZEND_METHOD(Gtk4_WebKitScriptDialog, close);
 ZEND_METHOD(Gtk4_WebKitScriptDialog, confirm_set_confirmed);
 ZEND_METHOD(Gtk4_WebKitScriptDialog, get_dialog_type);
 ZEND_METHOD(Gtk4_WebKitScriptDialog, get_message);
 ZEND_METHOD(Gtk4_WebKitScriptDialog, prompt_get_default_text);
 ZEND_METHOD(Gtk4_WebKitScriptDialog, prompt_set_text);
+ZEND_METHOD(Gtk4_WebKitScriptDialog, close);
 ZEND_METHOD(Gtk4_WebKitScriptMessageReply, __construct);
 ZEND_METHOD(Gtk4_WebKitScriptMessageReply, return_error_message);
 ZEND_METHOD(Gtk4_WebKitScriptMessageReply, return_value);
@@ -3207,12 +3208,12 @@ static const zend_function_entry class_Gtk4_WebKitResponsePolicyDecision_methods
 
 static const zend_function_entry class_Gtk4_WebKitScriptDialog_methods[] = {
 	ZEND_ME(Gtk4_WebKitScriptDialog, __construct, arginfo_class_Gtk4_WebKitScriptDialog___construct, ZEND_ACC_PRIVATE)
-	ZEND_ME(Gtk4_WebKitScriptDialog, close, arginfo_class_Gtk4_WebKitScriptDialog_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitScriptDialog, confirm_set_confirmed, arginfo_class_Gtk4_WebKitScriptDialog_confirm_set_confirmed, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitScriptDialog, get_dialog_type, arginfo_class_Gtk4_WebKitScriptDialog_get_dialog_type, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitScriptDialog, get_message, arginfo_class_Gtk4_WebKitScriptDialog_get_message, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitScriptDialog, prompt_get_default_text, arginfo_class_Gtk4_WebKitScriptDialog_prompt_get_default_text, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitScriptDialog, prompt_set_text, arginfo_class_Gtk4_WebKitScriptDialog_prompt_set_text, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_WebKitScriptDialog, close, arginfo_class_Gtk4_WebKitScriptDialog_close, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

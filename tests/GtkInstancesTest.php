@@ -121,8 +121,23 @@ final class GtkInstancesTest extends GtkTestCase
         self::assertInstanceOf(
             $class,
             $instance,
-            "$class is neither built by GtkInstances nor excused in UNREACHABLE, so no sweep sees it",
+            "$class is neither built by GtkInstances nor excused in UNREACHABLE, so no sweep sees it"
+                . (GtkInstances::captureProblems() === []
+                    ? ''
+                    : '; capturing WebKit objects went wrong: ' . implode('; ', GtkInstances::captureProblems())),
         );
+    }
+
+    /**
+     * The capture of WebKit's page-time objects ran clean: a wait that ran out or an exception is
+     * a capture that only half worked, even where every class still came back (a wait on a value
+     * an arrow function had captured by value once ran its full 20 s three times over).
+     */
+    public function testTheWebKitCaptureRanWithoutProblems(): void
+    {
+        Features::requires('webkit');
+        self::assertInstanceOf(\Gtk4\WebKitScriptDialog::class, GtkInstances::make(\Gtk4\WebKitScriptDialog::class));
+        self::assertSame([], GtkInstances::captureProblems());
     }
 
     /** @return iterable<string, array{class-string}> */

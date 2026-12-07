@@ -612,7 +612,7 @@ final class WebKitDownload extends GObject
     public function get_request(): WebKitURIRequest {}
 
     /** Retrieves the #WebKitURIResponse object that backs the download process. */
-    public function get_response(): WebKitURIResponse {}
+    public function get_response(): ?WebKitURIResponse {}
 
     /** Get the #WebKitWebView that initiated the download. */
     public function get_web_view(): WebKitWebView {}
@@ -1843,9 +1843,6 @@ final class WebKitScriptDialog
     /** WebKitScriptDialog values come from GTK, never from `new`. */
     private function __construct() {}
 
-    /** Close $dialog. */
-    public function close(): void {}
-
     /** Set whether the user confirmed the dialog. */
     public function confirm_set_confirmed(bool $confirmed): void {}
 
@@ -1860,6 +1857,16 @@ final class WebKitScriptDialog
 
     /** Set the text entered by the user in the dialog. */
     public function prompt_set_text(string $text): void {}
+
+    /**
+     * Close the dialog: the page's alert(), confirm(), prompt() or beforeunload confirmation returns,
+     * with the answer confirm_set_confirmed() or prompt_set_text() gave. The dialog closes once the
+     * main loop is back at the depth of the call, not during it - the page gets its answer when the
+     * loop runs again - so a ::script-dialog handler may close it right away, and may go on to run
+     * the loop itself: WebKit releases the dialog after the handler through a pointer that closing
+     * clears, and a close during the emission would hand it NULL.
+     */
+    public function close(): void {}
 }
 
 /**
@@ -2456,7 +2463,7 @@ final class WebKitURIResponse extends GObject
     public function get_content_length(): int {}
 
     /** Get the HTTP headers of a #WebKitURIResponse as a #SoupMessageHeaders. */
-    public function get_http_headers(): SoupMessageHeaders {}
+    public function get_http_headers(): ?SoupMessageHeaders {}
 
     /** Gets the MIME type of the response. */
     public function get_mime_type(): string {}
@@ -2489,7 +2496,7 @@ final class WebKitURISchemeRequest extends GObject
     public function finish_with_response(WebKitURISchemeResponse $response): void {}
 
     /** Get the request body. */
-    public function get_http_body(): GInputStream {}
+    public function get_http_body(): ?GInputStream {}
 
     /** Get the #SoupMessageHeaders of the request. */
     public function get_http_headers(): SoupMessageHeaders {}

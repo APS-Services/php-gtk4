@@ -570,6 +570,12 @@ final class RobustnessTest extends GtkTestCase
             self::markTestSkipped("opens GTK's inspector: a second application in the process, watching "
                 . 'every widget the rest of the suite creates and destroys');
         }
+        if ($signal === 'script-dialog' && $target instanceof \Gtk4\WebKitWebView) {
+            // Claimed by a handler, so WebKit's default one does not run: it puts a dialog widget
+            // into the shared view that nothing closes, and WebKit's dispose leaves it there - a
+            // GTK warning in whichever later test the view happens to be finalized in.
+            $target->connect('script-dialog', static fn(): bool => true);
+        }
         try {
             $target->emit($signal, ...$valid);   // what a script may mean: survived, or refused
         } catch (\LogicException $e) {

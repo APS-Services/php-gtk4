@@ -69,9 +69,6 @@ final class GtkInstances
         // GThemedIcon, which is bound, and the others (GFileIcon, GBytesIcon, GEmblemedIcon)
         // are neither bound nor buildable without a GFile.
         \Gtk4\GIconObject::class => 'every GIcon a bound call answers is a GThemedIcon, which wrap() finds',
-        // A URI scheme request only exists inside the handler WebKitWebContext::register_uri_scheme()
-        // runs for a navigation to that scheme; nothing outside it can hold one.
-        \Gtk4\WebKitURISchemeRequest::class => 'only exists inside a registered URI scheme handler',
         \Gtk4\GtkScrollableObject::class => 'every GtkScrollable is a widget, so wrap() finds a class',
         \Gtk4\GtkStyleProviderObject::class => 'the only style providers PHP can reach are bound',
         \Gtk4\GAsyncResultObject::class => 'every GAsyncResult PHP sees is a bound GTask',
@@ -84,44 +81,37 @@ final class GtkInstances
         \Gtk4\GDBusConnection::class => 'the session-bus singleton: close() under the sweeps ends the process',
         \Gtk4\GDBusProxy::class => 'needs a bus and a peer; every call is a round trip GDBusTest makes on purpose',
         \Gtk4\GDBusMethodInvocation::class => 'only exists inside the method-call handler of an exported object',
-        // WebKit hands these out inside a signal while a page does something - asks for a
-        // permission, submits a form, opens a chooser - and nowhere else; a headless test page
-        // that never loads from the network cannot make it do any of that.
-        \Gtk4\WebKitAuthenticationRequest::class => 'only WebKitWebView::authenticate hands one out',
-        \Gtk4\WebKitAutomationSession::class => 'only WebKitWebContext::automation-started hands one out',
-        \Gtk4\WebKitColorChooserRequest::class => 'only WebKitWebView::run-color-chooser hands one out',
-        \Gtk4\WebKitFileChooserRequest::class => 'only WebKitWebView::run-file-chooser hands one out',
-        \Gtk4\WebKitFormSubmissionRequest::class => 'only WebKitWebView::submit-form hands one out',
+        // WebKit hands these out inside a signal while a page does something, and capture() serves
+        // a page that does what a page can without input. What it cannot raise stays here, with
+        // why: what WebKitGTK 2.52 did when a page tried (under Xvfb, without input or network),
+        // or what the distribution's build leaves out.
+        \Gtk4\WebKitAuthenticationRequest::class => 'only a server challenge (HTTP 401 or 407, a TLS client'
+            . ' certificate) raises ::authenticate; the suite runs no server',
+        \Gtk4\WebKitAutomationSession::class => 'only a WebDriver client raises ::automation-started',
+        \Gtk4\WebKitColorChooserRequest::class => 'a color input opens its chooser on a click only (real input)',
+        \Gtk4\WebKitFileChooserRequest::class => 'a file input opens its chooser on a click only (real input)',
         \Gtk4\WebKitHitTestResult::class => 'only WebKitWebView::mouse-target-changed hands one out (real input)',
-        \Gtk4\WebKitNotification::class => 'only WebKitWebView::show-notification hands one out',
-        \Gtk4\WebKitOptionMenu::class => 'only WebKitWebView::show-option-menu hands one out',
+        \Gtk4\WebKitNotification::class =>
+            'Notification.requestPermission() is denied without a request, so no page can show one',
+        \Gtk4\WebKitOptionMenu::class => 'a <select> opens its menu on a click only (real input)',
         \Gtk4\WebKitOptionMenuItem::class => 'only a WebKitOptionMenu holds them',
-        \Gtk4\WebKitScriptDialog::class => 'only WebKitWebView::script-dialog hands one out',
-        \Gtk4\WebKitScriptMessageReply::class => 'only ::script-message-with-reply-received hands one out',
-        \Gtk4\WebKitNavigationAction::class => 'only a WebKitNavigationPolicyDecision carries one',
-        \Gtk4\WebKitPolicyDecision::class => 'only WebKitWebView::decide-policy hands one out',
-        \Gtk4\WebKitNavigationPolicyDecision::class => 'only WebKitWebView::decide-policy hands one out',
-        \Gtk4\WebKitResponsePolicyDecision::class => 'only WebKitWebView::decide-policy hands one out',
-        \Gtk4\WebKitPermissionStateQuery::class => 'only WebKitWebView::query-permission-state hands one out',
-        \Gtk4\WebKitClipboardPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitDeviceInfoPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitGeolocationPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitMediaKeySystemPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitNotificationPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitPointerLockPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitUserMediaPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitWebsiteDataAccessPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
-        \Gtk4\WebKitXRPermissionRequest::class => 'only WebKitWebView::permission-request hands one out',
+        \Gtk4\WebKitClipboardPermissionRequest::class =>
+            'navigator.clipboard.readText() needs a user gesture (real input)',
+        \Gtk4\WebKitDeviceInfoPermissionRequest::class => 'enumerateDevices() answers without asking',
+        \Gtk4\WebKitMediaKeySystemPermissionRequest::class =>
+            'Encrypted Media Extensions are not enabled in the distribution\'s WebKitGTK build',
+        \Gtk4\WebKitNotificationPermissionRequest::class =>
+            'Notification.requestPermission() is denied without a request',
+        \Gtk4\WebKitPointerLockPermissionRequest::class => 'requestPointerLock() needs a user gesture (real input)',
+        \Gtk4\WebKitWebsiteDataAccessPermissionRequest::class =>
+            'requestStorageAccess() is granted to a first-party page without asking',
+        \Gtk4\WebKitXRPermissionRequest::class =>
+            'WebXR is not enabled in the distribution\'s WebKitGTK build',
         \Gtk4\WebKitPermissionRequestObject::class => 'every permission request WebKit makes is a bound class',
-        // The result of a finished load or of an asynchronous fetch, which the factory cannot wait for.
-        \Gtk4\WebKitBackForwardListItem::class => 'needs a finished load (WebKitWebView::load-changed)',
-        \Gtk4\WebKitWebResource::class => 'needs a finished load (WebKitWebView::get_main_resource())',
-        \Gtk4\WebKitURIResponse::class => 'needs a finished load (WebKitWebResource::get_response())',
-        \Gtk4\WebKitWebsiteData::class => 'only WebKitWebsiteDataManager::fetch_finish() hands them out',
-        \Gtk4\WebKitUserContentFilter::class => 'only WebKitUserContentFilterStore::save_finish() hands one out',
-        \Gtk4\WebKitITPFirstParty::class => 'only WebKitWebsiteDataManager::get_itp_summary_finish() hands them out',
-        \Gtk4\WebKitITPThirdParty::class => 'only WebKitWebsiteDataManager::get_itp_summary_finish() hands them out',
-        \Gtk4\WebKitDownload::class => 'WebKitWebView::download_uri() starts a network transfer the suite must not',
+        \Gtk4\WebKitITPFirstParty::class =>
+            'the ITP summary is empty without third-party traffic, which needs the network',
+        \Gtk4\WebKitITPThirdParty::class =>
+            'the ITP summary is empty without third-party traffic, which needs the network',
     ];
 
     /**
@@ -538,6 +528,23 @@ final class GtkInstances
             ),
             \Gtk4\SoupCookie::class => new \Gtk4\SoupCookie('name', 'value', 'example.test', '/', -1),
             \Gtk4\SoupMessageHeaders::class => new \Gtk4\SoupMessageHeaders(\Gtk4\SoupMessageHeadersType::Request),
+            \Gtk4\WebKitPolicyDecision::class => self::captured(\Gtk4\WebKitNavigationPolicyDecision::class),
+            \Gtk4\WebKitURISchemeRequest::class,
+            \Gtk4\WebKitFormSubmissionRequest::class,
+            \Gtk4\WebKitScriptDialog::class,
+            \Gtk4\WebKitScriptMessageReply::class,
+            \Gtk4\WebKitNavigationAction::class,
+            \Gtk4\WebKitNavigationPolicyDecision::class,
+            \Gtk4\WebKitResponsePolicyDecision::class,
+            \Gtk4\WebKitPermissionStateQuery::class,
+            \Gtk4\WebKitGeolocationPermissionRequest::class,
+            \Gtk4\WebKitUserMediaPermissionRequest::class,
+            \Gtk4\WebKitBackForwardListItem::class,
+            \Gtk4\WebKitWebResource::class,
+            \Gtk4\WebKitURIResponse::class,
+            \Gtk4\WebKitWebsiteData::class,
+            \Gtk4\WebKitUserContentFilter::class,
+            \Gtk4\WebKitDownload::class => self::captured($class),
             \Gtk4\WebKitSecurityManager::class => self::webView()->get_context()->get_security_manager(),
             \Gtk4\WebKitGeolocationManager::class => self::webView()->get_context()->get_geolocation_manager(),
             \Gtk4\WebKitPrintOperation::class => new \Gtk4\WebKitPrintOperation(self::webView()),
@@ -582,9 +589,10 @@ final class GtkInstances
     }
 
     /**
-     * The one web view of the run, for the WebKit branches above. A web view starts a web
-     * process and a network process; one is plenty for sweeping getters and argument checks,
-     * and it is never destroyed, like {@see display()}'s handles.
+     * The shared web view of the run, for the WebKit branches above ({@see capture()} keeps its
+     * own). A web view starts a web process and a network process; one is plenty for sweeping
+     * getters and argument checks, and it is not destroyed, like {@see display()}'s handles -
+     * only dropped by {@see forgetWebView()}.
      *
      * It is usually the run's first web view, made in RobustnessTest's data providers, before any
      * test's handler is installed: WebKit's once-per-process GL notice landed in PHPUnit's own
@@ -594,9 +602,19 @@ final class GtkInstances
      */
     private static function webView(): \Gtk4\WebKitWebView
     {
-        if (self::$webView !== null) {
-            return self::$webView;
-        }
+        return self::$webView ??= self::quietly(static fn(): \Gtk4\WebKitWebView => new \Gtk4\WebKitWebView());
+    }
+
+    /**
+     * Run $make with the environmental messages GtkTestCase ignores filtered out here too, see
+     * {@see webView()}; everything else goes on to the handler that was installed.
+     *
+     * @template T
+     * @param callable(): T $make
+     * @return T
+     */
+    private static function quietly(callable $make): mixed
+    {
         $previous = set_error_handler(
             static function (int $severity, string $message, string $file, int $line) use (&$previous): bool {
                 foreach (GtkTestCase::ENVIRONMENTAL as $substring) {
@@ -608,9 +626,262 @@ final class GtkInstances
             },
         );
         try {
-            return self::$webView = new \Gtk4\WebKitWebView();
+            return $make();
         } finally {
             restore_error_handler();
+        }
+    }
+
+    /**
+     * The page {@see capture()} serves from its URI scheme: an alert, then a message that wants a
+     * reply, then a form submission, each after the last was answered.
+     */
+    private const CAPTURE_PAGE = <<<'HTML'
+        <!doctype html><title>sweep</title>
+        <form id="f" action="phpgtk-sweep://sweep/done"><input name="q" value="x"></form>
+        <script>
+        alert('sweep');
+        window.webkit.messageHandlers.sweep.postMessage('sweep').catch(() => null)
+            .then(() => document.getElementById('f').submit());
+        </script>
+        HTML;
+
+    /**
+     * The page {@see capture()} loads at http://localhost/ afterwards: WebKit asks for neither the
+     * location nor a microphone from a custom scheme (both promises just hang), and keeps no
+     * website data for one. Its title says when every request was answered; the local storage it
+     * writes is removed again once capture() has fetched it.
+     */
+    private const PERMISSION_PAGE = <<<'HTML'
+        <!doctype html><title>asking</title>
+        <script>
+        localStorage.setItem('php-gtk4-capture', '1');   // a name no real page uses
+        const ask = (request) => (async () => request())();   // a synchronous throw rejects too
+        Promise.allSettled([
+            ask(() => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no))),
+            ask(() => navigator.mediaDevices.getUserMedia({audio: true})),
+            ask(() => navigator.permissions.query({name: 'geolocation'})),
+        ]).then(() => { document.title = 'answered'; });
+        </script>
+        HTML;
+
+    /** @var array<class-string, object>|null */
+    private static ?array $captured = null;
+
+    /** @var list<string> */
+    private static array $captureProblems = [];
+
+    /**
+     * An object WebKit only hands out while a page runs or once it loaded, from {@see capture()};
+     * null where it handed none out, which GtkInstancesTest fails, with {@see captureProblems()},
+     * until the class is excused in UNREACHABLE or ENVIRONMENTAL. capture() runs once per process,
+     * also when it throws: a second run would only fail on the scheme the first one registered.
+     *
+     * @param class-string $class
+     */
+    private static function captured(string $class): ?object
+    {
+        if (self::$captured === null) {
+            self::$captured = [];
+            try {
+                self::$captured = self::quietly(self::capture(...));
+            } catch (\Throwable $e) {
+                self::$captureProblems[] = 'capture() threw ' . $e::class . ': ' . $e->getMessage();
+            }
+        }
+        return self::$captured[$class] ?? null;
+    }
+
+    /**
+     * What went wrong while {@see capture()} ran (a wait that timed out, a registration WebKit
+     * refused, an exception), so a class it failed to capture says why instead of just missing.
+     *
+     * @return list<string>
+     */
+    public static function captureProblems(): array
+    {
+        return self::$captureProblems;
+    }
+
+    /**
+     * Load {@see CAPTURE_PAGE} and {@see PERMISSION_PAGE} once per process, the first from a URI
+     * scheme answered in PHP, and keep what every signal handed out on the way, plus what the
+     * finished loads and the web view give.
+     * Every permission request is denied and the microphone is one of WebKit's mock capture
+     * devices, so nothing real is ever opened, and every machine offers the same device (WebKit
+     * denies a request no device fits without asking). The view is kept with the objects, which
+     * belong to it.
+     *
+     * @return array<class-string, object>
+     */
+    private static function capture(): array
+    {
+        $got = [];
+        $keep = static function (?object $object) use (&$got): void {
+            if ($object !== null) {
+                $got[$object::class] ??= $object;
+            }
+        };
+        $context = \Gtk4\WebKitWebContext::get_default();
+        $context->register_uri_scheme('phpgtk-sweep', static function (
+            \Gtk4\WebKitURISchemeRequest $request,
+        ) use ($keep): void {
+            $keep($request);
+            $body = $request->get_path() === '/page' ? self::CAPTURE_PAGE : '<title>done</title>';
+            $request->finish(\Gtk4\GMemoryInputStream::new_from_bytes($body), strlen($body), 'text/html');
+        });
+        $view = new \Gtk4\WebKitWebView();
+        $got[\Gtk4\WebKitWebView::class] = $view;
+        $view->get_settings()->set_enable_media_stream(true);
+        $view->get_settings()->set_enable_mock_capture_devices(true);
+        $content = $view->get_user_content_manager();
+        if (!$content->register_script_message_handler_with_reply('sweep', null)) {
+            self::$captureProblems[] = 'the script message handler "sweep" was refused';
+        }
+        $content->connect('script-message-with-reply-received', static function (
+            \Gtk4\WebKitUserContentManager $manager,
+            \Gtk4\JSCValue $value,
+            \Gtk4\WebKitScriptMessageReply $reply,
+        ) use ($keep): bool {
+            $keep($reply);
+            $reply->return_error_message('sweep');
+            return true;
+        });
+        $view->connect('decide-policy', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitPolicyDecision $decision,
+        ) use ($keep): bool {
+            $keep($decision);
+            if ($decision instanceof \Gtk4\WebKitNavigationPolicyDecision) {
+                $keep($decision->get_navigation_action());
+            }
+            return false;
+        });
+        $view->connect('permission-request', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitPermissionRequest $request,
+        ) use ($keep): bool {
+            $keep($request);
+            $request->deny();
+            return true;
+        });
+        $view->connect('query-permission-state', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitPermissionStateQuery $query,
+        ) use ($keep): bool {
+            $keep($query);
+            $query->finish(\Gtk4\WebKitPermissionState::Prompt);
+            return true;
+        });
+        $view->connect('script-dialog', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitScriptDialog $dialog,
+        ) use ($keep): bool {
+            $keep($dialog);
+            $dialog->close();
+            return true;
+        });
+        $view->connect('submit-form', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitFormSubmissionRequest $request,
+        ) use ($keep): void {
+            $keep($request);
+            $request->submit();
+        });
+        $view->load_uri('phpgtk-sweep://sweep/page');
+        self::pumpUntil('the scheme page to submit its form', static fn(): bool
+            => str_starts_with($view->get_uri(), 'phpgtk-sweep://sweep/done') && !$view->is_loading());
+
+        $resource = $view->get_main_resource();
+        $keep($resource);
+        $keep($resource?->get_response());
+        $keep($view->get_back_forward_list()->get_current_item());
+
+        // A page asks for the location or a microphone only while it is on screen.
+        $window = new \Gtk4\GtkWindow();
+        $window->set_child($view);
+        $window->present();
+        $view->load_html(self::PERMISSION_PAGE, 'http://localhost/');
+        self::pumpUntil('the permission page\'s requests', static fn(): bool => $view->get_title() === 'answered');
+        $window->set_child(null);
+        $window->destroy();
+
+        $data = null;
+        $view->get_network_session()->get_website_data_manager()->fetch(
+            \Gtk4\WebKitWebsiteDataTypes::LOCAL_STORAGE,
+            null,
+            static function (
+                \Gtk4\WebKitWebsiteDataManager $manager,
+                \Gtk4\GAsyncResult $result,
+            ) use (&$data): void {
+                $data = $manager->fetch_finish($result);
+            },
+        );
+        self::pumpUntil('fetch() of the local storage', static function () use (&$data): bool {
+            return $data !== null;
+        });
+        foreach ($data ?? [] as $entry) {
+            if ($entry->get_name() === 'localhost') {   // the profile may hold other origins
+                $keep($entry);
+            }
+        }
+        $removed = false;
+        $view->evaluate_javascript(
+            "localStorage.removeItem('php-gtk4-capture')",
+            -1,
+            null,
+            null,
+            null,
+            static function () use (&$removed): void {
+                $removed = true;
+            },
+        );
+        self::pumpUntil('the page to remove its local storage', static function () use (&$removed): bool {
+            return $removed;
+        });
+
+        $directory = sys_get_temp_dir() . '/php-gtk4-filters-' . getmypid();
+        register_shutdown_function(static function () use ($directory): void {
+            array_map(unlink(...), array_filter(glob($directory . '/*') ?: [], is_file(...)));
+            @rmdir($directory);
+        });
+        $filter = null;
+        new \Gtk4\WebKitUserContentFilterStore($directory)->save(
+            'sweep',
+            '[{"trigger": {"url-filter": "nothing"}, "action": {"type": "block"}}]',
+            null,
+            static function (
+                \Gtk4\WebKitUserContentFilterStore $store,
+                \Gtk4\GAsyncResult $result,
+            ) use (&$filter): void {
+                $filter = $store->save_finish($result);
+            },
+        );
+        self::pumpUntil('save() of a content filter', static function () use (&$filter): bool {
+            return $filter !== null;
+        });
+        $keep($filter);
+
+        $download = $view->download_uri('about:blank');
+        $download->cancel();   // in the same turn, before WebKit picks a destination: nothing is written
+        $keep($download);
+        return $got;
+    }
+
+    /**
+     * Pump the main loop until $until() holds, at most 20 s (a web process has to start); a wait
+     * that runs out is recorded in {@see captureProblems()} as waiting for $what.
+     */
+    private static function pumpUntil(string $what, callable $until): void
+    {
+        $deadline = microtime(true) + 20.0;
+        while (!$until()) {
+            if (microtime(true) >= $deadline) {
+                self::$captureProblems[] = "timed out waiting for $what";
+                return;
+            }
+            \Gtk4\GLib::main_context_iteration(false);
+            usleep(1000);
         }
     }
 

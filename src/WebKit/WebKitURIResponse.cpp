@@ -29,7 +29,7 @@ ZEND_METHOD(Gtk4_WebKitURIResponse, get_content_length) {
 }
 
 /**
- * Gtk4\WebKitURIResponse::get_http_headers(): SoupMessageHeaders
+ * Gtk4\WebKitURIResponse::get_http_headers(): ?SoupMessageHeaders
  *
  * Get the HTTP headers of a #WebKitURIResponse as a #SoupMessageHeaders.
  */

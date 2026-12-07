@@ -79,7 +79,7 @@ ZEND_METHOD(Gtk4_WebKitURISchemeRequest, finish_with_response) {
 }
 
 /**
- * Gtk4\WebKitURISchemeRequest::get_http_body(): GInputStream
+ * Gtk4\WebKitURISchemeRequest::get_http_body(): ?GInputStream
  *
  * Get the request body.
  */

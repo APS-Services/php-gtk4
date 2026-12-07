@@ -16,6 +16,8 @@ use Gtk4\WebKitFindController;
 use Gtk4\WebKitFindOptions;
 use Gtk4\WebKitLoadEvent;
 use Gtk4\WebKitNetworkSession;
+use Gtk4\WebKitScriptDialog;
+use Gtk4\WebKitScriptDialogType;
 use Gtk4\WebKitSettings;
 use Gtk4\WebKitSnapshotOptions;
 use Gtk4\WebKitSnapshotRegion;
@@ -285,6 +287,135 @@ final class WebKitWebViewTest extends GtkTestCase
         self::assertInstanceOf(GdkTexture::class, $texture);
         self::assertGreaterThan(0, $texture->get_width());
         self::assertGreaterThan(0, $texture->get_height());
+    }
+
+    /**
+     * A ::script-dialog handler answers the page by closing the dialog, and may do it right there:
+     * WebKit releases the dialog after the handler through a pointer that closing clears, which is why
+     * close() waits for the main loop's next turn.
+     */
+    public function testAScriptDialogClosedInsideItsHandlerAnswersThePage(): void
+    {
+        $seen = [];
+        $view = $this->loaded(
+            '<script>document.title = confirm("sure?") ? "yes" : "no";</script>',
+            static function (WebKitWebView $view) use (&$seen): void {
+                $view->connect('script-dialog', static function (
+                    WebKitWebView $v,
+                    WebKitScriptDialog $dialog,
+                ) use (&$seen): bool {
+                    $seen[] = [$dialog->get_dialog_type(), $dialog->get_message()];
+                    $dialog->confirm_set_confirmed(true);
+                    $dialog->close();
+                    return true;
+                });
+            },
+        );
+        self::pump(static function () use ($view): bool {
+            return $view->get_title() !== '';
+        }, 5.0);
+        self::assertSame([[WebKitScriptDialogType::Confirm, 'sure?']], $seen);
+        self::assertSame('yes', $view->get_title());
+    }
+
+    /**
+     * A handler that closes the dialog and then runs the main loop itself (a nested loop of its
+     * own, a progress pump) is still inside the emission: the close waits until it has unwound.
+     */
+    public function testAScriptDialogClosedBeforeItsHandlerPumpsTheLoopAnswersThePage(): void
+    {
+        $view = $this->loaded(
+            '<script>document.title = confirm("sure?") ? "yes" : "no";</script>',
+            static function (WebKitWebView $view): void {
+                $view->connect('script-dialog', static function (
+                    WebKitWebView $v,
+                    WebKitScriptDialog $dialog,
+                ): bool {
+                    $dialog->confirm_set_confirmed(true);
+                    $dialog->close();
+                    for ($i = 0; $i < 50; $i++) {
+                        GLib::main_context_iteration(false);
+                    }
+                    return true;
+                });
+            },
+        );
+        self::pump(static function () use ($view): bool {
+            return $view->get_title() !== '';
+        }, 5.0);
+        self::assertSame('yes', $view->get_title());
+    }
+
+    /** A prompt() hands its handler the default text and returns the text the handler gave. */
+    public function testAPromptReturnsTheTextItsHandlerGave(): void
+    {
+        $default = null;
+        $view = $this->loaded(
+            '<script>document.title = prompt("name?", "suggested");</script>',
+            static function (WebKitWebView $view) use (&$default): void {
+                $view->connect('script-dialog', static function (
+                    WebKitWebView $v,
+                    WebKitScriptDialog $dialog,
+                ) use (&$default): bool {
+                    $default = $dialog->prompt_get_default_text();
+                    $dialog->prompt_set_text('answer');
+                    $dialog->close();
+                    return true;
+                });
+            },
+        );
+        self::pump(static function () use ($view): bool {
+            return $view->get_title() !== '';
+        }, 5.0);
+        self::assertSame('suggested', $default);
+        self::assertSame('answer', $view->get_title());
+    }
+
+    /** A dialog takes only the answer of its kind: an alert() has no yes/no and no text. */
+    public function testAScriptDialogRefusesTheAnswerOfAnotherKind(): void
+    {
+        $refused = [];
+        $this->loaded(
+            '<script>alert("note");</script>',
+            static function (WebKitWebView $view) use (&$refused): void {
+                $view->connect('script-dialog', static function (
+                    WebKitWebView $v,
+                    WebKitScriptDialog $dialog,
+                ) use (&$refused): bool {
+                    $calls = [
+                        static fn() => $dialog->confirm_set_confirmed(true),
+                        static fn() => $dialog->prompt_set_text('x'),
+                        static fn() => $dialog->prompt_get_default_text(),
+                    ];
+                    foreach ($calls as $call) {
+                        try {
+                            $call();
+                        } catch (\LogicException $e) {
+                            $refused[] = $e->getMessage();
+                        }
+                    }
+                    $dialog->close();
+                    return true;
+                });
+            },
+        );
+        self::assertSame([
+            'confirm_set_confirmed(): only a confirm() or beforeunload dialog takes a confirmation',
+            'prompt_set_text(): only a prompt() dialog takes a text',
+            'prompt_get_default_text(): only a prompt() dialog has a default text',
+        ], $refused);
+    }
+
+    /** WebKit writes a download to a path it insists is absolute; a relative one is refused here. */
+    public function testADownloadGoesOnlyToAnAbsolutePath(): void
+    {
+        $download = new WebKitWebView()->download_uri('about:blank');
+        $download->cancel();
+        $download->set_destination(sys_get_temp_dir() . '/php-gtk4-download');
+        self::assertSame(sys_get_temp_dir() . '/php-gtk4-download', $download->get_destination());
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #1 ($destination) must be an absolute path');
+        $download->set_destination('relative/file');
     }
 
     public function testTheMainResourceHandsBackThePageSource(): void

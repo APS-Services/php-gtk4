@@ -223,7 +223,9 @@ final class IoWatchTest extends GtkTestCase
             return false;
         });
         socket_write($sb, 'from ext-sockets');
-        self::pump(static fn(): bool => $got !== null);
+        self::pump(static function () use (&$got): bool {
+            return $got !== null;
+        });
         self::assertSame('from ext-sockets', $got);
         socket_close($sb);
     }
