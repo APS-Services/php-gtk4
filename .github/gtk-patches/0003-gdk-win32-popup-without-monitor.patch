@@ -1,0 +1,46 @@
+From: php-gtk4
+Subject: [PATCH] gdk/win32: lay a popup out against its parent without a monitor
+
+In a session without a monitor (the session of a service, a self-hosted CI
+runner) the display's monitor list is empty. gdk_win32_surface_layout_popup()
+then fell back to gdk_win32_display_get_primary_monitor(), which took item 0
+of that empty list - NULL, handed to g_object_unref() - and read the work area
+of the NULL monitor: every GtkPopover, GtkDropDown list or menu ended the
+process with an access violation at popup(). The primary monitor is now NULL
+when there is none, and the popup is laid out against its parent surface.
+---
+--- a/gdk/win32/gdkdisplay-win32.c
++++ b/gdk/win32/gdkdisplay-win32.c
+@@ -1223,9 +1223,11 @@
+   GdkWin32Display *self = GDK_WIN32_DISPLAY (display);
+   GdkMonitor *result;
+ 
+-  /* We arrange for the first monitor in the array to also be the primary monitor */
++  /* We arrange for the first monitor in the array to also be the primary monitor;
++   * NULL when there is none (the session of a service) */
+   result = g_list_model_get_item (self->monitors, 0);
+-  g_object_unref (result);
++  if (result)
++    g_object_unref (result);
+ 
+   return result;
+ }
+--- a/gdk/win32/gdksurface-win32.c
++++ b/gdk/win32/gdksurface-win32.c
+@@ -996,7 +996,15 @@
+       GdkDisplay *display = gdk_surface_get_display (surface);
+       monitor = gdk_win32_display_get_primary_monitor (display);
+     }
+-  gdk_win32_monitor_get_workarea (monitor, &bounds);
++  if (monitor)
++    gdk_win32_monitor_get_workarea (monitor, &bounds);
++  else
++    {
++      /* No monitor at all (the session of a service): lay the popup out against its parent */
++      gdk_surface_get_root_coords (surface->parent, 0, 0, &bounds.x, &bounds.y);
++      bounds.width = surface->parent->width;
++      bounds.height = surface->parent->height;
++    }
+ 
+   gdk_popup_layout_get_shadow_width (layout,
+                                      &shadow_left,

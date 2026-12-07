@@ -6,6 +6,7 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GApplicationFlags;
 use Gtk4\GdkRectangle;
+use Gtk4\GLib;
 use Gtk4\GMenu;
 use Gtk4\GMenuItem;
 use Gtk4\GMenuModel;
@@ -13,10 +14,12 @@ use Gtk4\GSimpleAction;
 use Gtk4\GtkApplication;
 use Gtk4\GtkApplicationWindow;
 use Gtk4\GtkArrowType;
+use Gtk4\GtkBox;
 use Gtk4\GtkButton;
 use Gtk4\GtkHeaderBar;
 use Gtk4\GtkLabel;
 use Gtk4\GtkMenuButton;
+use Gtk4\GtkOrientation;
 use Gtk4\GtkPopover;
 use Gtk4\GtkPopoverMenu;
 use Gtk4\GtkPopoverMenuBar;
@@ -177,6 +180,46 @@ final class MenuTest extends GtkTestCase
         $popover->popdown();
         self::assertTrue($this->latched(), 'popdown emits closed');
         $popover->unparent();
+    }
+
+    /**
+     * A popover on a window that is mapped, with the main loop running: GDK lays the popup out
+     * against a monitor, which testPopoverOnAButton() never reaches. On Windows without a
+     * monitor that ended the process (issue #64, .github/gtk-patches/0003).
+     */
+    public function testAPopoverPopsUpOnAMappedWindow(): void
+    {
+        $box = new GtkBox(GtkOrientation::Vertical, 0);
+        $box->append(new GtkLabel('a row'));
+        $win = $this->window();
+        $win->set_default_size(640, 400);
+        $win->set_child($box);
+        $win->present();
+        self::pump(static fn(): bool => $win->get_mapped());
+        self::assertTrue($win->get_mapped(), 'the window maps');
+
+        $popover = new GtkPopover();
+        $popover->set_parent($box);
+        // Something focusable inside: an autohide popover with nothing to focus hands NULL to
+        // gtk_widget_is_ancestor() in gtk_popover_focus() (a CRITICAL until GTK's main checks it)
+        $popover->set_child(GtkButton::new_with_label('inside'));
+        $popover->popup();
+        self::pump(static fn(): bool => $popover->get_mapped());
+        self::assertTrue($popover->get_mapped(), 'the popover maps');
+
+        $popover->popdown();
+        self::assertFalse($popover->get_visible());
+        $popover->unparent();
+    }
+
+    /** Pump the main loop until $until() holds, at most $seconds. */
+    private static function pump(callable $until, float $seconds = 5.0): void
+    {
+        $deadline = microtime(true) + $seconds;
+        while (!$until() && microtime(true) < $deadline) {
+            GLib::main_context_iteration(false);
+            usleep(1000);
+        }
     }
 
     public function testMenuButtonShowsAModelOrAPopover(): void

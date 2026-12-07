@@ -27,6 +27,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- Windows: `GtkPopover::popup()`, and every other popup (a `GtkDropDown`'s list, a menu), no longer ends
+  the process with an access violation in a session without a monitor, such as that of a service.
+  GDK laid the popup out against the work area of a monitor that does not exist; the third patch in
+  `.github/gtk-patches/` lays it out against its parent window then.
 - A detailed action name GLib cannot parse (`''`, `'a b'`, `'x(1'`) is a `ValueError` in
   `GtkActionable::set_detailed_action_name()`, `GMenuItem` (constructor, `set_detailed_action()`),
   `GMenu::append/insert/prepend()`, `GNotification::add_button()`/`set_default_action()` and
