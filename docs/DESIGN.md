@@ -56,7 +56,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   type. Abstract GTK classes are constructible only through a PHP subclass.
 - **A Throwable never crosses GLib.** Every trampoline ends by reporting a pending exception to
   `Gtk::set_exception_handler()`; `ExceptionMode::Log` lets GTK continue, `Rethrow` quits the
-  running loops and propagates it. GLib's own criticals and warnings are PHP errors
+  running loops and propagates it. `exit()` inside a callback is no exception to report: it quits the
+  loops and ends the script in either mode. GLib's own criticals and warnings are PHP errors
   (`gtk4.diagnostics`), and a critical on an ordinary path is a missing guard, so the test suite
   fails on it.
 - **Convert at the boundary, never coerce.** A value GTK would only assert on is refused first with

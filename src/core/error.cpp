@@ -39,17 +39,38 @@ ExceptionMode exception_mode() {
 namespace {
 void log_uncaught(zval *exception, const char *origin);
 bool call_handler(zval *exception, const char *origin);
+
+// exit(), and a fatal error that unwinds like one (an exhausted memory limit): the engine
+// carries it in EG(exception) as an internal object that is no Throwable (see error.h).
+bool is_exit(const zend_object *exception) {
+  return zend_is_unwind_exit(exception) || zend_is_graceful_exit(exception);
+}
+
+// A Throwable that will not be rethrown because the script is ending (takes the reference). The
+// handler saw it when it was thrown - Rethrow mode calls it first - so it is not called again;
+// without one it gets its warning. Releasing it can run PHP, a __destruct(): never call this on
+// an object the engine or the parked slot still points to.
+void forget_exception(zval *exception, const char *origin) {
+  if (!is_exit(Z_OBJ_P(exception)) && !has_exception_handler()) log_uncaught(exception, origin);
+  zval_ptr_dtor(exception);
+}
 }  // namespace
 
 // RSHUTDOWN: a Throwable still parked (no boundary returned to PHP) is reported, not
 // dropped; then release the handler zval and reset the mode.
 void exception_state_shutdown() {
   if (!Z_ISUNDEF(GTK4_G(parked_exception))) {
-    if (!(has_exception_handler() && call_handler(&GTK4_G(parked_exception), "request shutdown"))) {
-      log_uncaught(&GTK4_G(parked_exception), "request shutdown");
-    }
-    zval_ptr_dtor(&GTK4_G(parked_exception));
+    // Out of the slot first: the handler runs PHP, which may reach a boundary that takes what
+    // is parked.
+    zval parked = GTK4_G(parked_exception);
     ZVAL_UNDEF(&GTK4_G(parked_exception));
+    if (!is_exit(Z_OBJ(parked)) &&
+        !(has_exception_handler() && call_handler(&parked, "request shutdown")) &&
+        EG(exception) == nullptr) {
+      log_uncaught(&parked, "request shutdown");
+    }
+    zval_ptr_dtor(&parked);
+    zend_clear_exception();  // a handler that called exit(): nothing is left to end
   }
   set_exception_handler(nullptr);
   GTK4_G(exception_mode) = ExceptionMode::Log;
@@ -60,12 +81,25 @@ namespace {
 // Rethrow mode inside an unregistered nested loop: keep the Throwable (takes the
 // reference) until a loop-driving call returns to PHP; a later one becomes `previous`.
 void park_exception(zval *exception, const char *origin) {
+  if (is_exit(Z_OBJ_P(exception))) {
+    // The script ends at the next boundary whatever was parked before, and nothing is said
+    // about the exit itself.
+    zval displaced = GTK4_G(parked_exception);
+    ZVAL_COPY_VALUE(&GTK4_G(parked_exception), exception);
+    if (!Z_ISUNDEF(displaced)) forget_exception(&displaced, origin);
+    return;
+  }
   if (Z_ISUNDEF(GTK4_G(parked_exception))) {
     ZVAL_COPY_VALUE(&GTK4_G(parked_exception), exception);
     diagnostic(
         "php-gtk4: %s thrown in '%s' inside a nested main loop (depth %d); rethrow is "
         "deferred until control returns to PHP",
         ZSTR_VAL(Z_OBJCE_P(exception)->name), origin, g_main_depth());
+    return;
+  }
+  if (is_exit(Z_OBJ(GTK4_G(parked_exception)))) {
+    // nothing follows an exit: the handlers that keep running are only there to end the loop
+    forget_exception(exception, origin);
     return;
   }
   // Appends at the end of the parked exception's previous-chain and owns the reference.
@@ -78,6 +112,15 @@ bool rethrow_parked_exception() {
   if (Z_ISUNDEF(GTK4_G(parked_exception))) return false;
   zval exception = GTK4_G(parked_exception);
   ZVAL_UNDEF(&GTK4_G(parked_exception));
+  if (is_exit(Z_OBJ(exception))) {
+    // No Throwable, so not for zend_throw_exception_object(): raise the engine's own again. It
+    // replaces whatever is pending, as it does in zend_throw_exception_internal().
+    const bool graceful = zend_is_graceful_exit(Z_OBJ(exception));
+    zval_ptr_dtor(&exception);
+    zend_clear_exception();
+    graceful ? zend_throw_graceful_exit() : zend_throw_unwind_exit();
+    return true;
+  }
   zend_throw_exception_object(&exception);  // takes the reference
   return true;
 }
@@ -93,7 +136,8 @@ void log_uncaught(zval *exception, const char *origin) {
              origin, msg != nullptr && Z_TYPE_P(msg) == IS_STRING ? Z_STRVAL_P(msg) : "");
 }
 
-// Returns true if the handler ran without throwing.
+// Returns true if the handler ran without throwing. A handler that called exit() leaves that
+// pending: the caller's to route, like any other exit.
 bool call_handler(zval *exception, const char *origin) {
   std::array<zval, 2> args{};
   ZVAL_COPY(args.data(), exception);
@@ -110,7 +154,9 @@ bool call_handler(zval *exception, const char *origin) {
     fci.param_count = 2;
     zend_call_function(&fci, &fcc);
     zval_ptr_dtor(&retval);
-    if (EG(exception) != nullptr) {
+    if (EG(exception) != nullptr && is_exit(EG(exception))) {
+      // ends the script: not a failure to report
+    } else if (EG(exception) != nullptr) {
       // The handler itself failed; it must not escape into GLib either.
       diagnostic(
           "php-gtk4: Gtk::set_exception_handler() callback threw %s while reporting from '%s'",
@@ -131,11 +177,29 @@ bool report_pending_exception(const char *origin_c) {
   if (EG(exception) == nullptr) return false;
   const char *origin = origin_c != nullptr ? origin_c : "";
 
+  if (is_exit(EG(exception))) {
+    // The script is ending: nothing for the handler or a warning, in either mode. It stays
+    // pending, so no PHP runs any more, and the loops are stopped so the C side unwinds to the
+    // PHP call that drove it - or is parked where that call is not the next thing to return.
+    if (in_unregistered_nested_loop()) {
+      zval exit;
+      ZVAL_OBJ_COPY(&exit, EG(exception));
+      zend_clear_exception();
+      park_exception(&exit, origin);
+    }
+    quit_running_loops();
+    return true;
+  }
+
   zval exception;
   ZVAL_OBJ_COPY(&exception, EG(exception));
   zend_clear_exception();  // Zend would refuse to run the handler otherwise
 
   const bool reported = has_exception_handler() && call_handler(&exception, origin);
+  if (EG(exception) != nullptr) {  // the handler called exit()
+    forget_exception(&exception, origin);
+    return report_pending_exception(origin);
+  }
 
   if (GTK4_G(exception_mode) == ExceptionMode::Rethrow) {
     if (in_unregistered_nested_loop()) {
@@ -178,6 +242,13 @@ SetAsideException set_aside_exception() {
 // frame back on the exception handler, as zend_objects_destroy_object() leaves it.
 void put_back_exception(SetAsideException set_aside) {
   if (set_aside.exception == nullptr) return;
+  if (EG(exception) != nullptr && is_exit(set_aside.exception)) {
+    // Nothing replaces an exit (zend_throw_exception_internal()), and it is no Throwable to be
+    // anyone's previous: what the call threw has been reported and goes - and whatever its
+    // __destruct() throws in turn. zend_clear_exception() takes it out of the engine before it
+    // releases it (Zend refuses to destruct a pending exception).
+    while (EG(exception) != nullptr) zend_clear_exception();
+  }
   if (EG(current_execute_data) != nullptr) {
     EG(current_execute_data)->opline = EG(exception_op);
     EG(opline_before_exception) = set_aside.opline_before_exception;

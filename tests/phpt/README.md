@@ -19,6 +19,10 @@ harness compares the process's whole stdout **and stderr**:
 | `--ENV--` / `--INI--` dependent startup | `tests/bootstrap.php` fixes the environment before any test runs |
 | segfault isolation | a crash aborts the whole PHPUnit run; run-tests names the test and continues |
 
+Not here: a case whose assertion is the process's exit code, or that it ends at all. run-tests.php
+compares output only, so those run `tests/scripts/` in a child process from PHPUnit (`ExitTest`:
+`exit()` and fatal errors inside a GTK callback; `ShutdownTest`: teardown, the fontconfig wait, `dl()`).
+
 `make test` builds its `tmp-php.ini` by stripping every `extension=` line from the
 scanned ini dir and re-adding only `modules/gtk4.so`, so php-gtk3 is filtered out
 here without `bin/php-gtk4` (`extension-isolation.phpt` guards that).

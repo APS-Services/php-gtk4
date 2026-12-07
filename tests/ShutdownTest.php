@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -39,11 +40,16 @@ final class ShutdownTest extends TestCase
      * in getenv() (a SIGSEGV now and then on a cold font cache). MSHUTDOWN waits for the load. A
      * FIFO as the configuration file holds the thread there until the test writes one, so the
      * child has to be alive after its last line - and exit cleanly once the configuration comes.
+     * A process it forked meanwhile has no such thread and would wait forever: it ends at once.
+     *
+     * @param list<string> $arguments
      */
-    public function testExitWaitsForTheFontconfigLoad(): void
+    #[TestWith([[], "bool(false)\nexiting"])]
+    #[TestWith([['fork'], "bool(false)\nchild ended\nexiting"], 'a forked child does not wait')]
+    public function testExitWaitsForTheFontconfigLoad(array $arguments, string $expected): void
     {
-        if (!function_exists('posix_mkfifo')) {
-            self::markTestSkipped('needs posix_mkfifo()');
+        if (!function_exists('posix_mkfifo') || !function_exists('pcntl_fork')) {
+            self::markTestSkipped('needs posix_mkfifo() and pcntl_fork()');
         }
         $so = getenv('GTK4_SO') ?: './gtk4.so';
         $fifo = sys_get_temp_dir() . '/php-gtk4-fonts-' . getmypid() . '-' . uniqid() . '.conf';
@@ -53,7 +59,7 @@ final class ShutdownTest extends TestCase
         $env['FONTCONFIG_FILE'] = $fifo;
         $env['GDK_BACKEND'] = 'x11';
         $child = proc_open(
-            [PHP_BINARY, '-n', '-dextension=' . $so, __DIR__ . '/scripts/font-wait.php'],
+            [PHP_BINARY, '-n', '-dextension=' . $so, __DIR__ . '/scripts/font-wait.php', ...$arguments],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             null,
@@ -70,7 +76,7 @@ final class ShutdownTest extends TestCase
                 $out .= (string) fread($pipes[1], 8192);
                 usleep(20_000);
             }
-            self::assertStringContainsString("bool(false)\nexiting", $out, 'Gtk::init() found no display');
+            self::assertStringContainsString($expected, $out, 'the script did not reach its last line');
             self::assertNull(self::exitCode($child, 0.5), 'exited while fontconfig was still loading');
             // r+ never blocks on a FIFO (Linux), so a child that is gone cannot hang the test
             $writer = fopen($fifo, 'r+');

@@ -28,6 +28,15 @@
 //            main_context_iteration(). A second Throwable raised while one is
 //            parked is chained onto it as `previous`. Whatever is still parked at
 //            request shutdown goes to the handler / an E_WARNING, never nowhere.
+//
+// exit() - and a fatal error that unwinds like one, an exhausted memory limit - is
+// neither mode's business: the engine carries it in EG(exception) as an internal
+// object that is no Throwable, and the script is ending. It goes the Rethrow way in
+// both modes (pending or parked, the loops quit) without the handler or a warning,
+// and nothing replaces it on the way; an exit() in the exception handler itself is
+// the same exit. Reported like a Throwable it used to be a
+// warning and an application that went on - or, after the memory limit, a main
+// loop that ran on with a PHP that could no longer run anything.
 #pragma once
 #include "php_gtk4.h"
 
@@ -46,7 +55,7 @@ ExceptionMode exception_mode();
 void exception_state_shutdown();  // RSHUTDOWN
 
 // If EG(exception) is set: apply the policy above and return true.
-// Log mode guarantees no exception is pending afterwards.
+// Log mode guarantees no exception is pending afterwards - but for an exit.
 bool report_pending_exception(const char *origin);
 
 // Boundary of a loop-driving call (run(), main_context_iteration()): hand a parked

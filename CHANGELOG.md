@@ -95,6 +95,12 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 - A script whose `Gtk::init()` failed (no display) could crash as it exited: Pango's fontconfig thread was
   still loading the configuration when PHP freed the environment. The module now waits for that load at
   shutdown (not in a child `fork()`ed meanwhile, which has no such thread).
+- `exit()` inside a signal handler, a main loop callback, a `vfunc_*()` or the exception handler ends the
+  script there, with its exit code, in both exception modes. It was reported as an uncaught `UnwindExit` (to
+  the exception handler, else as a warning) and the application went on; under `ExceptionMode::Rethrow` it
+  became a fatal `Cannot throw objects that do not implement Throwable`.
+- Running out of memory (`memory_limit`) inside such a callback ends the process with PHP's fatal error. The
+  main loop kept running with a PHP that could no longer run anything: the process never ended.
 - A signal handler or callback declared `function &()` answers with its value: a by-reference `null` from a
   handler was refused instead of leaving the signal's default, and a callback's by-reference result (a
   `GtkTreeListModel` child model, a `bind_model()` row widget, a D-Bus property value) was ignored.

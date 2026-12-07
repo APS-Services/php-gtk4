@@ -281,7 +281,7 @@ display, and calls `Gtk::init()` once.
   tested by hand in `tests/<Class>Test.php` like everything else.
 - One test class per `src/core` module (`WrapTest`, `MarshalTest`, `SignalTest`, `ErrorTest`,
   `PropertyAccessTest`, `RethrowModeTest`, `BoxedTest`, `ParamSpecTest`, `EnumTest`, `FoundationTest`,
-  `SubclassTest` + `VfuncTest` for `subtype`, `MainLoopTest`, `ShutdownTest`), one per hand-tested
+  `SubclassTest` + `VfuncTest` for `subtype`, `MainLoopTest`, `ShutdownTest`, `ExitTest`), one per hand-tested
   class (`WidgetTest`, `LabelTest`, `ButtonTest`, `BoxTest`, `ActionTest`, `TextureTest`,
   `ListStoreTest`, `FilterSortTest`, `DrawingAreaTest`, `ApplicationTest`, `RenderNodeTest`,
   `GskPathTest`, `GskTransformTest`, `GskRoundedRectTest`, `PrintTest`, `NotesAppTest`, …), and the
@@ -658,6 +658,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   (handler, else an `E_WARNING` through `core/diagnostics`; GTK continues) or `Rethrow` (handler,
   then the Throwable stays pending, `quit_running_loops()` stops
   `GMainLoop::run`/`GtkApplication::run`, and it propagates to PHP).
+  `exit()` and an exhausted memory limit arrive there too, as an internal object in `EG(exception)`
+  that is no Throwable: never the handler's or a warning's business, it goes the `Rethrow` way in
+  both modes and nothing replaces it (`ExitTest`, one child process per case, since the process
+  ending is the assertion).
   A vfunc thunk *parks* a Throwable that is already pending (`set_aside_exception()` /
   `put_back_exception()` from `core/error` around the call, what Zend does around a `__destruct()`;
   PHP 8.6 removed `zend_exception_save()`/`_restore()`): Zend refuses to run PHP while one is in
