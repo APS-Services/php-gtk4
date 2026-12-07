@@ -64,7 +64,7 @@ jobs:
         ts: ${{ fromJSON(needs.changes.outputs.thread-models) }}
     env:
       phpts: ${{ matrix.ts }}
-      # tests/run.sh, bin/php-gtk4 and ci.sh default to the php8.5 binaries; setup-php provides plain names.
+      # tests/run.sh, bin/php-gtk4 and ci.sh default to the php8.6 binaries; setup-php provides plain names.
       PHP: php
       PHP_CONFIG: php-config
       PHPIZE: phpize
@@ -202,6 +202,9 @@ jobs:
       matrix:
         part: [tests, sanitizers]
     env:
+      # The floor from packages.sury.org (installed below), not the scripts' php8.6 default.
+      PHP: php8.5
+      PHP_CONFIG: /usr/bin/php-config8.5
       COMPOSER_ALLOW_SUPERUSER: 1
       # Both downloads below are pinned and checked. Composer: Renovate moves version and hash together
       # (.github/renovate.json5, github-release-attachments of composer/composer, the same file as

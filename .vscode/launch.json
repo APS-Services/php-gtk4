@@ -1,6 +1,6 @@
 {
   // Xdebug for php-gtk4. Needs the "PHP Debug" extension (xdebug.php-debug, in
-  // extensions.json) and php8.5-xdebug installed; docs/CONTRIBUTING.md "Debugging".
+  // extensions.json) and php8.6-xdebug installed; docs/CONTRIBUTING.md "Debugging".
   //
   // Everything runs through bin/php-gtk4, which loads the freshly built ./gtk4.so and
   // filters php-gtk3 out of the ini scan dir - php -n would drop xdebug with it. The

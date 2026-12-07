@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  # ci.sh, bin/php-gtk4 and tests/run.sh default to the php8.5 binaries; setup-php provides plain names.
+  # ci.sh, bin/php-gtk4 and tests/run.sh default to the php8.6 binaries; setup-php provides plain names.
   PHP: php
   PHP_CONFIG: php-config
   PHPIZE: phpize

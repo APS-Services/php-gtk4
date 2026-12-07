@@ -5,14 +5,14 @@
 # so they must never be loaded into one process.
 #
 #   bin/php-gtk4 script.php [args...]
-#   PHP=php8.5 GTK4_SO=./gtk4.so bin/php-gtk4 script.php     # use a fresh build
+#   PHP=php8.6 GTK4_SO=./gtk4.so bin/php-gtk4 script.php     # use a fresh build
 #
 # How: PHP_INI_SCAN_DIR replaces the conf.d directory with a temporary one
 # containing every ini except gtk3's, then gtk4 is added with -dextension.
 # All other extensions (mbstring, curl, ...) stay available - unlike `php -n`.
 set -euo pipefail
 
-PHP=${PHP:-php8.5}
+PHP=${PHP:-php8.6}
 # Prefer the freshly built extension in the repo (./gtk4.so next to bin/) over the
 # installed one, so the launcher never silently runs a stale system copy.
 # GTK4_SO=gtk4 forces the installed extension; a path forces that file.

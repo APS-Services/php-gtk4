@@ -42,14 +42,14 @@
 #   COMMIT_LINT_RANGE=main..HEAD ./ci.sh --only=commits   check that range instead of the unpushed commits
 #   GTK4_LINT_ALL=1 ./ci.sh --only=cpp-lint         clang-tidy every file, ignoring .ci/tidy-ok
 #
-# Env: PHP=php8.5 PHP_CONFIG=/usr/bin/php-config8.5 PHPIZE=phpize8.5 PHPT_TESTS=tests/phpt
+# Env: PHP=php8.6 PHP_CONFIG=/usr/bin/php-config8.6 PHPIZE=phpize8.6 PHPT_TESTS=tests/phpt
 #      JOBS=$(nproc) CLANG_TIDY=clang-tidy-20 CLANG_FORMAT=clang-format-20 (default: newest installed)
 #      COMPOSER=/usr/local/bin/composer
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PHP=${PHP:-php8.5}
-PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.5}
+PHP=${PHP:-php8.6}
+PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.6}
 PHPIZE=${PHPIZE:-$(dirname "$PHP_CONFIG")/phpize$(basename "$PHP_CONFIG" | sed 's/php-config//')}
 JOBS=${JOBS:-$(nproc)}
 COMPOSER=${COMPOSER:-$(command -v composer || echo /usr/local/bin/composer)}

@@ -19,10 +19,11 @@ Hard constraints:
   CGI) are not a target and never a design consideration. ZTS is built and tested because it is a
   PHP build flavour, not because of any multi-threaded server use.
 
-- **PHP 8.5+ only** — 8.5 and 8.6 in the CI matrix; **locally only 8.5 is built/tested** (`ci.sh`
-  defaults, `buildall.sh` has 8.5 and 8.6 disabled — `ONLY=8.6 ./buildall.sh` to force). `config.m4` and
-  `src/php_gtk4.h` (`#error` on `PHP_VERSION_ID < 80500`) both refuse older PHP. Don't add
-  compatibility shims for older PHP; do use PHP 8.5 features in stubs/tests/examples.
+- **PHP 8.5+ only** — 8.5 and 8.6 in the CI matrix; **locally only 8.6 is built/tested** (`ci.sh`,
+  `tests/run.sh` and `bin/php-gtk4` default to it, `buildall.sh` has 8.5 disabled — `ONLY=8.5 ./buildall.sh`
+  to force). 8.5 is the floor and only CI checks it, so an API or syntax that is new in 8.6 passes here and
+  fails there. `config.m4` and `src/php_gtk4.h` (`#error` on `PHP_VERSION_ID < 80500`) both refuse older
+  PHP. Don't add compatibility shims for older PHP; do use PHP 8.5 features in stubs/tests/examples.
 - **C++20** (`-std=c++20`, GCC 11+/Clang 14+). `ci.sh` (clang-tidy) and `.clang-format` use the
   same standard.
 - **GTK 4.14+** (`pkg-config gtk4`); CI builds and tests on Ubuntu 24.04 (GTK 4.14, the floor) —
@@ -58,17 +59,17 @@ summary: `docs/CONTRIBUTING.md`. Keep all three consistent.
 ```sh
 ./ci.sh --only=build                   # phpize + configure + make -> ./gtk4.so (what everything else uses)
 ./buildall.sh                          # build + install for every enabled version in its table (sudo for install)
-phpize8.5 && ./configure --with-php-config=/usr/bin/php-config8.5 && make -j"$(nproc)"   # by hand
+phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(nproc)"   # by hand
 ./configure ... --enable-gtk4-sanitize | --enable-gtk4-coverage | --enable-gtk4-webkit
 ```
 
 - `./ci.sh --only=build` also writes `compile_commands.json` (from `make -Bn`, no `bear`
   needed) — the include paths clangd in `.vscode/settings.json` reads; without it every
   header reports `'php_gtk4.h' file not found`. Rebuild after `config.m4` changes.
-- Requires `php8.5-dev` (phpize/php-config) and `libgtk-4-dev`; the default `gen` stage (and so
-  the pre-commit hook) also needs `gir1.2-gtk-4.0` **and `libwebkitgtk-6.0-dev`** (which brings
-  `gir1.2-webkit-6.0`: the WebKit namespaces are generated whether or not the build has the
-  flag). `config.m4` refuses PHP < 8.5 and GTK < 4.14.
+- Requires `php8.6-dev` (phpize/php-config; `php8.5-dev` for the floor) and `libgtk-4-dev`; the
+  default `gen` stage (and so the pre-commit hook) also needs `gir1.2-gtk-4.0` **and
+  `libwebkitgtk-6.0-dev`** (which brings `gir1.2-webkit-6.0`: the WebKit namespaces are generated
+  whether or not the build has the flag). `config.m4` refuses PHP < 8.5 and GTK < 4.14.
   Build metadata (git hash, date, features) is baked in at configure time (`PHPGTK_BUILD_INFO` in
   config.h). The hash comes from `.git-commit` where `git archive`'s `export-subst` has filled it
   in (the release tarball, the GitHub zipball PIE builds from - neither has a `.git`), else from
@@ -109,7 +110,7 @@ phpize8.5 && ./configure --with-php-config=/usr/bin/php-config8.5 && make -j"$(n
   library wins, so gtk4 calls misbehave when gtk3 is loaded (gtk4 warns at MINIT). `buildall.sh`
   installs but does not enable `gtk4.ini`; run scripts with `bin/php-gtk4 script.php` (filters gtk3
   out via `PHP_INI_SCAN_DIR`; prefers the repo's freshly built `./gtk4.so` over the installed copy,
-  `GTK4_SO=gtk4` forces the installed one) or `php8.5 -n -dextension=gtk4`. This machine has gtk3
+  `GTK4_SO=gtk4` forces the installed one) or `php8.6 -n -dextension=gtk4`. This machine has gtk3
   enabled globally.
 
 ## Lint, QA, build, test — `./ci.sh`

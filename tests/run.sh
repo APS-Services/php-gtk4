@@ -4,10 +4,10 @@
 #   ./tests/run.sh                          # whole suite
 #   ./tests/run.sh --filter SignalTest      # one class
 #   ./tests/run.sh --filter 'testReturnValue'
-#   PHP=php8.5 GTK4_SO=/path/gtk4.so ./tests/run.sh
+#   PHP=php8.6 GTK4_SO=/path/gtk4.so ./tests/run.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PHP=${PHP:-php8.5}
+export PHP=${PHP:-php8.6}
 export GTK4_SO=${GTK4_SO:-./gtk4.so}
 # Xvfb has no GPU: GL there is Mesa's software rasterizer (llvmpipe), never a driver.
 export LIBGL_ALWAYS_SOFTWARE=1

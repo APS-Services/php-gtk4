@@ -1,7 +1,7 @@
 {
   // ---- PHP: this project is PHP 8.5+ only (see CLAUDE.md) ----
   "php.version": "8.5",
-  "php.validate.executablePath": "/usr/bin/php8.5",
+  "php.validate.executablePath": "/usr/bin/php8.6",
   "php.validate.run": "onSave",
   "intelephense.environment.phpVersion": "8.5.0",
   "intelephense.environment.includePaths": ["${workspaceFolder}/stubs"],

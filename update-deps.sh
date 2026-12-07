@@ -26,13 +26,14 @@
 # Nothing here commits, pushes or bumps ./VERSION. Review the diff, run ./ci.sh, then commit with the
 # prefix the section prints (docs/CONTRIBUTING.md: build(deps-dev) for composer/npm, ci(deps) for CI).
 #
-# Env: PHP=php8.5 PHP_CONFIG=/usr/bin/php-config8.5 COMPOSER=/usr/local/bin/composer
+# Env: PHP=php8.6 PHP_CONFIG=/usr/bin/php-config8.6 COMPOSER=/usr/local/bin/composer
+#      GENSTUB_PHP_CONFIG=/usr/bin/php-config8.5 (the php-src copy gen/gen_stub.php is compared with)
 #      GITHUB_TOKEN=... (only used when gh is not installed; the API is rate limited without it)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PHP=${PHP:-php8.5}
-PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.5}
+PHP=${PHP:-php8.6}
+PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.6}
 COMPOSER=${COMPOSER:-/usr/local/bin/composer}
 WORKFLOWS=${WORKFLOWS:-.github/workflows}   # absolute path = dry run against a copy
 
@@ -259,12 +260,14 @@ fi
 # gen/gen_stub.php is php-src's build/gen_stub.php with two local hunks (the licence header and the
 # initPhpParser() patch that uses composer's nikic/php-parser - gen/README.md). Two hunks means only
 # our patch differs, so upstream has not moved; more means it has and the file wants re-vendoring.
+# It follows the 8.5 floor, not the PHP the scripts default to: a newer generator can emit arginfo the
+# floor does not compile, so it is compared against 8.5's copy (GENSTUB_PHP_CONFIG to change that).
 if enabled genstub; then
     step "gen/gen_stub.php (vendored from php-src)"
-    api=$("$PHP_CONFIG" --phpapi 2>/dev/null || true)
+    api=$("${GENSTUB_PHP_CONFIG:-/usr/bin/php-config8.5}" --phpapi 2>/dev/null || true)
     sys="/usr/lib/php/${api}/build/gen_stub.php"
     if [[ -z "$api" || ! -f "$sys" ]]; then
-        note "no php-src copy at ${sys:-/usr/lib/php/<api>/build/gen_stub.php} (install php8.5-dev to compare)"
+        note "no php-src copy at ${sys:-/usr/lib/php/<api>/build/gen_stub.php} (install php8.5-dev, the floor, to compare)"
     else
         hunks=$(diff -u "$sys" gen/gen_stub.php | grep -c '^@@' || true)
         if [[ "$hunks" -le 2 ]]; then
