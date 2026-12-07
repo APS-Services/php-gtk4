@@ -166,6 +166,18 @@ final class GtkInstances
      */
     public static function make(string $class): ?object
     {
+        $made = self::build($class);
+        if ($made instanceof \Gtk4\GtkWindow) {
+            self::pin($made);   // GTK keeps a toplevel alive until it is destroyed: release() does
+        }
+        return $made;
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private static function build(string $class): ?object
+    {
         return match ($class) {
             \Gtk4\GtkApplication::class => new \Gtk4\GtkApplication(null, 1 << 5),
             \Gtk4\GApplication::class => new \Gtk4\GApplication(null, 1 << 5),

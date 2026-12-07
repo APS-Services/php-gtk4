@@ -86,10 +86,13 @@ class GObject
      * `shutdown`), and so is a keybinding signal outside the state its handler needs
      * (`move-focus` in no window, `GtkPopover`'s `activate-default` in one where nothing has
      * focus, `GtkPaned`'s `cycle-handle-focus` and the `insert-emoji` of `GtkText` and
-     * `GtkTextView` on an unrealized widget): emitting one of them ended the process.
+     * `GtkTextView` on an unrealized widget): emitting one of them ended the process or made GTK
+     * complain. An argument a class handler trusts is checked first: a `GtkTextIter` of another
+     * buffer, a widget that is no page of the `GtkNotebook` (`switch-page`), a movement step
+     * `GtkFlowBox` does not handle, a sequence the `GtkGesture` does not track.
      *
-     * @throws \ValueError If the signal does not exist, or a length exceeds the string before
-     *                     it or follows a null one
+     * @throws \ValueError If the signal does not exist, a length exceeds the string before it or
+     *                     follows a null one, or an argument does not belong to the instance
      * @throws \ArgumentCountError If the argument count is not the signal's
      * @throws \TypeError If an argument does not convert to its parameter type
      * @throws \LogicException For a signal GTK runs itself, or one outside the state it needs

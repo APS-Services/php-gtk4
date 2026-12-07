@@ -295,9 +295,12 @@ display, and calls `Gtk::init()` once.
   classes live in `tests/Subclass/` (namespace `PhpGtk4\Tests\Subclass`), script-only ones next to
   their script in `tests/scripts/`. `GtkTestCase`
   — `$this->window()` gives a `GtkWindow` destroyed in
-  `tearDown()`, `captureHandlerException()` installs a temporary `Gtk::set_exception_handler`,
+  `tearDown()` (`ownWindow($w)` does the same for a window subclass the test builds itself),
+  `captureHandlerException()` installs a temporary `Gtk::set_exception_handler`,
   `latch()`/`latched()` for flags set from GTK callbacks, `opaque()` to pass deliberately wrong
-  arguments past static analysis.
+  arguments past static analysis. **A test that leaves a toplevel behind fails**: GTK keeps a toplevel until
+  it is destroyed, whoever drops the handle, and one left in whatever state a test put it in crashed a later
+  test when GTK walked every toplevel (a sweep had opened GTK's inspector).
 - **A test of an optional feature skips itself where the build lacks it.** `tests/Features.php`
   reads `Gtk4\FEATURES` and knows which class prefixes belong to which feature (`WebKit*` and
   `JSC*` → `webkit`); a hand-written test calls `Features::requires('webkit')` in `setUp()`, the
@@ -331,10 +334,10 @@ display, and calls `Gtk::init()` once.
 - `MarshalTest` uses real properties and signals per fundamental type (`GtkWindow`'s `title`
   string, `default-width` int, `resizable` bool, `opacity` double, `halign` enum, `display`
   object; `css-classes` for GStrv, `GSimpleAction:state` for GVariant, `notify` for GParamSpec,
-  a legacy controller's `event` for a null fundamental, and WebKit's `page-id` and
-  `received-data` for the 64-bit integers, which nothing in GTK carries). Add a case when the
-  marshaller learns a type - `GBytes`, `GType` and the narrow integers have no carrier PHP can
-  reach and are the arms still untested.
+  a legacy controller's `event` for a null fundamental, `GtkDropTarget::drop` for GValue, and
+  WebKit's `page-id` and `received-data` for the 64-bit integers, which nothing in GTK carries).
+  Add a case when the marshaller learns a type - `GBytes`, `GType` and the narrow integers have
+  no carrier PHP can reach and are the arms still untested.
 - `tests/scripts/stress.php` (not PHPUnit) churns handles/signals/exceptions/lifetimes N rounds and
   exits normally; used by the `asan` (with LSan), `coverage` and `valgrind` stages. Extend it when
   adding runtime paths. `tests/lsan.supp` and `tests/valgrind.supp` may only contain third-party

@@ -82,6 +82,7 @@ final class RobustnessTest extends GtkTestCase
     /** The key currently being swept, or '' outside the two sweep tests. */
     private string $sweeping = '';
 
+
     /**
      * The async choosers, excluded from both sweeps: every one of their arguments may legitimately
      * be null, so a sweep that fills the other positions with valid values ends up *opening* a
@@ -97,6 +98,7 @@ final class RobustnessTest extends GtkTestCase
      */
     public const array ASYNC_CHOOSERS = [
         \Gtk4\GtkAlertDialog::class . '::choose',
+        \Gtk4\GtkAlertDialog::class . '::show',
         \Gtk4\GtkColorDialog::class . '::choose_rgba',
         \Gtk4\GtkFileDialog::class . '::open',
         \Gtk4\GtkFileDialog::class . '::open_multiple',
@@ -105,6 +107,9 @@ final class RobustnessTest extends GtkTestCase
         \Gtk4\GtkFileDialog::class . '::select_multiple_folders',
         \Gtk4\GtkFontDialog::class . '::choose_font',
         \Gtk4\GtkFontDialog::class . '::choose_font_and_features',
+        \Gtk4\GtkFontDialog::class . '::choose_family',
+        \Gtk4\GtkFontDialog::class . '::choose_face',
+        \Gtk4\GtkUriLauncher::class . '::launch',
     ];
 
     /** The second-column token that makes a line tolerate silence as well as a complaint. */
@@ -332,6 +337,10 @@ final class RobustnessTest extends GtkTestCase
                     // dialog at all.
                     \Gtk4\WebKitPrintOperation::class . '::run_dialog',
                     \Gtk4\WebKitPrintOperation::class . '::print',
+                    // GTK's inspector: a second application in the process, watching every widget
+                    // the rest of the suite creates and destroys, and crashing on one later.
+                    // Destroying its window does not take back what it hooked into GTK.
+                    \Gtk4\GtkWindow::class . '::set_interactive_debugging',
                     ...self::ASYNC_CHOOSERS,
                 ];
                 if (in_array($class->getName() . '::' . $m->getName(), $dialogOpeners, true)) {
@@ -445,22 +454,81 @@ final class RobustnessTest extends GtkTestCase
     }
 
     /**
-     * A value a signal parameter of GType `$gtype` accepts, or null when the sweep cannot build
-     * one (an object of an unbound class, a boxed record without a constructor).
+     * Enums GTK has not given a PHP enum: they cross as their int. A member every handler of the
+     * type's signals takes (GtkFlowBox::move-cursor refuses LOGICAL_POSITIONS, 0; scroll-child
+     * and change-value refuse GTK_SCROLL_NONE, so GTK_SCROLL_START).
      */
-    private static function signalValueFor(string $gtype): mixed
+    private const SIGNAL_INT_ENUMS = [
+        'GtkDeleteType' => 0, 'GtkMovementStep' => 1, 'GtkNotebookTab' => 0, 'GtkScrollStep' => 0,
+        'GtkScrollType' => 14, 'GtkTextExtendSelection' => 0,
+    ];
+
+    /**
+     * Signal parameter types the sweep has no value for and why: the signals that carry one are
+     * skipped with this reason. A type that is neither buildable nor listed here fails the case,
+     * so a new signal cannot slip into the skips unexplained.
+     */
+    private const SIGNAL_VALUE_UNREACHABLE = [
+        'gpointer' => 'a raw pointer; G_TYPE_POINTER is unsupported on purpose (CLAUDE.md)',
+        'GdkEventSequence' => 'emit() takes only one the gesture tracks, and only input starts one',
+        'GtkTooltip' => 'not bound: only GTK makes one, for query-tooltip, and PHP has no class for it',
+        'GApplicationCommandLine' => 'not bound: only GApplication makes one, for command-line',
+        'GVariantDict' => 'not bound: only GApplication makes one, for handle-local-options',
+        'GdkToplevelSize' => 'not bound: only GDK makes one, for GdkToplevel::compute-size',
+        'GdkDeviceTool' => 'not bound: a tablet tool only GDK makes, from real input',
+        'CairoRegion' => 'not bound: cairo_region_t has no PHP class',
+        'GtkPrintOperationPreview' => 'not bound: only a print operation makes one, for preview',
+    ];
+
+    /**
+     * A value a signal parameter of GType `$gtype` accepts: `[true, $value]`, or `[false, $why]`
+     * when the sweep cannot build one (the row is then skipped with that reason).
+     *
+     * @return array{true, mixed}|array{false, string}
+     */
+    private static function signalValueFor(string $gtype, object $target): array
     {
-        return match ($gtype) {
+        if ($gtype === 'GtkTextIter' && $target instanceof \Gtk4\GtkTextBuffer) {
+            return [true, $target->get_start_iter()];   // a buffer's signals take its own only
+        }
+        if ($gtype === 'GtkTextTag' && $target instanceof \Gtk4\GtkTextBuffer) {
+            $tag = new \Gtk4\GtkTextTag('swept');   // GTK only applies a tag of the buffer's table
+            $target->get_tag_table()->add($tag);
+            return [true, $tag];
+        }
+        $scalar = match ($gtype) {
             'gchararray' => 'x',
             'gint', 'guint', 'glong', 'gulong', 'gint64', 'guint64', 'gsize', 'gssize', 'gchar', 'guchar' => 1,
             'gdouble', 'gfloat' => 1.0,
             'gboolean' => true,
             'GStrv' => ['x'],
+            'GValue' => 'x',   // a value of any type: the marshaller carries the string as one
             'GVariant' => 'v',
-            // an enum's first case, an instance of a class with a no-argument constructor, or
-            // nothing (the row is then skipped, naming the type)
-            default => self::sampleOf('Gtk4\\' . $gtype),
+            default => null,
         };
+        if ($scalar !== null) {
+            return [true, $scalar];
+        }
+        if (isset(self::SIGNAL_INT_ENUMS[$gtype])) {
+            return [true, self::SIGNAL_INT_ENUMS[$gtype]];
+        }
+        if (isset(self::SIGNAL_VALUE_UNREACHABLE[$gtype])) {
+            return [false, "no $gtype: " . self::SIGNAL_VALUE_UNREACHABLE[$gtype]];
+        }
+        $class = 'Gtk4\\' . ($gtype === 'GParam' ? 'GParamSpec' : $gtype);
+        if (interface_exists($class) && class_exists($class . 'Object')) {
+            $class .= 'Object';   // the fallback wrap() uses for an implementation PHP has no class for
+        }
+        $value = enum_exists($class) || self::isFlags($class) ? self::sampleOf($class)
+            : (class_exists($class) || interface_exists($class) ? GtkInstances::make($class) : null);
+        if ($value !== null) {
+            return [true, $value];
+        }
+        $why = GtkInstances::UNREACHABLE[$class] ?? GtkInstances::ENVIRONMENTAL[$class] ?? null;
+        if ($why === null) {
+            self::fail("no value for a $gtype signal parameter, and no reason in SIGNAL_VALUE_UNREACHABLE");
+        }
+        return [false, "no $gtype: $why"];
     }
 
     /**
@@ -483,18 +551,27 @@ final class RobustnessTest extends GtkTestCase
         }
         $valid = [];
         foreach ($info['params'] as $gtype) {
-            $value = self::signalValueFor($gtype);
-            if ($value === null) {
+            [$ok, $value] = self::signalValueFor($gtype, $target);
+            if (!$ok) {
                 $this->sweeping = '';
-                self::markTestSkipped("no value for a $gtype parameter");
+                self::markTestSkipped((string) $value);
             }
             $valid[] = $value;
         }
+        if ($target instanceof \Gtk4\GtkNotebook && $signal === 'switch-page' && $valid[0] instanceof \Gtk4\GtkWidget) {
+            $target->append_page($valid[0], null);   // it switches to one of its own pages
+        }
+        if ($signal === 'enable-debugging' && $target instanceof \Gtk4\GtkWindow) {
+            $this->sweeping = '';
+            self::markTestSkipped("opens GTK's inspector: a second application in the process, watching "
+                . 'every widget the rest of the suite creates and destroys');
+        }
         try {
             $target->emit($signal, ...$valid);   // what a script may mean: survived, or refused
-        } catch (\LogicException) {
+        } catch (\LogicException $e) {
             // refused by emit_rules (src/core/gsignal.cpp); a TypeError or ValueError here is a
             // value the sweep got wrong or one the marshaller cannot convert, and fails the case
+            self::assertStringStartsWith('emit(): ', $e->getMessage(), 'refused by something else');
         }
         foreach ($info['params'] as $i => $gtype) {
             $hostile = match ($gtype) {

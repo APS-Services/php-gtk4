@@ -290,6 +290,28 @@ for ($i = 0; $i < $rounds; $i++) {
         $keep[] = $root;
     }
 }
+// GValue arguments (GtkDropTarget::drop): a boxed copy in, the held value out, a refusal.
+$target = new Gtk4\GtkDropTarget('string', Gtk4\GdkDragAction::COPY);
+$dropped = [];
+$target->connect('drop', function (Gtk4\GtkDropTarget $t, mixed $value) use (&$dropped): bool {
+    $dropped[] = $value;
+    return true;
+});
+for ($i = 0; $i < $rounds; $i++) {
+    $target->emit('drop', $i % 2 === 0 ? "drop $i" : $target, 0.0, 0.0);
+    try {
+        $target->emit('drop', [$i], 0.0, 0.0);
+        fwrite(STDERR, "an array crossed as a GValue\n");
+        exit(1);
+    } catch (TypeError) {
+    }
+}
+if (count($dropped) !== $rounds || $dropped[0] !== 'drop 0' || ($rounds > 1 && $dropped[1] !== $target)) {
+    fwrite(STDERR, "GValue drop wrong\n");
+    exit(1);
+}
+$dropped = [];
+$target = null;
 
 Gtk::set_exception_mode(ExceptionMode::Log);
 $app = new GtkApplication(null, 1 << 5);

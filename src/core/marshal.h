@@ -19,6 +19,11 @@ GType gtype_from_php_name(zend_string *name, uint32_t arg);
 GType gtype_for_class_name(const zend_string *name);
 // The reverse, so a getter answers in the spelling its setter accepts.
 zend_string *php_name_for_gtype(GType type);
+// The GType a PHP value is carried as when nobody names one (a GValue argument, a content
+// provider's payload): string, int64, double, boolean, or a GObject handle's own type. 0 when it
+// is none of those, with a TypeError thrown, positional for parameter `arg` (0: a GValue being
+// marshalled) - or unwrap()'s Error for a disposed handle.
+GType gtype_of_php_value(zval *pv, uint32_t arg);
 
 // zval -> GValue. Initialises *out with `type`; caller g_value_unset()s.
 // Returns false (exception thrown) if the value cannot be converted.

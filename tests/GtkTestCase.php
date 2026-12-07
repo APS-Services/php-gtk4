@@ -15,6 +15,9 @@ abstract class GtkTestCase extends TestCase
     /** @var list<GtkWindow> */
     private array $windows = [];
 
+    /** @var list<\Gtk4\GtkWidget> the toplevels alive before the test (earlier ones may leak) */
+    private array $toplevels = [];
+
     private bool $latched = false;
 
     /**
@@ -43,9 +46,47 @@ abstract class GtkTestCase extends TestCase
         return $c;
     }
 
+    /**
+     * A toplevel lives until it is destroyed, whoever drops the handle: one a test leaves
+     * behind stays for every later test, in whatever state the test put it, and GTK walks every
+     * toplevel on a theme or setting change (that walk crashed the suite on a swept one). Every
+     * window a test builds goes through window() or ownWindow(); one GTK opens (a dialog a
+     * method shows) is the test's to close. Destroyed here, so one leak fails one test, not
+     * every test after it; the class names are what tearDown() fails with.
+     *
+     * @return list<string>
+     */
+    private function destroyLeftToplevels(): array
+    {
+        $left = array_values(array_filter(
+            GtkWindow::list_toplevels(),
+            fn(\Gtk4\GtkWidget $w): bool => !in_array($w, $this->toplevels, true),
+        ));
+        $this->toplevels = [];
+        foreach ($left as $w) {
+            if ($w instanceof GtkWindow) {
+                $w->destroy();
+            }
+        }
+        return array_map(get_class(...), $left);
+    }
+
     protected function window(): GtkWindow
     {
-        $w = new GtkWindow();
+        return $this->ownWindow(new GtkWindow());
+    }
+
+    /**
+     * A window the test built itself, destroyed in tearDown() like window()'s: GTK keeps a
+     * toplevel alive until it is destroyed, whoever drops the handle, so one a test forgets
+     * stays for every later test.
+     *
+     * @template T of GtkWindow
+     * @param T $w
+     * @return T
+     */
+    protected function ownWindow(GtkWindow $w): GtkWindow
+    {
         $this->windows[] = $w;
         return $w;
     }
@@ -110,6 +151,7 @@ abstract class GtkTestCase extends TestCase
      */
     protected function setUp(): void
     {
+        $this->toplevels = GtkWindow::list_toplevels();
         $this->diagnostics = [];
         $this->notices = [];
         set_error_handler(function (int $severity, string $message): bool {
@@ -173,6 +215,16 @@ abstract class GtkTestCase extends TestCase
         }
         $this->windows = [];
         Gtk::set_exception_handler(null);
+        $leaked = $this->destroyLeftToplevels();
+        $this->failOnGtkComplaints();
+        if ($leaked !== []) {
+            self::fail('this test left toplevels behind: ' . implode(', ', $leaked));
+        }
+    }
+
+    /** The GTK-complaint gate of tearDown(): see expectsGtkCritical(). */
+    private function failOnGtkComplaints(): void
+    {
 
         $logs = array_values(array_filter(
             array_unique($this->diagnostics),

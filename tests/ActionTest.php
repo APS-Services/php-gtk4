@@ -11,7 +11,6 @@ use Gtk4\GObject;
 use Gtk4\GSimpleAction;
 use Gtk4\GtkApplication;
 use Gtk4\GtkButton;
-use Gtk4\GtkWindow;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** GSimpleAction, the GAction/GActionMap/GActionGroup interfaces, and GVariant <-> PHP mapping. */
@@ -285,7 +284,7 @@ final class ActionTest extends GtkTestCase
         });
         $app->add_action($say);
         $app->connect('activate', function (GtkApplication $a) use (&$got): void {
-            $win = new GtkWindow();
+            $win = $this->window();
             $win->set_application($a);
             $button = GtkButton::new_with_label('Say');
             $win->set_child($button);

@@ -33,7 +33,7 @@ bool to_php_supported(GType t) {
     case G_TYPE_PARAM:
       return true;
     case G_TYPE_BOXED:
-      return t == G_TYPE_STRV || t == G_TYPE_BYTES || t == G_TYPE_ERROR ||
+      return t == G_TYPE_STRV || t == G_TYPE_BYTES || t == G_TYPE_ERROR || t == G_TYPE_VALUE ||
              boxed_class_for_type(t) != nullptr || fundamental_class_for_type(t) != nullptr;
     case G_TYPE_VARIANT:
       return true;
@@ -129,6 +129,14 @@ void to_php(const GValue *v, zval *rv) {
           ZVAL_NULL(rv);
         else
           ZVAL_STRINGL(rv, g_variant_type_peek_string(vt), g_variant_type_get_string_length(vt));
+        return;
+      }
+      if (t == G_TYPE_VALUE) {  // a value of any type (GtkDropTarget::drop): the value it holds
+        const auto *inner = static_cast<const GValue *>(g_value_get_boxed(v));
+        if (inner == nullptr || !G_IS_VALUE(inner))
+          ZVAL_NULL(rv);
+        else
+          to_php(inner, rv);
         return;
       }
       if (t == G_TYPE_ERROR) {
@@ -263,6 +271,38 @@ GType gtype_for_class_name(const zend_string *name) {
   if (strchr(s, '\\') != nullptr) return 0;
   zend_class_entry *ce = class_for_gtype_name(s);
   return ce != nullptr ? gtype_for_class(ce) : 0;
+}
+
+// What a PHP value is offered as without a named type - see marshal.h.
+GType gtype_of_php_value(zval *pv, uint32_t arg) {
+  switch (Z_TYPE_P(pv)) {
+    case IS_STRING:
+      return G_TYPE_STRING;
+    case IS_LONG:
+      return G_TYPE_INT64;
+    case IS_DOUBLE:
+      return G_TYPE_DOUBLE;
+    case IS_TRUE:
+    case IS_FALSE:
+      return G_TYPE_BOOLEAN;
+    default:
+      break;
+  }
+  zend_class_entry *root = class_for_gtype(G_TYPE_OBJECT);
+  if (Z_TYPE_P(pv) == IS_OBJECT && root != nullptr && instanceof_function(Z_OBJCE_P(pv), root)) {
+    GObject *obj = unwrap(pv, G_TYPE_OBJECT);  // a disposed handle throws
+    return obj != nullptr ? G_OBJECT_TYPE(obj) : 0;
+  }
+  if (arg != 0) {
+    zend_argument_type_error(arg,
+                             "must be a string, int, float, bool or GObject handle to be offered "
+                             "without naming a type, %s given",
+                             zend_zval_value_name(pv));
+  } else {
+    zend_type_error("expected a string, int, float, bool or GObject handle for GValue, %s given",
+                    zend_zval_value_name(pv));
+  }
+  return 0;
 }
 
 // A GType named the way PHP names one - see marshal.h. The four scalars a payload realistically
@@ -501,6 +541,17 @@ bool to_gvalue(zval *pv, GType t, GValue *out) {
           return false;
         }
         g_value_take_boxed(out, g_variant_type_new(Z_STRVAL_P(pv)));
+        return true;
+      }
+      if (t == G_TYPE_VALUE) {  // a value of the type the PHP value has
+        const GType inner_type = gtype_of_php_value(pv, 0);
+        GValue inner = G_VALUE_INIT;
+        if (inner_type == 0 || !to_gvalue(pv, inner_type, &inner)) {
+          g_value_unset(out);
+          return false;
+        }
+        g_value_set_boxed(out, &inner);  // copies
+        g_value_unset(&inner);
         return true;
       }
       if (t == G_TYPE_ERROR) {  // the exception to_php() makes of one

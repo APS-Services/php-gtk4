@@ -9,14 +9,18 @@ use Gtk4\GObject;
 use Gtk4\GtkApplication;
 use Gtk4\GtkButton;
 use Gtk4\GtkDirectionType;
+use Gtk4\GtkFlowBox;
+use Gtk4\GtkGestureLongPress;
 use Gtk4\GtkLabel;
+use Gtk4\GtkNotebook;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkPaned;
 use Gtk4\GtkPopover;
 use Gtk4\GtkText;
+use Gtk4\GtkTextBuffer;
+use Gtk4\GtkTextTag;
 use Gtk4\GtkTextView;
 use Gtk4\GtkWidget;
-use Gtk4\GtkWindow;
 use PHPUnit\Framework\Attributes\TestWith;
 
 /** src/core/gsignal: connect(), marshalling of signal args, return values. */
@@ -188,7 +192,7 @@ final class SignalTest extends GtkTestCase
             'application' => new GtkApplication(null, GApplicationFlags::NON_UNIQUE),
             default => $this->shownChild(new GtkButton()),
         };
-        $args = str_starts_with($signal, 'window-') ? [new GtkWindow()] : [];
+        $args = str_starts_with($signal, 'window-') ? [$this->window()] : [];
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage("emit(): $message");
@@ -267,6 +271,78 @@ final class SignalTest extends GtkTestCase
             $widget->unparent();   // a button finalized with a popover still parented warns
         }
         $this->addToAssertionCount(1);
+    }
+
+    /**
+     * Arguments GTK's class handlers trust their emitter with: a text iterator of another buffer
+     * (delete-range edited that buffer through this one: SIGSEGV), a widget that is no page of
+     * the notebook (switch-page: SIGSEGV), a movement step GtkFlowBox does not handle
+     * (move-cursor: "code should not be reached", an abort).
+     */
+    public function testAnArgumentGtkTrustsIsCheckedBeforeItArrives(): void
+    {
+        $buffer = new GtkTextBuffer();
+        $buffer->set_text('hello');
+        $foreign = new GtkTextBuffer();
+        $notebook = new GtkNotebook();
+        $page = new GtkLabel('page');
+        $notebook->append_page($page, null);
+        $box = new GtkFlowBox();
+        $tag = new GtkTextTag('t');
+        $buffer->get_tag_table()->add($tag);
+
+        $refusals = [
+            [fn() => $buffer->emit('delete-range', $foreign->get_start_iter(), $buffer->get_end_iter()),
+                'Argument #2 must be an iterator of this GtkTextBuffer'],
+            [fn() => $buffer->emit('delete-range', $buffer->get_start_iter(), $foreign->get_end_iter()),
+                'Argument #3 must be an iterator of this GtkTextBuffer'],
+            [fn() => $notebook->emit('switch-page', new GtkLabel('stranger'), 0),
+                'Argument #2 must be a page of this GtkNotebook'],
+            [fn() => $box->emit('move-cursor', 0, 1, false, false),
+                'Argument #2 must be a step GtkFlowBox handles'],
+            [fn() => $buffer->emit('apply-tag', $tag, $buffer->get_start_iter(), $foreign->get_end_iter()),
+                'Argument #4 must be an iterator of this GtkTextBuffer'],
+        ];
+        foreach ($refusals as [$emit, $message]) {
+            try {
+                $emit();
+                self::fail("accepted: $message");
+            } catch (\ValueError $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
+
+        $buffer->emit('delete-range', $buffer->get_start_iter(), $buffer->get_iter_at_offset(2));
+        self::assertSame('llo', $buffer->get_text($buffer->get_start_iter(), $buffer->get_end_iter(), false));
+        $notebook->emit('switch-page', $page, 0);
+        foreach (range(0, 9) as $step) {   // GtkMovementStep: 1, 3, 7 and 8 are the ones it handles
+            try {
+                $box->emit('move-cursor', $step, 1, false, false);
+                self::assertContains($step, [1, 3, 7, 8], "step $step reached GTK");
+            } catch (\ValueError) {
+                self::assertNotContains($step, [1, 3, 7, 8], "step $step was refused");
+            }
+        }
+    }
+
+    /**
+     * GTK emits a gesture's sequence signals only for a sequence it tracks, and its handlers rely
+     * on that: GtkGestureLongPress::update read the point of an untracked one uninitialised and
+     * measured the drag threshold with it. No sequence is tracked without real input.
+     */
+    #[TestWith(['begin'])]
+    #[TestWith(['update'])]
+    #[TestWith(['end'])]
+    #[TestWith(['cancel'])]
+    public function testAGestureSignalNeedsASequenceTheGestureTracks(string $signal): void
+    {
+        $gesture = new GtkGestureLongPress();
+        $button = new GtkButton();
+        $button->add_controller($gesture);   // a widget is not enough
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #2 must be a sequence this GtkGestureLongPress tracks');
+        $gesture->emit($signal, null);
     }
 
     private function shownChild(GtkWidget $child): GtkWidget

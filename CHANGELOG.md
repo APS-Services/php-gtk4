@@ -35,6 +35,16 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   crashed the process, or handed GLib a NULL instance.
 - A `Gtk4\GError` converts to a `GError` argument, so `emit()` of a signal that takes one (WebKit's
   `load-failed`) works; it was refused with "expected GError, Gtk4\GError given".
+- `emit()` checks the arguments a class handler trusts: a `GtkTextIter` of another buffer on a `GtkTextBuffer`
+  signal (`delete-range` edited through it: a crash), a widget that is no page for `GtkNotebook::switch-page`
+  (a crash), a step `GtkFlowBox::move-cursor` does not handle (an abort) and a sequence a `GtkGesture` does
+  not track (`GtkGestureLongPress::update` measured a point it never read) are a `ValueError`.
+- `GtkDropTarget::drop` hands its handler the dropped value; a real drop raised "unsupported GType GValue" and
+  the handler never ran. A `GValue` argument converts from a string, int, float, bool or GObject handle.
+- `GdkContentProvider::new_for_value()` with an object that is no GObject handle (`new stdClass()`, a
+  `GdkRGBA`) is a `TypeError`; it crashed the process.
+- A `Gtk4\GError` whose message or domain is no GLib string, or whose code does not fit a C `int`, is a
+  `ValueError` wherever one is passed to GLib; GLib cut the message at a null byte and wrapped the code.
 - An object whose `__toString()` throws no longer overwrites a string property or list element with `""`
   before the exception arrives, no longer starts `GApplication::run()` when it is an argument, and is
   reported like any other exception when a `GtkScale` format callback returns it.

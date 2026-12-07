@@ -387,6 +387,29 @@ final class MarshalTest extends GtkTestCase
     }
 
     /**
+     * A GValue argument - a value of any type, GtkDropTarget::drop's payload - carries the type
+     * of the PHP value both ways; it was "unsupported GType GValue" before.
+     */
+    public function testAGValueArgumentCarriesTheValueItHolds(): void
+    {
+        $target = new \Gtk4\GtkDropTarget('string', \Gtk4\GdkDragAction::COPY);
+        $got = [];
+        $target->connect('drop', function (\Gtk4\GtkDropTarget $t, mixed $value) use (&$got): bool {
+            $got[] = $value;
+            return true;
+        });
+        $label = new \Gtk4\GtkLabel('x');
+        foreach (['text', 42, 2.5, false, $label, null] as $value) {
+            $target->emit('drop', $value, 0.0, 0.0);
+        }
+        self::assertSame(['text', 42, 2.5, false, $label, null], $got);
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('expected a string, int, float, bool or GObject handle for GValue, array given');
+        $target->emit('drop', [], 0.0, 0.0);
+    }
+
+    /**
      * zval_get_string() answers "" when __toString() throws; the value was then written and the
      * exception arrived afterwards. Nothing is written now.
      */

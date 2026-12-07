@@ -14,7 +14,7 @@ final class GtkAboutDialogSmokeTest extends GtkTestCase
 {
     private function subject(): GtkAboutDialog
     {
-        return new GtkAboutDialog();
+        return $this->ownWindow(new GtkAboutDialog());
     }
 
     public function testConstructs(): void

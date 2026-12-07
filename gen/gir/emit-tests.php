@@ -78,6 +78,17 @@ trait EmitsTests
         };
     }
 
+    /** Whether $n is a GtkWindow or derives from one: a toplevel, alive until destroyed. */
+    private function isWindow(Node $n): bool
+    {
+        for ($q = $n->qname(); $q !== null; $q = $this->gir->types[$q]->parent ?? null) {
+            if ($q === 'Gtk.Window') {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function smokeTest(Node $n, string $php, string $stub): ?string
     {
         $methods = self::stubMethods($stub);
@@ -111,6 +122,9 @@ trait EmitsTests
         if ($subject === null) {
             $this->skip($n, 'smoke test', 'no constructor or factory whose parameters can be sampled');
             return null;
+        }
+        if ($php !== 'GtkWindow' && $this->isWindow($n)) {
+            $subject = "\$this->ownWindow($subject)";   // GTK keeps a toplevel until it is destroyed
         }
         // --- setter/getter pairs
         $lines = [];

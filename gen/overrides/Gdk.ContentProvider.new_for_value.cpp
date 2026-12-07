@@ -20,19 +20,8 @@ ZEND_METHOD(Gtk4_GdkContentProvider, new_for_value) {
     t = gtype_from_php_name(type, 2);
     if (t == 0) RETURN_THROWS();
   } else {
-    switch (Z_TYPE_P(value)) {
-      case IS_STRING: t = G_TYPE_STRING; break;
-      case IS_LONG: t = G_TYPE_INT64; break;
-      case IS_DOUBLE: t = G_TYPE_DOUBLE; break;
-      case IS_TRUE:
-      case IS_FALSE: t = G_TYPE_BOOLEAN; break;
-      case IS_OBJECT: t = G_OBJECT_TYPE(unwrap(value, G_TYPE_OBJECT)); break;
-      default:
-        zend_argument_type_error(1, "must be a string, int, float, bool or GObject handle to be "
-                                    "offered without naming a type");
-        RETURN_THROWS();
-    }
-    if (EG(exception) != nullptr) RETURN_THROWS();
+    t = gtype_of_php_value(value, 1);
+    if (t == 0) RETURN_THROWS();
   }
   GValue gv = G_VALUE_INIT;
   if (!to_gvalue(value, t, &gv)) RETURN_THROWS();

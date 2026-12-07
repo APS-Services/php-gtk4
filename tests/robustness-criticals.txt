@@ -79,6 +79,9 @@ Gtk4\GApplication::run#arguments	optional
 # A label emitting mnemonic-activate with no mnemonic widget: "Couldn't find a target for a
 # mnemonic activation", GTK's own advice for a call that has nothing to activate.
 Gtk4\GtkLabel::mnemonic-activate#emit
+# parsing-error's default handler prints the error it is handed ("Theme parser error: ..."):
+# reporting is what the signal is for.
+Gtk4\GtkCssProvider::parsing-error#emit
 Gtk4\GtkPrintOperation::$current_page#properties
 Gtk4\GtkPrintOperation::$n_pages#properties
 Gtk4\GdkPixbuf::new_from_xpm_data#arguments

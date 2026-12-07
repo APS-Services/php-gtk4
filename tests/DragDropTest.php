@@ -16,6 +16,7 @@ use Gtk4\GtkDragSource;
 use Gtk4\GtkDropTarget;
 use Gtk4\GtkDropTargetAsync;
 use PhpGtk4\Tests\Subclass\RecordingContentProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Drag and drop, and the typed clipboard payloads that share its machinery. A drag carries a
@@ -103,6 +104,36 @@ final class DragDropTest extends GtkTestCase
     public function testADropTargetHasNoValueOutsideADrop(): void
     {
         self::assertNull(new GtkDropTarget('string', GdkDragAction::COPY)->get_value());
+    }
+
+    /**
+     * drop hands its handler the dropped value as a GValue, which the marshaller did not
+     * convert either way: a real drop raised "to_php: unsupported GType GValue" and the handler
+     * never ran, and emit() could not build one.
+     */
+    public function testADropHandlerReceivesTheDroppedValue(): void
+    {
+        $target = new GtkDropTarget('string', GdkDragAction::COPY);
+        $got = [];
+        $target->connect('drop', function (GtkDropTarget $t, mixed $value, float $x, float $y) use (&$got): bool {
+            $got[] = [$value, $x, $y];
+            return true;
+        });
+
+        self::assertTrue($target->emit('drop', 'text', 1.0, 2.0), 'the handler answers the drop');
+        self::assertSame([['text', 1.0, 2.0]], $got);
+    }
+
+    /** An object that is no GObject handle reached G_OBJECT_TYPE() as NULL: a SIGSEGV. */
+    #[TestWith(['stdClass'])]
+    #[TestWith(['GdkRGBA'])]
+    public function testAProviderRefusesAnObjectThatIsNoGObject(string $kind): void
+    {
+        $value = $kind === 'stdClass' ? new \stdClass() : new \Gtk4\GdkRGBA();
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('Argument #1 ($value) must be a string, int, float, bool or GObject handle');
+        GdkContentProvider::new_for_value($value);
     }
 
     public function testADropTargetRefusesAnUnknownType(): void

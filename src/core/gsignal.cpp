@@ -162,6 +162,56 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
   return true;
 }
 
+// Arguments a class handler trusts its emitter with, where GTK's own emitters only ever pass
+// what fits: an iterator of the buffer the signal is on (GtkTextBuffer's handlers edit through
+// it: another buffer's iterator was a SIGSEGV), a page of the notebook (switch-page looked the
+// child up and used the miss), a step GtkFlowBox::move-cursor handles (any other is an abort), a
+// sequence the gesture tracks (GtkGesture's begin/update/end/cancel/sequence-state-changed:
+// GtkGestureLongPress::update read the point of an untracked one uninitialised).
+// False with a ValueError pending, numbered as emit()'s argument.
+bool arguments_fit_handler(GObject *obj, const GSignalQuery &query, const GValue *params) {
+  const bool text_buffer = g_type_is_a(G_OBJECT_TYPE(obj), GTK_TYPE_TEXT_BUFFER) != FALSE;
+  for (guint i = 0; i < query.n_params && text_buffer; i++) {
+    if (G_VALUE_TYPE(&params[i]) != GTK_TYPE_TEXT_ITER) continue;
+    const auto *iter = static_cast<const GtkTextIter *>(g_value_get_boxed(&params[i]));
+    if (iter == nullptr || gtk_text_iter_get_buffer(iter) != GTK_TEXT_BUFFER(obj)) {
+      zend_argument_value_error(i + 2, "must be an iterator of this GtkTextBuffer");
+      return false;
+    }
+  }
+  if (query.itype == GTK_TYPE_NOTEBOOK && g_strcmp0(query.signal_name, "switch-page") == 0) {
+    auto *child = static_cast<GtkWidget *>(g_value_get_object(&params[0]));
+    if (child == nullptr || gtk_notebook_page_num(GTK_NOTEBOOK(obj), child) == -1) {
+      zend_argument_value_error(2, "must be a page of this GtkNotebook");
+      return false;
+    }
+  }
+  if (query.itype == GTK_TYPE_GESTURE && query.n_params > 0 &&
+      (query.param_types[0] & ~G_SIGNAL_TYPE_STATIC_SCOPE) == GDK_TYPE_EVENT_SEQUENCE) {
+    auto *sequence = static_cast<GdkEventSequence *>(g_value_get_boxed(&params[0]));
+    if (gtk_gesture_handles_sequence(GTK_GESTURE(obj), sequence) == FALSE) {
+      zend_argument_value_error(2, "must be a sequence this %s tracks (only input starts one)",
+                                G_OBJECT_TYPE_NAME(obj));
+      return false;
+    }
+  }
+  if (query.itype == GTK_TYPE_FLOW_BOX && g_strcmp0(query.signal_name, "move-cursor") == 0) {
+    switch (g_value_get_enum(&params[0])) {
+      case GTK_MOVEMENT_VISUAL_POSITIONS:
+      case GTK_MOVEMENT_DISPLAY_LINES:
+      case GTK_MOVEMENT_PAGES:
+      case GTK_MOVEMENT_BUFFER_ENDS:
+        break;
+      default:
+        zend_argument_value_error(2,
+                                  "must be a step GtkFlowBox handles (VISUAL_POSITIONS, "
+                                  "DISPLAY_LINES, PAGES or BUFFER_ENDS)");
+        return false;
+    }
+  }
+  return true;
+}
+
 // Signals emit() refuses, found by RobustnessTest's signal sweep: their class handlers crash,
 // abort or complain when a script emits them. Keyed on the class that owns the signal, so a
 // subclass signal of the same name is not caught.
@@ -379,7 +429,6 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
   }
   GSignalQuery query;
   g_signal_query(signal_id, &query);
-  if (!emit_allowed(obj, query)) RETURN_THROWS();
   if (query.n_params != argc) {
     zend_argument_count_error("signal '%s' takes %u argument(s), %u given", ZSTR_VAL(signal),
                               query.n_params, argc);
@@ -397,7 +446,9 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
     ok = phpgtk::to_gvalue(&args[i], query.param_types[i] & ~G_SIGNAL_TYPE_STATIC_SCOPE,
                            &values[i + 1]);
   }
-  ok = ok && text_lengths_fit(values + 1, argc);
+  // after the conversion: a value of the wrong type is a TypeError on a refused signal too
+  ok = ok && emit_allowed(obj, query) && text_lengths_fit(values + 1, argc) &&
+       arguments_fit_handler(obj, query, values + 1);
   if (ok) {
     GValue ret = G_VALUE_INIT;
     const GType rtype = query.return_type & ~G_SIGNAL_TYPE_STATIC_SCOPE;
