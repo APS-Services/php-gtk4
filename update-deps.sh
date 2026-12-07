@@ -225,10 +225,16 @@ if enabled gvsbuild; then
     cur_sha=$(sed -n "s/^[[:space:]]*GVSBUILD_SHA256:[[:space:]]*'\([^']*\)'.*/\1/p" "$recipe")
     [[ -n "$cur_ver" ]] || fail "$recipe: no GVSBUILD_VERSION pin"
     new_ver=$(latest_tag wingtk/gvsbuild || true)
+    # A release Renovate is told to skip (allowedVersions: "!/<regex>/") is known to break the build:
+    # the comment above GVSBUILD_VERSION says why. Report it, never write it.
+    excluded=$(sed -n '/matchPackageNames: \["wingtk\/gvsbuild"\]/,/}/s/.*allowedVersions: "!\/\(.*\)\/".*/\1/p' \
+        .github/renovate.json5 | sed 's/\\\\/\\/g')
     if [[ -z "$new_ver" ]]; then
         note "could not reach the gvsbuild releases API; pin stays at $cur_ver"
     elif [[ "$new_ver" == "$cur_ver" ]]; then
         ok "GVSBUILD_VERSION $cur_ver (newest)"
+    elif [[ -n "$excluded" ]] && grep -Eq -- "$excluded" <<<"$new_ver"; then
+        note "gvsbuild $new_ver is excluded in .github/renovate.json5; pin stays at $cur_ver"
     else
         behind
         printf '  gvsbuild %s -> %s\n' "$cur_ver" "$new_ver"

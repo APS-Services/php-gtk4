@@ -628,7 +628,7 @@ final class TypeMap
         $base = ['name' => $name, 'arg' => "&$name", 'post' => [], 'add' => ''];
         if ($p->callerAllocates) {
             $node = $this->gir->types[$t->name] ?? null;
-            $isKnownRecord = $node !== null && $node->kind === 'record'
+            $isKnownRecord = $node !== null && $node->kind === 'record' && $node->ctype !== null
                 && $node->gtypeName !== null && $this->types->known($t->name);
             if (!$isKnownRecord) {
                 return null;
@@ -663,7 +663,10 @@ final class TypeMap
             return null;
         }
         [$typeMacro] = macroParts($this->gir, $node);
-        if ($node->kind === 'enum' && $node->gtypeName !== null && $this->types->known($t->name)) {
+        if (
+            $node->kind === 'enum' && $node->ctype !== null && $node->gtypeName !== null
+            && $this->types->known($t->name)
+        ) {
             return $base + ['ctype' => $node->ctype, 'init' => "static_cast<{$node->ctype}>(0)", 'kind' => 'enum',
                 'phpType' => phpClass($node),
                 'toZval' => fn(string $z) => ["enum_to_php($typeMacro, static_cast<gint>($name), $z);"]];

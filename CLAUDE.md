@@ -256,7 +256,7 @@ only as true as the code behind it, and every new element is checked against the
 
 ## Tests
 
-Two harnesses. **PHPUnit 12** (`tests/*.php`, `composer install` once; `vendor/` is gitignored) is
+Two harnesses. **PHPUnit 13** (`tests/*.php`, `composer install` once; `vendor/` is gitignored) is
 the primary one and where every new class/method is tested. **`tests/phpt/`** is php-src's
 `run-tests.php`, run by `./ci.sh --only=phpt`, and only carries assertions PHPUnit structurally
 cannot make (see the end of this section).

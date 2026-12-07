@@ -52,6 +52,7 @@ Gtk::set_exception_handler(function () use (&$reported): void {
 });
 
 $keep = [];
+$hits = 0;
 for ($i = 0; $i < $rounds; $i++) {
     $w = new GtkWindow();
     $w->set_title("w$i");
@@ -60,7 +61,7 @@ for ($i = 0; $i < $rounds; $i++) {
     $ids = [];
     for ($j = 0; $j < 5; $j++) {
         $ids[] = $w->connect('notify::title', function (GObject $o, Gtk4\GParamSpec $p) use (&$hits, $j): void {
-            $hits = ($hits ?? 0) + $j;
+            $hits += $j;
         });
     }
     $ids[] = $w->connect_after('notify::title', fn() => null);

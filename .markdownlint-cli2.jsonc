@@ -28,6 +28,8 @@
     // Bare URLs are wrapped in <> or []() everywhere; keep MD034 on.
     // Inline HTML is not used in these docs; keep MD033 on.
   },
+  // Only what git tracks or would track: a git-ignored scratch file is no one's documentation.
+  "gitignore": true,
   "globs": ["**/*.md"],
   "ignores": [
     "vendor/**",

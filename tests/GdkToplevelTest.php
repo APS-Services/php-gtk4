@@ -44,7 +44,7 @@ final class GdkToplevelTest extends GtkTestCase
         self::assertInstanceOf(GdkToplevel::class, $surface);
         self::assertInstanceOf(GdkSurface::class, $surface);
         self::assertGreaterThan(0, $surface->get_width(), 'GdkSurface methods are inherited');
-        self::assertSame($surface, $this->win?->get_surface(), 'one handle per surface');
+        self::assertSame($surface, $this->win->get_surface(), 'one handle per surface');
     }
 
     public function testStateIsTheFlagsIntBothWays(): void

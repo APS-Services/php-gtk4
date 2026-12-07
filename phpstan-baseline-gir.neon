@@ -271,18 +271,6 @@ parameters:
 			path: gen/gir/type-map.php
 
 		-
-			message: '#^Method PhpGtk4\\Gen\\TypeMap\:\:outMapping\(\) should return array\{name\: string, ctype\: string, init\: string, kind\: string, phpType\: string, arg\: string, add\: string, toZval\: callable\(string\)\: list\<string\>, \.\.\.\}\|null but returns array\{ctype\: string\|null, init\: ''\{\}'', kind\: ''boxed'', phpType\: string, toZval\: Closure\(string\)\: array\{non\-falsy\-string\}, name\: string, arg\: non\-falsy\-string, post\: array\{\}, \.\.\.\}\.$#'
-			identifier: return.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Method PhpGtk4\\Gen\\TypeMap\:\:outMapping\(\) should return array\{name\: string, ctype\: string, init\: string, kind\: string, phpType\: string, arg\: string, add\: string, toZval\: callable\(string\)\: list\<string\>, \.\.\.\}\|null but returns array\{ctype\: string\|null, init\: non\-falsy\-string, kind\: ''enum'', phpType\: string, toZval\: Closure\(string\)\: array\{non\-falsy\-string\}, name\: string, arg\: non\-falsy\-string, post\: array\{\}, \.\.\.\}\.$#'
-			identifier: return.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
 			message: '#^Method PhpGtk4\\Gen\\TypeMap\:\:outScalar\(\) has parameter \$o with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

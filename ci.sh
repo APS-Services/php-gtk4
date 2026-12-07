@@ -420,7 +420,7 @@ stage_php_qa() {
 
     if substep style; then
         step "phplint (-j $JOBS)"
-        "${run[@]}" vendor/bin/phplint -j "$JOBS" --no-progress || status=1
+        "${run[@]}" vendor/bin/phplint lint -j "$JOBS" --no-progress || status=1
 
         # phpcbf exits 1 when it fixed something, so phpcs is what gates either way -
         # and it is the only one that reports what no fixer can repair (line length).
