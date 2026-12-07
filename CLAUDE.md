@@ -317,8 +317,10 @@ display, and calls `Gtk::init()` once.
   `TypeDeclarationTest` — so a class is either live in both or skipped by both. Adding a branch
   puts a whole method surface under both; `GtkInstances::UNREACHABLE` names what nothing can
   build and why (real input events, a drag, the widget-interface `*Object` fallbacks `wrap()`
-  never reaches), and those reasons are what the remaining skips print. `release()` (called from
-  both tearDowns) drops the owners a handle needs alive.
+  never reaches), and those reasons are what the remaining skips print. A fallback whose methods
+  only alias its interfaces, each implemented by a class the factory builds, is no gap and no
+  test case: `isInterfaceFallback()` leaves it out of both sweeps, and `GtkInstancesTest` proves
+  the aliasing. `release()` (called from both tearDowns) drops the owners a handle needs alive.
 - The two `Gtk::testing_*` hooks — `testing_iterate_nested()` (a GTK-internal nested main loop)
   and `testing_run_dispose()` — are compiled into **every** build. They exist for tests that need
   C-driven behaviour PHP cannot produce; their docblocks say they are not part of the supported
@@ -458,7 +460,8 @@ and a release runs it regardless), on Ubuntu 24.04 (`fail-fast: false`;
 failing `.out`/`.diff` files upload as the `phpt-failures-php*-<ts>` artifact), plus `sanitizers`
 (`ci.sh --only=valgrind` + `--only=asan`) and a
 `webkit` job on 8.5 (`--enable-gtk4-webkit` build, load and the whole PHPUnit suite — the only run
-in which the `WebKit*`/`JSC*` classes and their tests exist), a `gl` job on 8.5 (the whole PHPUnit suite
+in which the `WebKit*`/`JSC*` classes and their tests exist — plus `WebKitWebViewTest` once more on the GL
+renderer, where a snapshot must render instead of skipping), a `gl` job on 8.5 (the whole PHPUnit suite
 on GTK's GL renderer, `GTK4_TEST_GL=1`, Mesa's llvmpipe under Xvfb: every other run draws with cairo, the
 applications draw with GL; no phpt or sanitizers there; not a required check), and `newer-gtk`: the
 floor's checks on a

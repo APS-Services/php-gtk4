@@ -290,7 +290,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pkg-config libgtk-4-dev libwebkitgtk-6.0-dev glib-networking xvfb libxtst6 dbus build-essential
+            pkg-config libgtk-4-dev libwebkitgtk-6.0-dev glib-networking xvfb libxtst6 dbus build-essential \
+            libegl-mesa0 libgl1-mesa-dri
 
       - name: Build and load with WebKit
         run: GTK4_CONFIGURE_ARGS=--enable-gtk4-webkit ./ci.sh --only=build,load
@@ -306,6 +307,11 @@ jobs:
 
       - name: Run PHPUnit
         run: ./ci.sh --only=test -- --log-junit phpunit-junit.xml --log-events-text phpunit-events.txt --display-warnings
+
+      # With GL off WebKit answers a snapshot with a GError and the test skips; on llvmpipe it must
+      # render, and WebKitWebViewTest fails instead of skipping (WorkflowsTest pins this step).
+      - name: Run WebKitWebViewTest on the GL renderer
+        run: GTK4_TEST_GL=1 ./tests/run.sh --filter WebKitWebViewTest
 
       - name: Name the last test on a crash
         if: failure()

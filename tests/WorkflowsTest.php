@@ -218,6 +218,19 @@ final class WorkflowsTest extends TestCase
     }
 
     /**
+     * Only GL lets WebKit render a snapshot under Xvfb, and only the webkit job has WebKit:
+     * without this step WebKitWebViewTest::testASnapshotIsATexture() skips in every CI run.
+     */
+    public function testTheWebKitSnapshotIsTakenOnTheGlRenderer(): void
+    {
+        $yml = (string) file_get_contents(self::WORKFLOWS . '/tests.yml');
+        $found = preg_match('/^  webkit:\n(.*?)(?=^  [\w-]+:\n)/ms', $yml, $job);
+        self::assertSame(1, $found, 'tests.yml has no webkit job');
+        self::assertStringContainsString('GTK4_TEST_GL=1 ./tests/run.sh --filter WebKitWebViewTest', $job[1]);
+        self::assertStringContainsString('libgl1-mesa-dri', $job[1], 'no llvmpipe for the GL step');
+    }
+
+    /**
      * `PHP 8.5` / `PHP 8.6` are required status checks and they are the NTS cells, so whatever
      * the `changes` job decides, NTS has to be in it - a matrix that leaves a required cell out
      * is the same dead end as a workflow that never starts, just harder to see.

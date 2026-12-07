@@ -160,6 +160,85 @@ final class GtkInstances
     }
 
     /**
+     * Whether $class is the generated fallback of an interface (`Gtk4\GtkEditableObject` for
+     * `GtkEditable`) whose code the sweeps run anyway: each of its methods is an
+     * `@implementation-alias` that a class nothing excuses carries too, so it is the same C
+     * function reached through that class. The sweeps leave such a class out instead of skipping
+     * it; GtkInstancesTest::testAFallbackClassOnlyAliasesItsInterface() proves the implementors are
+     * built. `GAsyncResultObject` is no such class: GTask declares its own get_source_object().
+     *
+     * @param class-string $class
+     */
+    public static function isInterfaceFallback(string $class): bool
+    {
+        if (
+            !isset(self::UNREACHABLE[$class]) || !str_ends_with($class, 'Object')
+            || !interface_exists(substr($class, 0, -strlen('Object')))
+        ) {
+            return false;
+        }
+        foreach (self::aliasesOf($class) as $alias) {
+            if (self::implementorOf($alias) === null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A registered class nothing excuses whose method is the same alias, or null. $alias is a
+     * `Gtk4\<Interface>::<method>` target; '' (a method with C code of its own) has none.
+     *
+     * @return class-string|null
+     */
+    public static function implementorOf(string $alias): ?string
+    {
+        if ($alias === '') {
+            return null;
+        }
+        $method = substr($alias, strrpos($alias, ':') + 1);
+        foreach (new \ReflectionExtension('gtk4')->getClasses() as $rc) {
+            $name = $rc->getName();
+            $same = (self::aliasesOf($name)[$method] ?? '') === $alias;
+            if ($same && !$rc->isInterface() && !isset(self::UNREACHABLE[$name])) {
+                return $name;
+            }
+        }
+        return null;
+    }
+
+    /** @var array<string, array<string, string>>|null class => method => alias target, from the stubs */
+    private static ?array $aliases = null;
+
+    /**
+     * The `@implementation-alias` target of each method $class declares, as the stubs write it
+     * ('' for a method with C code of its own).
+     *
+     * @return array<string, string>
+     */
+    public static function aliasesOf(string $class): array
+    {
+        if (self::$aliases === null) {
+            self::$aliases = [];
+            $stubs = [__DIR__ . '/../src/gtk4.stub.php', ...glob(__DIR__ . '/../src/*/*.stub.php') ?: []];
+            foreach ($stubs as $file) {
+                $text = (string) file_get_contents($file);
+                $declaration = '/^(?:final |abstract )?class (\w+)\b[^{]*\{(.*?)^\}/ms';
+                preg_match_all($declaration, $text, $classes, PREG_SET_ORDER);
+                foreach ($classes as [, $short, $body]) {
+                    $method = '/(?:@implementation-alias (\S+)\s*\*\/\s*)?public (?:static )?function (\w+)\(/';
+                    preg_match_all($method, $body, $methods, PREG_SET_ORDER);
+                    self::$aliases['Gtk4\\' . $short] = [];
+                    foreach ($methods as [, $alias, $name]) {
+                        self::$aliases['Gtk4\\' . $short][$name] = $alias;
+                    }
+                }
+            }
+        }
+        return self::$aliases[$class] ?? [];
+    }
+
+    /**
      * An instance of $class, or null when nothing can build one.
      *
      * @param class-string $class

@@ -138,6 +138,68 @@ final class GtkInstancesTest extends GtkTestCase
         }
     }
 
+    /**
+     * The sweeps leave the interface fallbacks out ({@see GtkInstances::isInterfaceFallback()}),
+     * and this is what makes that lose nothing: every method a fallback declares is an alias of
+     * an interface's one C implementation, and the factory builds a class whose method is the same
+     * alias, so the sweeps already run that code through it. A fallback that does not qualify
+     * stays a skip with its reason.
+     *
+     * @param class-string $class
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unreachableClasses')]
+    public function testAFallbackClassOnlyAliasesItsInterface(string $class, string $reason): void
+    {
+        if (!GtkInstances::isInterfaceFallback($class)) {
+            $this->expectNotToPerformAssertions();
+            return;
+        }
+        $aliases = GtkInstances::aliasesOf($class);
+        $declared = array_filter(
+            new ReflectionClass($class)->getMethods(),
+            static fn(\ReflectionMethod $m): bool
+                => $m->getDeclaringClass()->getName() === $class && !$m->isConstructor(),
+        );
+        self::assertCount(count($declared), $aliases, "$class: the stub and the class disagree on its methods");
+        foreach ($aliases as $method => $alias) {
+            self::assertTrue(
+                in_array(strstr($alias, '::', true), class_implements($class), true),
+                "$class::$method() aliases $alias, no interface it implements",
+            );
+            $implementor = GtkInstances::implementorOf($alias);
+            self::assertNotNull($implementor, "no class the sweeps reach shares $alias");
+            $built = GtkInstances::make($implementor);
+            self::assertNotNull($built, "the sweeps build no $implementor, which shares $alias");
+            GtkInstances::release();
+        }
+    }
+
+    /**
+     * GTask, GAsyncResult's only implementor, declares its own get_source_object()
+     * (g_task_get_source_object()) instead of aliasing the interface's, so the C code of
+     * GAsyncResultObject::get_source_object() runs through no class the sweeps build: a gap,
+     * which keeps its skip.
+     */
+    public function testAFallbackWhoseCodeNoBuiltClassSharesKeepsItsSkip(): void
+    {
+        self::assertFalse(GtkInstances::isInterfaceFallback(\Gtk4\GAsyncResultObject::class));
+        self::assertTrue(GtkInstances::isInterfaceFallback(\Gtk4\GtkEditableObject::class));
+    }
+
+    /**
+     * aliasesOf() reads the stubs on its first call: that call must answer for the class it was
+     * asked about too (a variable once shadowed the argument, so the first lookup came back empty
+     * and the first fallback a run checked passed with nothing compared).
+     */
+    public function testTheFirstAliasLookupAnswersForItsClass(): void
+    {
+        new \ReflectionProperty(GtkInstances::class, 'aliases')->setValue(null, null);
+        self::assertSame(
+            'Gtk4\\GtkEditable::delete_text',
+            GtkInstances::aliasesOf(\Gtk4\GtkEditableObject::class)['delete_text'] ?? null,
+        );
+    }
+
     /** The list is the exception, not the rule: the table has to carry its weight. */
     public function testTheListIsSmallerThanWhatTheFactoryCovers(): void
     {

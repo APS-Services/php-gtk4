@@ -311,7 +311,8 @@ final class RobustnessTest extends GtkTestCase
     public static function methods(): iterable
     {
         foreach (new ReflectionExtension('gtk4')->getClasses() as $class) {
-            if ($class->isEnum() || $class->isInterface()) {
+            // a fallback's methods are its interface's, swept through a class that implements it
+            if ($class->isEnum() || $class->isInterface() || GtkInstances::isInterfaceFallback($class->getName())) {
                 continue;
             }
             foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
@@ -367,6 +368,9 @@ final class RobustnessTest extends GtkTestCase
             }
             /** @var class-string $class */
             $class = 'Gtk4\\' . $short;
+            if (GtkInstances::isInterfaceFallback($class)) {
+                continue;   // the interface's properties, swept on a class that implements it
+            }
             preg_match_all('/@property(-read|-write)?\\s+(\\S+)\\s+\\$(\\w+)/', $doc, $tags, PREG_SET_ORDER);
             foreach ($tags as [, $access, $type, $name]) {
                 yield "$class::\$$name" => [$class, $name, $type, $access === '' ? 'both' : ltrim($access, '-')];

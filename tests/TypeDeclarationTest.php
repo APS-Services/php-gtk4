@@ -42,7 +42,8 @@ final class TypeDeclarationTest extends GtkTestCase
     public static function instantiableClasses(): iterable
     {
         foreach (new ReflectionExtension('gtk4')->getClasses() as $class) {
-            if ($class->isInterface() || $class->isEnum()) {
+            // a fallback's getters are its interface's, checked on a class that implements it
+            if ($class->isInterface() || $class->isEnum() || GtkInstances::isInterfaceFallback($class->getName())) {
                 continue;
             }
             yield $class->getName() => [$class->getName()];

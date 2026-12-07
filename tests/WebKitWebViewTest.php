@@ -275,7 +275,11 @@ final class WebKitWebViewTest extends GtkTestCase
         });
         if ($texture instanceof GError) {
             // Rendering under Xvfb without GL is at WebKit's mercy: the answer is a GError
-            // rather than a texture when its compositor has nothing to draw with.
+            // rather than a texture when its compositor has nothing to draw with. On the GL
+            // renderer (the webkit job's GTK4_TEST_GL=1 step) it has something, and must.
+            if (getenv('GTK4_TEST_GL') === '1') {
+                self::fail('WebKit could not render a snapshot on the GL renderer: ' . $texture->getMessage());
+            }
             self::markTestSkipped('WebKit could not render a snapshot here: ' . $texture->getMessage());
         }
         self::assertInstanceOf(GdkTexture::class, $texture);
