@@ -645,7 +645,11 @@ stage_phpt() {
     if [[ -f gtk4.so ]] && ! cmp -s gtk4.so modules/gtk4.so; then cp -f gtk4.so modules/gtk4.so; fi
     # GTK_A11Y=none: these tests compare stderr, and a session bus without an a11y service (CI
     # runners) makes GTK print "Unable to acquire the address of the accessibility bus".
-    env GTK_A11Y=none GSK_RENDERER=cairo "$GL_OFF" GDK_BACKEND=x11 xvfb-run -a make --no-print-directory test TESTS="$PHPT_TESTS" \
+    # -noreset: every test is its own X client, and an X server resets when its last client
+    # leaves - a test that connects during that reset gets ECONNRESET, Gtk::init() returns
+    # false and the test dies of SIGSEGV at its first widget (shutdown-subtype.phpt on CI).
+    env GTK_A11Y=none GSK_RENDERER=cairo "$GL_OFF" GDK_BACKEND=x11 \
+        xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" make --no-print-directory test TESTS="$PHPT_TESTS" \
         || fail "phpt (see the FAILED TEST SUMMARY above; .out/.diff files sit next to each .phpt)"
 }
 

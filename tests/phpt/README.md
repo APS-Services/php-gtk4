@@ -1,7 +1,9 @@
 # `tests/phpt` — process-level tests (`make test`)
 
 php-src's `run-tests.php` harness, run by `./ci.sh --only=phpt` (or
-`GSK_RENDERER=cairo xvfb-run -a make test TESTS=tests/phpt`).
+`GSK_RENDERER=cairo xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" make test TESTS=tests/phpt`;
+without `-noreset` Xvfb resets whenever the last test process disconnects, and a test that
+connects just then crashes).
 
 This is the **second** harness. The primary suite is PHPUnit in `tests/*.php`
 (`./ci.sh --only=test`) and every new class/method is tested there — see the
