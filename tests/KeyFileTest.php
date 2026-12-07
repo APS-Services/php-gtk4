@@ -124,6 +124,8 @@ final class KeyFileTest extends GtkTestCase
         yield 'numeric text as int' => ['set_integer_list', ['12'], 'must be a list of int, string given'];
         yield 'fraction as int' => ['set_integer_list', [1.9], 'must be a list of int, float given'];
         yield 'text as float' => ['set_double_list', ['1.5'], 'must be a list of float, string given'];
+        yield 'int as bool' => ['set_boolean_list', [1], 'must be a list of bool, int given'];
+        yield 'text as bool' => ['set_boolean_list', ['yes'], 'must be a list of bool, string given'];
     }
 
     /**
@@ -153,6 +155,18 @@ final class KeyFileTest extends GtkTestCase
         $this->expectException(\TypeError::class);
         $this->expectExceptionMessage('must be a list of int, string given');
         $this->weakly('$file->set_integer_list(\'L\', \'i\', [\'abc\']);', ['file' => $file]);
+    }
+
+    /** A weak caller's bool list coerces scalars like a bool parameter; null is no bool there either. */
+    public function testAWeakCallerCoercesScalarsToBoolButNotNull(): void
+    {
+        $file = new GKeyFile();
+        $this->weakly('$file->set_boolean_list(\'L\', \'b\', [1, \'\', \'yes\', 0.0]);', ['file' => $file]);
+        self::assertSame([true, false, true, false], $file->get_boolean_list('L', 'b'));
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be a list of bool, null given');
+        $this->weakly('$file->set_boolean_list(\'L\', \'b\', [true, null]);', ['file' => $file]);
     }
 
     /** GLib asserts on an empty localised list, so the binding refuses it first. */

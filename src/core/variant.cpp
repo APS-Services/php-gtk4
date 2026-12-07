@@ -123,13 +123,6 @@ void variant_to_php(GVariant *v, zval *rv) {
 
 namespace {
 
-// A dictionary key type that is a string to GVariant: s, o (object path), g (signature).
-bool string_key_type(const GVariantType *t) {
-  return g_variant_type_equal(t, G_VARIANT_TYPE_STRING) ||
-         g_variant_type_equal(t, G_VARIANT_TYPE_OBJECT_PATH) ||
-         g_variant_type_equal(t, G_VARIANT_TYPE_SIGNATURE);
-}
-
 // True for a list (0..n-1 keys) whose values are all strings -> inferred as "as".
 bool array_is_string_list(HashTable *ht) {
   if (!zend_array_is_list(ht)) return false;
@@ -358,8 +351,9 @@ static GVariant *php_to_variant_at(zval *value, const GVariantType *type, int de
         zval zk;
         if (key != nullptr)
           ZVAL_STR_COPY(&zk, key);
-        else if (string_key_type(kt))
-          ZVAL_STR(&zk, zend_long_to_str(static_cast<zend_long>(idx)));  // PHP made "1" an int key
+        else if (g_variant_type_equal(kt, G_VARIANT_TYPE_STRING))
+          // PHP made "1" an int key; no object path or signature is a number, so o/g refuse it
+          ZVAL_STR(&zk, zend_long_to_str(static_cast<zend_long>(idx)));
         else
           ZVAL_LONG(&zk, static_cast<zend_long>(idx));
         GVariant *vk = php_to_variant_at(&zk, kt, depth + 1);

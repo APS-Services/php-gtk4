@@ -257,8 +257,11 @@ bool set_or_unset(zval *pv, GType t, GValue *out, Setter set) {
 // The GType of the registered class a PHP class name spells - see marshal.h.
 GType gtype_for_class_name(const zend_string *name) {
   const char *s = ZSTR_VAL(name);
-  const char *slash = strrchr(s, '\\');
-  zend_class_entry *ce = class_for_gtype_name(slash != nullptr ? slash + 1 : s);
+  if (*s == '\\') s++;
+  // PHP namespaces ignore case; any namespace but Gtk4 names some other class
+  if (g_ascii_strncasecmp(s, "Gtk4\\", 5) == 0) s += 5;
+  if (strchr(s, '\\') != nullptr) return 0;
+  zend_class_entry *ce = class_for_gtype_name(s);
   return ce != nullptr ? gtype_for_class(ce) : 0;
 }
 

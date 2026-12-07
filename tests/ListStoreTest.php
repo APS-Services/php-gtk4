@@ -9,6 +9,7 @@ use Gtk4\GListStore;
 use Gtk4\GObject;
 use Gtk4\PhpValue;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /** Gtk4\PhpValue (PHP data as a GObject) and Gtk4\GListStore / GListModel. */
 final class ListStoreTest extends GtkTestCase
@@ -127,6 +128,18 @@ final class ListStoreTest extends GtkTestCase
         yield 'unknown name' => ['NoSuchClass'];
         yield 'a scalar' => ['int'];
         yield 'a boxed type' => ['Gtk4\GdkRGBA'];
+        yield 'another namespace' => ['Nope\GtkWidget'];
+        yield 'a nested Gtk4 namespace' => ['Nope\Gtk4\GtkWidget'];
+    }
+
+    /** A class name is the GType name, with or without the Gtk4 namespace (any case, leading \\ or not). */
+    #[TestWith(['GtkWidget'])]
+    #[TestWith(['Gtk4\GtkWidget'])]
+    #[TestWith(['\Gtk4\GtkWidget'])]
+    #[TestWith(['gtk4\GtkWidget'])]
+    public function testTheItemTypeIsAGTypeNameInTheGtk4Namespace(string $type): void
+    {
+        self::assertSame('GtkWidget', new GListStore($type)->get_item_type());
     }
 
     #[DataProvider('notAGObjectClass')]

@@ -179,4 +179,21 @@ final class TreeListTest extends GtkTestCase
         /** @phpstan-ignore new.privateConstructor (GtkTreeListModel creates its rows) */
         new GtkTreeListRow();
     }
+
+    /** A callable declared function &() hands back a reference: its child model still counts. */
+    public function testACallableThatReturnsByReferenceStillUnfoldsTheRow(): void
+    {
+        $tree = new GtkTreeListModel(
+            new GtkStringList(['a']),
+            false,
+            true,
+            function &(GObject $item): ?GListModel {
+                $children = $item instanceof GtkStringObject && $item->get_string() === 'a'
+                    ? new GtkStringList(['a1'])
+                    : null;
+                return $children;
+            },
+        );
+        self::assertSame(['a', 'a1'], self::strings($tree));
+    }
 }

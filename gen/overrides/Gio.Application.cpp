@@ -1,6 +1,7 @@
 // run(): argv handling and the running-loop registry for ExceptionMode::Rethrow.
 #include "core/error.h"
 #include "core/globals.h"
+#include "core/marshal.h"
 #include "core/mainloop.h"
 
 #include <string>

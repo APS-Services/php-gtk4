@@ -95,6 +95,17 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 - A script whose `Gtk::init()` failed (no display) could crash as it exited: Pango's fontconfig thread was
   still loading the configuration when PHP freed the environment. The module now waits for that load at
   shutdown (not in a child `fork()`ed meanwhile, which has no such thread).
+- A signal handler or callback declared `function &()` answers with its value: a by-reference `null` from a
+  handler was refused instead of leaving the signal's default, and a callback's by-reference result (a
+  `GtkTreeListModel` child model, a `bind_model()` row widget, a D-Bus property value) was ignored.
+- A list of booleans (`GKeyFile::set_boolean_list()`) converts each element like a `bool` parameter: under
+  `strict_types` only `true` and `false`, and without it no `null`. Any scalar used to be taken as its truth.
+- `GApplication::run()` converts each `$argv` element like a `string` parameter: under `strict_types` an
+  `int` is a `TypeError`, and `null` or an array never becomes an argument.
+- A class name given as a type (`new GListStore('Nope\GtkWidget')`, a drop target's or clipboard's
+  payload type) resolves only bare or in the `Gtk4` namespace; any other namespace named a GTK class.
+- An `int` key under a `GVariant` dictionary of object paths or signatures (`a{os}`, `a{gs}`) is a
+  `TypeError` naming the `int`; it was turned into a string first and the error named that.
 
 ## [0.6.0] - 2026-12-03
 

@@ -55,6 +55,32 @@ final class ApplicationTest extends GtkTestCase
         self::assertSame(['startup', 'activate', 'shutdown'], $order);
     }
 
+    /** Each argv element converts like a string parameter, before the application starts. */
+    public function testArgvConvertsLikeAStringParameter(): void
+    {
+        $app = self::app();
+        $started = false;
+        $app->connect('startup', static function () use (&$started): void {
+            $started = true;
+        });
+        /** @var list<string> $numbers an int where a string belongs, past the static analysis */
+        $numbers = ['prog', 1];
+        try {
+            $app->run($numbers);
+            self::fail('a strict caller passed an int as an argument');
+        } catch (\TypeError $e) {
+            $message = 'Argument #1 ($argv) must be a list of string, int given';
+            self::assertStringContainsString($message, $e->getMessage());
+        }
+        try {
+            $this->weakly('$app->run([\'prog\', null]);', ['app' => $app]);
+            self::fail('a weak caller passed null as an argument');
+        } catch (\TypeError $e) {
+            self::assertStringContainsString('must be a list of string, null given', $e->getMessage());
+        }
+        self::assertFalse($started);
+    }
+
     public function testWindowKeepsApplicationRunningUntilClosed(): void
     {
         $app = self::app();

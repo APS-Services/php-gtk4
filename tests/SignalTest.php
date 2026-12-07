@@ -245,4 +245,26 @@ final class SignalTest extends GtkTestCase
         self::assertFalse($weak);
         self::assertSame([], $reports);
     }
+
+    /** A handler that returns by reference hands back a reference: its null is still no answer. */
+    public function testAByReferenceHandlerThatReturnsNullAnswersTheSignalsDefault(): void
+    {
+        $w = $this->window();
+        $w->connect('close-request', static function &(): ?bool {
+            $answer = null;
+            return $answer;
+        });
+        $reports = [];
+        set_error_handler(static function (int $no, string $message) use (&$reports): bool {
+            $reports[] = $message;
+            return true;
+        });
+        try {
+            $answered = $w->emit('close-request');
+        } finally {
+            restore_error_handler();
+        }
+        self::assertFalse($answered);
+        self::assertSame([], $reports);
+    }
 }

@@ -446,7 +446,9 @@ final class GVariant
      *
      * @param string $type a definite GVariant type string (`(ia{sv}av)`, `ay`, `x`)
      * @param mixed $value the PHP value: a list for a tuple or an array, an associative array
-     *                     for a dictionary, a string for `ay`, null for an empty maybe
+     *                     for a dictionary, a string for `ay`, null for an empty maybe. An int
+     *                     key under a string key type is its string, as PHP's own "1" key is,
+     *                     so a list is a dictionary keyed "0", "1", ...
      *
      * @throws \ValueError If `$type` is not a definite GVariant type string
      * @throws \TypeError If `$value` does not fit `$type`

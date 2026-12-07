@@ -18,6 +18,7 @@ use Gtk4\GtkDirectionType;
 use Gtk4\GtkDrawingArea;
 use Gtk4\GtkFilter;
 use Gtk4\GtkFilterListModel;
+use Gtk4\GtkFilterMatch;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkSorter;
 use Gtk4\GtkSortListModel;
@@ -374,5 +375,18 @@ final class VfuncTest extends GtkTestCase
         $g->connect('activate', fn() => $g->quit());
         $g->run([]);
         $this->checkAllVfuncs(GApplication::class, $g, ['vfunc_startup', 'vfunc_activate', 'vfunc_shutdown']);
+    }
+
+    /** A vfunc declared function &() hands back a reference: its value still answers GTK. */
+    public function testAVfuncThatReturnsByReferenceAnswersWithTheValue(): void
+    {
+        $filter = new class extends GtkFilter {
+            public function &vfunc_get_strictness(): GtkFilterMatch
+            {
+                $match = GtkFilterMatch::None;
+                return $match;
+            }
+        };
+        self::assertSame(GtkFilterMatch::None, $filter->get_strictness());
     }
 }

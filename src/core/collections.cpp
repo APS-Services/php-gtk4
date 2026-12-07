@@ -176,12 +176,15 @@ gboolean *bool_array_from_php(zval *value, gsize *n, uint32_t arg) {
   // NOLINTNEXTLINE(readability-math-missing-parentheses) inside ZEND_HASH_FOREACH_VAL
   ZEND_HASH_FOREACH_VAL(ht, item) {
     ZVAL_DEREF(item);
-    if (Z_TYPE_P(item) == IS_ARRAY || Z_TYPE_P(item) == IS_OBJECT) {
+    bool v = false;
+    if (Z_TYPE_P(item) == IS_TRUE || Z_TYPE_P(item) == IS_FALSE) {
+      v = Z_TYPE_P(item) == IS_TRUE;
+    } else if (caller_is_strict() || !parse_bool_weak(item, &v)) {
       g_free(out);
       zend_argument_type_error(arg, "must be a list of bool, %s given", zend_zval_type_name(item));
       return nullptr;
     }
-    out[i++] = zend_is_true(item) ? TRUE : FALSE;
+    out[i++] = v ? TRUE : FALSE;
   }
   ZEND_HASH_FOREACH_END();
   return out;

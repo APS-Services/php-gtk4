@@ -97,6 +97,7 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
     zval retval;
     ZVAL_UNDEF(&retval);
     zend_call_known_fcc(fcc, &retval, n_params, args, nullptr);
+    if (Z_ISREF(retval)) zend_unwrap_reference(&retval);  // a function &() returns a reference
 
     // A handler without a return statement is the common case: its null leaves the signal's
     // return value as it stands (the type's zero unless an earlier handler set it) instead of

@@ -6,6 +6,7 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GSimpleAction;
 use Gtk4\GVariant;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 
 /**
@@ -177,5 +178,34 @@ final class GVariantTest extends GtkTestCase
         self::assertSame([1 => 'x', 'b' => 'y'], $unpacked);
         self::assertSame('x', $unpacked['1']);
         self::assertSame("{'1': 'x', 'b': 'y'}", new GVariant('a{ss}', $unpacked)->print());
+    }
+
+    /**
+     * The same rule makes a list a dictionary keyed "0", "1", ...: PHP cannot tell ['x', 'y'] from
+     * ['0' => 'x', '1' => 'y'], and refusing int keys would refuse what unpack() itself hands out.
+     */
+    public function testAListIsADictionaryKeyedByItsPositions(): void
+    {
+        self::assertSame("{'0': 'x', '1': 'y'}", new GVariant('a{ss}', ['x', 'y'])->print());
+    }
+
+    /**
+     * Only a string key type takes an int key as its string: no object path or signature is a
+     * number, so an int under `o` or `g` is refused as the int it is.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function pathAndSignatureDictionaries(): iterable
+    {
+        yield 'object path' => ['a{os}'];
+        yield 'signature' => ['a{gs}'];
+    }
+
+    #[DataProvider('pathAndSignatureDictionaries')]
+    public function testAnIntKeyIsNoObjectPathOrSignature(string $type): void
+    {
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('cannot convert int to GVariant type');
+        new GVariant($type, [1 => 'x']);
     }
 }

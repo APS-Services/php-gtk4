@@ -18,6 +18,12 @@ ZEND_METHOD(Gtk4_GApplication, run) {
     // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
     ZEND_HASH_FOREACH_VAL(argv_ht, item) {
       ZVAL_DEREF(item);
+      // like a string parameter: only a string under strict_types, what weak mode coerces otherwise
+      if (Z_TYPE_P(item) != IS_STRING && (caller_is_strict() || !weak_to_string_ok(item))) {
+        zend_argument_type_error(1, "must be a list of string, %s given",
+                                 zend_zval_type_name(item));
+        RETURN_THROWS();
+      }
       zend_string *s = zval_try_get_string(item);
       if (s == nullptr) RETURN_THROWS();  // __toString() threw: never run with it pending
       strings.emplace_back(ZSTR_VAL(s), ZSTR_LEN(s));
