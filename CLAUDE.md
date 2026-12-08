@@ -373,6 +373,12 @@ display, and calls `Gtk::init()` once.
   `tests/scripts/shutdown.php` use `bus_get_sync()` and skip their D-Bus part without a bus; a
   call to an object the same process exports must be asynchronous (the loop that would
   dispatch it is the one a synchronous call blocks).
+- `tests/run.sh` (and `ci.sh`'s phpt stage) run on **private XDG directories** (`XDG_DATA_HOME`,
+  `XDG_CACHE_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` in a temporary directory removed at the end):
+  WebKit's default network session, which `new WebKitWebView()` and the generic sweeps build, wrote its
+  cache, HSTS store and media keys into the user's real profile. A generated smoke test whose default
+  instance would do the same builds its subject through `SMOKE_FACTORIES` (`gen/gir/config.php`)
+  instead; `ProfileIsolationTest` pins both.
 - `tests/run.sh` forces `XDEBUG_MODE=off`: xdebug's observer segfaults at request
   shutdown after `ReflectionMethod::invoke()` on internal methods (`debug` mode too, not only
   `develop` — verified 2026-08-29 with Xdebug 3.5: the suite passes, then the process dies after

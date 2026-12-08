@@ -56,6 +56,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   (`GDBusAuthObserver`, `GDBusConnection`, ...): GLib may release one on a thread of its own at any time, so it
   is a parse error. Create it with `new` and `connect()` its handlers.
 
+- The test suite no longer writes into the user's WebKit profile and configuration: `tests/run.sh` and the
+  phpt stage run on private XDG directories, and the generated `WebKitNetworkSession` smoke test builds an
+  ephemeral session (`SMOKE_FACTORIES` in `gen/gir/config.php`) instead of a persistent one on the default
+  profile, where its ITP round trip wrote `itp/` on every run.
+
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
   releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
 

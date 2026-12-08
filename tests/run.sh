@@ -74,4 +74,13 @@ BUS=()
 if command -v dbus-run-session >/dev/null 2>&1; then
     BUS=(dbus-run-session --config-file=tests/dbus-session.conf --)
 fi
-exec "${BUS[@]}" xvfb-run -a bin/php-gtk4 vendor/bin/phpunit "$@"
+# Private XDG directories for the run, removed afterwards: whatever the suite builds on WebKit's
+# default network session (a `new WebKitWebView()`, EveryClassTest's `new WebKitNetworkSession()`)
+# wrote its disk cache, HSTS store, media keys and storage salt into the user's real WebKit
+# profile, and other libraries their state into the user's real config (WebKit's spell checker a
+# personal dictionary). Forced, like GDK_BACKEND: the user's own directories are what this keeps
+# the suite out of.
+xdg=$(mktemp -d "${TMPDIR:-/tmp}/php-gtk4-xdg.XXXXXX")
+trap 'rm -rf "$xdg"' EXIT
+export XDG_DATA_HOME=$xdg/data XDG_CACHE_HOME=$xdg/cache XDG_CONFIG_HOME=$xdg/config XDG_STATE_HOME=$xdg/state
+"${BUS[@]}" xvfb-run -a bin/php-gtk4 vendor/bin/phpunit "$@"

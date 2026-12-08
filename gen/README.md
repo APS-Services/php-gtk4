@@ -177,7 +177,8 @@ Adding a class (a "wave"):
 2. read `report.md`: every skipped member is either accepted (`skip.txt`, with a reason) or gets an
    override;
 3. `./ci.sh --only=stubs --fix`, then `./ci.sh --only=build,test`; a smoke round-trip GTK genuinely
-   refuses goes to `smoke-skip.txt`;
+   refuses goes to `smoke-skip.txt`, and a class whose default instance writes into the user's
+   data (a persistent WebKit session) gets a factory in `SMOKE_FACTORIES` (`gir/config.php`);
 4. turn the `examples/<Class>.php` skeleton into a visual page and list it in `Demo::SECTIONS`,
    write `tests/<Class>Test.php` for behaviour beyond the smoke test;
 5. commit inputs and outputs together.

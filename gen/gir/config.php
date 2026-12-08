@@ -413,6 +413,16 @@ const SELF_PRECONDITIONS = [
 ];
 
 /**
+ * The static factory a generated smoke test builds its subject with instead of `new`, as
+ * `<Ns>.<Type>` -> method: where the constructor's default instance writes into the user's real
+ * data (a persistent network session on the default WebKit profile, whose ITP round trip wrote
+ * `itp/` there on every run).
+ */
+const SMOKE_FACTORIES = [
+    'WebKit.NetworkSession' => 'new_ephemeral',
+];
+
+/**
  * Functions that need GTK's default display without being a constructor of a GtkWidget
  * descendant (which gets the check anyway), `<C identifier>`s: they build widgets, or ask GDK
  * whether to go through a portal, and without a display GTK dereferences a NULL GtkSettings or

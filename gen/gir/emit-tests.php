@@ -100,6 +100,8 @@ trait EmitsTests
         $subject = null;
         if ($php === 'GtkWindow') {
             $subject = '$this->window()';
+        } elseif (isset(SMOKE_FACTORIES[$n->qname()])) {
+            $subject = "$php::" . SMOKE_FACTORIES[$n->qname()] . '()';
         } elseif (str_contains($stub, 'only works on a PHP subclass') && !$n->fundamental) {
             $subject = "new class () extends $php {}";  // abstract in GTK: a PHP subtype (core/subtype.h)
         } elseif (isset($byName['__construct']) && str_contains($stub, 'public function __construct')) {

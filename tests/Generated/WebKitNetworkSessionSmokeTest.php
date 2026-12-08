@@ -21,7 +21,7 @@ final class WebKitNetworkSessionSmokeTest extends GtkTestCase
 
     private function subject(): WebKitNetworkSession
     {
-        return new WebKitNetworkSession();
+        return WebKitNetworkSession::new_ephemeral();
     }
 
     public function testConstructs(): void
@@ -34,7 +34,5 @@ final class WebKitNetworkSessionSmokeTest extends GtkTestCase
         $o = $this->subject();
         $o->set_itp_enabled(true);
         self::assertTrue($o->get_itp_enabled());
-        $o->set_persistent_credential_storage_enabled(true);
-        self::assertTrue($o->get_persistent_credential_storage_enabled());
     }
 }
