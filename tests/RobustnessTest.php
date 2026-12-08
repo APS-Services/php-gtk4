@@ -469,11 +469,25 @@ final class RobustnessTest extends GtkTestCase
     ];
 
     /**
+     * Signals the sweep does not emit on an instance of the class they are listed under, and why.
+     * {@see GtkInstancesTest::SKIP_BUDGET} counts them.
+     *
+     * @var array<class-string, array<string, string>>
+     */
+    public const SIGNALS_NOT_EMITTED = [
+        \Gtk4\GtkWindow::class => [
+            'enable-debugging' => "opens GTK's inspector: a second application in the process, watching every "
+                . 'widget the rest of the suite creates and destroys',
+        ],
+    ];
+
+    /**
      * Signal parameter types the sweep has no value for and why: the signals that carry one are
      * skipped with this reason. A type that is neither buildable nor listed here fails the case,
-     * so a new signal cannot slip into the skips unexplained.
+     * so a new signal cannot slip into the skips unexplained. {@see GtkInstancesTest::SKIP_BUDGET}
+     * counts it, and {@see GtkInstancesTest::testEverySignalExcuseIsStillNeeded()} checks each entry.
      */
-    private const SIGNAL_VALUE_UNREACHABLE = [
+    public const SIGNAL_VALUE_UNREACHABLE = [
         'gpointer' => 'a raw pointer; G_TYPE_POINTER is unsupported on purpose (CLAUDE.md)',
         'GdkEventSequence' => 'emit() takes only one the gesture tracks, and only input starts one',
         'GApplicationCommandLine' => 'not bound: only GApplication makes one, for command-line',
@@ -566,10 +580,11 @@ final class RobustnessTest extends GtkTestCase
         if ($target instanceof \Gtk4\GtkNotebook && $signal === 'switch-page' && $valid[0] instanceof \Gtk4\GtkWidget) {
             $target->append_page($valid[0], null);   // it switches to one of its own pages
         }
-        if ($signal === 'enable-debugging' && $target instanceof \Gtk4\GtkWindow) {
-            $this->sweeping = '';
-            self::markTestSkipped("opens GTK's inspector: a second application in the process, watching "
-                . 'every widget the rest of the suite creates and destroys');
+        foreach (self::SIGNALS_NOT_EMITTED as $owner => $signals) {
+            if ($target instanceof $owner && isset($signals[$signal])) {
+                $this->sweeping = '';
+                self::markTestSkipped($signals[$signal]);
+            }
         }
         if (in_array($signal, ['script-dialog', 'run-file-chooser'], true) && $target instanceof \Gtk4\WebKitWebView) {
             // Claimed by a handler, so WebKit's default one does not run. For a script dialog it
@@ -710,7 +725,7 @@ final class RobustnessTest extends GtkTestCase
         $instance = self::inventInstance($subclass);
         if ($instance === null) {
             $this->sweeping = '';
-            self::markTestSkipped("$class has no constructor arguments this sweep can invent");
+            self::fail("$class has no constructor arguments this sweep can invent: teach inventInstance() one");
         }
         $method = new ReflectionMethod($class, substr($vfunc, 6));
         $args = [];

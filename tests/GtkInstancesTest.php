@@ -18,11 +18,53 @@ use ReflectionExtension;
  */
 final class GtkInstancesTest extends GtkTestCase
 {
+    /**
+     * How many excuses the sweeps have: the classes {@see GtkInstances::UNREACHABLE} names, the
+     * signal argument types {@see RobustnessTest::SIGNAL_VALUE_UNREACHABLE} names and the signals
+     * {@see RobustnessTest::SIGNALS_NOT_EMITTED} names. Every skip of a sweep row comes from one of
+     * them, so a gap cannot open without this number going up in the same diff, with its reason
+     * next to it; a gap closed brings it down.
+     */
+    private const SKIP_BUDGET = 41;
+
+    public function testTheSweepsSkipNoMoreThanTheirBudget(): void
+    {
+        $excuses = count(GtkInstances::UNREACHABLE) + count(RobustnessTest::SIGNAL_VALUE_UNREACHABLE)
+            + array_sum(array_map(count(...), RobustnessTest::SIGNALS_NOT_EMITTED));
+        self::assertSame(self::SKIP_BUDGET, $excuses, 'set SKIP_BUDGET to the new count: lower once a gap is '
+            . 'closed, raised only for a class or type nothing can build');
+    }
+
     /** Releases the owners {@see GtkInstances} pinned for the handles it handed out. */
     protected function tearDown(): void
     {
         GtkInstances::release();
         parent::tearDown();
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function signalExcuses(): iterable
+    {
+        foreach (RobustnessTest::SIGNAL_VALUE_UNREACHABLE as $gtype => $reason) {
+            yield $gtype => [$gtype, $reason];
+        }
+    }
+
+    /**
+     * An excuse outlives its gap silently: signalValueFor() reads the list before it asks the
+     * factory, so a type that became buildable would stay skipped. Each entry names a type nothing
+     * builds - not bound, or bound and still unreachable - and says why.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('signalExcuses')]
+    public function testEverySignalExcuseIsStillNeeded(string $gtype, string $reason): void
+    {
+        self::assertNotSame('', trim($reason));
+        $class = 'Gtk4\\' . $gtype;
+        if (class_exists($class) || interface_exists($class)) {
+            self::assertNull(GtkInstances::make($class), "$class is built now: drop its excuse");
+        } else {
+            $this->addToAssertionCount(1);   // not bound: nothing could build it
+        }
     }
 
     /** @return iterable<string, array{class-string, string}> */

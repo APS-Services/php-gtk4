@@ -25,6 +25,16 @@ history; an item leaves this file when it is done or decided against, it is not 
   `GtkPrintOperationPreview` in PHP: its slots (`render_page`, `end_preview`, `is_selected`) are only
   valid inside the `preview` signal, where GTK keeps the state private, and dereference NULL
   outside it. Binding them needs the signal to hand PHP an object that carries that state.
+- **The sweep excuses that work could still close** (`GtkInstancesTest::SKIP_BUDGET` counts all of
+  them; the rest are for good - only GDK makes touch, pad and grab-broken events, only a WebDriver client an
+  automation session):
+  - `WebKitAuthenticationRequest`: a 401 from an HTTP server the suite runs itself on `localhost`
+    (`stream_socket_server()` + `GLib::io_add_watch()`), the way `captured()` already serves pages.
+  - `WebKitITPFirstParty` / `WebKitITPThirdParty`: the same server on two origins, one embedding the
+    other, to give the ITP summary third-party traffic.
+  - `GtkPrintSetup` and the `preview` signal's `GtkPrintOperationPreview`: what a print dialog hands
+    out once the user answers it; needs the dialog driven by XTEST input like `tests/XInput.php` drives
+    the choosers.
 - **Cross-thread hand-off** for the "one GUI thread + workers" shape: a thread-safe
   `GLib::invoke_on_main(callable)` (serialise the callable or require a `parallel`-style channel;
   `g_main_context_invoke` on the GUI context, the callable released on that thread). Needs a
