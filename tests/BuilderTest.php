@@ -97,14 +97,24 @@ final class BuilderTest extends GtkTestCase
         self::assertSame(['click', 'click'], $seen);
     }
 
-    public function testATypeOtherThreadsReleaseIsNoObjectOfTheDocument(): void
+    /** @return iterable<string, array{string}> */
+    public static function threadedTypeSpellings(): iterable
+    {
+        yield 'class' => ['class="GDBusAuthObserver"'];
+        // resolved through g_module_symbol(): on Windows it finds GIO's function, on Linux the
+        // extension's libraries are loaded privately and GTK refuses the name before the scope's check
+        yield 'type-func' => ['class="GDBusAuthObserver" type-func="g_dbus_auth_observer_get_type"'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('threadedTypeSpellings')]
+    public function testATypeOtherThreadsReleaseIsNoObjectOfTheDocument(string $type): void
     {
         // a <signal> closure is tracked without its instance, and GLib's worker may finalize a
-        // D-Bus object at any moment: the PHP scope refuses the type instead
+        // D-Bus object at any moment: the PHP scope refuses the type, however it is named
         $builder = new GtkBuilder();
         $builder->set_handlers(['on_allow' => fn(): bool => true]);
         $this->expectException(GError::class);
-        $builder->add_from_string('<interface><object class="GDBusAuthObserver" id="o">'
+        $builder->add_from_string("<interface><object $type id=\"o\">"
             . '<signal name="allow-mechanism" handler="on_allow"/></object></interface>');
     }
 
