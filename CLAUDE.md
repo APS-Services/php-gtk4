@@ -77,8 +77,10 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
   `git unknown`.
 - **Editing `config.m4` requires re-running `phpize`** (configure is generated from it); `ci.sh`
   does that on every build. **Never run `phpize --clean`**: it deletes `tests/*.php` (php-src
-  assumes `.phpt` tests there). Use `make clean` — and note that phpize's `make clean` removes every
-  `*.so` under the tree, so `ci.sh` stashes the built variants around it. Variants
+  assumes `.phpt` tests there). Nor `make clean`: phpize's recipe deletes every `*.so`/`*.o`/`.libs`
+  under the tree, the root's variants and the builds of every worktree under `.claude/worktrees/`
+  included. `bin/clean-build` removes this checkout's own build products only; `ci.sh` and
+  `buildall.sh` use it before they reconfigure (`CleanBuildTest`). Variants
   (sanitize/coverage) rebuild in place and copy `modules/gtk4.so` to `gtk4-asan.so` / `gtk4-cov.so`.
 - **Version source of truth = `VERSION`** (repo root, one line, `X.Y.Z` or `X.Y.Z-dev`). Never edit
   `PHP_GTK4_VERSION` (`src/php_gtk4.h`) or `const VERSION` (`src/gtk4.stub.php`) by hand — they are

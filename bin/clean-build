@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#
+# Remove the phpize build products of the checkout in the current directory, and
+# nothing else. ci.sh and buildall.sh run it before they reconfigure.
+#
+#   bin/clean-build        (from the repository root)
+#
+# Why not `make clean`: phpize's recipe (Makefile.global) runs `find . -name '*.so'
+# | xargs rm` and the same for *.o, *.lo, .libs, ... over the whole tree. That
+# deletes the builds of every checkout nested in this one - the agent worktrees
+# under .claude/worktrees/ - and the variants ci.sh keeps in the root (gtk4.so,
+# gtk4-asan.so, gtk4-cov.so). The extension's objects only ever live under src/
+# (config.m4 compiles src/**/*.cpp) plus libtool's output in the root, so that is
+# all this removes. Never `phpize --clean` either: it deletes tests/*.php.
+set -euo pipefail
+
+[[ -f config.m4 && -d src ]] || { echo "clean-build: run it from the repository root" >&2; exit 1; }
+rm -rf .libs gtk4.la modules/*
+find src \( -name .libs -type d -o -name '*.lo' -o -name '*.o' -o -name '*.dep' \
+    -o -name '*.gcno' -o -name '*.gcda' \) -prune -exec rm -rf {} +

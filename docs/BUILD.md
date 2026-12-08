@@ -51,14 +51,16 @@ Build metadata (git hash, date, enabled features) is baked in at configure time 
 | `--enable-gtk4-sanitize` | ASan + UBSan (+ LSan) instrumented build; `ci.sh --only=asan` builds it as `gtk4-asan.so`. |
 | `--enable-gtk4-coverage` | gcov instrumentation; `ci.sh --only=coverage` builds `gtk4-cov.so` and renders HTML with gcovr. |
 
-Variants rebuild in place; `ci.sh` stashes the finished `.so` files around `make clean`.
+Variants rebuild in place; `ci.sh` cleans with `bin/clean-build`, which keeps the finished `.so` files.
 
 ### Rules that bite
 
 - **Editing `config.m4` requires re-running `phpize`** — `configure` is generated from it. `ci.sh`
   does that on every build.
 - **Never run `phpize --clean`**: it deletes `tests/*.php` (php-src assumes `.phpt` tests live
-  there). Use `make clean`, and know that it removes every `*.so` under the tree.
+  there). Nor `make clean`: phpize's recipe removes every `*.so` and object file under the tree,
+  including those of git worktrees nested in the checkout. `bin/clean-build` removes only this
+  checkout's build products.
 - **`VERSION` is the single source of truth.** `src/php_gtk4.h` and `src/gtk4.stub.php` are
   mirrors written by `./ci.sh --only=version --fix`; `configure` aborts on a mismatch.
 - **Generated files are committed and checked**: `src/gtk4_arginfo.h` and `stubs/gtk4.php` come

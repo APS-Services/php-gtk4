@@ -454,13 +454,10 @@ build_variant() {  # build_variant <output.so> [configure args...]
     # Build artifacts owned by someone else (a build run under sudo) make make fail
     # with "Permission denied" - say so instead of dumping assembler errors.
     local foreign
-    foreign=$(find . -path ./vendor -prune -o -path ./.git -prune -o ! -user "$(id -un)" -print 2>/dev/null | head -1)
+    foreign=$(find . -path ./vendor -prune -o -path ./.git -prune -o -path ./.claude -prune -o ! -user "$(id -un)" -print 2>/dev/null | head -1)
     if [[ -n "$foreign" ]]; then
         fail "build artifacts owned by $(stat -c %U "$foreign") (e.g. $foreign) - run: sudo chown -R \"\$USER\" ."
     fi
-    # NEVER `phpize --clean`: it deletes tests/*.php (php-src assumes .phpt there).
-    # And phpize's `make clean` runs `find . -name '*.so' | xargs rm`, which would
-    # take the already built variants in the repo root with it - stash them.
     mkdir -p .ci
     # Incremental: the same configure arguments as last time and a Makefile newer than
     # config.m4 -> just make (edit-build-test loop); anything else reconfigures from clean.
@@ -475,11 +472,8 @@ build_variant() {  # build_variant <output.so> [configure args...]
           && "$sources_now" == "$sources_built" && Makefile -nt config.m4 ]]; then
         echo "  incremental (configure args unchanged: $want)"
     else
-        local stash; stash=$(mktemp -d)
-        cp -f gtk4*.so "$stash"/ 2>/dev/null || true
-        [[ -f Makefile ]] && make clean >/dev/null 2>&1 || true
-        cp -f "$stash"/*.so . 2>/dev/null || true
-        rm -rf "$stash"
+        # not `make clean`: phpize's walks the whole tree, worktrees under .claude/ included
+        bin/clean-build || fail "clean-build"
         "$PHPIZE" >/dev/null || fail "phpize"
         ./configure --with-php-config="$PHP_CONFIG" "$@" > .ci/configure.log 2>&1 || { rm -f .ci/configure.args; tail -20 .ci/configure.log; fail "configure"; }
         printf '%s' "$want" > .ci/configure.args

@@ -17,7 +17,7 @@ if [ "$EUID" -eq 0 ]; then
     exit 1
 fi
 JOBS=${JOBS:-$(nproc)}
-FOREIGN=$(find . -path ./vendor -prune -o -path ./.git -prune -o ! -user "$(id -un)" -print 2>/dev/null | head -1)
+FOREIGN=$(find . -path ./vendor -prune -o -path ./.git -prune -o -path ./.claude -prune -o ! -user "$(id -un)" -print 2>/dev/null | head -1)
 if [ -n "$FOREIGN" ]; then
     echo "ERROR: build artifacts owned by $(stat -c %U "$FOREIGN") (e.g. $FOREIGN) - run: sudo chown -R \"\$USER\" ." >&2
     exit 1
@@ -48,15 +48,8 @@ for BUILD in "${BUILDS[@]}"; do
     [ "$WITH_WEBKIT" = "1" ] && CONFIGURE_ARGS+=(--enable-gtk4-webkit)
 
     echo "=== Building for PHP ${VERSION} ==="
-    # NEVER `phpize --clean`: it deletes tests/*.php (php-src assumes .phpt there).
-    # phpize's `make clean` runs `find . -name '*.so' | xargs rm`, which would take the variants
-    # ci.sh built in the repo root (gtk4.so, gtk4-asan.so, gtk4-cov.so) with it - stash them
-    # around it exactly like ci.sh's build_variant() does.
-    STASH=$(mktemp -d)
-    cp -f gtk4*.so "$STASH"/ 2>/dev/null || true
-    [ -f Makefile ] && make clean >/dev/null 2>&1 || true
-    cp -f "$STASH"/*.so . 2>/dev/null || true
-    rm -rf "$STASH"
+    # not `make clean`: phpize's walks the whole tree, worktrees under .claude/ included
+    bin/clean-build
     "$PHPIZE"
     ./configure "${CONFIGURE_ARGS[@]}"
     # ci.sh takes its incremental path when .ci/configure.args still names the arguments of
