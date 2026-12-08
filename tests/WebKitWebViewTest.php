@@ -60,7 +60,8 @@ final class WebKitWebViewTest extends GtkTestCase
     }
 
     /**
-     * A web view, in a presented window, with $html loaded and finished.
+     * A web view, in a presented window, with $html loaded and finished. Without $session it runs
+     * on a fresh ephemeral one, so what a page stores stays out of the user's profile.
      *
      * @param callable(WebKitWebView): void|null $prepare Runs before the load (user content, settings).
      */
@@ -70,7 +71,7 @@ final class WebKitWebViewTest extends GtkTestCase
         ?WebKitNetworkSession $session = null,
         string $base = 'file:///php-gtk4/',
     ): WebKitWebView {
-        $view = new WebKitWebView($session);
+        $view = new WebKitWebView($session ?? WebKitNetworkSession::new_ephemeral());
         $win = $this->window();
         $win->set_default_size(320, 240);
         $win->set_child($view);
@@ -552,7 +553,7 @@ final class WebKitWebViewTest extends GtkTestCase
 
     public function testAPhpSubclassIsAWebView(): void
     {
-        $view = new class extends WebKitWebView {
+        $view = new class (WebKitNetworkSession::new_ephemeral()) extends WebKitWebView {
             public string $seen = '';
         };
         $loads = 0;

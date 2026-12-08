@@ -83,8 +83,6 @@ final class GtkInstances
         \Gtk4\WebKitAuthenticationRequest::class => 'only a server challenge (HTTP 401 or 407, a TLS client'
             . ' certificate) raises ::authenticate; the suite runs no server',
         \Gtk4\WebKitAutomationSession::class => 'only a WebDriver client raises ::automation-started',
-        \Gtk4\WebKitNotification::class =>
-            'showing one needs the notification permission granted, which WebKit keeps in the real profile',
         \Gtk4\WebKitDeviceInfoPermissionRequest::class => 'enumerateDevices() answers without asking',
         \Gtk4\WebKitMediaKeySystemPermissionRequest::class =>
             'Encrypted Media Extensions are not enabled in the distribution\'s WebKitGTK build',
@@ -128,6 +126,7 @@ final class GtkInstances
         \Gtk4\WebKitClipboardPermissionRequest::class => self::NEEDS_FAKE_INPUT,
         \Gtk4\WebKitPointerLockPermissionRequest::class => self::NEEDS_FAKE_INPUT,
         \Gtk4\WebKitNotificationPermissionRequest::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitNotification::class => self::NEEDS_FAKE_INPUT,
         \Gtk4\GTlsCertificate::class => 'needs a GIO TLS backend (Debian/Ubuntu: glib-networking)',
         \Gtk4\GdkToplevelObject::class => 'its window-manager requests are real off X11 (tests/run.sh forces'
             . ' GDK_BACKEND=x11, where Xvfb has no manager to answer them): on the Windows desktop the'
@@ -522,6 +521,7 @@ final class GtkInstances
             \Gtk4\WebKitEditorState::class => self::webView()->get_editor_state(),
             \Gtk4\WebKitWindowProperties::class => self::webView()->get_window_properties(),
             \Gtk4\WebKitWebViewSessionState::class => self::webView()->get_session_state(),
+            \Gtk4\WebKitNetworkSession::class => self::webView()->get_network_session(),
             \Gtk4\WebKitCookieManager::class => self::webView()->get_network_session()->get_cookie_manager(),
             \Gtk4\WebKitWebsiteDataManager::class => self::webView()->get_network_session()->get_website_data_manager(),
             \Gtk4\WebKitFaviconDatabase::class => self::faviconDatabase(),
@@ -540,7 +540,7 @@ final class GtkInstances
             \Gtk4\WebKitHitTestResult::class, \Gtk4\WebKitOptionMenu::class, \Gtk4\WebKitOptionMenuItem::class,
             \Gtk4\WebKitColorChooserRequest::class, \Gtk4\WebKitFileChooserRequest::class,
             \Gtk4\WebKitClipboardPermissionRequest::class, \Gtk4\WebKitPointerLockPermissionRequest::class,
-            \Gtk4\WebKitNotificationPermissionRequest::class => self::captured($class),
+            \Gtk4\WebKitNotificationPermissionRequest::class, \Gtk4\WebKitNotification::class => self::captured($class),
             \Gtk4\WebKitPolicyDecision::class => self::captured(\Gtk4\WebKitNavigationPolicyDecision::class),
             \Gtk4\WebKitURISchemeRequest::class,
             \Gtk4\WebKitFormSubmissionRequest::class,
@@ -605,7 +605,9 @@ final class GtkInstances
      * The shared web view of the run, for the WebKit branches above ({@see capture()} keeps its
      * own). A web view starts a web process and a network process; one is plenty for sweeping
      * getters and argument checks, and it is not destroyed, like {@see display()}'s handles -
-     * only dropped by {@see forgetWebView()}.
+     * only dropped by {@see forgetWebView()}. It runs on an ephemeral network session, so what the
+     * sweeps do to its cookies, website data and favicons (clear(), remove(), ...) stays in memory
+     * instead of reaching the profile in ~/.local/share/webkitgtk/.
      *
      * It is usually the run's first web view, made in RobustnessTest's data providers, before any
      * test's handler is installed: WebKit's once-per-process GL notice landed in PHPUnit's own
@@ -615,7 +617,9 @@ final class GtkInstances
      */
     private static function webView(): \Gtk4\WebKitWebView
     {
-        return self::$webView ??= self::quietly(static fn(): \Gtk4\WebKitWebView => new \Gtk4\WebKitWebView());
+        return self::$webView ??= self::quietly(
+            static fn(): \Gtk4\WebKitWebView => new \Gtk4\WebKitWebView(\Gtk4\WebKitNetworkSession::new_ephemeral()),
+        );
     }
 
     /**
@@ -663,12 +667,12 @@ final class GtkInstances
      * The page {@see capture()} loads at http://localhost/ afterwards: WebKit asks for neither the
      * location nor a microphone from a custom scheme (both promises just hang), and keeps no
      * website data for one. Its title says when every request was answered; the local storage it
-     * writes is removed again once capture() has fetched it.
+     * writes stays in capture()'s own session directory.
      */
     private const PERMISSION_PAGE = <<<'HTML'
         <!doctype html><title>asking</title>
         <script>
-        localStorage.setItem('php-gtk4-capture', '1');   // a name no real page uses
+        localStorage.setItem('php-gtk4-capture', '1');   // for capture()'s WebKitWebsiteData
         const ask = (request) => (async () => request())();   // a synchronous throw rejects too
         Promise.allSettled([
             ask(() => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no))),
@@ -689,15 +693,17 @@ final class GtkInstances
         <input class="row" style="top: 60px" type="color">
         <input class="row" style="top: 120px" type="file">
         <button class="row" style="top: 180px" onclick="navigator.clipboard.readText().catch(() => null);
-            document.body.requestPointerLock(); Notification.requestPermission();">ask</button>
+            document.body.requestPointerLock();
+            Notification.requestPermission().then((p) => p === 'granted' && new Notification('sweep'));">ask</button>
         HTML;
 
     /**
      * The objects WebKit hands out for real input, into $got: a hit test result as the pointer
      * moves, the option menu of a clicked <select> (and its first item), the color and file
-     * choosers, and the permission requests a click's user gesture allows (clipboard, pointer
-     * lock, notifications - denied like every other). Every chooser is cancelled and the menu
-     * closed. Needs the view on screen at the top left of the display and fake input
+     * choosers, the permission requests a click's user gesture allows (clipboard, pointer lock,
+     * notifications - capture() allows only the last), and the notification that permission lets
+     * the page show, handled here so it never reaches the desktop. Every chooser is cancelled and
+     * the menu closed. Needs the view on screen at the top left of the display and fake input
      * (tests/XInput.php); without it the classes stay unbuilt, which ENVIRONMENTAL excuses.
      *
      * @param array<class-string, object> $got
@@ -735,6 +741,13 @@ final class GtkInstances
             $request->cancel();
             return true;
         });
+        $view->connect('show-notification', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitNotification $notification,
+        ) use ($keep): bool {
+            $keep($notification);
+            return true;
+        });
         $view->connect('run-file-chooser', static function (
             \Gtk4\WebKitWebView $view,
             \Gtk4\WebKitFileChooserRequest $request,
@@ -753,6 +766,7 @@ final class GtkInstances
                 \Gtk4\WebKitClipboardPermissionRequest::class,
                 \Gtk4\WebKitPointerLockPermissionRequest::class,
                 \Gtk4\WebKitNotificationPermissionRequest::class,
+                \Gtk4\WebKitNotification::class,
             ],
         ];
         foreach ($rows as $row => $classes) {
@@ -807,10 +821,16 @@ final class GtkInstances
      * Load {@see CAPTURE_PAGE} and {@see PERMISSION_PAGE} once per process, the first from a URI
      * scheme answered in PHP, and keep what every signal handed out on the way, plus what the
      * finished loads and the web view give.
-     * Every permission request is denied and the microphone is one of WebKit's mock capture
-     * devices, so nothing real is ever opened, and every machine offers the same device (WebKit
-     * denies a request no device fits without asking). The view is kept with the objects, which
-     * belong to it.
+     * Every permission request but the notifications' is denied and the microphone is one of
+     * WebKit's mock capture devices, so nothing real is ever opened, and every machine offers the
+     * same device (WebKit denies a request no device fits without asking). The view is kept with
+     * the objects, which belong to it.
+     *
+     * The view runs on a network session of its own whose data and cache live in a temporary
+     * directory, removed at exit: the local storage the permission page writes, and whatever else
+     * a page leaves, never reaches the profile in ~/.local/share/webkitgtk/. Not an ephemeral
+     * session, as {@see webView()} has: WebKit 2.52 denies Notification.requestPermission() on one
+     * without asking, and WebKitNotificationPermissionRequest would never be handed out.
      *
      * @return array<class-string, object>
      */
@@ -830,7 +850,15 @@ final class GtkInstances
             $body = $request->get_path() === '/page' ? self::CAPTURE_PAGE : '<title>done</title>';
             $request->finish(\Gtk4\GMemoryInputStream::new_from_bytes($body), strlen($body), 'text/html');
         });
-        $view = new \Gtk4\WebKitWebView();
+        // a fresh private directory: mkdir() fails on anything already there, a symlink included
+        $profile = sys_get_temp_dir() . '/php-gtk4-capture-' . bin2hex(random_bytes(8));
+        if (!@mkdir($profile, 0o700)) {
+            throw new \RuntimeException("cannot create the session directory $profile");
+        }
+        register_shutdown_function(static function () use ($profile): void {
+            exec('rm -rf ' . escapeshellarg($profile));
+        });
+        $view = new \Gtk4\WebKitWebView(new \Gtk4\WebKitNetworkSession("$profile/data", "$profile/cache"));
         $got[\Gtk4\WebKitWebView::class] = $view;
         $view->get_settings()->set_enable_media_stream(true);
         $view->get_settings()->set_enable_mock_capture_devices(true);
@@ -862,7 +890,11 @@ final class GtkInstances
             \Gtk4\WebKitPermissionRequest $request,
         ) use ($keep): bool {
             $keep($request);
-            $request->deny();
+            if ($request instanceof \Gtk4\WebKitNotificationPermissionRequest) {
+                $request->allow();   // for the notification captureWebKitInput() keeps
+            } else {
+                $request->deny();
+            }
             return true;
         });
         $view->connect('query-permission-state', static function (
@@ -922,25 +954,7 @@ final class GtkInstances
         self::pumpUntil('fetch() of the local storage', static function () use (&$data): bool {
             return $data !== null;
         });
-        foreach ($data ?? [] as $entry) {
-            if ($entry->get_name() === 'localhost') {   // the profile may hold other origins
-                $keep($entry);
-            }
-        }
-        $removed = false;
-        $view->evaluate_javascript(
-            "localStorage.removeItem('php-gtk4-capture')",
-            -1,
-            null,
-            null,
-            null,
-            static function () use (&$removed): void {
-                $removed = true;
-            },
-        );
-        self::pumpUntil('the page to remove its local storage', static function () use (&$removed): bool {
-            return $removed;
-        });
+        $keep($data[0] ?? null);   // the session's only site: localhost
 
         $directory = sys_get_temp_dir() . '/php-gtk4-filters-' . getmypid();
         register_shutdown_function(static function () use ($directory): void {

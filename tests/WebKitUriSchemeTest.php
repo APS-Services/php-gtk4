@@ -10,6 +10,7 @@ use Gtk4\GLib;
 use Gtk4\GMemoryInputStream;
 use Gtk4\JSCValue;
 use Gtk4\WebKitLoadEvent;
+use Gtk4\WebKitNetworkSession;
 use Gtk4\WebKitURISchemeRequest;
 use Gtk4\WebKitURISchemeResponse;
 use Gtk4\WebKitWebContext;
@@ -44,10 +45,13 @@ final class WebKitUriSchemeTest extends GtkTestCase
         }
     }
 
-    /** A realized web view on the default context, which is the one the schemes are on. */
+    /**
+     * A realized web view on the default context, which is the one the schemes are on, and on an
+     * ephemeral network session, so what its pages store stays out of the user's profile.
+     */
     private function view(): WebKitWebView
     {
-        $view = new WebKitWebView();
+        $view = new WebKitWebView(WebKitNetworkSession::new_ephemeral());
         $win = $this->window();
         $win->set_default_size(320, 240);
         $win->set_child($view);

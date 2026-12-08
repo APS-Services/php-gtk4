@@ -11,7 +11,6 @@ use Gtk4\WebKitNetworkSession;
 use Gtk4\WebKitWebsiteData;
 use Gtk4\WebKitWebsiteDataManager;
 use Gtk4\WebKitWebsiteDataTypes;
-use Gtk4\WebKitWebView;
 
 /**
  * The stored-data side of a network session: what a web view has left behind, and clearing it.
@@ -19,8 +18,8 @@ use Gtk4\WebKitWebView;
  * `clear()` is here because it is the one member of this class whose parameter is a `GTimeSpan` -
  * a GIR alias for `gint64` that the generator used to skip the method over; `remove()` because
  * its `GList` of sites is a hand-written override. Everything else on the class round-trips and
- * is covered by the generated smoke test. `remove()` runs on an ephemeral session, so it never
- * touches a real profile.
+ * is covered by the generated smoke test. Both run on ephemeral sessions, so they never touch
+ * a real profile.
  *
  * Skipped as a whole in a build without WebKit ({@see Features}).
  */
@@ -32,10 +31,11 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         Features::requires('webkit');
     }
 
-    /** The manager of the default session; a view is what brings the session into being. */
+    /** The manager of a fresh ephemeral session: what clear() clears is never the user's profile. */
     private function manager(): WebKitWebsiteDataManager
     {
-        return new WebKitWebView()->get_network_session()->get_website_data_manager();
+        $this->session = WebKitNetworkSession::new_ephemeral();
+        return $this->session->get_website_data_manager();
     }
 
     /** Pump the main loop until $until() holds, at most $seconds (a network process has to start). */
