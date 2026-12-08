@@ -24,6 +24,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `set_text()`, `set_markup()`, an icon, a custom widget, and `set_tip_area()` for the part of the widget the
   answer is for - instead of a plain `GObject` without methods.
 
+- `new WebKitWebView($network_session)`: a web view on a network session of the caller's choosing, such as
+  `WebKitNetworkSession::new_ephemeral()`, whose cookies, local storage and cache stay in memory and out of
+  the user's profile. Without the argument, or with `null`, the view uses the default session as before.
+
 ### Changed
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and

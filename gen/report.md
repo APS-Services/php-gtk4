@@ -1663,6 +1663,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `WebKit.ScriptDialog`: close
 - `WebKit.WebContext`: register_uri_scheme
 - `WebKit.WebResource`: get_data_finish
+- `WebKit.WebView`: __construct
 
 ## Emitted files
 

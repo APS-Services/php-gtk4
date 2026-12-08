@@ -37366,10 +37366,6 @@ final class WebKitWebResource extends GObject
  */
 class WebKitWebView extends WebKitWebViewBase
 {
-    /** Creates a new #WebKitWebView with the default #WebKitWebContext. */
-    public function __construct()
-    {
-    }
     /**
      * Asynchronously call $body with $arguments in the script world with name $world_name of the
      * main frame current context in $web_view. The $arguments values must be one of the following
@@ -37846,6 +37842,18 @@ class WebKitWebView extends WebKitWebViewBase
     /** Tries to close the $web_view. */
     public function try_close(): void
     {
+    }
+    /**
+     * Creates a new #WebKitWebView with the default #WebKitWebContext, on $network_session or, when
+     * it is `null`, on the default network session.
+     *
+     * The session is a construct-only property and WebKitGTK 6.0 has no `webkit_web_view_new_*()`
+     * that takes one, so GIR offers nothing to generate this from: a view on an ephemeral session
+     * (`WebKitNetworkSession::new_ephemeral()`) stores nothing in the user's profile.
+     */
+    public function __construct(?WebKitNetworkSession $network_session = null)
+    {
+        unset($network_session);
     }
     /**
      * Native `authenticate` (WebViewClass.authenticate): the GTK implementation below any PHP

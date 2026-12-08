@@ -64,9 +64,13 @@ final class WebKitWebViewTest extends GtkTestCase
      *
      * @param callable(WebKitWebView): void|null $prepare Runs before the load (user content, settings).
      */
-    private function loaded(string $html = self::PAGE, ?callable $prepare = null): WebKitWebView
-    {
-        $view = new WebKitWebView();
+    private function loaded(
+        string $html = self::PAGE,
+        ?callable $prepare = null,
+        ?WebKitNetworkSession $session = null,
+        string $base = 'file:///php-gtk4/',
+    ): WebKitWebView {
+        $view = new WebKitWebView($session);
         $win = $this->window();
         $win->set_default_size(320, 240);
         $win->set_child($view);
@@ -83,7 +87,7 @@ final class WebKitWebViewTest extends GtkTestCase
                 $finished = true;
             }
         });
-        $view->load_html($html, 'file:///php-gtk4/');
+        $view->load_html($html, $base);
         self::pump(static function () use (&$finished): bool {
             return $finished;
         });
@@ -472,6 +476,57 @@ final class WebKitWebViewTest extends GtkTestCase
         self::assertSame(WebKitNetworkSession::get_default(), $session);
         self::assertSame($session, new WebKitWebView()->get_network_session());
         self::assertSame($session->get_cookie_manager(), $session->get_cookie_manager());
+    }
+
+    public function testAViewIsMadeOnTheNetworkSessionItIsGiven(): void
+    {
+        $session = WebKitNetworkSession::new_ephemeral();
+        $view = new WebKitWebView($session);
+        self::assertSame($session, $view->get_network_session());
+        self::assertTrue($view->get_network_session()->is_ephemeral());
+        self::assertSame(WebKitNetworkSession::get_default(), new WebKitWebView(null)->get_network_session());
+    }
+
+    /** A PHP subclass is its own GType: the session reaches it as a construct property. */
+    public function testASubclassIsMadeOnTheNetworkSessionItIsGiven(): void
+    {
+        $session = WebKitNetworkSession::new_ephemeral();
+        $view = new class ($session) extends WebKitWebView {
+            // nothing overridden: the constructor's subtype path is what is under test
+        };
+        self::assertSame($session, $view->get_network_session());
+    }
+
+    public function testTheNetworkSessionMustBeOne(): void
+    {
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('Argument #1 ($network_session) must be of type ?Gtk4\WebKitNetworkSession');
+        /** @var callable(): WebKitNetworkSession $wrong */
+        $wrong = self::opaque(static fn(): \stdClass => new \stdClass());
+        new WebKitWebView($wrong());
+    }
+
+    /**
+     * Two ephemeral sessions are two separate stores: what a page keeps on one is invisible on the
+     * other, and visible to the next view on the same one. Nothing reaches the user's profile.
+     */
+    public function testEphemeralSessionsDoNotShareTheirStorage(): void
+    {
+        $page = '<!DOCTYPE html><title>storage</title>';
+        $base = 'http://localhost/';
+        $first = WebKitNetworkSession::new_ephemeral();
+        $second = WebKitNetworkSession::new_ephemeral();
+
+        $stored = static function (WebKitWebView $view, string $script): string {
+            $value = self::evaluate($view, $script);
+            self::assertInstanceOf(JSCValue::class, $value);
+            return $value->to_string();
+        };
+        $read = "String(localStorage.getItem('php-gtk4'))";
+        $writer = $this->loaded($page, null, $first, $base);
+        self::assertSame('kept', $stored($writer, "localStorage.setItem('php-gtk4', 'kept'); " . $read));
+        self::assertSame('kept', $stored($this->loaded($page, null, $first, $base), $read));
+        self::assertSame('null', $stored($this->loaded($page, null, $second, $base), $read));
     }
 
     /**

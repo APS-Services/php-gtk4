@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 55b29c7b83faf08e572e214b265e0e4d935a8cce */
+ * Stub hash: dbb4357826d1af3aa955b595f0567c86ce91245e */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -1524,8 +1524,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitWebResource_get
 	ZEND_ARG_OBJ_INFO(0, result, Gtk4\\GAsyncResult, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_WebKitWebView___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitWebView_call_async_javascript_function, 0, 7, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, body, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, length, IS_LONG, 0)
@@ -1793,6 +1791,10 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_WebKitWebView_terminate_web_process arginfo_class_Gtk4_WebKitAuthenticationRequest_cancel
 
 #define arginfo_class_Gtk4_WebKitWebView_try_close arginfo_class_Gtk4_WebKitAuthenticationRequest_cancel
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitWebView___construct, 0, 0, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, network_session, Gtk4\\WebKitNetworkSession, 1, "null")
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitWebView_vfunc_authenticate, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_OBJ_INFO(0, request, Gtk4\\WebKitAuthenticationRequest, 0)
@@ -2558,7 +2560,6 @@ ZEND_METHOD(Gtk4_WebKitWebResource, get_data);
 ZEND_METHOD(Gtk4_WebKitWebResource, get_response);
 ZEND_METHOD(Gtk4_WebKitWebResource, get_uri);
 ZEND_METHOD(Gtk4_WebKitWebResource, get_data_finish);
-ZEND_METHOD(Gtk4_WebKitWebView, __construct);
 ZEND_METHOD(Gtk4_WebKitWebView, call_async_javascript_function);
 ZEND_METHOD(Gtk4_WebKitWebView, call_async_javascript_function_finish);
 ZEND_METHOD(Gtk4_WebKitWebView, can_execute_editing_command);
@@ -2642,6 +2643,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, set_zoom_level);
 ZEND_METHOD(Gtk4_WebKitWebView, stop_loading);
 ZEND_METHOD(Gtk4_WebKitWebView, terminate_web_process);
 ZEND_METHOD(Gtk4_WebKitWebView, try_close);
+ZEND_METHOD(Gtk4_WebKitWebView, __construct);
 ZEND_METHOD(Gtk4_WebKitWebView, vfunc_authenticate);
 ZEND_METHOD(Gtk4_WebKitWebView, vfunc_close);
 ZEND_METHOD(Gtk4_WebKitWebView, vfunc_context_menu);
@@ -3531,7 +3533,6 @@ static const zend_function_entry class_Gtk4_WebKitWebResource_methods[] = {
 };
 
 static const zend_function_entry class_Gtk4_WebKitWebView_methods[] = {
-	ZEND_ME(Gtk4_WebKitWebView, __construct, arginfo_class_Gtk4_WebKitWebView___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, call_async_javascript_function, arginfo_class_Gtk4_WebKitWebView_call_async_javascript_function, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, call_async_javascript_function_finish, arginfo_class_Gtk4_WebKitWebView_call_async_javascript_function_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, can_execute_editing_command, arginfo_class_Gtk4_WebKitWebView_can_execute_editing_command, ZEND_ACC_PUBLIC)
@@ -3615,6 +3616,7 @@ static const zend_function_entry class_Gtk4_WebKitWebView_methods[] = {
 	ZEND_ME(Gtk4_WebKitWebView, stop_loading, arginfo_class_Gtk4_WebKitWebView_stop_loading, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, terminate_web_process, arginfo_class_Gtk4_WebKitWebView_terminate_web_process, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, try_close, arginfo_class_Gtk4_WebKitWebView_try_close, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_WebKitWebView, __construct, arginfo_class_Gtk4_WebKitWebView___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, vfunc_authenticate, arginfo_class_Gtk4_WebKitWebView_vfunc_authenticate, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, vfunc_close, arginfo_class_Gtk4_WebKitWebView_vfunc_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebView, vfunc_context_menu, arginfo_class_Gtk4_WebKitWebView_vfunc_context_menu, ZEND_ACC_PUBLIC)
