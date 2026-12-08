@@ -9,6 +9,8 @@ use Gtk4\GLib;
 use Gtk4\GtkApplication;
 use Gtk4\GtkEntry;
 use Gtk4\GtkRevealer;
+use Gtk4\GtkShortcut;
+use Gtk4\GtkShortcutController;
 use Gtk4\GtkSingleSelection;
 use Gtk4\GtkSortListModel;
 use Gtk4\GtkStack;
@@ -180,6 +182,33 @@ final class NotesAppTest extends GtkTestCase
         self::assertSame('empty', $stack->get_visible_child_name(), 'no selection left, so the empty state');
         $search->set_text('');
         self::assertSame(2, $sorted->get_n_items());
+    }
+
+    public function testEscapeInTheSearchFieldClearsItThenLeavesIt(): void
+    {
+        $window = $this->open();
+        $search = $this->peek($window, 'search');
+        self::assertInstanceOf(GtkEntry::class, $search);
+        $shortcuts = null;
+        $controllers = $search->observe_controllers();
+        for ($i = 0; $i < $controllers->get_n_items(); $i++) {
+            $item = $controllers->get_item($i);
+            $shortcuts = $item instanceof GtkShortcutController ? $item : $shortcuts;
+        }
+        self::assertInstanceOf(GtkShortcutController::class, $shortcuts, 'the entry carries its own shortcuts');
+        $escape = $shortcuts->get_item(0);
+        self::assertInstanceOf(GtkShortcut::class, $escape);
+        self::assertSame('Escape', $escape->get_trigger()?->to_string());
+        $action = $escape->get_action();
+        self::assertNotNull($action);
+
+        $search->set_text('pancake');
+        self::assertTrue($action->activate(0, $search));
+        self::assertSame('', $search->get_text(), 'the first Escape clears the search');
+        $window->present();
+        self::assertTrue($search->grab_focus());
+        self::assertTrue($action->activate(0, $search));
+        self::assertSame($this->peek($window, 'editor'), $window->get_focus(), 'the second one moves to the editor');
     }
 
     public function testSortIsAStatefulWindowAction(): void

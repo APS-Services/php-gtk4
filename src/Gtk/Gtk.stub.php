@@ -1799,6 +1799,19 @@ class GtkCalendar extends GtkWidget implements GtkAccessible
 }
 
 /**
+ * A `GtkShortcutAction` that invokes a callback.
+ */
+class GtkCallbackAction extends GtkShortcutAction
+{
+    /**
+     * An action that calls `function (GtkWidget $widget, mixed $args): bool` when its shortcut fires:
+     * $widget is the controller's widget, $args the shortcut's arguments (null without), and true
+     * says the key was handled - false, or no return value, lets the controller try its next shortcut.
+     */
+    public function __construct(callable $callback) {}
+}
+
+/**
  * `GtkCenterBox` arranges three children in a row, keeping the middle child centered as well as
  * possible.
  *
@@ -5718,6 +5731,27 @@ enum GtkJustification: int
 }
 
 /**
+ * A `GtkShortcutTrigger` that triggers when a specific keyval and modifiers are pressed.
+ *
+ * @property int $keyval
+ * @property int $modifiers
+ */
+class GtkKeyvalTrigger extends GtkShortcutTrigger
+{
+    /**
+     * Creates a `GtkShortcutTrigger` that will trigger whenever the key with the given $keyval and
+     * $modifiers is pressed.
+     */
+    public function __construct(int $keyval, int $modifiers) {}
+
+    /** Gets the keyval that must be pressed to succeed triggering $self. */
+    public function get_keyval(): int {}
+
+    /** Gets the modifiers that must be present to succeed triggering $self. */
+    public function get_modifiers(): int {}
+}
+
+/**
  * The `GtkLabel` widget displays a small amount of text.
  *
  * @property ?PangoAttrList $attributes
@@ -6825,6 +6859,20 @@ class GtkMultiSelection extends GObject implements GListModel, GtkSelectionModel
 
     /** @implementation-alias Gtk4\GtkSelectionModel::unselect_range */
     public function unselect_range(int $position, int $n_items): bool {}
+}
+
+/**
+ * A `GtkShortcutAction` that activates an action by name.
+ *
+ * @property ?string $action_name
+ */
+class GtkNamedAction extends GtkShortcutAction
+{
+    /** Creates an action that when activated, activates the named action on the widget. */
+    public function __construct(string $name) {}
+
+    /** Returns the name of the action that will be activated. */
+    public function get_action_name(): string {}
 }
 
 /**
@@ -9950,6 +9998,180 @@ class GtkSeparator extends GtkWidget implements GtkAccessible, GtkOrientable
 }
 
 /**
+ * A `GtkShortcut` describes a keyboard shortcut.
+ *
+ * @property ?GtkShortcutAction $action
+ * @property mixed $arguments
+ * @property ?GtkShortcutTrigger $trigger
+ */
+class GtkShortcut extends GObject
+{
+    /** Creates a new `GtkShortcut` that is triggered by $trigger and then activates $action. */
+    public function __construct(?GtkShortcutTrigger $trigger = null, ?GtkShortcutAction $action = null) {}
+
+    /** Gets the action that is activated by this shortcut. */
+    public function get_action(): ?GtkShortcutAction {}
+
+    /** Gets the arguments that are passed when activating the shortcut. */
+    public function get_arguments(): mixed {}
+
+    /** Gets the trigger used to trigger $self. */
+    public function get_trigger(): ?GtkShortcutTrigger {}
+
+    /** Sets the new trigger for $self to be $trigger. */
+    public function set_trigger(?GtkShortcutTrigger $trigger): void {}
+
+    /**
+     * Sets the new action for $self to be $action.
+     *
+     * A signal action on a shortcut that has arguments is a LogicException: GTK would pass them to
+     * the signal unchecked.
+     */
+    public function set_action(?GtkShortcutAction $action): void {}
+
+    /**
+     * Sets the arguments to pass when activating the shortcut.
+     *
+     * Arguments for a shortcut whose action is a signal action are a LogicException: GTK would pass
+     * them to the signal unchecked.
+     */
+    public function set_arguments(mixed $args = null): void {}
+}
+
+/**
+ * `GtkShortcutAction` encodes an action that can be triggered by a keyboard shortcut.
+ */
+class GtkShortcutAction extends GObject
+{
+    /** GtkShortcutAction is abstract in GTK: instances come from GTK, never from `new`. */
+    private function __construct() {}
+
+    /** Prints the given action into a human-readable string. */
+    public function to_string(): string {}
+
+    /**
+     * Activates the action on the $widget with the given $args.
+     *
+     * A named action activates like GtkWidget::activate_action(): $args converts to the parameter
+     * type the action declares (`list.activate-item` takes a `u`). A signal or named action that runs
+     * a handler GTK only expects from a widget in the right state (`signal(insert-emoji)`,
+     * `action(misc.insert-emoji)` on an unrealized GtkTextView) is a LogicException, as the same
+     * signal is for emit() and the same action for activate_action(). A signal action takes no
+     * $args: GTK would pass them to the signal unchecked (emit() checks them).
+     */
+    public function activate(int $flags, GtkWidget $widget, mixed $args = null): bool {}
+
+    /**
+     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
+     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
+     *
+     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
+     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
+     */
+    public static function parse_string(string $string): ?GtkShortcutAction {}
+}
+
+/**
+ * List of flags that can be passed to action activation.
+ */
+final class GtkShortcutActionFlags
+{
+    public const int EXCLUSIVE = 1;
+}
+
+/**
+ * `GtkShortcutController` is an event controller that manages shortcuts.
+ *
+ * @property int $mnemonic_modifiers
+ * @property-write ?GListModel $model
+ * @property-read int $n_items
+ * @property GtkShortcutScope $scope
+ */
+class GtkShortcutController extends GtkEventController implements GListModel
+{
+    /** Creates a new shortcut controller. */
+    public function __construct() {}
+
+    /** Adds $shortcut to the list of shortcuts handled by $self. */
+    public function add_shortcut(GtkShortcut $shortcut): void {}
+
+    /** Gets the mnemonics modifiers for when this controller activates its shortcuts. */
+    public function get_mnemonics_modifiers(): int {}
+
+    /** Gets the scope for when this controller activates its shortcuts. */
+    public function get_scope(): GtkShortcutScope {}
+
+    /** Removes $shortcut from the list of shortcuts handled by $self. */
+    public function remove_shortcut(GtkShortcut $shortcut): void {}
+
+    /** Sets the controller to use the given modifier for mnemonics. */
+    public function set_mnemonics_modifiers(int $modifiers): void {}
+
+    /** Sets the controller to have the given $scope. */
+    public function set_scope(GtkShortcutScope $scope): void {}
+
+    /** @implementation-alias Gtk4\GListModel::get_item_type */
+    public function get_item_type(): string {}
+
+    /** @implementation-alias Gtk4\GListModel::get_n_items */
+    public function get_n_items(): int {}
+
+    /** @implementation-alias Gtk4\GListModel::get_item */
+    public function get_item(int $position): ?GObject {}
+
+    /** @implementation-alias Gtk4\GListModel::items_changed */
+    public function items_changed(int $position, int $removed, int $added): void {}
+}
+
+/**
+ * Describes where `Shortcut`s added to a `ShortcutController` get handled.
+ */
+enum GtkShortcutScope: int
+{
+    case Local = 0;
+    case Managed = 1;
+    case Global = 2;
+}
+
+/**
+ * `GtkShortcutTrigger` tracks how a `GtkShortcut` should be activated.
+ */
+class GtkShortcutTrigger extends GObject
+{
+    /** GtkShortcutTrigger is abstract in GTK: instances come from GTK, never from `new`. */
+    private function __construct() {}
+
+    /**
+     * The types of $trigger1 and $trigger2 are `gconstpointer` only to allow use of this function
+     * as a `GCompareFunc`.
+     */
+    public function compare(GtkShortcutTrigger $trigger2): int {}
+
+    /** Checks if $trigger1 and $trigger2 trigger under the same conditions. */
+    public function equal(GtkShortcutTrigger $trigger2): bool {}
+
+    /** Generates a hash value for a `GtkShortcutTrigger`. */
+    public function hash(): int {}
+
+    /** Gets textual representation for the given trigger. */
+    public function to_label(GdkDisplay $display): string {}
+
+    /** Prints the given trigger into a human-readable string. */
+    public function to_string(): string {}
+
+    /** Checks if the given $event triggers $self. */
+    public function trigger(GdkEvent $event, bool $enable_mnemonics): GdkKeyMatch {}
+
+    /**
+     * Tries to parse the given string into a trigger.
+     *
+     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
+     * deeper, and a long enough string overflowed the stack.
+     */
+    public static function parse_string(string $string): ?GtkShortcutTrigger {}
+}
+
+/**
  * `GtkSignalListItemFactory` is a `GtkListItemFactory` that emits signals to manage listitems.
  */
 class GtkSignalListItemFactory extends GtkListItemFactory
@@ -11171,6 +11393,84 @@ final class GtkStyleProviderObject extends GObject implements GtkStyleProvider
 {
     /** Never called: these handles only come from wrap(). */
     private function __construct() {}
+}
+
+/**
+ * `GtkSwitch` is a "light switch" that has two states: on or off.
+ *
+ * @property bool $active
+ * @property bool $state
+ */
+class GtkSwitch extends GtkWidget implements GtkAccessible, GtkActionable
+{
+    /** Creates a new `GtkSwitch` widget. */
+    public function __construct() {}
+
+    /** Gets whether the `GtkSwitch` is in its “on” or “off” state. */
+    public function get_active(): bool {}
+
+    /** Gets the underlying state of the `GtkSwitch`. */
+    public function get_state(): bool {}
+
+    /** Changes the state of $self to the desired one. */
+    public function set_active(bool $is_active): void {}
+
+    /** Sets the underlying state of the `GtkSwitch`. */
+    public function set_state(bool $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_name */
+    public function get_action_name(): ?string {}
+
+    /** @implementation-alias Gtk4\GtkActionable::get_action_target_value */
+    public function get_action_target_value(): mixed {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_name */
+    public function set_action_name(?string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_action_target_value */
+    public function set_action_target_value(mixed $target_value = null): void {}
+
+    /** @implementation-alias Gtk4\GtkActionable::set_detailed_action_name */
+    public function set_detailed_action_name(string $detailed_action_name): void {}
 }
 
 /**
@@ -13800,7 +14100,8 @@ class GtkWidget extends GObject implements GtkAccessible
      * type the group inserted under the name's prefix, the application window (`win.`) or the
      * application (`app.`) declares for it - and inferred from the value only when nothing answers
      * to the name. A value that does not fit is a TypeError, a missing required parameter a
-     * ValueError.
+     * ValueError. An action that runs a handler GTK only expects from a widget in the right state
+     * (`misc.insert-emoji` on an unrealized GtkTextView) is a LogicException.
      */
     public function activate_action(string $name, mixed $args = null): bool {}
 

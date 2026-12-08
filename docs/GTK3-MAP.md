@@ -34,8 +34,8 @@ of pixbufs - are in [PORTING.md](PORTING.md). This file is the class-by-class re
 | ⛔ removed in GTK 4 | 41 | ~520 |
 | 🧩 out of scope / later milestone | 3 | ~130 |
 
-php-gtk4 currently declares (2026-12-08) 578 classes, interfaces and enums: 29 hand-written
-(`src/gtk4.stub.php`) and 549 generated - Gtk (229), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
+php-gtk4 currently declares (2026-12-08) 588 classes, interfaces and enums: 29 hand-written
+(`src/gtk4.stub.php`) and 559 generated - Gtk (239), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
 GdkPixbuf (8), Graphene (8), Soup (6), JavaScriptCore (4), GLib (3). `stubs/gtk4.php` has the names;
 everything else in this document is open work.
 
@@ -147,7 +147,7 @@ everything else in this document is open work.
 | `GtkToolItem` | 27 | — | ⛔ | |
 | `GtkSeparatorToolItem` | 3 | `GtkSeparator` | ⛔ | |
 | `GtkButtonBox` | 7 | `GtkBox` | ⛔ | Removed in GTK 4. |
-| `GtkAccelGroup` | 1 | `GtkApplication::set_accels_for_action` / `GtkShortcutController` | ⛔ | |
+| `GtkAccelGroup` | 1 | `GtkApplication::set_accels_for_action` / `GtkShortcutController` | ⛔ | Both bound: accels for a window, a shortcut controller for one widget. |
 
 ## Dialogs
 

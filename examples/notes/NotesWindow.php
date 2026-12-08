@@ -18,12 +18,12 @@ use Gtk4\GtkApplication;
 use Gtk4\GtkApplicationWindow;
 use Gtk4\GtkBox;
 use Gtk4\GtkButton;
+use Gtk4\GtkCallbackAction;
 use Gtk4\GtkCssProvider;
 use Gtk4\GtkCustomFilter;
 use Gtk4\GtkCustomSorter;
 use Gtk4\GtkEntry;
 use Gtk4\GtkEntryIconPosition;
-use Gtk4\GtkEventControllerKey;
 use Gtk4\GtkFileDialog;
 use Gtk4\GtkFileFilter;
 use Gtk4\GtkFilterChange;
@@ -42,6 +42,9 @@ use Gtk4\GtkPolicyType;
 use Gtk4\GtkRevealer;
 use Gtk4\GtkRevealerTransitionType;
 use Gtk4\GtkScrolledWindow;
+use Gtk4\GtkShortcut;
+use Gtk4\GtkShortcutController;
+use Gtk4\GtkShortcutTrigger;
 use Gtk4\GtkSignalListItemFactory;
 use Gtk4\GtkSingleSelection;
 use Gtk4\GtkSorterChange;
@@ -69,7 +72,6 @@ use Gtk4\PangoEllipsizeMode;
  */
 final class NotesWindow extends GtkApplicationWindow
 {
-    private const int ESCAPE = 0xff1b;
     private const int AUTOSAVE_MS = 700;
     private const int TOAST_MS = 5000;
 
@@ -230,18 +232,19 @@ final class NotesWindow extends GtkApplicationWindow
                 $entry->set_text('');
             }
         });
-        $keys = new GtkEventControllerKey();
-        $keys->connect('key-pressed', function (GtkEventControllerKey $c, int $keyval): bool {
-            if ($keyval !== self::ESCAPE) {
-                return false;
-            }
-            if ($this->search->get_text() !== '') {
-                $this->search->set_text('');
-            } else {
-                $this->editor->grab_focus();
-            }
-            return true;
-        });
+        // Escape belongs to the search field only: a shortcut controller on the entry, not an app accel.
+        $keys = new GtkShortcutController();
+        $keys->add_shortcut(new GtkShortcut(
+            GtkShortcutTrigger::parse_string('Escape'),
+            new GtkCallbackAction(function (): bool {
+                if ($this->search->get_text() !== '') {
+                    $this->search->set_text('');
+                } else {
+                    $this->editor->grab_focus();
+                }
+                return true;
+            }),
+        ));
         $this->search->add_controller($keys);
 
         // One row widget per visible note; bind() fills it in for whichever note scrolls into it.

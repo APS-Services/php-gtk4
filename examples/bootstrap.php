@@ -161,8 +161,8 @@ final class Demo
             'GtkBitset', 'GtkTreeListModel', 'GtkTreeListRow', 'GtkTreeExpander',
         ],
         'Buttons & ranges' => [
-            'GtkActionable', 'GtkCheckButton', 'GtkToggleButton', 'GtkSpinButton', 'GtkSpinButtonUpdatePolicy',
-            'GtkSpinType', 'GtkRange', 'GtkScale', 'GtkProgressBar', 'GtkSpinner',
+            'GtkActionable', 'GtkCheckButton', 'GtkToggleButton', 'GtkSwitch', 'GtkSpinButton',
+            'GtkSpinButtonUpdatePolicy', 'GtkSpinType', 'GtkRange', 'GtkScale', 'GtkProgressBar', 'GtkSpinner',
         ],
         'Images & dates' => [
             'GtkImage', 'GtkPicture', 'GdkPaintable', 'GdkPaintableFlags', 'GtkContentFit', 'GtkIconSize',
@@ -173,6 +173,10 @@ final class Demo
             'GtkEventController', 'GtkEventControllerKey', 'GtkEventControllerMotion',
             'GtkEventControllerScroll', 'GtkEventControllerFocus', 'GtkEventControllerLegacy',
             'GtkPropagationPhase', 'GtkPropagationLimit', 'GtkEventControllerScrollFlags', 'GdkScrollUnit',
+        ],
+        'Shortcuts' => [
+            'GtkShortcutController', 'GtkShortcut', 'GtkShortcutTrigger', 'GtkKeyvalTrigger', 'GtkShortcutAction',
+            'GtkNamedAction', 'GtkCallbackAction', 'GtkShortcutScope', 'GtkShortcutActionFlags',
         ],
         'Gestures' => [
             'GtkGesture', 'GtkGestureSingle', 'GtkGestureClick', 'GtkGestureDrag', 'GtkGestureLongPress',

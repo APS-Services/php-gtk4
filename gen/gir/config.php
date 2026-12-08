@@ -483,6 +483,9 @@ const ARG_PRECONDITIONS = [
     // parent is a CRITICAL and sets nothing.
     'gtk_accessible_set_accessible_parent' => [[2, 'next_sibling_o == nullptr || parent_o != nullptr',
         'must be null when argument #1 ($parent) is null']],
+    // gtk_named_action_constructed() asserts a non-empty name with g_assert(): a Gtk-ERROR that
+    // ends the process, not a CRITICAL.
+    'gtk_named_action_new' => [[1, 'ZSTR_LEN(name) > 0', 'must not be empty']],
     // A byte index into the layout's text. Pango asserts `index >= 0 && index <= layout->length`
     // on get_cursor_pos() and returns; get_caret_pos() calls it, then walks on with the index
     // regardless - and a negative one finds no line, so pango_layout_line_get_run(NULL, ...)

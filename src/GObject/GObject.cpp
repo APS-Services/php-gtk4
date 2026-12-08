@@ -1,5 +1,6 @@
 // Gtk4\GObject: the root class of every GObject handle (signals, property access by name).
 #include "php_gtk4.h"
+#include "core/action.h"
 #include "core/gsignal.h"
 #include "core/marshal.h"
 #include "core/object.h"
@@ -132,7 +133,8 @@ ZEND_METHOD(Gtk4_GObject, set_property) {
   GValue v = G_VALUE_INIT;
   if (!to_gvalue_property(value, obj, spec, &v)) RETURN_THROWS();
   const std::string what = std::string(ZSTR_VAL(Z_OBJCE_P(ZEND_THIS)->name)) + "::$" + spec->name;
-  const bool ok = property_value_in_range(spec, &v, what.c_str());
+  const bool ok = property_value_in_range(spec, &v, what.c_str()) &&
+                  property_write_allowed(obj, spec, &v, what.c_str());
   if (ok) g_object_set_property(obj, spec->name, &v);
   g_value_unset(&v);
   if (!ok) RETURN_THROWS();

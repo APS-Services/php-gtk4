@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: cad0bf5fdacadbb10a262ccd75c4106c0b538e30 */
+ * Stub hash: 2c7c2450fa831c11a29f5c65625e230bbbd0f410 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkClipboard___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -152,7 +152,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GdkCursor___construct arginfo_class_Gtk4_GdkClipboard___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkCursor_new_from_name, 0, 1, Gtk4\\GdkCursor, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkCursor_new_from_name, 0, 1, Gtk4\\GdkCursor, 1)
 	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, fallback, Gtk4\\GdkCursor, 1, "null")
 ZEND_END_ARG_INFO()

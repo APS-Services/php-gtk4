@@ -75,6 +75,11 @@ void teardown_untrack_source(guint source_id) {
   sources().erase(source_id);
 }
 
+// Asked by GLib::source_remove(): only PHP's own sources are PHP's to remove.
+bool teardown_tracks_source(guint source_id) {
+  return sources().contains(source_id);
+}
+
 // Called by the installing method (set_draw_func, set_filter_func, ...).
 void teardown_track_notified(gpointer key, GObject *owner, void (*clear)(GObject *)) {
   notified()[key] = {.owner = owner, .clear = clear, .clear_keyed = nullptr};

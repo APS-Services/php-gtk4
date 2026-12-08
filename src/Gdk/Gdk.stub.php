@@ -238,7 +238,7 @@ class GdkCursor extends GObject
     public function __construct() {}
 
     /** Creates a new cursor by looking up $name in the current cursor theme. */
-    public static function new_from_name(string $name, ?GdkCursor $fallback = null): GdkCursor {}
+    public static function new_from_name(string $name, ?GdkCursor $fallback = null): ?GdkCursor {}
 
     /** Creates a new cursor from a `GdkTexture`. */
     public static function new_from_texture(GdkTexture $texture, int $hotspot_x, int $hotspot_y, ?GdkCursor $fallback = null): GdkCursor {}

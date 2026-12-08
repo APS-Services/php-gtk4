@@ -759,6 +759,10 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `vfunc get_type_from_function` — return or argument type not convertible in a thunk
 - `vfunc get_type_from_name` — return or argument type not convertible in a thunk
 
+## GtkCallbackAction
+
+- `smoke test` — no constructor or factory whose parameters can be sampled
+
 ## GtkColumnViewCell
 
 - `__construct` — skip.txt: a column view cell belongs to the column's factory that created it, as Gtk.ListItem
@@ -973,6 +977,28 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkSeparator
 
+- `smoke test` — no constructor or factory whose parameters can be sampled
+
+## GtkShortcut
+
+- `new_with_arguments` — varargs
+
+## GtkShortcutAction
+
+- `print` — parameter `string` of type GLib.String
+- `__construct` — skip.txt: abstract with a private class struct, as Gtk.ShortcutTrigger: a PHP subtype segfaults in to_string()/activate() - GtkCallbackAction runs PHP when a shortcut fires
+- `smoke test` — no constructor or factory whose parameters can be sampled
+
+## GtkShortcutController
+
+- `new_for_model` — skip.txt: a controller over a model ignores add_shortcut()/remove_shortcut() without a word and takes a model of any item type; GtkShortcutController + add_shortcut() covers what a widget needs
+- `property item-type` — property type Gtk.GType not mappable
+
+## GtkShortcutTrigger
+
+- `print` — parameter `string` of type GLib.String
+- `print_label` — parameter `string` of type GLib.String
+- `__construct` — skip.txt: abstract with a private class struct: a PHP subtype has NULL trigger/hash/compare/print slots and segfaults on first use (to_string()) - GtkKeyvalTrigger or parse_string() build one
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## GtkSingleSelection
@@ -1631,6 +1657,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.Accessible`: update_property, update_relation, update_state
 - `Gtk.Box`: get_children
 - `Gtk.Builder`: __construct, add_from_string, add_objects_from_string, set_current_object, set_handlers
+- `Gtk.CallbackAction`: __construct
 - `Gtk.CustomFilter`: __construct, set_filter_func
 - `Gtk.CustomSorter`: __construct, set_sort_func
 - `Gtk.DrawingArea`: set_draw_func
@@ -1651,6 +1678,9 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.PrintSettings`: get_page_ranges, set_page_ranges
 - `Gtk.Scale`: set_format_value_func
 - `Gtk.SelectionModel`: selection_changed
+- `Gtk.Shortcut`: set_action, set_arguments
+- `Gtk.ShortcutAction`: activate, parse_string
+- `Gtk.ShortcutTrigger`: parse_string
 - `Gtk.Snapshot`: append_border
 - `Gtk.Text`: grab_focus_without_selecting
 - `Gtk.TextBuffer`: insert, insert_at_cursor, insert_interactive, insert_interactive_at_cursor, insert_markup, set_text
@@ -1687,6 +1717,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkBuilderScope.cpp`
 - `Gtk/GtkButton.cpp`
 - `Gtk/GtkCalendar.cpp`
+- `Gtk/GtkCallbackAction.cpp`
 - `Gtk/GtkCenterBox.cpp`
 - `Gtk/GtkCenterLayout.cpp`
 - `Gtk/GtkCheckButton.cpp`
@@ -1744,6 +1775,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkIconPaintable.cpp`
 - `Gtk/GtkIconTheme.cpp`
 - `Gtk/GtkImage.cpp`
+- `Gtk/GtkKeyvalTrigger.cpp`
 - `Gtk/GtkLabel.cpp`
 - `Gtk/GtkLayoutChild.cpp`
 - `Gtk/GtkLayoutManager.cpp`
@@ -1755,6 +1787,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkListView.cpp`
 - `Gtk/GtkMenuButton.cpp`
 - `Gtk/GtkMultiSelection.cpp`
+- `Gtk/GtkNamedAction.cpp`
 - `Gtk/GtkNative.cpp`
 - `Gtk/GtkNoSelection.cpp`
 - `Gtk/GtkNotebook.cpp`
@@ -1787,6 +1820,10 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkScrolledWindow.cpp`
 - `Gtk/GtkSelectionModel.cpp`
 - `Gtk/GtkSeparator.cpp`
+- `Gtk/GtkShortcut.cpp`
+- `Gtk/GtkShortcutAction.cpp`
+- `Gtk/GtkShortcutController.cpp`
+- `Gtk/GtkShortcutTrigger.cpp`
 - `Gtk/GtkSignalListItemFactory.cpp`
 - `Gtk/GtkSingleSelection.cpp`
 - `Gtk/GtkSizeGroup.cpp`
@@ -1802,6 +1839,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkStringList.cpp`
 - `Gtk/GtkStringObject.cpp`
 - `Gtk/GtkStyleProvider.cpp`
+- `Gtk/GtkSwitch.cpp`
 - `Gtk/GtkText.cpp`
 - `Gtk/GtkTextBuffer.cpp`
 - `Gtk/GtkTextChildAnchor.cpp`
@@ -2089,6 +2127,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `tests/Generated/GtkIconPaintableSmokeTest.php`
 - `tests/Generated/GtkIconThemeSmokeTest.php`
 - `tests/Generated/GtkImageSmokeTest.php`
+- `tests/Generated/GtkKeyvalTriggerSmokeTest.php`
 - `tests/Generated/GtkLabelSmokeTest.php`
 - `tests/Generated/GtkLayoutManagerSmokeTest.php`
 - `tests/Generated/GtkListBoxSmokeTest.php`
@@ -2097,6 +2136,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `tests/Generated/GtkListViewSmokeTest.php`
 - `tests/Generated/GtkMenuButtonSmokeTest.php`
 - `tests/Generated/GtkMultiSelectionSmokeTest.php`
+- `tests/Generated/GtkNamedActionSmokeTest.php`
 - `tests/Generated/GtkNoSelectionSmokeTest.php`
 - `tests/Generated/GtkNotebookSmokeTest.php`
 - `tests/Generated/GtkOverlaySmokeTest.php`
@@ -2114,6 +2154,8 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `tests/Generated/GtkRangeSmokeTest.php`
 - `tests/Generated/GtkRevealerSmokeTest.php`
 - `tests/Generated/GtkScrolledWindowSmokeTest.php`
+- `tests/Generated/GtkShortcutSmokeTest.php`
+- `tests/Generated/GtkShortcutControllerSmokeTest.php`
 - `tests/Generated/GtkSignalListItemFactorySmokeTest.php`
 - `tests/Generated/GtkSingleSelectionSmokeTest.php`
 - `tests/Generated/GtkSnapshotSmokeTest.php`
@@ -2126,6 +2168,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `tests/Generated/GtkStackSwitcherSmokeTest.php`
 - `tests/Generated/GtkStringListSmokeTest.php`
 - `tests/Generated/GtkStringObjectSmokeTest.php`
+- `tests/Generated/GtkSwitchSmokeTest.php`
 - `tests/Generated/GtkTextSmokeTest.php`
 - `tests/Generated/GtkTextBufferSmokeTest.php`
 - `tests/Generated/GtkTextChildAnchorSmokeTest.php`

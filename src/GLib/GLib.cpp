@@ -166,14 +166,17 @@ ZEND_METHOD(Gtk4_GLib, io_add_watch) {
 /**
  * static Gtk4\GLib::source_remove(int $source_id): bool
  *
- * Remove an idle/timeout/I/O source; false if it was already gone.
+ * Remove a source idle_add(), timeout_add() or io_add_watch() returned; false if it was already
+ * gone, and for any other id - GTK's own sources are not the script's to remove.
  */
 ZEND_METHOD(Gtk4_GLib, source_remove) {
   zend_long id;
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_LONG(id)
   ZEND_PARSE_PARAMETERS_END();
-  if (id <= 0) RETURN_FALSE;
+  // Any other id is GTK's or GLib's own: removing GDK's display source stops every event of the
+  // process (RobustnessTest's sweep did, and no window got a key press after it).
+  if (id <= 0 || id > G_MAXUINT || !teardown_tracks_source(static_cast<guint>(id))) RETURN_FALSE;
   GSource *source = g_main_context_find_source_by_id(nullptr, static_cast<guint>(id));
   if (source == nullptr) RETURN_FALSE;
   g_source_destroy(source);

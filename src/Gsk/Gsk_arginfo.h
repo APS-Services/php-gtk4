@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: b52f9531df1efae11b291f8b1bdc0cb2b15159ab */
+ * Stub hash: 7efce641daa4a71fc4a0b6f00ddcdbd279fc0578 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GskBlendNode___construct, 0, 0, 3)
 	ZEND_ARG_OBJ_INFO(0, bottom, Gtk4\\GskRenderNode, 0)
@@ -459,7 +459,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GskRenderer___construct arginfo_class_Gtk4_GskCairoRenderer___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GskRenderer_new_for_surface, 0, 1, Gtk4\\GskRenderer, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GskRenderer_new_for_surface, 0, 1, Gtk4\\GskRenderer, 1)
 	ZEND_ARG_OBJ_INFO(0, surface, Gtk4\\GdkSurface, 0)
 ZEND_END_ARG_INFO()
 

@@ -608,3 +608,18 @@ Gtk.AccessibleTristate
 Gtk.AccessibleAutocomplete
 Gtk.AccessibleSort
 Gtk.AccessibleInvalidState
+
+# Keyboard shortcuts scoped to a widget (issue #56): GtkShortcutController holds GtkShortcuts, each a
+# trigger (a key, GtkKeyvalTrigger) and an action (GtkNamedAction activates 'win.back' and the like,
+# GtkCallbackAction runs a PHP callable). GtkApplication::set_accels_for_action() covers keys for a
+# whole window; this is a key for one widget or one view. The other triggers and actions stay out:
+# parse_string() hands them back as the base class, which they are.
+Gtk.ShortcutController
+Gtk.Shortcut
+Gtk.ShortcutTrigger
+Gtk.KeyvalTrigger
+Gtk.ShortcutAction
+Gtk.NamedAction
+Gtk.CallbackAction
+# The on/off switch, the one GtkActionable implementor wave 2 left out.
+Gtk.Switch

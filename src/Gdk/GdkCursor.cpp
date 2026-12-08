@@ -23,7 +23,7 @@ ZEND_METHOD(Gtk4_GdkCursor, __construct) {
 }
 
 /**
- * static Gtk4\GdkCursor::new_from_name(string $name, ?GdkCursor $fallback = null): GdkCursor
+ * static Gtk4\GdkCursor::new_from_name(string $name, ?GdkCursor $fallback = null): ?GdkCursor
  *
  * Creates a new cursor by looking up $name in the current cursor theme.
  */

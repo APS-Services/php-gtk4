@@ -164,6 +164,7 @@ final class DisplayTest extends GtkTestCase
     {
         $fallback = GdkCursor::new_from_name('default', null);
         $cursor = GdkCursor::new_from_name('pointer', $fallback);
+        self::assertInstanceOf(GdkCursor::class, $cursor);
         self::assertSame($fallback, $cursor->get_fallback());
     }
 

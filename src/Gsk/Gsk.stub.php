@@ -915,7 +915,7 @@ class GskRenderer extends GObject
     public function __construct() {}
 
     /** Creates an appropriate `GskRenderer` instance for the given $surface. */
-    public static function new_for_surface(GdkSurface $surface): GskRenderer {}
+    public static function new_for_surface(GdkSurface $surface): ?GskRenderer {}
 
     /** Retrieves the `GdkSurface` set using gsk_enderer_realize(). */
     public function get_surface(): ?GdkSurface {}

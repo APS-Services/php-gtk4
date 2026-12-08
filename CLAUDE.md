@@ -630,7 +630,11 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   point because destroy notifies run inside GTK frames), `teardown` (RSHUTDOWN disconnects every
   tracked closure/source and clears every notified-scope callable so nothing finalizes
   after Zend is gone — `tests/scripts/shutdown.php` guards it), `mainloop` (running-loop registry
-  for `ExceptionMode::Rethrow`).
+  for `ExceptionMode::Rethrow`), `action` (widget actions activated from PHP: `activate_action()`
+  and a `GtkNamedAction`'s `activate()` resolve the name like GTK's private action muxer, convert
+  the argument to the declared type and refuse the class action GTK crashes on; a signal action
+  takes no arguments from PHP, in `activate()` or on a `GtkShortcut`, because GTK hands them to
+  the signal past `emit()`'s checks).
 - `src/GLib/`, `src/GObject/`, `src/Gio/`, `src/Gdk/`, `src/Gtk/`, `src/Cairo/` (and
   `src/WebKit/`, `src/JavaScriptCore/`, compiled only with `--enable-gtk4-webkit`) — `ZEND_METHOD`
   implementations, one directory per GIR namespace, one file per class. Most of them are
@@ -648,7 +652,9 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `src/gtk4.cpp` MINIT (hand-written classes) and the generated `src/gen_minit.inc` — a
   conditional namespace registers from its own `register_<feature>_classes()` in
   `src/gen_minit_defs.inc` instead, taking the class entries it inherits from the always-built
-  block as parameters, so MINIT stays one readable function — in four
+  block as parameters, and the always-built enums and vfunc thunks register from
+  `register_enums_and_flags()` and `register_vfunc_thunks()` there too, so MINIT stays one
+  readable function under clang-tidy's `readability-function-size` limit — in four
   shapes:
   `register_class("GTypeName", register_class_Gtk4_X(parent_ce), G_TYPE_X)` for GObject handles,
   parents first — `register_class()` installs `create_object` (inherited by subclasses registered

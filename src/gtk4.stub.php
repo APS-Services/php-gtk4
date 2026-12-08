@@ -301,7 +301,10 @@ final class GLib
      */
     public static function io_add_watch(mixed $stream, int $condition, callable $callback): int {}
 
-    /** Remove an idle/timeout/I/O source; false if it was already gone. */
+    /**
+     * Remove a source idle_add(), timeout_add() or io_add_watch() returned; false if it was already
+     * gone, and for any other id - GTK's own sources are not the script's to remove.
+     */
     public static function source_remove(int $source_id): bool {}
 
     /**

@@ -33,6 +33,8 @@ void teardown_track_notified_keyed(gpointer key, GObject *owner,
 void teardown_untrack_notified(gpointer key);
 // Called by the source destroy notify.
 void teardown_untrack_source(guint source_id);
+// Whether `source_id` is an armed source PHP created (idle_add(), timeout_add(), io_add_watch()).
+bool teardown_tracks_source(guint source_id);
 
 // RSHUTDOWN: disconnect all tracked handlers, remove all tracked sources,
 // clear all tracked notified callbacks.

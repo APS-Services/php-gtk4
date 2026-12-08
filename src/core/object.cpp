@@ -1,4 +1,5 @@
 #include "object.h"
+#include "action.h"
 #include "callback.h"
 #include "error.h"
 #include "globals.h"
@@ -409,8 +410,10 @@ zval *write_property(zend_object *o, zend_string *member, zval *value, void **ca
   GValue v = G_VALUE_INIT;
   if (to_gvalue_property(value, self->obj, spec, &v)) {
     const std::string what = std::string(ZSTR_VAL(o->ce->name)) + "::$" + ZSTR_VAL(member);
-    if (property_value_in_range(spec, &v, what.c_str()))
+    if (property_value_in_range(spec, &v, what.c_str()) &&
+        property_write_allowed(self->obj, spec, &v, what.c_str())) {
       g_object_set_property(self->obj, spec->name, &v);
+    }
     g_value_unset(&v);
   }
   return value;

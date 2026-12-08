@@ -6,6 +6,7 @@
 #include "object.h"
 #include "teardown.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <mutex>
@@ -345,49 +346,50 @@ constexpr EmitRule emit_rules[] = {
      .hint = "finish(), cancel()"},
 };
 
-// Throws and answers false when `query` is a signal emit_rules refuses on this instance.
-bool emit_allowed(GObject *obj, const GSignalQuery &query) {
-  for (const EmitRule &rule : emit_rules) {
-    if (query.itype != rule.owner() || g_strcmp0(query.signal_name, rule.signal) != 0) continue;
-    const char *owner = g_type_name(query.itype);
-    const char *needed = nullptr;
-    switch (rule.needs) {
-      case EmitNeeds::Gtk:
-        zend_throw_exception_ex(spl_ce_LogicException, 0,
-                                "emit(): %s::%s is run by GTK (%s), not emitted", owner,
-                                query.signal_name, rule.hint);
-        return false;
-      case EmitNeeds::WebKit:
-        zend_throw_exception_ex(spl_ce_LogicException, 0,
-                                "emit(): %s::%s is run by WebKit (%s), not emitted", owner,
-                                query.signal_name, rule.hint);
-        return false;
-      case EmitNeeds::Root:
-        if (gtk_widget_get_root(GTK_WIDGET(obj)) == nullptr) needed = "in a window";
-        break;
-      case EmitNeeds::Focus: {
-        GtkRoot *root = gtk_widget_get_root(GTK_WIDGET(obj));
-        // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WINDOW() macro expansion
-        if (!GTK_IS_WINDOW(root) || gtk_window_get_focus(GTK_WINDOW(root)) == nullptr) {
-          needed = "in a window that has a focused widget";
-        }
-        break;
+// What `needs` asks of the widget `obj` that it lacks, or nullptr (Gtk/WebKit: nothing PHP can
+// meet).
+const char *unmet_need(GObject *obj, EmitNeeds needs) {
+  switch (needs) {
+    case EmitNeeds::Gtk:
+    case EmitNeeds::WebKit:
+      return nullptr;
+    case EmitNeeds::Root:
+      return gtk_widget_get_root(GTK_WIDGET(obj)) == nullptr ? "in a window" : nullptr;
+    case EmitNeeds::Focus: {
+      GtkRoot *root = gtk_widget_get_root(GTK_WIDGET(obj));
+      // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WINDOW() macro expansion
+      if (!GTK_IS_WINDOW(root) || gtk_window_get_focus(GTK_WINDOW(root)) == nullptr) {
+        return "in a window that has a focused widget";
       }
-      case EmitNeeds::Realized:
-        if (gtk_widget_get_realized(GTK_WIDGET(obj)) == FALSE) {
-          needed = "realized (in a shown window)";
-        }
-        break;
+      return nullptr;
     }
-    if (needed != nullptr) {
-      zend_throw_exception_ex(spl_ce_LogicException, 0, "emit(): %s::%s needs the widget %s", owner,
-                              query.signal_name, needed);
-      return false;
-    }
+    case EmitNeeds::Realized:
+      return gtk_widget_get_realized(GTK_WIDGET(obj)) == FALSE ? "realized (in a shown window)"
+                                                               : nullptr;
   }
-  return true;
+  return nullptr;
 }
 }  // namespace
+
+// Throws (naming `caller`) and answers false when `query` is a signal emit_rules refuses here.
+bool emit_allowed(GObject *obj, const GSignalQuery &query, const char *caller) {
+  const auto *rule = std::ranges::find_if(emit_rules, [&query](const EmitRule &r) {
+    return query.itype == r.owner() && g_strcmp0(query.signal_name, r.signal) == 0;
+  });
+  if (rule == std::ranges::end(emit_rules)) return true;
+  const char *owner = g_type_name(query.itype);
+  if (rule->needs == EmitNeeds::Gtk || rule->needs == EmitNeeds::WebKit) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s: %s::%s is run by %s (%s), not emitted",
+                            caller, owner, query.signal_name,
+                            rule->needs == EmitNeeds::Gtk ? "GTK" : "WebKit", rule->hint);
+    return false;
+  }
+  const char *needed = unmet_need(obj, rule->needs);
+  if (needed == nullptr) return true;
+  zend_throw_exception_ex(spl_ce_LogicException, 0, "%s: %s::%s needs the widget %s", caller, owner,
+                          query.signal_name, needed);
+  return false;
+}
 
 // A floating GClosure around a PHP callable, marshalled like a signal handler. connect() sinks it
 // into the instance; GtkBuilder's scope hands it to GTK, which does the same.
@@ -531,7 +533,7 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS) {
                            &values[i + 1]);
   }
   // after the conversion: a value of the wrong type is a TypeError on a refused signal too
-  ok = ok && emit_allowed(obj, query) && text_lengths_fit(values + 1, argc) &&
+  ok = ok && emit_allowed(obj, query, "emit()") && text_lengths_fit(values + 1, argc) &&
        arguments_fit_handler(obj, query, values + 1);
   if (ok) {
     GValue ret = G_VALUE_INIT;

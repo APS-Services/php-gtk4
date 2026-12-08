@@ -28,6 +28,9 @@ void signal_emit_method(INTERNAL_FUNCTION_PARAMETERS);
 // For an emission hook (which runs before any handler): whether the emission of `signal_id` on
 // `instance` now starting is one GObject::emit() started. Answers true once.
 bool emission_from_php(gpointer instance, guint signal_id);
+// Throws a LogicException naming `caller` and answers false when the signal `query` is one that
+// crashes, aborts or complains when emitted by hand on `obj` in its present state (emit_rules).
+bool emit_allowed(GObject *obj, const GSignalQuery &query, const char *caller);
 // Implements list_signals(); parses its own (no) arguments.
 void signal_list_method(INTERNAL_FUNCTION_PARAMETERS);
 

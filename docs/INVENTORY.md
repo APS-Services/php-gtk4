@@ -19,7 +19,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [Gio](#gio) | 54 | <https://docs.gtk.org/gio/> |
 | [Gdk](#gdk) | 53 | <https://docs.gtk.org/gdk4/> |
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
-| [Gtk](#gtk) | 230 | <https://docs.gtk.org/gtk4/> |
+| [Gtk](#gtk) | 240 | <https://docs.gtk.org/gtk4/> |
 | [Pango](#pango) | 29 | <https://docs.gtk.org/Pango/> |
 | [GdkPixbuf](#gdkpixbuf) | 8 | <https://docs.gtk.org/gdk-pixbuf/> |
 | [cairo](#cairo) | 2 | <https://www.cairographics.org/manual/> |
@@ -28,7 +28,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **578** | |
+| **all** | **588** | |
 
 ## GLib
 
@@ -271,6 +271,7 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkBuilderScopeObject` | class | generated | [Gtk.BuilderScope](https://docs.gtk.org/gtk4/iface.BuilderScope.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |
 | `GtkButton` | class | generated | [Gtk.Button](https://docs.gtk.org/gtk4/class.Button.html) |
 | `GtkCalendar` | class | generated | [Gtk.Calendar](https://docs.gtk.org/gtk4/class.Calendar.html) |
+| `GtkCallbackAction` | class | generated | [Gtk.CallbackAction](https://docs.gtk.org/gtk4/class.CallbackAction.html) |
 | `GtkCenterBox` | class | generated | [Gtk.CenterBox](https://docs.gtk.org/gtk4/class.CenterBox.html) |
 | `GtkCenterLayout` | class | generated | [Gtk.CenterLayout](https://docs.gtk.org/gtk4/class.CenterLayout.html) |
 | `GtkCheckButton` | class | generated | [Gtk.CheckButton](https://docs.gtk.org/gtk4/class.CheckButton.html) |
@@ -345,6 +346,7 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkInputHints` | flags | generated | [Gtk.InputHints](https://docs.gtk.org/gtk4/flags.InputHints.html) |
 | `GtkInputPurpose` | enum | generated | [Gtk.InputPurpose](https://docs.gtk.org/gtk4/enum.InputPurpose.html) |
 | `GtkJustification` | enum | generated | [Gtk.Justification](https://docs.gtk.org/gtk4/enum.Justification.html) |
+| `GtkKeyvalTrigger` | class | generated | [Gtk.KeyvalTrigger](https://docs.gtk.org/gtk4/class.KeyvalTrigger.html) |
 | `GtkLabel` | class | generated | [Gtk.Label](https://docs.gtk.org/gtk4/class.Label.html) |
 | `GtkLayoutChild` | class | generated | [Gtk.LayoutChild](https://docs.gtk.org/gtk4/class.LayoutChild.html) |
 | `GtkLayoutManager` | class | generated | [Gtk.LayoutManager](https://docs.gtk.org/gtk4/class.LayoutManager.html) |
@@ -359,6 +361,7 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkListView` | class | generated | [Gtk.ListView](https://docs.gtk.org/gtk4/class.ListView.html) |
 | `GtkMenuButton` | class | generated | [Gtk.MenuButton](https://docs.gtk.org/gtk4/class.MenuButton.html) |
 | `GtkMultiSelection` | class | generated | [Gtk.MultiSelection](https://docs.gtk.org/gtk4/class.MultiSelection.html) |
+| `GtkNamedAction` | class | generated | [Gtk.NamedAction](https://docs.gtk.org/gtk4/class.NamedAction.html) |
 | `GtkNative` | interface | generated | [Gtk.Native](https://docs.gtk.org/gtk4/iface.Native.html) |
 | `GtkNativeObject` | class | generated | [Gtk.Native](https://docs.gtk.org/gtk4/iface.Native.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |
 | `GtkNaturalWrapMode` | enum | generated | [Gtk.NaturalWrapMode](https://docs.gtk.org/gtk4/enum.NaturalWrapMode.html) |
@@ -420,6 +423,12 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkSelectionModel` | interface | generated | [Gtk.SelectionModel](https://docs.gtk.org/gtk4/iface.SelectionModel.html) |
 | `GtkSelectionModelObject` | class | generated | [Gtk.SelectionModel](https://docs.gtk.org/gtk4/iface.SelectionModel.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |
 | `GtkSeparator` | class | generated | [Gtk.Separator](https://docs.gtk.org/gtk4/class.Separator.html) |
+| `GtkShortcut` | class | generated | [Gtk.Shortcut](https://docs.gtk.org/gtk4/class.Shortcut.html) |
+| `GtkShortcutAction` | class | generated | [Gtk.ShortcutAction](https://docs.gtk.org/gtk4/class.ShortcutAction.html) |
+| `GtkShortcutActionFlags` | flags | generated | [Gtk.ShortcutActionFlags](https://docs.gtk.org/gtk4/flags.ShortcutActionFlags.html) |
+| `GtkShortcutController` | class | generated | [Gtk.ShortcutController](https://docs.gtk.org/gtk4/class.ShortcutController.html) |
+| `GtkShortcutScope` | enum | generated | [Gtk.ShortcutScope](https://docs.gtk.org/gtk4/enum.ShortcutScope.html) |
+| `GtkShortcutTrigger` | class | generated | [Gtk.ShortcutTrigger](https://docs.gtk.org/gtk4/class.ShortcutTrigger.html) |
 | `GtkSignalListItemFactory` | class | generated | [Gtk.SignalListItemFactory](https://docs.gtk.org/gtk4/class.SignalListItemFactory.html) |
 | `GtkSingleSelection` | class | generated | [Gtk.SingleSelection](https://docs.gtk.org/gtk4/class.SingleSelection.html) |
 | `GtkSizeGroup` | class | generated | [Gtk.SizeGroup](https://docs.gtk.org/gtk4/class.SizeGroup.html) |
@@ -446,6 +455,7 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkStringObject` | class | generated | [Gtk.StringObject](https://docs.gtk.org/gtk4/class.StringObject.html) |
 | `GtkStyleProvider` | interface | generated | [Gtk.StyleProvider](https://docs.gtk.org/gtk4/iface.StyleProvider.html) |
 | `GtkStyleProviderObject` | class | generated | [Gtk.StyleProvider](https://docs.gtk.org/gtk4/iface.StyleProvider.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |
+| `GtkSwitch` | class | generated | [Gtk.Switch](https://docs.gtk.org/gtk4/class.Switch.html) |
 | `GtkText` | class | generated | [Gtk.Text](https://docs.gtk.org/gtk4/class.Text.html) |
 | `GtkTextBuffer` | class | generated | [Gtk.TextBuffer](https://docs.gtk.org/gtk4/class.TextBuffer.html) |
 | `GtkTextChildAnchor` | class | generated | [Gtk.TextChildAnchor](https://docs.gtk.org/gtk4/class.TextChildAnchor.html) |

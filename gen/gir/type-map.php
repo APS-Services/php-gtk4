@@ -1299,8 +1299,9 @@ final class TypeMap
                     return array_values(array_filter($l, fn($s) => $s !== ''));
                 }];
             }
-            // other constructors are static factories returning the class
-            $php = phpClass($n);
+            // other constructors are static factories returning the class (or null where GIR says
+            // the factory can fail without a GError: GtkShortcutTrigger::parse_string())
+            $php = ($f->retNullable && !$f->throws ? '?' : '') . phpClass($n);
             return ['phpType' => $php, 'lines' => function (string $call) use ($f, $throwCheck, $full) {
                 $l = ["GObject *obj = G_OBJECT($call);"];
                 array_push($l, ...$throwCheck('obj == nullptr'));

@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: b64e51cc2cbeb9c7da91b75ba1f3e488a97bc814 */
+ * Stub hash: 495075ea9fc200651744dd827873010e0f7775a4 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GObject___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()

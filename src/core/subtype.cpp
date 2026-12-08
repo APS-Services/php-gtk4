@@ -377,6 +377,28 @@ void refuse_php_implementation(GType iface) {
   refused_ifaces().push_back(iface);
 }
 
+namespace {
+// subtype_new() runs inside a native constructor. It must be the one of the PHP class' nearest
+// native ancestor: an older one's (GObject::__construct() from a GtkNamedAction subclass) skips
+// what that class' constructor sets, and GTK then aborts on the missing name or calls a NULL
+// callback. Inherited constructors are copies of the declaring class' function, hence the scope.
+bool constructed_by_nearest_native(zend_class_entry *ce) {
+  const zend_class_entry *native = ce;
+  while (native->type == ZEND_USER_CLASS) native = native->parent;
+  const zend_function *running = EG(current_execute_data)->func;
+  if (native->constructor == nullptr ||
+      running->common.scope == native->constructor->common.scope) {
+    return true;
+  }
+  zend_throw_error(nullptr,
+                   "%s must be constructed through %s::__construct() (parent::__construct()), not "
+                   "%s::__construct(): it skips what %s's constructor sets up",
+                   ZSTR_VAL(ce->name), ZSTR_VAL(native->name),
+                   ZSTR_VAL(running->common.scope->name), ZSTR_VAL(native->name));
+  return false;
+}
+}  // namespace
+
 // Registered here for a PHP class? (process-wide registry)
 bool is_php_type(GType type) {
   return php_type_name(type) != nullptr;
@@ -389,6 +411,14 @@ GType subtype_for_class(zend_class_entry *ce) {
   GType parent = 0;
   if (ce->parent->type == ZEND_USER_CLASS) {
     parent = subtype_for_class(ce->parent);
+  } else if (ce->parent->constructor != nullptr &&
+             (ce->parent->constructor->common.fn_flags & ZEND_ACC_PRIVATE) != 0) {
+    // A private constructor (gen/skip.txt) means GTK hands the instances out. A PHP subclass
+    // could still reach here through an ancestor's constructor (GObject::__construct()) and get
+    // a GType whose class slots nobody filled: GtkShortcutTrigger's to_string() segfaulted.
+    zend_throw_error(nullptr, "%s cannot extend %s from PHP: its instances come from GTK",
+                     ZSTR_VAL(ce->name), ZSTR_VAL(ce->parent->name));
+    return 0;
   } else {
     parent = gtype_for_class(ce->parent);
   }
@@ -473,6 +503,7 @@ GObject *subtype_new(zval *self, const char *first_property, ...) {
   zend_class_entry *ce = Z_OBJCE_P(self);
   const GType type = subtype_for_class(ce);
   if (type == 0) return nullptr;
+  if (!constructed_by_nearest_native(ce)) return nullptr;
   Object *handle = object_from_zval(self);
   Object *previous = GTK4_G(constructing);
   GTK4_G(constructing) = handle;

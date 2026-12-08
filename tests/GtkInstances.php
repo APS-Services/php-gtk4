@@ -455,6 +455,9 @@ final class GtkInstances
             \Gtk4\GListStore::class => new \Gtk4\GListStore(),
             \Gtk4\GtkFilter::class, \Gtk4\GtkCustomFilter::class => new \Gtk4\GtkCustomFilter(fn() => true),
             \Gtk4\GtkSorter::class, \Gtk4\GtkCustomSorter::class => new \Gtk4\GtkCustomSorter(fn() => 0),
+            \Gtk4\GtkShortcutTrigger::class, \Gtk4\GtkKeyvalTrigger::class => new \Gtk4\GtkKeyvalTrigger(0x61, 0),
+            \Gtk4\GtkShortcutAction::class, \Gtk4\GtkCallbackAction::class => new \Gtk4\GtkCallbackAction(fn() => true),
+            \Gtk4\GtkNamedAction::class => new \Gtk4\GtkNamedAction('app.x'),
             \Gtk4\GtkFilterListModel::class, \Gtk4\GtkSortListModel::class,
             \Gtk4\GtkDrawingArea::class => new $class(),
             \Gtk4\GtkWidget::class => new \Gtk4\GtkButton(),   // abstract: exercise through a subclass

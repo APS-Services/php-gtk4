@@ -9,6 +9,23 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Added
 
+- `GtkShortcutController`: keyboard shortcuts for one widget or one view, where
+  `GtkApplication::set_accels_for_action()` covers a whole window. A `GtkShortcut` pairs a trigger
+  (`GtkKeyvalTrigger`, or `GtkShortcutTrigger::parse_string('<Control>s')`) with an action:
+  `new GtkNamedAction('win.back')` activates an action by name, `new GtkCallbackAction(fn(GtkWidget $w,
+  mixed $args): bool => ...)` runs PHP, and `GtkShortcutAction::parse_string()` reads GTK's action syntax.
+  `set_scope()` (`GtkShortcutScope`) decides whether the keys work only while the widget has the focus or
+  anywhere in the window. The Notes example's search field handles Escape this way. An action without a
+  name (`new GtkNamedAction('')`, `parse_string('action()')`), which GTK ends the process over, is refused.
+  A named action's `activate()` converts its argument like `GtkWidget::activate_action()`. A signal action
+  (`parse_string('signal(move-cursor)')`) takes no arguments from PHP: GTK hands them to the signal unchecked,
+  so `activate()` with arguments, and a `GtkShortcut` that would pair the two, throw a `LogicException`.
+  A trigger string with more than 64 alternatives (`a|b|...`), which GTK parses recursively until the stack
+  overflows, is a `ValueError`.
+
+- `GtkSwitch`: the on/off switch, with `active`, `state`, the `state-set` signal and `GtkActionable`, so a
+  switch can be bound to a boolean action by name.
+
 - `GtkListHeader`, `GtkColumnViewRow` and `GtkColumnViewCell`: what a list view's header factory and a column
   view's row and column factories hand to `setup` and `bind` is now typed, with its methods (`get_item()`,
   `get_start()`/`get_end()`/`get_n_items()`, `set_selectable()`, the accessible label, ...) instead of a plain
@@ -77,6 +94,28 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   throws a `LogicException`: such a session keeps its cookies in memory, and WebKit ignored the call with a
   GLib critical. A cookie manager keeps its `WebKitNetworkSession` alive, and a `WebKitFindController` its
   `WebKitWebView`: one that outlived the session or view PHP had dropped ended the process when it went too.
+
+- `GdkCursor::new_from_name()` and `GskRenderer::new_for_surface()` are declared nullable: GTK documents
+  both as answering NULL when they fail, and the declared type did not allow it. Every static factory GTK
+  documents that way is now declared so.
+
+- `GLib::source_remove()` only removes a source the script created with `idle_add()`, `timeout_add()` or
+  `io_add_watch()`, and answers `false` for any other id. A guessed id could remove one of GTK's own
+  sources - GDK's display source among them, after which no window got any input.
+
+- A PHP subclass of a class whose instances only come from GTK (its constructor is private) can no longer
+  get around that by calling `GObject::__construct()`: constructing it throws an `Error`. It got a type whose
+  class slots nobody had filled, and its first call could crash. Likewise a PHP subclass constructs through
+  its nearest native class' constructor (`parent::__construct()`), not an older one's: a `GtkNamedAction`
+  subclass that called `GObject::__construct()` had no name, and GTK ended the process over it.
+
+- `GtkWidget::activate_action('misc.insert-emoji')` on a `GtkText` or `GtkTextView` that is not realized
+  throws a `LogicException`, as `emit('insert-emoji')` already did: GTK's emoji chooser crashed the process
+  there. `GtkShortcutAction::activate()` refuses the same for signal and named actions.
+
+- `GtkWidget::activate_action()` with `null` for an action whose parameter is a maybe type (`mi`, `ms`, ...)
+  activates it with the maybe type's Nothing, instead of passing no parameter, which GTK refused because the
+  parameter type did not match.
 
 - `WebKitScriptDialog::close()` inside a `script-dialog` handler no longer ends the process: the dialog now
   closes at the main loop's next turn, with the answer `confirm_set_confirmed()` or `prompt_set_text()` gave.

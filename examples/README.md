@@ -268,6 +268,7 @@ The other GSK and printing classes have generated pages so far.
 | [GtkActionable.php](GtkActionable.php) | buttons bound to actions by name: a click activates, a disabled action greys out, a boolean state checks the box |
 | [GtkCheckButton.php](GtkCheckButton.php) | check boxes, radio groups via set_group(), and the inconsistent state |
 | [GtkToggleButton.php](GtkToggleButton.php) | a button that stays pressed; set_group() makes a radio bar |
+| [GtkSwitch.php](GtkSwitch.php) | active vs. state: an immediate switch, a delayed one, one bound to an action |
 | [GtkSpinButton.php](GtkSpinButton.php) | a number entry with arrows - ranges, increments, digits, wrap and spin() |
 | [GtkSpinButtonUpdatePolicy.php](GtkSpinButtonUpdatePolicy.php) | Always parses anything typed, IfValid keeps the last valid value |
 | [GtkSpinType.php](GtkSpinType.php) | the directions spin() can move a spin button in |
@@ -312,6 +313,20 @@ The other GSK and printing classes have generated pages so far.
 | [GtkPropagationLimit.php](GtkPropagationLimit.php) | SameNative or None - events from other native surfaces |
 | [GtkEventControllerScrollFlags.php](GtkEventControllerScrollFlags.php) | VERTICAL \| HORIZONTAL \| DISCRETE \| KINETIC - OR-able int constants |
 | [GdkScrollUnit.php](GdkScrollUnit.php) | Wheel notches or Surface pixels - the unit of a scroll delta |
+
+## Shortcuts
+
+| File | Shows |
+| ---- | ----- |
+| [GtkShortcutController.php](GtkShortcutController.php) | keys for one widget: triggers paired with callback and named actions |
+| [GtkShortcut.php](GtkShortcut.php) | a trigger, an action and the arguments one action is activated with |
+| [GtkShortcutTrigger.php](GtkShortcutTrigger.php) | parse_string(): key, never, mnemonic and alternative triggers |
+| [GtkKeyvalTrigger.php](GtkKeyvalTrigger.php) | keyval + modifiers, matched against real key events with trigger() |
+| [GtkShortcutAction.php](GtkShortcutAction.php) | parse_string() and activate(): run an action on a widget by hand |
+| [GtkNamedAction.php](GtkNamedAction.php) | activate an action by name with the shortcut's arguments as its parameter |
+| [GtkCallbackAction.php](GtkCallbackAction.php) | a shortcut that runs a PHP callable, with the shortcut's arguments |
+| [GtkShortcutScope.php](GtkShortcutScope.php) | Local, Managed, Global: who handles a controller's shortcuts |
+| [GtkShortcutActionFlags.php](GtkShortcutActionFlags.php) | EXCLUSIVE, the one flag of GtkShortcutAction::activate() |
 
 ## Gestures
 

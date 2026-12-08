@@ -130,3 +130,6 @@ Gio.DBusMethodInvocation.__construct   only the method-call handler of GDBusConn
 Gio.DBusMethodInvocation.return_error_literal   a GQuark domain is an interned string GLib hands out and PHP has no way to make a meaningful one (as Gio.Task.return_new_error_literal); return_dbus_error() names the error the D-Bus way
 Gio.DBusMethodInvocation.take_error   consumes a GError the handle owns; return_gerror() is the same reply without the transfer
 Gio.DBusProxy.vfuncs   as Pango.Font.vfuncs: a proxy only comes from new_sync() / new_for_bus_sync(); the g-signal and g-properties-changed signals carry what the slots would
+Gtk.ShortcutTrigger.__construct   abstract with a private class struct: a PHP subtype has NULL trigger/hash/compare/print slots and segfaults on first use (to_string()) - GtkKeyvalTrigger or parse_string() build one
+Gtk.ShortcutAction.__construct    abstract with a private class struct, as Gtk.ShortcutTrigger: a PHP subtype segfaults in to_string()/activate() - GtkCallbackAction runs PHP when a shortcut fires
+Gtk.ShortcutController.new_for_model   a controller over a model ignores add_shortcut()/remove_shortcut() without a word and takes a model of any item type; GtkShortcutController + add_shortcut() covers what a widget needs

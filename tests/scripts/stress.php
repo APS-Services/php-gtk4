@@ -20,6 +20,7 @@ use Gtk4\GtkApplication;
 use Gtk4\GtkBitset;
 use Gtk4\GtkBox;
 use Gtk4\GtkButton;
+use Gtk4\GtkCallbackAction;
 use Gtk4\GtkCssProvider;
 use Gtk4\GtkCssSection;
 use Gtk4\GtkLabel;
@@ -28,6 +29,9 @@ use Gtk4\GtkListScrollFlags;
 use Gtk4\GtkListView;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkScrollInfo;
+use Gtk4\GtkShortcut;
+use Gtk4\GtkShortcutController;
+use Gtk4\GtkShortcutTrigger;
 use Gtk4\GtkSignalListItemFactory;
 use Gtk4\GtkSingleSelection;
 use Gtk4\GtkStringList;
@@ -180,7 +184,28 @@ for ($i = 0; $i < $rounds; $i++) {
     if ($i % 2 === 0) {
         $keep[] = $tree;     // outlives the loop: its create func is released at shutdown
     }
+    // A shortcut's PHP callable: activated with arguments, throwing every third round, owned by a
+    // controller on a widget; every other one outlives the loop and is released at shutdown.
+    $shortcutTarget = new GtkButton();
+    $controller = new GtkShortcutController();
+    $shortcut = new GtkShortcut(
+        GtkShortcutTrigger::parse_string('<Control>k'),
+        new GtkCallbackAction(static function (GtkButton $b, mixed $args) use ($i): bool {
+            if ($i % 3 === 2) {
+                throw new RuntimeException("shortcut $i");
+            }
+            return $args === [$i];
+        }),
+    );
+    $shortcut->set_arguments([$i]);
+    $controller->add_shortcut($shortcut);
+    $shortcutTarget->add_controller($controller);
+    $shortcut->get_action()?->activate(0, $shortcutTarget, $shortcut->get_arguments());
+    if ($i % 2 === 1) {
+        $keep[] = $shortcutTarget;
+    }
     unset($list, $listWindow, $factory, $selection, $tree, $strings, $set, $union);
+    unset($shortcutTarget, $controller, $shortcut);
 
     // owner-holding handles (object_hold_owner, BOXED_OWNERS): a composite widget and the private
     // child it handed out, a buffer and one of its iters - dropped together, collected together
@@ -387,9 +412,9 @@ $app->connect('activate', function (GtkApplication $a): void {
 $app->run();
 
 Gtk::set_exception_handler(null);
-// per round: two set_title() emissions (+ the throwing vfunc every third round), plus the idle
-// source, plus the two nested ones
-$expected = 2 * $rounds + intdiv($rounds, 3) + 1 + 2;
+// per round: two set_title() emissions (+ the throwing vfunc and the throwing shortcut every third
+// round), plus the idle source, plus the two nested ones
+$expected = 2 * $rounds + 2 * intdiv($rounds, 3) + 1 + 2;
 if ($reported !== $expected) {
     fwrite(STDERR, "expected $expected reported exceptions, got $reported\n");
     exit(1);

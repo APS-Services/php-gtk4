@@ -28,7 +28,7 @@ ZEND_METHOD(Gtk4_GskRenderer, __construct) {
 }
 
 /**
- * static Gtk4\GskRenderer::new_for_surface(GdkSurface $surface): GskRenderer
+ * static Gtk4\GskRenderer::new_for_surface(GdkSurface $surface): ?GskRenderer
  *
  * Creates an appropriate `GskRenderer` instance for the given $surface.
  */

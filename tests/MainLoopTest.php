@@ -57,6 +57,15 @@ final class MainLoopTest extends GtkTestCase
         self::assertSame(1, $calls, 'a void callback runs once (null -> remove)');
     }
 
+    public function testSourceRemoveLeavesSourcesPhpDidNotCreate(): void
+    {
+        // GDK's display source is among the first ids of the process: removing it stopped every
+        // event, so no window got input any more.
+        foreach (range(1, 64) as $id) {
+            self::assertFalse(GLib::source_remove($id), "source $id is not PHP's");
+        }
+    }
+
     public function testSourceRemove(): void
     {
         $loop = new GMainLoop();
