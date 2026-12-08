@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: dbb4357826d1af3aa955b595f0567c86ce91245e */
+ * Stub hash: a5d784479bf29f03f4171b94bea35b448d51b5e8 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -1969,6 +1969,13 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitWebsiteDataManager_set_favicons_enabled arginfo_class_Gtk4_WebKitAuthenticationRequest_set_can_save_credentials
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitWebsiteDataManager_remove, 0, 4, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, types, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, website_data, IS_ARRAY, 0)
+	ZEND_ARG_OBJ_INFO(0, cancellable, Gtk4\\GCancellable, 1)
+	ZEND_ARG_TYPE_INFO(0, callback, IS_CALLABLE, 1)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_WebKitWebsitePolicies___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitWebsitePolicies_get_autoplay_policy, 0, 0, Gtk4\\WebKitAutoplayPolicy, 0)
@@ -2696,6 +2703,7 @@ ZEND_METHOD(Gtk4_WebKitWebsiteDataManager, get_itp_summary_finish);
 ZEND_METHOD(Gtk4_WebKitWebsiteDataManager, is_ephemeral);
 ZEND_METHOD(Gtk4_WebKitWebsiteDataManager, remove_finish);
 ZEND_METHOD(Gtk4_WebKitWebsiteDataManager, set_favicons_enabled);
+ZEND_METHOD(Gtk4_WebKitWebsiteDataManager, remove);
 ZEND_METHOD(Gtk4_WebKitWebsitePolicies, __construct);
 ZEND_METHOD(Gtk4_WebKitWebsitePolicies, get_autoplay_policy);
 ZEND_METHOD(Gtk4_WebKitWindowProperties, __construct);
@@ -3691,6 +3699,7 @@ static const zend_function_entry class_Gtk4_WebKitWebsiteDataManager_methods[] =
 	ZEND_ME(Gtk4_WebKitWebsiteDataManager, is_ephemeral, arginfo_class_Gtk4_WebKitWebsiteDataManager_is_ephemeral, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebsiteDataManager, remove_finish, arginfo_class_Gtk4_WebKitWebsiteDataManager_remove_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitWebsiteDataManager, set_favicons_enabled, arginfo_class_Gtk4_WebKitWebsiteDataManager_set_favicons_enabled, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_WebKitWebsiteDataManager, remove, arginfo_class_Gtk4_WebKitWebsiteDataManager_remove, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

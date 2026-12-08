@@ -3570,6 +3570,17 @@ final class WebKitWebsiteDataManager extends GObject
      * website icons are enabled again, a new #WebKitFaviconDatabase will be created.
      */
     public function set_favicons_enabled(bool $enabled): void {}
+
+    /**
+     * Asynchronously removes the website data of the given $types for the websites in $website_data.
+     *
+     * GIR's `GList` is a PHP list of {@see WebKitWebsiteData}, as fetch_finish() answers with. An
+     * empty list is a ValueError: WebKit refuses it and would never call $callback. {@see clear()}
+     * removes the data of every site.
+     *
+     * @param list<WebKitWebsiteData> $website_data
+     */
+    public function remove(int $types, array $website_data, ?GCancellable $cancellable, ?callable $callback): void {}
 }
 
 /**

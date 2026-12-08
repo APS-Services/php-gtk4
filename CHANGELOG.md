@@ -28,6 +28,9 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `WebKitNetworkSession::new_ephemeral()`, whose cookies, local storage and cache stay in memory and out of
   the user's profile. Without the argument, or with `null`, the view uses the default session as before.
 
+- `WebKitWebsiteDataManager::remove()`: removes the stored data of the given types for the sites `fetch()`
+  listed, a list of `WebKitWebsiteData`, where `clear()` removes it for every site.
+
 ### Changed
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and

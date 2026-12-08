@@ -1576,7 +1576,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## WebKitWebsiteDataManager
 
-- `remove` — parameter `website_data` of type GLib.List
 - `__construct` — skip.txt: WebKitNetworkSession::get_website_data_manager() (the session sets its directories)
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
@@ -1664,6 +1663,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `WebKit.WebContext`: register_uri_scheme
 - `WebKit.WebResource`: get_data_finish
 - `WebKit.WebView`: __construct
+- `WebKit.WebsiteDataManager`: remove
 
 ## Emitted files
 

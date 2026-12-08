@@ -6,6 +6,9 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GAsyncResult;
 use Gtk4\GLib;
+use Gtk4\SoupCookie;
+use Gtk4\WebKitNetworkSession;
+use Gtk4\WebKitWebsiteData;
 use Gtk4\WebKitWebsiteDataManager;
 use Gtk4\WebKitWebsiteDataTypes;
 use Gtk4\WebKitWebView;
@@ -14,8 +17,10 @@ use Gtk4\WebKitWebView;
  * The stored-data side of a network session: what a web view has left behind, and clearing it.
  *
  * `clear()` is here because it is the one member of this class whose parameter is a `GTimeSpan` -
- * a GIR alias for `gint64` that the generator used to skip the method over. Everything else on
- * the class round-trips and is covered by the generated smoke test.
+ * a GIR alias for `gint64` that the generator used to skip the method over; `remove()` because
+ * its `GList` of sites is a hand-written override. Everything else on the class round-trips and
+ * is covered by the generated smoke test. `remove()` runs on an ephemeral session, so it never
+ * touches a real profile.
  *
  * Skipped as a whole in a build without WebKit ({@see Features}).
  */
@@ -113,5 +118,133 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
             return $cleared !== null;
         });
         self::assertTrue($cleared);
+    }
+
+    /** The session has to outlive its managers, so it is held for the length of a test. */
+    private ?WebKitNetworkSession $session = null;
+
+    private const DOMAIN = 'php-gtk4.test';
+
+    /**
+     * The data manager of a fresh ephemeral session that holds one cookie for {@see DOMAIN}.
+     * The cookie store lives in a network process the session starts lazily: the first read
+     * wakes it before anything is written (WebKitCookieManagerTest::manager() says why).
+     */
+    private function managerWithACookie(): WebKitWebsiteDataManager
+    {
+        $this->session = WebKitNetworkSession::new_ephemeral();
+        $cookies = $this->session->get_cookie_manager();
+        $read = null;
+        $cookies->get_cookies('http://' . self::DOMAIN . '/', null, static function (
+            \Gtk4\WebKitCookieManager $m,
+            GAsyncResult $result,
+        ) use (&$read): void {
+            $read = $m->get_cookies_finish($result);
+        });
+        self::pump(static function () use (&$read): bool {
+            return $read !== null;
+        });
+        self::assertSame([], $read, 'the ephemeral store starts empty');
+
+        $added = null;
+        $cookies->add_cookie(new SoupCookie('k', 'v', self::DOMAIN, '/', 3600), null, static function (
+            \Gtk4\WebKitCookieManager $m,
+            GAsyncResult $result,
+        ) use (&$added): void {
+            $added = $m->add_cookie_finish($result);
+        });
+        self::pump(static function () use (&$added): bool {
+            return $added !== null;
+        });
+        self::assertTrue($added, 'add_cookie() never reported back');
+        return $this->session->get_website_data_manager();
+    }
+
+    /** @return list<WebKitWebsiteData> the sites holding cookies */
+    private static function sitesWithCookies(WebKitWebsiteDataManager $manager): array
+    {
+        $data = null;
+        $manager->fetch(WebKitWebsiteDataTypes::COOKIES, null, static function (
+            WebKitWebsiteDataManager $m,
+            GAsyncResult $result,
+        ) use (&$data): void {
+            $data = $m->fetch_finish($result);
+        });
+        self::pump(static function () use (&$data): bool {
+            return $data !== null;
+        });
+        self::assertIsArray($data, 'fetch() never answered');
+        return $data;
+    }
+
+    /** @return list<string> */
+    private static function names(WebKitWebsiteDataManager $manager): array
+    {
+        return array_map(static fn(WebKitWebsiteData $d): string => $d->get_name(), self::sitesWithCookies($manager));
+    }
+
+    /** @param list<WebKitWebsiteData> $sites */
+    private static function remove(WebKitWebsiteDataManager $manager, array $sites): bool
+    {
+        $removed = null;
+        $manager->remove(WebKitWebsiteDataTypes::COOKIES, $sites, null, static function (
+            WebKitWebsiteDataManager $m,
+            GAsyncResult $result,
+        ) use (&$removed): void {
+            $removed = $m->remove_finish($result);
+        });
+        self::pump(static function () use (&$removed): bool {
+            return $removed !== null;
+        });
+        self::assertIsBool($removed, 'remove() never reported back');
+        return $removed;
+    }
+
+    /** What fetch() hands out is what remove() takes: the site is gone afterwards. */
+    public function testRemoveTakesAFetchedSiteOut(): void
+    {
+        $manager = $this->managerWithACookie();
+        self::assertSame([self::DOMAIN], self::namesWhen($manager, [self::DOMAIN]));
+
+        self::assertTrue(self::remove($manager, self::sitesWithCookies($manager)));
+        self::assertSame([], self::namesWhen($manager, []));
+    }
+
+    /**
+     * The sites holding cookies, read until they are $want or 20 s passed: the store lives in the
+     * network process, and a read straight after a write can still see the old state
+     * (WebKitCookieManagerTest::cookiesWhenThereAre() says why).
+     *
+     * @param list<string> $want
+     * @return list<string>
+     */
+    private static function namesWhen(WebKitWebsiteDataManager $manager, array $want): array
+    {
+        $deadline = microtime(true) + 20.0;
+        do {
+            $names = self::names($manager);
+        } while ($names !== $want && microtime(true) < $deadline);
+        return $names;
+    }
+
+    public function testEveryElementMustBeWebsiteData(): void
+    {
+        $this->session = WebKitNetworkSession::new_ephemeral();
+        $manager = $this->session->get_website_data_manager();
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage(
+            'Argument #2 ($website_data) must be a list of WebKitWebsiteData, string found in it',
+        );
+        self::opaque([$manager, 'remove'])(WebKitWebsiteDataTypes::COOKIES, ['php-gtk4.test'], null, null);
+    }
+
+    /** WebKit refuses an empty list with a critical and never answers, so the binding refuses it first. */
+    public function testAnEmptyListIsRefused(): void
+    {
+        $this->session = WebKitNetworkSession::new_ephemeral();
+        $manager = $this->session->get_website_data_manager();
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #2 ($website_data) must not be empty');
+        $manager->remove(WebKitWebsiteDataTypes::COOKIES, [], null, null);
     }
 }
