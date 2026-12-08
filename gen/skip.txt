@@ -109,10 +109,15 @@ Gdk.Seat.__construct   abstract, as GdkDevice: a seat belongs to a GdkDisplay, a
 Gtk.TextChildAnchor.get_deleted   GTK warns ("hasn't been in a buffer yet") and answers TRUE for an anchor that was never inserted; answering without that warning would mean reading the anchor's line segment, a GTK-private field the binding reads only to guard the lookups that crash (anchor_in_buffer())
 Gtk.TextChildAnchor.get_widgets   same: it warns on an anchor that is in no buffer, and telling which anchor that is takes the same private field
 Pango.FontMap.__construct   abstract, and the concrete map belongs to the backend (PangoCairoFontMap here): a PHP subtype has no font map behind it and the getters read uninitialised state (EveryClassTest segfaulted on it). PangoContext::get_font_map() and GtkWidget::get_pango_context() are where one comes from
+Pango.FontMap.vfuncs   as Pango.Font.vfuncs
 Pango.Font.__construct   abstract, as Pango.FontMap: a font is what a font map loads for a description (PangoContext::load_font(), PangoFontMap::load_font()), a PHP subtype has no glyphs behind it
+Pango.Font.vfuncs   no PHP subclass can be built (no constructor, no bound subclass with one), so no slot can be overridden
 Pango.FontFamily.__construct   abstract, as Pango.FontMap: a family is what the font map lists (PangoFontMap::get_family(), list_families())
+Pango.FontFamily.vfuncs   as Pango.Font.vfuncs
 Pango.FontFace.__construct   abstract, as Pango.FontMap: a face belongs to its family (PangoFontFamily::get_face(), list_faces())
+Pango.FontFace.vfuncs   as Pango.Font.vfuncs
 Pango.Fontset.__construct   abstract, as Pango.FontMap: a fontset is what a context loads for a description and a language (PangoContext::load_fontset())
+Pango.Fontset.vfuncs   as Pango.Font.vfuncs
 Gio.InputStream.read   a caller-allocated byte buffer the C caller sizes and owns; read_bytes() answers the same bytes as a PHP string, which is the shape this binding maps GBytes to everywhere
 Gio.InputStream.read_all   as read(); read_bytes() covers it and a PHP string carries its own length
 Gio.InputStream.read_async   as read(); read_bytes_async() is the async pair, and it answers with a string
@@ -124,4 +129,4 @@ Gio.DBusProxy.__construct   as GDBusConnection: a proxy is initialised against a
 Gio.DBusMethodInvocation.__construct   only the method-call handler of GDBusConnection::register_object() is handed one; g_object_new() has no message behind it and the getters dereference null
 Gio.DBusMethodInvocation.return_error_literal   a GQuark domain is an interned string GLib hands out and PHP has no way to make a meaningful one (as Gio.Task.return_new_error_literal); return_dbus_error() names the error the D-Bus way
 Gio.DBusMethodInvocation.take_error   consumes a GError the handle owns; return_gerror() is the same reply without the transfer
-Gio.DBusProxy.vfunc_g_properties_changed   GIR types invalidated_properties as one utf8 where the C slot takes a `const gchar * const *` array, so the thunk cannot be emitted; the `g-properties-changed` signal carries the same two arguments and connect() reaches it
+Gio.DBusProxy.vfuncs   as Pango.Font.vfuncs: a proxy only comes from new_sync() / new_for_bus_sync(); the g-signal and g-properties-changed signals carry what the slots would

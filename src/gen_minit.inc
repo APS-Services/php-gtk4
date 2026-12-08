@@ -732,18 +732,12 @@
   register_vfuncs_GtkTextView();
   register_vfuncs_GtkWidget();
   register_vfuncs_GtkWindow();
-  register_vfuncs_PangoFont();
-  register_vfuncs_PangoFontFace();
-  register_vfuncs_PangoFontFamily();
-  register_vfuncs_PangoFontMap();
-  register_vfuncs_PangoFontset();
   register_vfuncs_GAction();
   register_vfuncs_GActionGroup();
   register_vfuncs_GActionMap();
   register_vfuncs_GApplication();
   register_vfuncs_GAsyncResult();
   register_vfuncs_GCancellable();
-  register_vfuncs_GDBusProxy();
   register_vfuncs_GIcon();
   register_vfuncs_GListModel();
   register_vfuncs_GMenuModel();

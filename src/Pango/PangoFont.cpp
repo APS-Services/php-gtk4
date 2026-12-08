@@ -4,8 +4,6 @@
 #include "core/object.h"
 #include "core/gerror.h"
 #include "core/boxed.h"
-#include "core/subtype.h"
-#include "core/error.h"
 #include "Pango/PangoRectangleType.h"
 
 using namespace phpgtk;
@@ -175,73 +173,4 @@ ZEND_METHOD(Gtk4_PangoFont, serialize) {
   const auto *data = static_cast<const char *>(g_bytes_get_data(bytes, &size));
   RETVAL_STRINGL(data, size);
   g_bytes_unref(bytes);
-}
-
-// vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
-namespace {
-
-// vfunc thunk: PANGO_FONT_CLASS->get_font_map -> $this->vfunc_get_font_map() on a PHP subclass
-PangoFontMap *vfunc_thunk_get_font_map(PangoFont *self) {
-  zval zself;
-  zend_function *fn = subtype_vfunc(G_OBJECT(self), "vfunc_get_font_map", &zself);
-  if (fn == nullptr) {  // no handle (mid-construction, after shutdown)
-    auto *native = PANGO_FONT_CLASS(subtype_native_class(G_OBJECT(self)));
-    return native->get_font_map != nullptr ? native->get_font_map(self) : nullptr;
-  }
-  // PHP cannot run with an exception pending, and the default is no answer to
-  // give GTK: park it for the call, as Zend does around a __destruct().
-  const SetAsideException set_aside = set_aside_exception();
-  zval ret;
-  ZVAL_UNDEF(&ret);
-  PangoFontMap *result = nullptr;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
-  if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    if (Z_TYPE(ret) == IS_OBJECT) {
-      GObject *o = unwrap(&ret, PANGO_TYPE_FONT_MAP);
-      result = o != nullptr ? PANGO_FONT_MAP(o) : nullptr;
-    }
-  }
-  zval_ptr_dtor(&ret);
-  zval_ptr_dtor(&zself);
-  report_pending_exception("PangoFont::vfunc_get_font_map");
-  put_back_exception(set_aside);  // the parked one, previous of whatever this threw
-  return result;
-}
-
-// vfunc installer: PANGO_FONT_CLASS->get_font_map (called from class_init / iface_init of a PHP
-// subtype)
-void vfunc_install_get_font_map(gpointer klass) {
-  PANGO_FONT_CLASS(klass)->get_font_map = vfunc_thunk_get_font_map;
-}
-
-}  // namespace
-
-/**
- * Gtk4\PangoFont::vfunc_get_font_map(): ?PangoFontMap
- *
- * Native `get_font_map` (FontClass.get_font_map): the GTK implementation below any PHP subclass,
- * for `parent::vfunc_get_font_map()` from an override. Gets the font map for which the font was
- * created.
- */
-ZEND_METHOD(Gtk4_PangoFont, vfunc_get_font_map) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  PangoFont *self = PHPGTK_SELF(PangoFont, PANGO_TYPE_FONT);
-  if (!is_php_type(G_OBJECT_TYPE(self))) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "PangoFont::vfunc_get_font_map(): for parent:: chaining from a PHP subclass "
-        "only; call the public method instead");
-    RETURN_THROWS();
-  }
-  auto *klass = PANGO_FONT_CLASS(subtype_native_class(G_OBJECT(self)));
-  if (klass->get_font_map == nullptr) {
-    RETURN_NULL();
-  }
-  PangoFontMap *phpgtk_ret = klass->get_font_map(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
-}
-
-// MINIT: the vfunc thunks of PangoFont (core/subtype.h).
-void register_vfuncs_PangoFont() {
-  register_vfunc(PANGO_TYPE_FONT, "get_font_map", vfunc_install_get_font_map);
 }

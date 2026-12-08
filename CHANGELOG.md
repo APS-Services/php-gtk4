@@ -48,8 +48,15 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   it ends nothing else. `GDBusAuthObserver` takes part in its authentication: an `allow-mechanism` handler
   says which mechanisms the client may use.
 
+- `GdkPixbufAnimation::get_iter()` and `GdkPixbufAnimationIter::advance()`: play an animation frame by frame
+  (`get_pixbuf()`, `get_delay_time()`). Both use the current time; GdkPixbuf's explicit time argument is a
+  `GTimeVal`, which GLib deprecated.
+
 ### Changed
 
+- The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
+  and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
+  chain to them.
 - `GDBusConnection::remove_filter()` is gone: `add_filter()` was never bound, so no id PHP held was a filter,
   and every call was a GLib warning.
 - A `GtkBuilder` document with PHP handlers (`set_handlers()`) can no longer create a D-Bus object

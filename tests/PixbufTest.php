@@ -9,6 +9,7 @@ use Gtk4\GdkInterpType;
 use Gtk4\GdkMemoryFormat;
 use Gtk4\GdkMemoryTexture;
 use Gtk4\GdkPixbuf;
+use Gtk4\GdkPixbufAnimation;
 use Gtk4\GdkPixbufFormat;
 use Gtk4\GdkPixbufLoader;
 use Gtk4\GdkPixbufRotation;
@@ -49,6 +50,21 @@ final class PixbufTest extends GtkTestCase
         self::assertSame('png', $format->get_name());
         self::assertTrue($format->is_writable());
         self::assertContains('image/png', $format->get_mime_types());
+    }
+
+    public function testAStillImageIteratesAsOneFrameShownForever(): void
+    {
+        $loader = new GdkPixbufLoader();
+        $loader->write_bytes(PngFixture::red(4, 3));
+        $loader->close();
+        $animation = $loader->get_animation();
+        self::assertInstanceOf(GdkPixbufAnimation::class, $animation);
+        self::assertTrue($animation->is_static_image());
+        $iter = $animation->get_iter();
+        self::assertSame(-1, $iter->get_delay_time());   // -1: this frame forever
+        self::assertSame([4, 3], [$iter->get_pixbuf()->get_width(), $iter->get_pixbuf()->get_height()]);
+        self::assertFalse($iter->advance());              // no other frame to move to
+        self::assertTrue($iter->on_currently_loading_frame());   // the only frame is the loaded one
     }
 
     public function testPixelsAreBytes(): void

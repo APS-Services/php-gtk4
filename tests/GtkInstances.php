@@ -46,10 +46,10 @@ final class GtkInstances
         \Gtk4\GdkEventSequence::class => 'identity of a touch sequence, only ever seen in an event',
         // A render node whose constructor takes what the binding does not speak.
         \Gtk4\GskSubsurfaceNode::class => 'needs a GdkSubsurface, a gpointer GDK keeps private',
-        // An animation iterator needs a GTimeVal start time (GLib.TimeVal is not bound).
-        \Gtk4\GdkPixbufAnimationIter::class => 'GdkPixbufAnimation::get_iter() takes a GTimeVal, which is not bound',
-        // Printing hands these out while a print job runs and nowhere else.
-        \Gtk4\GtkPrintContext::class => 'only exists inside GtkPrintOperation\'s draw-page (PrintTest)',
+        // Printing hands these out while a print job runs and nowhere else. A job run mid-suite
+        // spins GTK's nested loop, where a task WebKit left behind crashes (issue 96).
+        \Gtk4\GtkPrintContext::class => 'only exists inside GtkPrintOperation\'s draw-page (PrintTest); a print '
+            . 'job mid-suite crashes the WebKit build: https://github.com/apss-pohl/php-gtk4/issues/96',
         \Gtk4\GtkPrintSetup::class => 'only GtkPrintDialog::setup_finish() makes one, after a dialog',
         // wrap() only falls back to an interface class when *no* class up the GType chain is
         // registered. Every widget descends from the registered GtkWidget, so the fallbacks
@@ -437,6 +437,7 @@ final class GtkInstances
             \Gtk4\GdkPixbufFormat::class => \Gtk4\GdkPixbuf::get_formats()[0]
                 ?? throw new \RuntimeException('gdk-pixbuf ships at least the PNG loader'),
             \Gtk4\GdkPixbufAnimation::class => self::pixbufAnimation(),
+            \Gtk4\GdkPixbufAnimationIter::class => self::pixbufAnimation()->get_iter(),
             \Gtk4\GdkMemoryTexture::class => new \Gtk4\GdkMemoryTexture(
                 2,
                 2,
@@ -1206,17 +1207,6 @@ final class GtkInstances
         return $owner;
     }
 
-    /**
-     * A fresh application past `startup`. GTK refuses to take an application window before then
-     * ("New application windows must be added after the GApplication::startup signal has been
-     * emitted"), and register() is what emits it without entering run().
-     *
-     * The id has to be unique per instance, and cannot be the `null` every other application in
-     * this file uses: registering exports the application on the session bus, an anonymous one
-     * at /org/gtk/Application/anonymous, and a second anonymous registration in the same process
-     * fails with "An object is already exported for the interface org.gtk.Application". A
-     * per-instance id keeps every sweep row on its own application instead of sharing one.
-     */
     /** A still image as an animation: gdk_pixbuf_animation_new_from_file() on the PNG fixture. */
     private static function pixbufAnimation(): \Gtk4\GdkPixbufAnimation
     {
@@ -1357,6 +1347,17 @@ final class GtkInstances
         return $builder->to_path();
     }
 
+    /**
+     * A fresh application past `startup`. GTK refuses to take an application window before then
+     * ("New application windows must be added after the GApplication::startup signal has been
+     * emitted"), and register() is what emits it without entering run().
+     *
+     * The id has to be unique per instance, and cannot be the `null` every other application in
+     * this file uses: registering exports the application on the session bus, an anonymous one
+     * at /org/gtk/Application/anonymous, and a second anonymous registration in the same process
+     * fails with "An object is already exported for the interface org.gtk.Application". A
+     * per-instance id keeps every sweep row on its own application instead of sharing one.
+     */
     private static function registeredApp(): \Gtk4\GtkApplication
     {
         /** @var int $n */

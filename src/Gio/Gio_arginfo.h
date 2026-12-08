@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: b9897b202410b0fba24ba02c19482964222f3f6b */
+ * Stub hash: 88b6faf1fe998fd0675bcd20a47da194a97b4981 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GAction_change_state, 0, 0, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, value, IS_MIXED, 0, "null")
@@ -666,12 +666,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusProxy_call_sync,
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 0, "0")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeout_msec, IS_LONG, 0, "-1")
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, cancellable, Gtk4\\GCancellable, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusProxy_vfunc_g_signal, 0, 2, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, sender_name, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO(0, signal_name, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, parameters, IS_MIXED, 0, "null")
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GDBusSignalInfo___construct arginfo_class_Gtk4_GActionObject___construct
@@ -1415,7 +1409,6 @@ ZEND_METHOD(Gtk4_GDBusProxy, set_default_timeout);
 ZEND_METHOD(Gtk4_GDBusProxy, set_interface_info);
 ZEND_METHOD(Gtk4_GDBusProxy, call);
 ZEND_METHOD(Gtk4_GDBusProxy, call_sync);
-ZEND_METHOD(Gtk4_GDBusProxy, vfunc_g_signal);
 ZEND_METHOD(Gtk4_GDBusSignalInfo, __construct);
 ZEND_METHOD(Gtk4_GIconObject, __construct);
 ZEND_METHOD(Gtk4_GIcon, to_string);
@@ -1860,7 +1853,6 @@ static const zend_function_entry class_Gtk4_GDBusProxy_methods[] = {
 	ZEND_ME(Gtk4_GDBusProxy, set_interface_info, arginfo_class_Gtk4_GDBusProxy_set_interface_info, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusProxy, call, arginfo_class_Gtk4_GDBusProxy_call, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusProxy, call_sync, arginfo_class_Gtk4_GDBusProxy_call_sync, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GDBusProxy, vfunc_g_signal, arginfo_class_Gtk4_GDBusProxy_vfunc_g_signal, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

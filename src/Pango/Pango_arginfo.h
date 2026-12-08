@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 880ad3bc1d4da8e00fa6a1bd4c9c0e3d64552202 */
+ * Stub hash: fd41fe31703f37ccaa0f4ea9af6f196d9e4a4f89 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_PangoAttrList___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -131,8 +131,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_PangoFont_serialize arginfo_class_Gtk4_PangoAttrList_to_string
 
-#define arginfo_class_Gtk4_PangoFont_vfunc_get_font_map arginfo_class_Gtk4_PangoContext_get_font_map
-
 #define arginfo_class_Gtk4_PangoFontDescription___construct arginfo_class_Gtk4_PangoAttrList___construct
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_PangoFontDescription_better_match, 0, 2, _IS_BOOL, 0)
@@ -246,12 +244,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_PangoFontFace_is_synthesized arginfo_class_Gtk4_PangoContext_get_round_glyph_positions
 
-#define arginfo_class_Gtk4_PangoFontFace_vfunc_get_face_name arginfo_class_Gtk4_PangoAttrList_to_string
-
-#define arginfo_class_Gtk4_PangoFontFace_vfunc_get_family arginfo_class_Gtk4_PangoFontFace_get_family
-
-#define arginfo_class_Gtk4_PangoFontFace_vfunc_is_synthesized arginfo_class_Gtk4_PangoContext_get_round_glyph_positions
-
 #define arginfo_class_Gtk4_PangoFontFamily___construct arginfo_class_Gtk4_PangoAttrList___construct
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_PangoFontFamily_get_face, 0, 1, Gtk4\\PangoFontFace, 1)
@@ -277,14 +269,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_PangoFontFamily_items
 	ZEND_ARG_TYPE_INFO(0, removed, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, added, IS_LONG, 0)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_PangoFontFamily_vfunc_get_face arginfo_class_Gtk4_PangoFontFamily_get_face
-
-#define arginfo_class_Gtk4_PangoFontFamily_vfunc_get_name arginfo_class_Gtk4_PangoAttrList_to_string
-
-#define arginfo_class_Gtk4_PangoFontFamily_vfunc_is_monospace arginfo_class_Gtk4_PangoContext_get_round_glyph_positions
-
-#define arginfo_class_Gtk4_PangoFontFamily_vfunc_is_variable arginfo_class_Gtk4_PangoContext_get_round_glyph_positions
 
 #define arginfo_class_Gtk4_PangoFontMap___construct arginfo_class_Gtk4_PangoAttrList___construct
 
@@ -325,20 +309,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_PangoFontMap_items_changed arginfo_class_Gtk4_PangoFontFamily_items_changed
 
-#define arginfo_class_Gtk4_PangoFontMap_vfunc_changed arginfo_class_Gtk4_PangoContext_changed
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_PangoFontMap_vfunc_get_face, 0, 1, Gtk4\\PangoFontFace, 0)
-	ZEND_ARG_OBJ_INFO(0, font, Gtk4\\PangoFont, 0)
-ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_PangoFontMap_vfunc_get_family arginfo_class_Gtk4_PangoFontMap_get_family
-
-#define arginfo_class_Gtk4_PangoFontMap_vfunc_get_serial arginfo_class_Gtk4_PangoContext_get_serial
-
-#define arginfo_class_Gtk4_PangoFontMap_vfunc_load_font arginfo_class_Gtk4_PangoFontMap_load_font
-
-#define arginfo_class_Gtk4_PangoFontMap_vfunc_load_fontset arginfo_class_Gtk4_PangoFontMap_load_fontset
-
 #define arginfo_class_Gtk4_PangoFontMetrics___construct arginfo_class_Gtk4_PangoAttrList___construct
 
 #define arginfo_class_Gtk4_PangoFontMetrics_get_approximate_char_width arginfo_class_Gtk4_PangoContext_get_serial
@@ -367,8 +337,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_PangoFontset_get_metrics, 0, 0, Gtk4\\PangoFontMetrics, 0)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_PangoFontset_vfunc_get_font arginfo_class_Gtk4_PangoFontset_get_font
 
 #define arginfo_class_Gtk4_PangoGlyphString___construct arginfo_class_Gtk4_PangoAttrList___construct
 
@@ -682,7 +650,6 @@ ZEND_METHOD(Gtk4_PangoFont, get_glyph_extents);
 ZEND_METHOD(Gtk4_PangoFont, get_metrics);
 ZEND_METHOD(Gtk4_PangoFont, has_char);
 ZEND_METHOD(Gtk4_PangoFont, serialize);
-ZEND_METHOD(Gtk4_PangoFont, vfunc_get_font_map);
 ZEND_METHOD(Gtk4_PangoFontDescription, __construct);
 ZEND_METHOD(Gtk4_PangoFontDescription, better_match);
 ZEND_METHOD(Gtk4_PangoFontDescription, copy_static);
@@ -720,9 +687,6 @@ ZEND_METHOD(Gtk4_PangoFontFace, describe);
 ZEND_METHOD(Gtk4_PangoFontFace, get_face_name);
 ZEND_METHOD(Gtk4_PangoFontFace, get_family);
 ZEND_METHOD(Gtk4_PangoFontFace, is_synthesized);
-ZEND_METHOD(Gtk4_PangoFontFace, vfunc_get_face_name);
-ZEND_METHOD(Gtk4_PangoFontFace, vfunc_get_family);
-ZEND_METHOD(Gtk4_PangoFontFace, vfunc_is_synthesized);
 ZEND_METHOD(Gtk4_PangoFontFamily, __construct);
 ZEND_METHOD(Gtk4_PangoFontFamily, get_face);
 ZEND_METHOD(Gtk4_PangoFontFamily, get_name);
@@ -732,10 +696,6 @@ ZEND_METHOD(Gtk4_GListModel, get_item_type);
 ZEND_METHOD(Gtk4_GListModel, get_n_items);
 ZEND_METHOD(Gtk4_GListModel, get_item);
 ZEND_METHOD(Gtk4_GListModel, items_changed);
-ZEND_METHOD(Gtk4_PangoFontFamily, vfunc_get_face);
-ZEND_METHOD(Gtk4_PangoFontFamily, vfunc_get_name);
-ZEND_METHOD(Gtk4_PangoFontFamily, vfunc_is_monospace);
-ZEND_METHOD(Gtk4_PangoFontFamily, vfunc_is_variable);
 ZEND_METHOD(Gtk4_PangoFontMap, __construct);
 ZEND_METHOD(Gtk4_PangoFontMap, changed);
 ZEND_METHOD(Gtk4_PangoFontMap, create_context);
@@ -744,12 +704,6 @@ ZEND_METHOD(Gtk4_PangoFontMap, get_serial);
 ZEND_METHOD(Gtk4_PangoFontMap, load_font);
 ZEND_METHOD(Gtk4_PangoFontMap, load_fontset);
 ZEND_METHOD(Gtk4_PangoFontMap, reload_font);
-ZEND_METHOD(Gtk4_PangoFontMap, vfunc_changed);
-ZEND_METHOD(Gtk4_PangoFontMap, vfunc_get_face);
-ZEND_METHOD(Gtk4_PangoFontMap, vfunc_get_family);
-ZEND_METHOD(Gtk4_PangoFontMap, vfunc_get_serial);
-ZEND_METHOD(Gtk4_PangoFontMap, vfunc_load_font);
-ZEND_METHOD(Gtk4_PangoFontMap, vfunc_load_fontset);
 ZEND_METHOD(Gtk4_PangoFontMetrics, __construct);
 ZEND_METHOD(Gtk4_PangoFontMetrics, get_approximate_char_width);
 ZEND_METHOD(Gtk4_PangoFontMetrics, get_approximate_digit_width);
@@ -763,7 +717,6 @@ ZEND_METHOD(Gtk4_PangoFontMetrics, get_underline_thickness);
 ZEND_METHOD(Gtk4_PangoFontset, __construct);
 ZEND_METHOD(Gtk4_PangoFontset, get_font);
 ZEND_METHOD(Gtk4_PangoFontset, get_metrics);
-ZEND_METHOD(Gtk4_PangoFontset, vfunc_get_font);
 ZEND_METHOD(Gtk4_PangoGlyphString, __construct);
 ZEND_METHOD(Gtk4_PangoGlyphString, extents);
 ZEND_METHOD(Gtk4_PangoGlyphString, extents_range);
@@ -894,7 +847,6 @@ static const zend_function_entry class_Gtk4_PangoFont_methods[] = {
 	ZEND_ME(Gtk4_PangoFont, get_metrics, arginfo_class_Gtk4_PangoFont_get_metrics, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_PangoFont, has_char, arginfo_class_Gtk4_PangoFont_has_char, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_PangoFont, serialize, arginfo_class_Gtk4_PangoFont_serialize, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFont, vfunc_get_font_map, arginfo_class_Gtk4_PangoFont_vfunc_get_font_map, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -940,9 +892,6 @@ static const zend_function_entry class_Gtk4_PangoFontFace_methods[] = {
 	ZEND_ME(Gtk4_PangoFontFace, get_face_name, arginfo_class_Gtk4_PangoFontFace_get_face_name, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_PangoFontFace, get_family, arginfo_class_Gtk4_PangoFontFace_get_family, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_PangoFontFace, is_synthesized, arginfo_class_Gtk4_PangoFontFace_is_synthesized, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontFace, vfunc_get_face_name, arginfo_class_Gtk4_PangoFontFace_vfunc_get_face_name, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontFace, vfunc_get_family, arginfo_class_Gtk4_PangoFontFace_vfunc_get_family, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontFace, vfunc_is_synthesized, arginfo_class_Gtk4_PangoFontFace_vfunc_is_synthesized, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -956,10 +905,6 @@ static const zend_function_entry class_Gtk4_PangoFontFamily_methods[] = {
 	ZEND_RAW_FENTRY("get_n_items", zim_Gtk4_GListModel_get_n_items, arginfo_class_Gtk4_PangoFontFamily_get_n_items, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_item", zim_Gtk4_GListModel_get_item, arginfo_class_Gtk4_PangoFontFamily_get_item, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("items_changed", zim_Gtk4_GListModel_items_changed, arginfo_class_Gtk4_PangoFontFamily_items_changed, ZEND_ACC_PUBLIC, NULL, NULL)
-	ZEND_ME(Gtk4_PangoFontFamily, vfunc_get_face, arginfo_class_Gtk4_PangoFontFamily_vfunc_get_face, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontFamily, vfunc_get_name, arginfo_class_Gtk4_PangoFontFamily_vfunc_get_name, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontFamily, vfunc_is_monospace, arginfo_class_Gtk4_PangoFontFamily_vfunc_is_monospace, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontFamily, vfunc_is_variable, arginfo_class_Gtk4_PangoFontFamily_vfunc_is_variable, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -976,12 +921,6 @@ static const zend_function_entry class_Gtk4_PangoFontMap_methods[] = {
 	ZEND_RAW_FENTRY("get_n_items", zim_Gtk4_GListModel_get_n_items, arginfo_class_Gtk4_PangoFontMap_get_n_items, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_item", zim_Gtk4_GListModel_get_item, arginfo_class_Gtk4_PangoFontMap_get_item, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("items_changed", zim_Gtk4_GListModel_items_changed, arginfo_class_Gtk4_PangoFontMap_items_changed, ZEND_ACC_PUBLIC, NULL, NULL)
-	ZEND_ME(Gtk4_PangoFontMap, vfunc_changed, arginfo_class_Gtk4_PangoFontMap_vfunc_changed, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontMap, vfunc_get_face, arginfo_class_Gtk4_PangoFontMap_vfunc_get_face, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontMap, vfunc_get_family, arginfo_class_Gtk4_PangoFontMap_vfunc_get_family, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontMap, vfunc_get_serial, arginfo_class_Gtk4_PangoFontMap_vfunc_get_serial, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontMap, vfunc_load_font, arginfo_class_Gtk4_PangoFontMap_vfunc_load_font, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontMap, vfunc_load_fontset, arginfo_class_Gtk4_PangoFontMap_vfunc_load_fontset, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -1003,7 +942,6 @@ static const zend_function_entry class_Gtk4_PangoFontset_methods[] = {
 	ZEND_ME(Gtk4_PangoFontset, __construct, arginfo_class_Gtk4_PangoFontset___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(Gtk4_PangoFontset, get_font, arginfo_class_Gtk4_PangoFontset_get_font, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_PangoFontset, get_metrics, arginfo_class_Gtk4_PangoFontset_get_metrics, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_PangoFontset, vfunc_get_font, arginfo_class_Gtk4_PangoFontset_vfunc_get_font, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

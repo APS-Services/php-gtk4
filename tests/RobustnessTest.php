@@ -632,6 +632,10 @@ final class RobustnessTest extends GtkTestCase
             if ($class->isEnum() || $class->isInterface() || $class->isFinal()) {
                 continue;
             }
+            $carrier = self::vfuncCarrier($class);
+            if ($carrier === null) {
+                continue;   // testEveryVfuncHasAClassPhpCanSubclass() fails on it
+            }
             foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
                 $name = $m->getName();
                 if (!str_starts_with($name, 'vfunc_') || $m->getDeclaringClass()->getName() !== $class->getName()) {
@@ -648,9 +652,51 @@ final class RobustnessTest extends GtkTestCase
                 if (!$class->hasMethod($public) || $class->getMethod($public)->isStatic()) {
                     continue;
                 }
-                yield $class->getName() . '::' . $name => [$class->getName(), $name, $ret->getName()];
+                yield $class->getName() . '::' . $name => [$carrier, $name, $ret->getName()];
             }
         }
+    }
+
+    /**
+     * The class a PHP subclass overriding $class's slots extends: $class itself when `new` builds
+     * one, else the first registered subclass that can be built (GMenu for GMenuModel).
+     *
+     * @param ReflectionClass<object> $class
+     * @return class-string|null
+     */
+    private static function vfuncCarrier(ReflectionClass $class): ?string
+    {
+        foreach ([$class, ...new ReflectionExtension('gtk4')->getClasses()] as $c) {
+            if (
+                ($c->getName() === $class->getName() || $c->isSubclassOf($class->getName()))
+                && !$c->isFinal() && !$c->isAbstract() && ($c->getConstructor()?->isPublic() ?? false)
+            ) {
+                return $c->getName();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A native `vfunc_*()` exists for a PHP subclass to override and to chain to with `parent::`.
+     * On a class no PHP subclass can be built for - no public constructor, here or on a bound
+     * subclass - it is API nobody can use: gen/skip.txt drops it (`<Ns>.<Type>.vfuncs`).
+     */
+    public function testEveryVfuncHasAClassPhpCanSubclass(): void
+    {
+        $unreachable = [];
+        foreach (new ReflectionExtension('gtk4')->getClasses() as $class) {
+            if ($class->isEnum() || $class->isInterface() || self::vfuncCarrier($class) !== null) {
+                continue;
+            }
+            foreach ($class->getMethods() as $m) {
+                $own = $m->getDeclaringClass()->getName() === $class->getName();
+                if ($own && str_starts_with($m->getName(), 'vfunc_')) {
+                    $unreachable[] = $class->getName() . '::' . $m->getName();
+                }
+            }
+        }
+        self::assertSame([], $unreachable);
     }
 
     /**

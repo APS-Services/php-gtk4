@@ -6,8 +6,6 @@
 #include "core/collections.h"
 #include "core/gerror.h"
 #include "core/boxed.h"
-#include "core/subtype.h"
-#include "core/error.h"
 
 using namespace phpgtk;
 
@@ -754,103 +752,4 @@ ZEND_METHOD(Gtk4_GDBusProxy, call_sync) {
   }
   variant_to_php(reply, return_value);
   g_variant_unref(reply);
-}
-
-// vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
-namespace {
-
-// vfunc thunk: G_DBUS_PROXY_CLASS->g_signal -> $this->vfunc_g_signal() on a PHP subclass
-void vfunc_thunk_g_signal(GDBusProxy *self, const gchar *sender_name, const gchar *signal_name,
-                          GVariant *parameters) {
-  zval zself;
-  zend_function *fn = subtype_vfunc(G_OBJECT(self), "vfunc_g_signal", &zself);
-  if (fn == nullptr) {  // no handle (mid-construction, after shutdown)
-    auto *native = G_DBUS_PROXY_CLASS(subtype_native_class(G_OBJECT(self)));
-    if (native->g_signal != nullptr) native->g_signal(self, sender_name, signal_name, parameters);
-    return;
-  }
-  // PHP cannot run with an exception pending, and the default is no answer to
-  // give GTK: park it for the call, as Zend does around a __destruct().
-  const SetAsideException set_aside = set_aside_exception();
-  std::array<zval, 3> args{};
-  zval *argv = args.data();
-  if (sender_name == nullptr) {
-    ZVAL_NULL(&argv[0]);
-  } else {
-    ZVAL_STRING(&argv[0], sender_name);
-  }
-  if (signal_name == nullptr) {
-    ZVAL_NULL(&argv[1]);
-  } else {
-    ZVAL_STRING(&argv[1], signal_name);
-  }
-  if (parameters == nullptr) {
-    ZVAL_NULL(&argv[2]);
-  } else {
-    variant_to_php(parameters, &argv[2]);
-  }
-  zval ret;
-  ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
-  for (zval &arg : args) zval_ptr_dtor(&arg);
-  zval_ptr_dtor(&ret);
-  zval_ptr_dtor(&zself);
-  report_pending_exception("GDBusProxy::vfunc_g_signal");
-  put_back_exception(set_aside);  // the parked one, previous of whatever this threw
-}
-
-// vfunc installer: G_DBUS_PROXY_CLASS->g_signal (called from class_init / iface_init of a PHP
-// subtype)
-void vfunc_install_g_signal(gpointer klass) {
-  G_DBUS_PROXY_CLASS(klass)->g_signal = vfunc_thunk_g_signal;
-}
-
-}  // namespace
-
-/**
- * Gtk4\GDBusProxy::vfunc_g_signal(string $sender_name, string $signal_name, mixed $parameters =
- * null): void
- *
- * Native `g_signal` (DBusProxyClass.g_signal): the GTK implementation below any PHP subclass, for
- * `parent::vfunc_g_signal()` from an override. Signal class handler for the #GDBusProxy::g-signal
- * signal.
- */
-ZEND_METHOD(Gtk4_GDBusProxy, vfunc_g_signal) {
-  zend_string *sender_name;
-  zend_string *signal_name;
-  zval *parameters = nullptr;
-  ZEND_PARSE_PARAMETERS_START(2, 3)
-  Z_PARAM_STR(sender_name)
-  Z_PARAM_STR(signal_name)
-  Z_PARAM_OPTIONAL
-  Z_PARAM_ZVAL(parameters)
-  ZEND_PARSE_PARAMETERS_END();
-  GDBusProxy *self = PHPGTK_SELF(GDBusProxy, G_TYPE_DBUS_PROXY);
-  if (!is_php_type(G_OBJECT_TYPE(self))) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "GDBusProxy::vfunc_g_signal(): for parent:: chaining from a PHP subclass "
-        "only; call the public method instead");
-    RETURN_THROWS();
-  }
-  auto *klass = G_DBUS_PROXY_CLASS(subtype_native_class(G_OBJECT(self)));
-  if (!phpgtk::check_utf8(sender_name, 1)) RETURN_THROWS();
-  if (!phpgtk::check_utf8(signal_name, 2)) RETURN_THROWS();
-  GVariant *parameters_v = nullptr;
-  if (parameters != nullptr && Z_TYPE_P(parameters) != IS_NULL) {
-    parameters_v = php_to_variant(parameters, nullptr);
-    if (parameters_v == nullptr) RETURN_THROWS();
-    g_variant_ref_sink(parameters_v);
-  }
-  if (klass->g_signal == nullptr) {
-    if (parameters_v != nullptr) g_variant_unref(parameters_v);
-    return;
-  }
-  klass->g_signal(self, ZSTR_VAL(sender_name), ZSTR_VAL(signal_name), parameters_v);
-  if (parameters_v != nullptr) g_variant_unref(parameters_v);
-}
-
-// MINIT: the vfunc thunks of GDBusProxy (core/subtype.h).
-void register_vfuncs_GDBusProxy() {
-  register_vfunc(G_TYPE_DBUS_PROXY, "g_signal", vfunc_install_g_signal);
 }

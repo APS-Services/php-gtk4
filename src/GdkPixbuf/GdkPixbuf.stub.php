@@ -301,6 +301,17 @@ class GdkPixbufAnimation extends GObject
 
     /** Checks whether the animation is a static image. */
     public function is_static_image(): bool {}
+
+    /**
+     * An iterator at the animation's first frame, starting now. Call
+     * {@see GdkPixbufAnimationIter::advance()} as time passes and show
+     * {@see GdkPixbufAnimationIter::get_pixbuf()}; {@see GdkPixbufAnimationIter::get_delay_time()} says
+     * when the frame changes next.
+     *
+     * GdkPixbuf's start time is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
+     * iterator always starts at the current time.
+     */
+    public function get_iter(): GdkPixbufAnimationIter {}
 }
 
 /**
@@ -325,6 +336,15 @@ class GdkPixbufAnimationIter extends GObject
      * an animation.
      */
     public function on_currently_loading_frame(): bool {}
+
+    /**
+     * Moves the iterator to the frame the current time falls in; true when that is another frame
+     * than before, so the caller has a new {@see get_pixbuf()} to show.
+     *
+     * GdkPixbuf's time argument is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
+     * iterator always advances to the current time.
+     */
+    public function advance(): bool {}
 }
 
 /**

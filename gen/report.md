@@ -125,7 +125,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `call_with_unix_fd_list_finish` — out parameter `out_fd_list` of type Gio.UnixFDList
 - `call_with_unix_fd_list_sync` — parameter `fd_list` of type Gio.UnixFDList
 - `__construct` — skip.txt: as GDBusConnection: a proxy is initialised against a bus name - new_sync() / new_for_bus_sync() are the constructors
-- `vfunc_g_properties_changed` — skip.txt: GIR types invalidated_properties as one utf8 where the C slot takes a `const gchar * const *` array, so the thunk cannot be emitted; the `g-properties-changed` signal carries the same two arguments and connect() reaches it
+- `vfuncs` — skip.txt: as Pango.Font.vfuncs: a proxy only comes from new_sync() / new_for_bus_sync(); the g-signal and g-properties-changed signals carry what the slots would
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## GDBusSignalInfo
@@ -402,7 +402,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GdkPixbufAnimation
 
-- `get_iter` — parameter `start_time` of type GLib.TimeVal
 - `ref` — deprecated (2.0)
 - `unref` — deprecated (2.0)
 - `__construct` — skip.txt: abstract with a private class struct (GDK_PIXBUF_ENABLE_BACKEND): a PHP subtype has NULL slots and every getter dereferences them (SIGSEGV); animations come from new_from_file()
@@ -411,7 +410,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GdkPixbufAnimationIter
 
-- `advance` — parameter `current_time` of type GLib.TimeVal
 - `__construct` — skip.txt: as GdkPixbufAnimation; iterators come from an animation
 - `vfuncs` — skip.txt: as GdkPixbufAnimation
 - `smoke test` — no constructor or factory whose parameters can be sampled
@@ -1144,13 +1142,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `get_hb_font` — return type HarfBuzz.font_t
 - `get_languages` — return type array
 - `__construct` — skip.txt: abstract, as Pango.FontMap: a font is what a font map loads for a description (PangoContext::load_font(), PangoFontMap::load_font()), a PHP subtype has no glyphs behind it
-- `vfunc_create_hb_font` — return type HarfBuzz.font_t
-- `vfunc describe` — return or argument type not convertible in a thunk
-- `vfunc describe_absolute` — return or argument type not convertible in a thunk
-- `vfunc_get_coverage` — return type Pango.Coverage (not in the closure)
-- `vfunc get_features` — caller-allocates out parameter `features` of type array
-- `vfunc get_glyph_extents` — return or argument type not convertible in a thunk
-- `vfunc get_metrics` — return or argument type not convertible in a thunk
+- `vfuncs` — skip.txt: no PHP subclass can be built (no constructor, no bound subclass with one), so no slot can be overridden
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## PangoFontDescription
@@ -1162,15 +1154,14 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `list_sizes` — out parameter `sizes` of type array
 - `__construct` — skip.txt: abstract, as Pango.FontMap: a face belongs to its family (PangoFontFamily::get_face(), list_faces())
-- `vfunc describe` — return or argument type not convertible in a thunk
-- `vfunc list_sizes` — out parameter `sizes` of type array
+- `vfuncs` — skip.txt: as Pango.Font.vfuncs
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## PangoFontFamily
 
 - `list_faces` — out parameter `faces` of type array
 - `__construct` — skip.txt: abstract, as Pango.FontMap: a family is what the font map lists (PangoFontMap::get_family(), list_families())
-- `vfunc list_faces` — out parameter `faces` of type array
+- `vfuncs` — skip.txt: as Pango.Font.vfuncs
 - `property item-type` — property type Pango.GType not mappable
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
@@ -1178,7 +1169,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `list_families` — out parameter `families` of type array
 - `__construct` — skip.txt: abstract, and the concrete map belongs to the backend (PangoCairoFontMap here): a PHP subtype has no font map behind it and the getters read uninitialised state (EveryClassTest segfaulted on it). PangoContext::get_font_map() and GtkWidget::get_pango_context() are where one comes from
-- `vfunc list_families` — out parameter `families` of type array
+- `vfuncs` — skip.txt: as Pango.Font.vfuncs
 - `property item-type` — property type Pango.GType not mappable
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
@@ -1191,9 +1182,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `foreach` — callback parameter (needs an override)
 - `__construct` — skip.txt: abstract, as Pango.FontMap: a fontset is what a context loads for a description and a language (PangoContext::load_fontset())
-- `vfunc foreach` — callback parameter (needs an override)
-- `vfunc get_language` — return or argument type not convertible in a thunk
-- `vfunc get_metrics` — return or argument type not convertible in a thunk
+- `vfuncs` — skip.txt: as Pango.Font.vfuncs
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## PangoGlyphString
@@ -1614,6 +1603,8 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gdk.TextureDownloader`: download_bytes
 - `Gdk.Toplevel`: set_icon_list
 - `GdkPixbuf.Pixbuf`: get_file_info, get_options, save_to_bufferv, savev
+- `GdkPixbuf.PixbufAnimation`: get_iter
+- `GdkPixbuf.PixbufAnimationIter`: advance
 - `Gio.Action`: activate
 - `Gio.ActionGroup`: activate_action, change_action_state, get_action_enabled, get_action_parameter_type, get_action_state, get_action_state_hint, get_action_state_type, has_action, list_actions
 - `Gio.Application`: get_dbus_connection, get_dbus_object_path, get_is_remote, run

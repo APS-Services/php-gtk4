@@ -6933,6 +6933,19 @@ class GdkPixbufAnimation extends GObject
     {
         return false;
     }
+    /**
+     * An iterator at the animation's first frame, starting now. Call
+     * {@see GdkPixbufAnimationIter::advance()} as time passes and show
+     * {@see GdkPixbufAnimationIter::get_pixbuf()}; {@see GdkPixbufAnimationIter::get_delay_time()} says
+     * when the frame changes next.
+     *
+     * GdkPixbuf's start time is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
+     * iterator always starts at the current time.
+     */
+    public function get_iter(): GdkPixbufAnimationIter
+    {
+        return null;
+    }
 }
 /**
  * An opaque object representing an iterator which points to a certain position in an animation.
@@ -6961,6 +6974,17 @@ class GdkPixbufAnimationIter extends GObject
      * an animation.
      */
     public function on_currently_loading_frame(): bool
+    {
+        return false;
+    }
+    /**
+     * Moves the iterator to the frame the current time falls in; true when that is another frame
+     * than before, so the caller has a new {@see get_pixbuf()} to show.
+     *
+     * GdkPixbuf's time argument is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
+     * iterator always advances to the current time.
+     */
+    public function advance(): bool
     {
         return false;
     }
@@ -8922,17 +8946,6 @@ class GDBusProxy extends GObject
         unset($timeout_msec);
         unset($cancellable);
         return [];
-    }
-    /**
-     * Native `g_signal` (DBusProxyClass.g_signal): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_g_signal()` from an override. Signal class handler for the
-     * #GDBusProxy::g-signal signal.
-     */
-    public function vfunc_g_signal(string $sender_name, string $signal_name, mixed $parameters = null): void
-    {
-        unset($sender_name);
-        unset($signal_name);
-        unset($parameters);
     }
 }
 /**
@@ -35255,15 +35268,6 @@ class PangoFont extends GObject
     {
         return '';
     }
-    /**
-     * Native `get_font_map` (FontClass.get_font_map): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_get_font_map()` from an override. Gets the font map for which
-     * the font was created.
-     */
-    public function vfunc_get_font_map(): ?PangoFontMap
-    {
-        return null;
-    }
 }
 /**
  * A `PangoFontDescription` describes a font in an implementation-independent manner.
@@ -35475,33 +35479,6 @@ class PangoFontFace extends GObject
     {
         return false;
     }
-    /**
-     * Native `get_face_name` (FontFaceClass.get_face_name): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_get_face_name()` from an override. Gets a name representing the
-     * style of this face.
-     */
-    public function vfunc_get_face_name(): string
-    {
-        return '';
-    }
-    /**
-     * Native `get_family` (FontFaceClass.get_family): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_get_family()` from an override. Gets the `PangoFontFamily` that
-     * $face belongs to.
-     */
-    public function vfunc_get_family(): PangoFontFamily
-    {
-        return null;
-    }
-    /**
-     * Native `is_synthesized` (FontFaceClass.is_synthesized): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_is_synthesized()` from an override. Returns whether a
-     * `PangoFontFace` is synthesized.
-     */
-    public function vfunc_is_synthesized(): bool
-    {
-        return false;
-    }
 }
 /**
  * A `PangoFontFamily` is used to represent a family of related font faces.
@@ -35559,42 +35536,6 @@ class PangoFontFamily extends GObject implements GListModel
         unset($position);
         unset($removed);
         unset($added);
-    }
-    /**
-     * Native `get_face` (FontFamilyClass.get_face): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_get_face()` from an override. Gets the `PangoFontFace` of $family with
-     * the given name.
-     */
-    public function vfunc_get_face(?string $name): ?PangoFontFace
-    {
-        unset($name);
-        return null;
-    }
-    /**
-     * Native `get_name` (FontFamilyClass.get_name): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_get_name()` from an override. Gets the name of the family.
-     */
-    public function vfunc_get_name(): string
-    {
-        return '';
-    }
-    /**
-     * Native `is_monospace` (FontFamilyClass.is_monospace): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_is_monospace()` from an override. A monospace font is a font
-     * designed for text display where the the characters form a regular grid.
-     */
-    public function vfunc_is_monospace(): bool
-    {
-        return false;
-    }
-    /**
-     * Native `is_variable` (FontFamilyClass.is_variable): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_is_variable()` from an override. A variable font is a font
-     * which has axes that can be modified to produce different faces.
-     */
-    public function vfunc_is_variable(): bool
-    {
-        return false;
     }
 }
 /**
@@ -35677,64 +35618,6 @@ class PangoFontMap extends GObject implements GListModel
         unset($position);
         unset($removed);
         unset($added);
-    }
-    /**
-     * Native `changed` (FontMapClass.changed): the GTK implementation below any PHP subclass, for
-     * `parent::vfunc_changed()` from an override. Forces a change in the context, which will cause
-     * any `PangoContext` using this fontmap to change.
-     */
-    public function vfunc_changed(): void
-    {
-    }
-    /**
-     * Native `get_face` (FontMapClass.get_face): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_get_face()` from an override.
-     */
-    public function vfunc_get_face(PangoFont $font): PangoFontFace
-    {
-        unset($font);
-        return null;
-    }
-    /**
-     * Native `get_family` (FontMapClass.get_family): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_get_family()` from an override. Gets a font family by name.
-     */
-    public function vfunc_get_family(string $name): PangoFontFamily
-    {
-        unset($name);
-        return null;
-    }
-    /**
-     * Native `get_serial` (FontMapClass.get_serial): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_get_serial()` from an override. Returns the current serial
-     * number of $fontmap.
-     */
-    public function vfunc_get_serial(): int
-    {
-        return 0;
-    }
-    /**
-     * Native `load_font` (FontMapClass.load_font): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_load_font()` from an override. Load the font in the fontmap that is the
-     * closest match for $desc.
-     */
-    public function vfunc_load_font(PangoContext $context, PangoFontDescription $desc): ?PangoFont
-    {
-        unset($context);
-        unset($desc);
-        return null;
-    }
-    /**
-     * Native `load_fontset` (FontMapClass.load_fontset): the GTK implementation below any PHP
-     * subclass, for `parent::vfunc_load_fontset()` from an override. Load a set of fonts in the
-     * fontmap that can be used to render a font matching $desc.
-     */
-    public function vfunc_load_fontset(PangoContext $context, PangoFontDescription $desc, PangoLanguage $language): ?PangoFontset
-    {
-        unset($context);
-        unset($desc);
-        unset($language);
-        return null;
     }
 }
 /**
@@ -35824,16 +35707,6 @@ class PangoFontset extends GObject
     /** Get overall metric information for the fonts in the fontset. */
     public function get_metrics(): PangoFontMetrics
     {
-        return null;
-    }
-    /**
-     * Native `get_font` (FontsetClass.get_font): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_get_font()` from an override. Returns the font in the fontset that
-     * contains the best glyph for a Unicode character.
-     */
-    public function vfunc_get_font(int $wc): PangoFont
-    {
-        unset($wc);
         return null;
     }
 }

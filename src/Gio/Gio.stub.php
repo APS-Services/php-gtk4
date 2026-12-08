@@ -1299,13 +1299,6 @@ class GDBusProxy extends GObject
      * @throws GError The remote error, or the transport's
      */
     public function call_sync(string $method_name, ?array $parameters = null, int $flags = 0, int $timeout_msec = -1, ?GCancellable $cancellable = null): array {}
-
-    /**
-     * Native `g_signal` (DBusProxyClass.g_signal): the GTK implementation below any PHP subclass,
-     * for `parent::vfunc_g_signal()` from an override. Signal class handler for the
-     * #GDBusProxy::g-signal signal.
-     */
-    public function vfunc_g_signal(string $sender_name, string $signal_name, mixed $parameters = null): void {}
 }
 
 /**
