@@ -107,6 +107,17 @@ final class CommitLintTest extends TestCase
         self::assertStringContainsString('docs/CONTRIBUTING.md', $out, 'the error points at the rules');
     }
 
+    /**
+     * repository() runs `git init`/`config`/`commit` in a scratch directory; under the pre-push
+     * hook an inherited GIT_DIR pointed them at the checkout itself (tests/bootstrap.php).
+     */
+    public function testTheSuiteDoesNotInheritAHooksRepository(): void
+    {
+        foreach (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR'] as $var) {
+            self::assertFalse(getenv($var), "$var leaks into the suite");
+        }
+    }
+
     public function testBodyMustBeSeparatedByABlankLine(): void
     {
         [$code, $out] = self::lint('--message', $this->messageFile("feat: a subject\nthe body\n"));

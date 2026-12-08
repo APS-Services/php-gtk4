@@ -7,6 +7,14 @@ declare(strict_types=1);
 // wraps `bin/php-gtk4 vendor/bin/phpunit` in xvfb-run.
 require __DIR__ . '/../vendor/autoload.php';
 
+// The pre-push gate runs this suite from a git hook, and git hands its hooks the repository by
+// environment. CommitLintTest and ReleaseNotesTest build scratch repositories with `cd <tmp> && git
+// ...`, which with an inherited GIT_DIR configured and committed into the checkout itself (a stray
+// `user.name = test` in .git/config). Nothing in the suite wants the hook's repository.
+foreach (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR'] as $var) {
+    putenv($var);
+}
+
 if (!extension_loaded('gtk4')) {
     fwrite(STDERR, "gtk4 extension not loaded - run tests via ./tests/run.sh (or bin/php-gtk4 vendor/bin/phpunit)\n");
     exit(1);
