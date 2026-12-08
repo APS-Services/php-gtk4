@@ -49,6 +49,14 @@ void diagnostics_mshutdown();         // unchain before this .so is unloaded
 void diagnostics_request_init();      // claim this thread as the one messages belong to
 void diagnostics_request_shutdown();  // report whatever never reached a safe point
 
+// Whether this thread runs a PHP request (between RINIT and RSHUTDOWN). GLib calls some handlers
+// on a thread of its own (a GDBusAuthObserver while new_for_address() authenticates): PHP must
+// not run there - under ZTS not even EG() is valid - so every entry into PHP from GLib asks first.
+bool on_request_thread();
+// Say on stderr, through GLib's own writer (safe from any thread), that `type`::`what` (type may
+// be null) was called off the request thread and that its PHP code did not run.
+void refuse_foreign_thread(const char *type, const char *what);
+
 // php-gtk4's own diagnostics. Always an E_WARNING, never fatal: ExceptionMode::Log
 // promises GTK keeps running, and its report must not be what stops it.
 void diagnostic(const char *format, ...) G_GNUC_PRINTF(1, 2);

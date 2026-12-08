@@ -4,9 +4,24 @@
 #include "core/variant.h"
 
 #include <array>
+#include <cstring>
 #include <string>
 
 namespace {
+// GLib takes "Method", or "org.example.Iface.Method", which it splits at the last dot and checks
+// half by half; anything else is a CRITICAL and a call that never happens. A ValueError instead.
+bool check_method_name(zend_string *name) {
+  const char *s = ZSTR_VAL(name);
+  const char *dot = strrchr(s, '.');
+  const bool valid = dot == nullptr ? g_dbus_is_member_name(s) == TRUE
+                                    : g_dbus_is_member_name(dot + 1) == TRUE &&
+                                          g_dbus_is_interface_name(std::string(s, dot).c_str()) == TRUE;
+  if (!valid) {
+    zend_argument_value_error(1, "must be a D-Bus member name, or an interface name and a member name");
+  }
+  return valid;
+}
+
 
 // The "(...)" tuple type of a method's in-args from the proxy's interface info, or nullptr
 // (no info, or the method is not in it: inference then).

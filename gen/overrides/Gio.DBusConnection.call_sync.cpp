@@ -56,6 +56,9 @@ ZEND_METHOD(Gtk4_GDBusConnection, call_sync) {
     zend_argument_value_error(4, "must be a D-Bus member name");
     RETURN_THROWS();
   }
+  // before the reply type is allocated: these return without freeing it
+  if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 7)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 8)) RETURN_THROWS();  // -1: GLib's default
   GVariantType *reply_type_t = nullptr;
   if (reply_type != nullptr) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(reply_type))) {
@@ -65,8 +68,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, call_sync) {
     }
     reply_type_t = g_variant_type_new(ZSTR_VAL(reply_type));
   }
-  if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 7)) RETURN_THROWS();
-  if (!phpgtk::check_range<gint>(timeout_msec, 8)) RETURN_THROWS();
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);

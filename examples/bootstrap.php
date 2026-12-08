@@ -80,8 +80,8 @@ final class Demo
             'GdkSurfaceEdge', 'GdkTitlebarGesture', 'Gdk',
         ],
         'D-Bus' => [
-            'GDBusConnection', 'GDBusProxy', 'GDBusMethodInvocation', 'GDBusNodeInfo', 'GDBusInterfaceInfo',
-            'GDBusMethodInfo', 'GDBusSignalInfo', 'GDBusPropertyInfo', 'GDBusArgInfo', 'GBusType',
+            'GDBusConnection', 'GDBusAuthObserver', 'GDBusProxy', 'GDBusMethodInvocation', 'GDBusNodeInfo',
+            'GDBusInterfaceInfo', 'GDBusMethodInfo', 'GDBusSignalInfo', 'GDBusPropertyInfo', 'GDBusArgInfo', 'GBusType',
             'GDBusCallFlags', 'GDBusProxyFlags', 'GDBusSignalFlags', 'GDBusConnectionFlags',
             'GDBusCapabilityFlags', 'GDBusPropertyInfoFlags', 'GDBusSendMessageFlags', 'GDBusSubtreeFlags',
             'GDBusError', 'GTestDBus', 'GTestDBusFlags',

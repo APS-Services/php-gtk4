@@ -330,6 +330,8 @@
   phpgtk::register_class("GCancellable", ce_GCancellable, G_TYPE_CANCELLABLE);
   zend_class_entry *ce_GDBusArgInfo = register_class_Gtk4_GDBusArgInfo();
   phpgtk::register_GDBusArgInfo(ce_GDBusArgInfo);
+  zend_class_entry *ce_GDBusAuthObserver = register_class_Gtk4_GDBusAuthObserver(ce_GObject);
+  phpgtk::register_class("GDBusAuthObserver", ce_GDBusAuthObserver, G_TYPE_DBUS_AUTH_OBSERVER);
   zend_class_entry *ce_GDBusConnection = register_class_Gtk4_GDBusConnection(ce_GObject);
   phpgtk::register_class("GDBusConnection", ce_GDBusConnection, G_TYPE_DBUS_CONNECTION);
   zend_class_entry *ce_GDBusInterfaceInfo = register_class_Gtk4_GDBusInterfaceInfo();

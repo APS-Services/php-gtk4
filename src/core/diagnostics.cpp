@@ -2,7 +2,6 @@
 
 #include "globals.h"
 
-#include <atomic>
 #include <cstdarg>
 #include <cstring>
 #include <string>
@@ -13,20 +12,19 @@ namespace phpgtk {
 
 namespace {
 
-// The thread a recorded message belongs to, claimed at RINIT. GLib logs from its own
-// worker threads (gio, fontconfig), which have no request and must never touch the
-// module globals; comparing against this is the only check that works before GTK is
-// initialised, when mainloop.cpp does not know the GUI thread yet. Under ZTS the last
-// request to start wins - php-gtk4 is CLI-only and GTK is single-threaded either way,
-// so the others simply keep GLib's writer.
-std::atomic<GThread *> owning_thread{nullptr};
+// Whether this thread runs a request, claimed at RINIT and given up at RSHUTDOWN. GLib logs
+// and calls handlers from its own worker threads (gio, fontconfig), which have no request and
+// must never touch the module globals or run PHP; this is the only check that works before GTK
+// is initialised, when mainloop.cpp does not know the GUI thread yet. Per thread, so a second
+// ZTS request does not take the first one's thread away from it.
+thread_local bool request_thread = false;
 
 // The zend_interrupt_function we displaced (another extension's, or none).
 void (*previous_interrupt)(zend_execute_data *) = nullptr;
 
 // Whether a message arriving here belongs to a request we may report into.
 bool ours() {
-  return owning_thread.load() == g_thread_self();
+  return request_thread;
 }
 
 // Remember a message and ask the VM to stop at its next safe point. Runs inside GTK
@@ -124,18 +122,31 @@ void diagnostics_minit() {
 }
 
 // PHP dlclose()s this .so, so the engine must not keep pointing into it. (GLib offers no
-// way to take the writer back; it is guarded by owning_thread, which nothing sets again.)
+// way to take the writer back; it is guarded by request_thread, which nothing sets again.)
 void diagnostics_mshutdown() {
   zend_interrupt_function = previous_interrupt;
   previous_interrupt = nullptr;
-  owning_thread.store(nullptr);
+  request_thread = false;
+}
+
+// The request's thread, as diagnostics_request_init() claimed it.
+bool on_request_thread() {
+  return ours();
+}
+
+// GLib's writer, not ours: on a foreign thread the writer hands this straight to stderr.
+void refuse_foreign_thread(const char *type, const char *what) {
+  g_warning(
+      "php-gtk4: %s%s%s was called outside the PHP request's thread (on a thread of GLib's own, "
+      "or after the request ended), so its PHP code did not run",
+      type != nullptr ? type : "", type != nullptr ? "::" : "", what);
 }
 
 // Claim this thread: from here on its GLib messages are reported instead of printed.
 void diagnostics_request_init() {
   // a fatal flush bails out before resetting this; the next request must not inherit it
   GTK4_G(reporting_diagnostic) = false;
-  owning_thread.store(g_thread_self());
+  request_thread = true;
 }
 
 // Anything still recorded when the request ends never reached a safe point. Report it as a
@@ -145,7 +156,7 @@ void diagnostics_request_shutdown() {
   for (Diagnostic &entry : GTK4_G(diagnostics)) entry.type = E_WARNING;
   diagnostics_flush();
   GTK4_G(diagnostics).clear();
-  owning_thread.store(nullptr);
+  request_thread = false;
 }
 
 // php-gtk4's own report about a PHP-side problem: an E_WARNING at the next safe point.

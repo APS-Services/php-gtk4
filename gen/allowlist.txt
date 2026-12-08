@@ -571,8 +571,11 @@ Gdk.constants
 
 # D-Bus (Gio): a session/system bus connection, calls, signals and exported objects - what a
 # StatusNotifierItem tray, a screensaver inhibit or "focus the running instance" need.
-# GTestDBus starts a private bus for the tests.
+# GTestDBus starts a private bus (for programs; the suite runs on tests/run.sh's own session bus).
+# DBusAuthObserver is the optional observer of new_for_address(), a connection of one's own to a
+# bus or a peer at an address.
 Gio.DBusConnection
+Gio.DBusAuthObserver
 Gio.DBusProxy
 Gio.DBusMethodInvocation
 Gio.DBusNodeInfo

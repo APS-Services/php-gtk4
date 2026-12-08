@@ -71,12 +71,6 @@ final class GtkInstances
         \Gtk4\GActionObject::class => 'every GAction PHP can reach is a bound GSimpleAction',
         \Gtk4\GActionGroupObject::class => 'the action groups PHP can reach are bound',
         \Gtk4\GActionMapObject::class => 'the action maps PHP can reach are bound',
-        // A live bus connection is a process-wide singleton with exit-on-close set: the sweeps'
-        // acceptable garbage (null for a ?GCancellable) would close() it and end the process.
-        // GDBusTest drives the surface by hand on a GTestDBus.
-        \Gtk4\GDBusConnection::class => 'the session-bus singleton: close() under the sweeps ends the process',
-        \Gtk4\GDBusProxy::class => 'needs a bus and a peer; every call is a round trip GDBusTest makes on purpose',
-        \Gtk4\GDBusMethodInvocation::class => 'only exists inside the method-call handler of an exported object',
         // WebKit hands these out inside a signal while a page does something, and capture() serves
         // a page that does what a page can without input. What it cannot raise stays here, with
         // why: what WebKitGTK 2.52 did when a page tried (under Xvfb, without input or network),
@@ -97,6 +91,9 @@ final class GtkInstances
         \Gtk4\WebKitITPThirdParty::class =>
             'the ITP summary is empty without third-party traffic, which needs the network',
     ];
+
+    /** The ENVIRONMENTAL reason of the D-Bus objects ({@see dbusConnection()}). */
+    public const NEEDS_SESSION_BUS = 'needs a session bus (tests/run.sh starts one with dbus-run-session)';
 
     /** The ENVIRONMENTAL reason of what only fake input hands out ({@see canFakeInput()}). */
     public const NEEDS_FAKE_INPUT = 'needs fake input: the X11 backend, ext-ffi and libXtst (tests/XInput.php)';
@@ -128,6 +125,10 @@ final class GtkInstances
         \Gtk4\WebKitPointerLockPermissionRequest::class => self::NEEDS_FAKE_INPUT,
         \Gtk4\WebKitNotificationPermissionRequest::class => self::NEEDS_FAKE_INPUT,
         \Gtk4\WebKitNotification::class => self::NEEDS_FAKE_INPUT,
+        // dbusConnection(): a connection of its own to the session bus tests/run.sh starts
+        \Gtk4\GDBusConnection::class => self::NEEDS_SESSION_BUS,
+        \Gtk4\GDBusProxy::class => self::NEEDS_SESSION_BUS,
+        \Gtk4\GDBusMethodInvocation::class => self::NEEDS_SESSION_BUS,
         \Gtk4\GTlsCertificate::class => 'needs a GIO TLS backend (Debian/Ubuntu: glib-networking)',
         \Gtk4\GdkToplevelObject::class => 'its window-manager requests are real off X11 (tests/run.sh forces'
             . ' GDK_BACKEND=x11, where Xvfb has no manager to answer them): on the Windows desktop the'
@@ -144,15 +145,35 @@ final class GtkInstances
      */
     private static array $owners = [];
 
-    /** Drop the pinned owners. Called from tearDown(), so a sweep never leaks a window. */
+    /** Drop the pinned owners. Called from tearDown(), so a sweep never leaks a window or a bus connection. */
     public static function release(): void
     {
-        foreach (self::$owners as $owner) {
-            if ($owner instanceof \Gtk4\GtkWindow) {
-                $owner->destroy();
+        $owners = self::$owners;
+        self::$owners = [];
+        foreach ($owners as $owner) {
+            // GLib's reference on an invocation goes only with an answer, and it keeps its
+            // connection alive: answer before the connections close
+            if ($owner instanceof \Gtk4\GDBusMethodInvocation) {
+                try {
+                    $owner->return_dbus_error('org.phpgtk4.Sweep.Released', 'the sweep is over');
+                } catch (\LogicException) {
+                    // a sweep's return_*() answered it already
+                }
             }
         }
-        self::$owners = [];
+        foreach ($owners as $owner) {
+            if ($owner instanceof \Gtk4\GtkWindow) {
+                $owner->destroy();
+            } elseif ($owner instanceof \Gtk4\GDBusConnection) {
+                try {
+                    $owner->close_sync(null);   // and with it what is exported there and every pending call
+                } catch (\Gtk4\GError $e) {
+                    if (!$owner->is_closed()) {   // else the sweep closed it, or a close() it started finished
+                        throw $e;
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -483,6 +504,11 @@ final class GtkInstances
             // never up(): a GTestDBus is bypassed inside this suite (CLAUDE.md "Tests"), but its
             // flags/address getters and add_service_dir() are a surface like any other
             \Gtk4\GTestDBus::class => new \Gtk4\GTestDBus(\Gtk4\GTestDBusFlags::NONE),
+            // D-Bus on a connection of the sweep's own, never the process singleton (exit-on-close):
+            // the bus daemon answers every call at once, so the garbage reaches no blocking wait
+            \Gtk4\GDBusConnection::class => self::dbusConnection(),
+            \Gtk4\GDBusProxy::class => self::dbusProxy(),
+            \Gtk4\GDBusMethodInvocation::class => self::dbusInvocation(),
             // D-Bus introspection: a node parsed from XML, and what hangs off it
             \Gtk4\GDBusNodeInfo::class => self::dbusNode(),
             \Gtk4\GDBusInterfaceInfo::class => self::dbusNode()->interfaces[0],
@@ -988,6 +1014,21 @@ final class GtkInstances
     /** @var array<class-string, object>|null */
     private static ?array $inputEvents = null;
 
+    /**
+     * Whether this machine has what an ENVIRONMENTAL $reason names, where that can be told: a
+     * class excused with it on a machine that has it is a capture that failed, not a missing
+     * capability. False for the reasons nothing here can check.
+     */
+    public static function provides(string $reason): bool
+    {
+        return match ($reason) {
+            self::NEEDS_FAKE_INPUT => self::canFakeInput(),
+            self::NEEDS_SESSION_BUS => is_string(getenv('DBUS_SESSION_BUS_ADDRESS'))
+                && getenv('DBUS_SESSION_BUS_ADDRESS') !== '',
+            default => false,
+        };
+    }
+
     /** Whether XTEST input reaches GTK here: the X11 backend, ext-ffi and libXtst (tests/XInput.php). */
     public static function canFakeInput(): bool
     {
@@ -1454,6 +1495,89 @@ final class GtkInstances
         $w->destroy();
         assert($spec instanceof \Gtk4\GParamSpec);
         return $spec;
+    }
+
+    /**
+     * A connection of its own to the session bus, or null without one. Not bus_get_sync()'s
+     * singleton, which exits the process when it is closed; release() closes this one.
+     */
+    private static function dbusConnection(): ?\Gtk4\GDBusConnection
+    {
+        $address = getenv('DBUS_SESSION_BUS_ADDRESS');
+        if (!is_string($address) || $address === '') {
+            return null;
+        }
+        $flags = \Gtk4\GDBusConnectionFlags::AUTHENTICATION_CLIENT | \Gtk4\GDBusConnectionFlags::MESSAGE_BUS_CONNECTION;
+        return self::pin(\Gtk4\GDBusConnection::new_for_address_sync($address, $flags));
+    }
+
+    /** A proxy for the bus daemon itself: the peer that is always there and answers at once. */
+    private static function dbusProxy(): ?\Gtk4\GDBusProxy
+    {
+        $connection = self::dbusConnection();
+        $flags = \Gtk4\GDBusProxyFlags::DO_NOT_LOAD_PROPERTIES | \Gtk4\GDBusProxyFlags::DO_NOT_CONNECT_SIGNALS;
+        return $connection === null ? null : \Gtk4\GDBusProxy::new_sync(
+            $connection,
+            $flags,
+            null,
+            'org.freedesktop.DBus',
+            '/org/freedesktop/DBus',
+            'org.freedesktop.DBus',
+        );
+    }
+
+    /**
+     * An invocation not answered yet: dbusNode()'s Echo exported on one connection and called
+     * asynchronously from a second, kept by the handler. Its caller waits until release() closes
+     * both; the sweep's first acceptable return_*() is the answer, every later one is refused.
+     */
+    private static function dbusInvocation(): ?\Gtk4\GDBusMethodInvocation
+    {
+        $server = self::dbusConnection();
+        $client = self::dbusConnection();
+        if ($server === null || $client === null) {
+            return null;
+        }
+        $info = self::dbusNode()->interfaces[0];
+        $kept = null;
+        $server->register_object('/org/phpgtk4/Sweep', $info, static function (
+            \Gtk4\GDBusConnection $c,
+            string $sender,
+            string $path,
+            string $interface,
+            string $method,
+            array $parameters,
+            \Gtk4\GDBusMethodInvocation $invocation,
+        ) use (&$kept): void {
+            $kept = self::pin($invocation);   // release() answers it if no sweep did
+        });
+        $name = (string) $server->get_unique_name();
+        $failed = null;
+        $path = '/org/phpgtk4/Sweep';
+        $client->call($name, $path, 'org.example.Sweep', 'Echo', ['sweep'], null, 0, -1, null, static function (
+            ?object $source,
+            \Gtk4\GAsyncResult $res,
+        ) use (
+            $client,
+            &$failed
+        ): void {
+            try {
+                $client->call_finish($res);
+            } catch (\Gtk4\GError $e) {
+                $failed ??= $e->getMessage();   // after release() too: the close ends the call
+            }
+        });
+        self::pumpUntil("the sweep's Echo invocation", static function () use (&$kept, &$failed): bool {
+            return $kept !== null || $failed !== null;   // by reference: an arrow fn copies them at null
+        });
+        if ($kept === null && $failed !== null) {
+            self::$captureProblems[] = "the sweep's Echo call failed: $failed";
+        }
+        // the exported handler keeps $kept by reference, and the invocation keeps the connection
+        // that keeps the handler: drop that edge (the owners list pins the invocation)
+        $invocation = $kept;
+        $kept = null;
+        return $invocation;
     }
 
     /** One introspected interface with a method, a signal and a property, for the record sweeps. */

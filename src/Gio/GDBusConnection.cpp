@@ -325,6 +325,115 @@ ZEND_METHOD(Gtk4_GDBusConnection, new_for_address_finish) {
 }
 
 /**
+ * static Gtk4\GDBusConnection::new_for_address_sync(string $address, int $flags, ?GDBusAuthObserver
+ * $observer = null, ?GCancellable $cancellable = null): GDBusConnection
+ *
+ * Synchronously connects and sets up a D-Bus client connection for exchanging D-Bus messages with
+ * an endpoint specified by $address which must be in the [D-Bus address
+ * format](https://dbus.freedesktop.org/doc/dbus-specification.html#addresses).
+ */
+ZEND_METHOD(Gtk4_GDBusConnection, new_for_address_sync) {
+  zend_string *address;
+  zend_long flags;
+  zval *observer = nullptr;
+  zval *cancellable = nullptr;
+  ZEND_PARSE_PARAMETERS_START(2, 4)
+  Z_PARAM_STR(address)
+  Z_PARAM_LONG(flags)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(observer, class_for_gtype(G_TYPE_DBUS_AUTH_OBSERVER))
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
+  ZEND_PARSE_PARAMETERS_END();
+  if (!phpgtk::check_utf8(address, 1)) RETURN_THROWS();
+  if (!phpgtk::check_flags(G_TYPE_DBUS_CONNECTION_FLAGS, flags, 2)) RETURN_THROWS();
+  GObject *observer_o = nullptr;
+  if (observer != nullptr) {
+    observer_o = unwrap(observer, G_TYPE_DBUS_AUTH_OBSERVER);
+    if (observer_o == nullptr) RETURN_THROWS();
+  }
+  GObject *cancellable_o = nullptr;
+  if (cancellable != nullptr) {
+    cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
+    if (cancellable_o == nullptr) RETURN_THROWS();
+  }
+  GError *error = nullptr;
+  GObject *obj = G_OBJECT(g_dbus_connection_new_for_address_sync(
+      ZSTR_VAL(address), static_cast<GDBusConnectionFlags>(flags),
+      observer_o != nullptr ? G_DBUS_AUTH_OBSERVER(observer_o) : nullptr,
+      cancellable_o != nullptr ? G_CANCELLABLE(cancellable_o) : nullptr, &error));
+  if (obj == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  wrap_new(obj, return_value);
+  if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
+}
+
+namespace {
+// AsyncReadyCallback trampoline for GDBusConnection::new_for_address(): wraps the C arguments,
+// invokes the PHP callable once and releases it (async scope).
+void cb_new_for_address_callback(GObject *source_object, GAsyncResult *res, gpointer data) {
+  auto *cb = static_cast<Callback *>(data);
+  std::array<zval, 2> args{};
+  zval *argv = args.data();
+  wrap(source_object != nullptr ? G_OBJECT(source_object) : nullptr, &argv[0]);
+  wrap(res != nullptr ? G_OBJECT(res) : nullptr, &argv[1]);
+  zval ret;
+  callback_invoke(cb, 2, argv, &ret);
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  callback_free(cb);
+  callback_drain();
+}
+}  // namespace
+
+/**
+ * static Gtk4\GDBusConnection::new_for_address(string $address, int $flags, ?GDBusAuthObserver
+ * $observer = null, ?GCancellable $cancellable = null, ?callable $callback = null): void
+ *
+ * Asynchronously connects and sets up a D-Bus client connection for exchanging D-Bus messages with
+ * an endpoint specified by $address which must be in the [D-Bus address
+ * format](https://dbus.freedesktop.org/doc/dbus-specification.html#addresses).
+ */
+ZEND_METHOD(Gtk4_GDBusConnection, new_for_address) {
+  zend_string *address;
+  zend_long flags;
+  zval *observer = nullptr;
+  zval *cancellable = nullptr;
+  zend_fcall_info fci_callback = empty_fcall_info;
+  zend_fcall_info_cache fcc_callback = empty_fcall_info_cache;
+  ZEND_PARSE_PARAMETERS_START(2, 5)
+  Z_PARAM_STR(address)
+  Z_PARAM_LONG(flags)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(observer, class_for_gtype(G_TYPE_DBUS_AUTH_OBSERVER))
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
+  Z_PARAM_FUNC_OR_NULL(fci_callback, fcc_callback)
+  ZEND_PARSE_PARAMETERS_END();
+  if (!phpgtk::check_utf8(address, 1)) RETURN_THROWS();
+  if (!phpgtk::check_flags(G_TYPE_DBUS_CONNECTION_FLAGS, flags, 2)) RETURN_THROWS();
+  GObject *observer_o = nullptr;
+  if (observer != nullptr) {
+    observer_o = unwrap(observer, G_TYPE_DBUS_AUTH_OBSERVER);
+    if (observer_o == nullptr) RETURN_THROWS();
+  }
+  GObject *cancellable_o = nullptr;
+  if (cancellable != nullptr) {
+    cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
+    if (cancellable_o == nullptr) RETURN_THROWS();
+  }
+  Callback *cb_callback =
+      ZEND_FCI_INITIALIZED(fci_callback)
+          ? callback_new(&fci_callback.function_name, "GDBusConnection::new_for_address")
+          : nullptr;
+  g_dbus_connection_new_for_address(
+      ZSTR_VAL(address), static_cast<GDBusConnectionFlags>(flags),
+      observer_o != nullptr ? G_DBUS_AUTH_OBSERVER(observer_o) : nullptr,
+      cancellable_o != nullptr ? G_CANCELLABLE(cancellable_o) : nullptr,
+      cb_callback != nullptr ? cb_new_for_address_callback : nullptr, cb_callback);
+}
+
+/**
  * Gtk4\GDBusConnection::call_finish(GAsyncResult $res): mixed
  *
  * Finishes an operation started with g_dbus_connection_call().
@@ -688,21 +797,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, is_closed) {
 }
 
 /**
- * Gtk4\GDBusConnection::remove_filter(int $filter_id): void
- *
- * Removes a filter.
- */
-ZEND_METHOD(Gtk4_GDBusConnection, remove_filter) {
-  zend_long filter_id;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_LONG(filter_id)
-  ZEND_PARSE_PARAMETERS_END();
-  GDBusConnection *self = PHPGTK_SELF(GDBusConnection, G_TYPE_DBUS_CONNECTION);
-  if (!phpgtk::check_range<guint>(filter_id, 1)) RETURN_THROWS();
-  g_dbus_connection_remove_filter(self, static_cast<guint>(filter_id));
-}
-
-/**
  * Gtk4\GDBusConnection::set_exit_on_close(bool $exit_on_close): void
  *
  * Sets whether the process should be terminated when $connection is closed by the remote peer. See
@@ -901,6 +995,9 @@ ZEND_METHOD(Gtk4_GDBusConnection, call) {
     zend_argument_value_error(4, "must be a D-Bus member name");
     RETURN_THROWS();
   }
+  // before the reply type is allocated: these return without freeing it
+  if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 7)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 8)) RETURN_THROWS();  // -1: GLib's default
   GVariantType *reply_type_t = nullptr;
   if (reply_type != nullptr) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(reply_type))) {
@@ -910,8 +1007,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, call) {
     }
     reply_type_t = g_variant_type_new(ZSTR_VAL(reply_type));
   }
-  if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 7)) RETURN_THROWS();
-  if (!phpgtk::check_range<gint>(timeout_msec, 8)) RETURN_THROWS();
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
@@ -995,6 +1090,9 @@ ZEND_METHOD(Gtk4_GDBusConnection, call_sync) {
     zend_argument_value_error(4, "must be a D-Bus member name");
     RETURN_THROWS();
   }
+  // before the reply type is allocated: these return without freeing it
+  if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 7)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 8)) RETURN_THROWS();  // -1: GLib's default
   GVariantType *reply_type_t = nullptr;
   if (reply_type != nullptr) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(reply_type))) {
@@ -1004,8 +1102,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, call_sync) {
     }
     reply_type_t = g_variant_type_new(ZSTR_VAL(reply_type));
   }
-  if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 7)) RETURN_THROWS();
-  if (!phpgtk::check_range<gint>(timeout_msec, 8)) RETURN_THROWS();
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);

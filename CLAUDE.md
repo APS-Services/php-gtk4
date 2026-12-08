@@ -669,6 +669,18 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `wrap()` walks the GType parent chain to the nearest registered class. Constants:
   `Gtk4\VERSION`, `BUILD_INFO`, `FEATURES`. One `Object` struct serves every class (all per-class
   state lives in the GObject).
+- Thread rule: PHP runs only on the request's thread, and GLib calls a few handlers on a thread of its own
+  (a `GDBusAuthObserver` while the asynchronous `new_for_address()` authenticates). Every entry into PHP from
+  GLib - the signal marshaller, `callback_invoke()`, `subtype_vfunc()` (every vfunc thunk) and the interface
+  property thunks - asks `on_request_thread()` (`core/diagnostics`, a thread-local claimed from RINIT to
+  RSHUTDOWN) first; off it, `refuse_foreign_thread()` warns through GLib's own writer and the PHP code does
+  not run (under ZTS not even `EG()` is valid there): a signal's emission sees the return type's zero, which
+  for `allow-mechanism` refuses the mechanism, and a vfunc falls back to the native slot. A typed trampoline
+  wraps its arguments *before* `callback_invoke()` asks, so a callback type GLib calls off-thread must ask in
+  its trampoline before it is bound. Releasing is an entry too: a GObject other threads ref (the D-Bus
+  classes) is an `object_threaded_type()` (no toggle notify there), and a signal closure GLib finalizes on
+  another thread hands its callable back to the thread that connected it (`closure_reap_orphans()`).
+  A new entry into PHP asks the same.
 - Exception rule (from php-gtk3, keep it): a PHP throwable must never unwind through GLib frames,
   and Zend refuses to run PHP while one is pending. Every trampoline ends with
   `phpgtk::report_pending_exception(origin)`, which implements `Gtk4\ExceptionMode`: `Log`

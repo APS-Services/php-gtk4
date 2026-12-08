@@ -6,7 +6,9 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GAsyncResult;
 use Gtk4\GBusType;
+use Gtk4\GDBusAuthObserver;
 use Gtk4\GDBusConnection;
+use Gtk4\GDBusConnectionFlags;
 use Gtk4\GDBusMethodInvocation;
 use Gtk4\GDBusNodeInfo;
 use Gtk4\GDBusProxy;
@@ -102,10 +104,7 @@ final class GDBusTest extends GtkTestCase
      */
     private function reply(int $ms = 5000): array|GError
     {
-        $deadline = microtime(true) + $ms / 1000;
-        while ($this->outcome === null && microtime(true) < $deadline) {
-            GLib::main_context_iteration(true);
-        }
+        self::pumpUntil(fn(): bool => $this->outcome !== null, $ms);
         self::assertNotNull($this->outcome, 'the D-Bus round trip did not complete in time');
         $outcome = $this->outcome;
         $this->outcome = null;
@@ -247,6 +246,173 @@ final class GDBusTest extends GtkTestCase
         self::assertIsArray($names[0]);
         self::assertContains(self::me(), $names[0]);
         self::assertSame([], $conn->call_sync($dbus, '/org/freedesktop/DBus', 'org.freedesktop.DBus.Peer', 'Ping'));
+    }
+
+    /**
+     * Pump the main context until $done says so or $ms pass. Never a blocking iteration: one that
+     * nothing wakes would sit past the deadline, and a lost reply would hang the suite instead of
+     * failing the test.
+     *
+     * @param callable(): bool $done
+     */
+    private static function pumpUntil(callable $done, int $ms = 5000): void
+    {
+        $deadline = microtime(true) + $ms / 1000;
+        while (!$done() && microtime(true) < $deadline) {
+            if (!GLib::main_context_iteration(false)) {
+                usleep(1000);
+            }
+        }
+    }
+
+    /** The suite's bus address, for a connection of a test's own; skips without one. */
+    private static function address(): string
+    {
+        $address = getenv('DBUS_SESSION_BUS_ADDRESS');
+        if (!is_string($address) || $address === '') {
+            self::markTestSkipped('DBUS_SESSION_BUS_ADDRESS is not set');
+        }
+        return $address;
+    }
+
+    private const OWN = GDBusConnectionFlags::AUTHENTICATION_CLIENT | GDBusConnectionFlags::MESSAGE_BUS_CONNECTION;
+
+    public function testAConnectionOfItsOwnClosesWithoutEndingTheProcess(): void
+    {
+        $offered = [];
+        $observer = new GDBusAuthObserver();
+        $observer->connect('allow-mechanism', function (GDBusAuthObserver $o, string $mechanism) use (&$offered): bool {
+            $offered[] = $mechanism;
+            return true;
+        });
+        $own = GDBusConnection::new_for_address_sync(self::address(), self::OWN, $observer);
+        self::assertNotSame(self::connection(), $own, 'not the singleton');
+        self::assertFalse($own->get_exit_on_close(), 'closing it ends nothing');
+        self::assertContains('EXTERNAL', $offered, 'the observer is asked about every mechanism the client offers');
+        self::assertTrue($observer->allow_mechanism('EXTERNAL'), 'allow_mechanism() asks the same handler');
+        $dbus = 'org.freedesktop.DBus';
+        $names = $own->call_sync($dbus, '/org/freedesktop/DBus', $dbus, 'ListNames')[0];
+        self::assertIsArray($names);
+        self::assertContains($own->get_unique_name(), $names);
+        self::assertContains(self::me(), $names, 'one bus, two connections');
+
+        $own->close_sync(null);
+        self::pumpUntil(fn(): bool => $own->is_closed(), 2000);   // GDBus's worker sets the flag just after
+        self::assertTrue($own->is_closed());
+        self::assertFalse(self::connection()->is_closed(), 'the singleton is untouched');
+    }
+
+    public function testAnObserverThatAllowsNoMechanismRefusesTheConnection(): void
+    {
+        $asked = [];
+        $observer = new GDBusAuthObserver();
+        $observer->connect('allow-mechanism', function (GDBusAuthObserver $o, string $mechanism) use (&$asked): bool {
+            $asked[] = $mechanism;
+            return false;
+        });
+        try {
+            GDBusConnection::new_for_address_sync(self::address(), self::OWN, $observer);
+            self::fail('a connection no mechanism was allowed for');
+        } catch (GError $e) {
+            self::assertNotSame([], $asked, 'the refusal came from the observer');
+        }
+    }
+
+    public function testTheAsynchronousConstructorFinishesWithAConnection(): void
+    {
+        $made = null;
+        GDBusConnection::new_for_address(self::address(), self::OWN, null, null, function (
+            ?object $source,
+            GAsyncResult $res,
+        ) use (&$made): void {
+            $made = GDBusConnection::new_for_address_finish($res);
+        });
+        self::pumpUntil(static function () use (&$made): bool {
+            return $made !== null;
+        });
+        self::assertInstanceOf(GDBusConnection::class, $made);
+        self::assertNotSame(self::me(), $made->get_unique_name());
+        $made->close_sync(null);
+    }
+
+    public function testAnObserverTheWorkerLetsGoOfStaysAlive(): void
+    {
+        // without a handler GLib allows every mechanism, so authentication succeeds and the worker
+        // drops the observer's reference: a toggle notify there touched the module globals off the
+        // request thread (a segfault on ZTS); the observer's handle holds a plain reference now
+        $observer = new GDBusAuthObserver();
+        $made = null;
+        GDBusConnection::new_for_address(self::address(), self::OWN, $observer, null, function (
+            ?object $source,
+            GAsyncResult $res,
+        ) use (&$made): void {
+            $made = GDBusConnection::new_for_address_finish($res);
+        });
+        self::pumpUntil(static function () use (&$made): bool {
+            return $made !== null;
+        });
+        self::assertInstanceOf(GDBusConnection::class, $made);
+        self::assertTrue($observer->allow_mechanism('EXTERNAL'), 'the handle outlived the worker\'s unref');
+        $made->close_sync(null);
+    }
+
+    public function testAHandlerGlibCallsOnAThreadOfItsOwnDoesNotRun(): void
+    {
+        // the asynchronous constructor authenticates on a GLib worker thread: running the PHP
+        // handler there ended the process (a fatal "maximum call stack size" from Zend's stack
+        // check on a stack it does not know); the emission sees false instead, which refuses the
+        // mechanism, and a warning on stderr says why
+        $ran = false;
+        $observer = new GDBusAuthObserver();
+        $observer->connect('allow-mechanism', function (GDBusAuthObserver $o, string $m) use (&$ran): bool {
+            $ran = true;
+            return true;
+        });
+        $outcome = null;
+        GDBusConnection::new_for_address(self::address(), self::OWN, $observer, null, function (
+            ?object $source,
+            GAsyncResult $res,
+        ) use (&$outcome): void {
+            try {
+                $outcome = GDBusConnection::new_for_address_finish($res);
+            } catch (GError $e) {
+                $outcome = $e;
+            }
+        });
+        self::pumpUntil(static function () use (&$outcome): bool {
+            return $outcome !== null;
+        });
+        self::assertInstanceOf(GError::class, $outcome, 'every mechanism refused: the handler never said yes');
+        self::assertFalse($ran, 'PHP ran on a thread that is not the request\'s');
+    }
+
+    public function testAProxyRefusesAMethodNameGlibWouldNot(): void
+    {
+        $dbus = 'org.freedesktop.DBus';
+        $flags = GDBusProxyFlags::DO_NOT_LOAD_PROPERTIES;
+        $proxy = GDBusProxy::new_sync(self::connection(), $flags, null, $dbus, '/org/freedesktop/DBus', $dbus);
+        // 'a.b' is a valid interface name, but GLib splits it into interface 'a', which is not
+        foreach (['call', 'call_sync'] as $method) {
+            foreach (['not a member', 'a.b', 'org.example.'] as $name) {
+                try {
+                    $proxy->$method($name);
+                    self::fail("$method() passed the invalid name '$name' on");
+                } catch (\ValueError $e) {
+                    self::assertStringContainsString(
+                        'Argument #1 ($method_name) must be a D-Bus member name',
+                        $e->getMessage(),
+                    );
+                }
+            }
+            try {
+                $proxy->$method('Ping', null, 0, -2);
+                self::fail("$method() passed a timeout below -1 on");
+            } catch (\ValueError $e) {
+                self::assertStringContainsString('Argument #4 ($timeout_msec)', $e->getMessage());
+            }
+        }
+        $ping = $proxy->call_sync('org.freedesktop.DBus.Peer.Ping');
+        self::assertSame([], $ping, 'interface.member is a name GLib takes');
     }
 
     public function testATypedProxyCallReachesTheExportedObject(): void
@@ -422,10 +588,9 @@ final class GDBusTest extends GtkTestCase
         });
         self::assertGreaterThan(0, $sub);
         self::assertTrue($conn->emit_signal(null, self::PATH, self::IFACE, 'Ping', ['hello']));
-        $deadline = microtime(true) + 5;
-        while ($got === null && microtime(true) < $deadline) {
-            GLib::main_context_iteration(true);
-        }
+        self::pumpUntil(static function () use (&$got): bool {
+            return $got !== null;
+        });
         self::assertSame([self::me(), self::PATH, self::IFACE, 'Ping', ['hello']], $got);
         $conn->signal_unsubscribe($sub);
         // the unsubscribe's destroy notify comes from an idle: pump it, nothing may explode

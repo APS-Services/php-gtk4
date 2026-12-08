@@ -6,8 +6,9 @@ declare(strict_types=1);
  * Regression script for GDBusTest::testALastUnrefOnTheWorkerThreadRunsNoPhpCode(). Subscribes
  * and exports on a fresh session-bus connection and drops it, many times: GDBus's worker thread
  * is still handling the AddMatch reply, so it often drops the connection's last reference, and
- * what the module watches the connection with must not run PHP code on that thread (it did: a
- * segfault on ZTS, 2026-11-24), and an export GLib freed must not stay in the teardown list.
+ * what the module watches the connection with must not run PHP code on that thread (a weak-ref
+ * notify did: a segfault on ZTS, 2026-11-24; a PHP signal handler's closure freed its callable
+ * there, 2026-12-08), and an export GLib freed must not stay in the teardown list.
  * Must exit 0 and print "dbus ok".
  */
 
@@ -21,6 +22,10 @@ $info = GDBusNodeInfo::new_for_xml('<node><interface name="org.phpgtk4.LastUnref
     . '<method name="Never"/></interface></node>')->interfaces[0];
 for ($i = 0; $i < $rounds; $i++) {
     $conn = GDBusConnection::bus_get_sync(GBusType::Session);
+    $conn->connect('closed', function (): void {
+        // a handler GLib then finalizes on its worker
+        echo "never\n";
+    });
     $conn->signal_subscribe(null, 'org.phpgtk4.LastUnref', null, null, null, 0, function (): void {
         echo "never\n";
     });

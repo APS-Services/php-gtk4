@@ -136,10 +136,10 @@ std::vector<GType> &threaded_types() {
   return types;
 }
 
-// Whether `obj` is of such a type: its handle holds a plain reference, no toggle ref.
-bool threaded(GObject *obj) {
+// Whether `type` is such a type: a handle on one holds a plain reference, no toggle ref.
+bool threaded(GType type) {
   return std::ranges::any_of(threaded_types(),
-                             [obj](GType t) { return g_type_is_a(G_OBJECT_TYPE(obj), t) == TRUE; });
+                             [type](GType t) { return g_type_is_a(type, t) == TRUE; });
 }
 
 // self->obj holds one plain reference of ours: register the back-pointer and, unless the
@@ -148,13 +148,23 @@ bool threaded(GObject *obj) {
 void arm(Object *self) {
   g_object_set_qdata(self->obj, handle_quark(), self);
   g_object_weak_ref(self->obj, on_dispose, self);
-  self->toggled = !threaded(self->obj);
+  self->toggled = !threaded(G_OBJECT_TYPE(self->obj));
   if (!self->toggled) return;
   g_object_add_toggle_ref(self->obj, on_toggle, self);
   g_object_unref(self->obj);  // 2 -> 1 notifies is_last_ref, a no-op while nothing is held
   if (g_atomic_int_get(&self->obj->ref_count) > 1) hold(self);
 }
 }  // namespace
+
+// Exported form of threaded(), for the registries that keep an instance pointer (core/teardown).
+bool object_is_threaded(GObject *obj) {
+  return threaded(G_OBJECT_TYPE(obj));
+}
+
+// Exported form of threaded() for a type, for GtkBuilder's scope (gen/overrides/Gtk.Builder.cpp).
+bool object_type_is_threaded(GType type) {
+  return threaded(type);
+}
 
 // MINIT: see object.h.
 void object_threaded_type(GType type) {

@@ -17,9 +17,25 @@ using namespace phpgtk;
 #include "core/variant.h"
 
 #include <array>
+#include <cstring>
 #include <string>
 
 namespace {
+// GLib takes "Method", or "org.example.Iface.Method", which it splits at the last dot and checks
+// half by half; anything else is a CRITICAL and a call that never happens. A ValueError instead.
+bool check_method_name(zend_string *name) {
+  const char *s = ZSTR_VAL(name);
+  const char *dot = strrchr(s, '.');
+  const bool valid = dot == nullptr
+                         ? g_dbus_is_member_name(s) == TRUE
+                         : g_dbus_is_member_name(dot + 1) == TRUE &&
+                               g_dbus_is_interface_name(std::string(s, dot).c_str()) == TRUE;
+  if (!valid) {
+    zend_argument_value_error(
+        1, "must be a D-Bus member name, or an interface name and a member name");
+  }
+  return valid;
+}
 
 // The "(...)" tuple type of a method's in-args from the proxy's interface info, or nullptr
 // (no info, or the method is not in it: inference then).
@@ -617,6 +633,7 @@ ZEND_METHOD(Gtk4_GDBusProxy, set_default_timeout) {
   ZEND_PARSE_PARAMETERS_END();
   GDBusProxy *self = PHPGTK_SELF(GDBusProxy, G_TYPE_DBUS_PROXY);
   if (!phpgtk::check_range<gint>(timeout_msec, 1)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, ZEND_LONG_MAX, 1)) RETURN_THROWS();
   g_dbus_proxy_set_default_timeout(self, static_cast<gint>(timeout_msec));
 }
 
@@ -667,8 +684,9 @@ ZEND_METHOD(Gtk4_GDBusProxy, call) {
   ZEND_PARSE_PARAMETERS_END();
   GDBusProxy *self = PHPGTK_SELF(GDBusProxy, G_TYPE_DBUS_PROXY);
   if (!phpgtk::check_utf8(method_name, 1)) RETURN_THROWS();
+  if (!check_method_name(method_name)) RETURN_THROWS();
   if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 3)) RETURN_THROWS();
-  if (!phpgtk::check_range<gint>(timeout_msec, 4)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 4)) RETURN_THROWS();  // -1: GLib's default
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
@@ -714,8 +732,9 @@ ZEND_METHOD(Gtk4_GDBusProxy, call_sync) {
   ZEND_PARSE_PARAMETERS_END();
   GDBusProxy *self = PHPGTK_SELF(GDBusProxy, G_TYPE_DBUS_PROXY);
   if (!phpgtk::check_utf8(method_name, 1)) RETURN_THROWS();
+  if (!check_method_name(method_name)) RETURN_THROWS();
   if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 3)) RETURN_THROWS();
-  if (!phpgtk::check_range<gint>(timeout_msec, 4)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 4)) RETURN_THROWS();  // -1: GLib's default
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);

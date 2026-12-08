@@ -43,7 +43,18 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   implement `GtkAccessible` itself (GTK needs an accessibility context only it builds); a widget subclass
   inherits it.
 
+- `GDBusConnection::new_for_address_sync()` and `new_for_address()` (with `new_for_address_finish()`): a
+  connection of its own to a bus or a peer at an address, beside the process's session-bus singleton - closing
+  it ends nothing else. `GDBusAuthObserver` takes part in its authentication: an `allow-mechanism` handler
+  says which mechanisms the client may use.
+
 ### Changed
+
+- `GDBusConnection::remove_filter()` is gone: `add_filter()` was never bound, so no id PHP held was a filter,
+  and every call was a GLib warning.
+- A `GtkBuilder` document with PHP handlers (`set_handlers()`) can no longer create a D-Bus object
+  (`GDBusAuthObserver`, `GDBusConnection`, ...): GLib may release one on a thread of its own at any time, so it
+  is a parse error. Create it with `new` and `connect()` its handlers.
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
   releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
@@ -68,6 +79,17 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   is declared nullable: a file input without `accept` has none. `emit('finished')` on a
   `WebKitColorChooserRequest` is refused with a `LogicException`: WebKit emits it from `finish()` and
   `cancel()`, and a second one released the request a second time.
+
+- A PHP handler, callback or override GLib calls on a thread of its own no longer ends the process: it does not
+  run, and a warning on stderr says so. A signal handler's answer is then `false` (or 0, or null), an override's
+  the native implementation's. The asynchronous `GDBusConnection::new_for_address()` calls its
+  `GDBusAuthObserver` that way, so a PHP `allow-mechanism` handler there refuses every mechanism: use
+  `new_for_address_sync()` for an observer with PHP handlers.
+- A PHP signal handler on a D-Bus connection the script had let go could be released on GLib's worker thread,
+  which corrupted PHP's memory; it is released on the script's own thread now.
+- `GDBusProxy::call()` and `call_sync()` refuse a method name D-Bus does not allow with a `ValueError`
+  instead of a GLib critical, and the four D-Bus `call()`/`call_sync()` methods and
+  `GDBusProxy::set_default_timeout()` refuse a timeout below -1.
 
 - `emit()` refuses, with a `LogicException`, the signals GTK emits itself while it changes state
   (`GtkWidget`'s `realize`, `unrealize`, `map`, `unmap`, `show`, `hide`; `GtkApplication`'s `window-added`,

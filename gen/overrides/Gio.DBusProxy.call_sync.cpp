@@ -25,8 +25,9 @@ ZEND_METHOD(Gtk4_GDBusProxy, call_sync) {
   ZEND_PARSE_PARAMETERS_END();
   GDBusProxy *self = PHPGTK_SELF(GDBusProxy, G_TYPE_DBUS_PROXY);
   if (!phpgtk::check_utf8(method_name, 1)) RETURN_THROWS();
+  if (!check_method_name(method_name)) RETURN_THROWS();
   if (!phpgtk::check_flags(G_TYPE_DBUS_CALL_FLAGS, flags, 3)) RETURN_THROWS();
-  if (!phpgtk::check_range<gint>(timeout_msec, 4)) RETURN_THROWS();
+  if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 4)) RETURN_THROWS();  // -1: GLib's default
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);

@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <mutex>
 #include <vector>
 
 namespace phpgtk {
@@ -18,6 +19,8 @@ struct PhpClosure {
   zend_string *signal_name;
   zend_fcall_info_cache fcc;  // the callable resolved once (php_closure_new), see there
   bool resolved;
+  GThread *owner;     // the thread that made it: only there may its PHP half be released
+  gulong handler_id;  // connect()'s, 0 for GtkBuilder's: tells an orphan from a newer closure
 };
 
 namespace {
@@ -48,9 +51,41 @@ void own_callable(zval *dst, zval *callable) {
   ZEND_HASH_FOREACH_END();
 }
 
-// GClosure finalize notifier: untrack, release the callable and the signal name.
+// A closure GLib finalized on a thread of its own: a threaded type (object_threaded_type()) can
+// drop its last reference on GLib's worker, and its closures finalize there. The Zend heap and the
+// module globals belong to the thread that made the closure, so its PHP half waits here for that
+// thread (closure_reap_orphans()). Process-wide because the worker that fills it has no globals.
+struct Orphan {
+  GClosure *closure;  // freed by now: only a key to untrack
+  gulong handler_id;
+  zval callable;
+  zend_string *signal_name;
+  GThread *owner;
+};
+// Guards orphans(): the worker pushes, the closure's own thread takes.
+std::mutex &orphans_lock() {
+  static std::mutex lock;
+  return lock;
+}
+// The closures waiting for their thread, every request's (each names its owner).
+std::vector<Orphan> &orphans() {
+  static std::vector<Orphan> list;
+  return list;
+}
+
+// GClosure finalize notifier: untrack, release the callable and the signal name - or, on a thread
+// other than the one that made the closure, hand them back to it.
 void closure_finalize(gpointer, GClosure *c) {
   auto *pc = reinterpret_cast<PhpClosure *>(c);
+  if (pc->owner != g_thread_self()) {
+    const std::scoped_lock guard(orphans_lock());
+    orphans().push_back({.closure = c,
+                         .handler_id = pc->handler_id,
+                         .callable = pc->callable,
+                         .signal_name = pc->signal_name,
+                         .owner = pc->owner});
+    return;
+  }
   teardown_untrack_closure(c);
   zval_ptr_dtor(&pc->callable);
   zend_string_release(pc->signal_name);
@@ -65,6 +100,12 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
                      gpointer, gpointer) {
   auto *pc = reinterpret_cast<PhpClosure *>(c);
   const char *origin = ZSTR_VAL(pc->signal_name);
+  // The emission sees the return type's zero (false, 0, null), as if the handler had answered
+  // it: for GDBusAuthObserver::allow-mechanism that refuses the mechanism.
+  if (!on_request_thread()) {
+    refuse_foreign_thread(n_params > 0 ? g_type_name(G_VALUE_TYPE(&params[0])) : nullptr, origin);
+    return;
+  }
 
   // Rethrow mode: an earlier callback of this emission already threw; Zend
   // would not run this one anyway, and we must not touch the pending state.
@@ -351,9 +392,12 @@ bool emit_allowed(GObject *obj, const GSignalQuery &query) {
 // A floating GClosure around a PHP callable, marshalled like a signal handler. connect() sinks it
 // into the instance; GtkBuilder's scope hands it to GTK, which does the same.
 GClosure *php_closure_new(zval *callable, zend_string *origin) {
+  closure_reap_orphans();
   auto *pc = reinterpret_cast<PhpClosure *>(g_closure_new_simple(sizeof(PhpClosure), nullptr));
   own_callable(&pc->callable, callable);
   pc->signal_name = zend_string_copy(origin);
+  pc->owner = g_thread_self();
+  pc->handler_id = 0;
   // Resolve the callable now, not per emission. The cache points at what `callable` already
   // keeps alive (a closure, its bound object, a method's class) for exactly as long as the
   // closure lives, so it takes no references of its own: zend_fcc_addref() would add one Zend
@@ -366,6 +410,27 @@ GClosure *php_closure_new(zval *callable, zend_string *origin) {
   g_closure_add_finalize_notifier(&pc->closure, nullptr, closure_finalize);
   g_closure_set_marshal(&pc->closure, closure_marshal);
   return &pc->closure;
+}
+
+// Release the PHP half of the closures GLib finalized on another thread (closure_finalize()) that
+// this thread made. At every new closure and at RSHUTDOWN, before teardown walks the registry.
+void closure_reap_orphans() {
+  std::vector<Orphan> mine;
+  {
+    const std::scoped_lock guard(orphans_lock());
+    std::vector<Orphan> &all = orphans();
+    const GThread *self = g_thread_self();
+    std::erase_if(all, [&](const Orphan &o) {
+      if (o.owner != self) return false;
+      mine.push_back(o);
+      return true;
+    });
+  }
+  for (Orphan &o : mine) {
+    teardown_untrack_closure(o.closure, o.handler_id);
+    zval_ptr_dtor(&o.callable);
+    zend_string_release(o.signal_name);
+  }
 }
 
 // RSHUTDOWN: the callable goes now, the GClosure shell whenever its last holder drops it.
@@ -411,6 +476,7 @@ void signal_connect_method(INTERNAL_FUNCTION_PARAMETERS, bool after) {
                               G_OBJECT_TYPE_NAME(obj));
     RETURN_THROWS();
   }
+  reinterpret_cast<PhpClosure *>(closure)->handler_id = id;
   teardown_track_closure(closure, obj, id);
   RETURN_LONG(static_cast<zend_long>(id));
 }

@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 2353832991007c6bef90be88bc6baeacecd51295 */
+ * Stub hash: b9897b202410b0fba24ba02c19482964222f3f6b */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GAction_change_state, 0, 0, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, value, IS_MIXED, 0, "null")
@@ -342,6 +342,12 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GDBusArgInfo___construct arginfo_class_Gtk4_GActionObject___construct
 
+#define arginfo_class_Gtk4_GDBusAuthObserver___construct arginfo_class_Gtk4_GActionObject___construct
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusAuthObserver_allow_mechanism, 0, 1, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, mechanism, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_GDBusConnection___construct arginfo_class_Gtk4_GActionObject___construct
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GDBusConnection_new_finish, 0, 1, Gtk4\\GDBusConnection, 0)
@@ -349,6 +355,21 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GDBusConnection_new_fi
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GDBusConnection_new_for_address_finish arginfo_class_Gtk4_GDBusConnection_new_finish
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GDBusConnection_new_for_address_sync, 0, 2, Gtk4\\GDBusConnection, 0)
+	ZEND_ARG_TYPE_INFO(0, address, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, flags, IS_LONG, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, observer, Gtk4\\GDBusAuthObserver, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, cancellable, Gtk4\\GCancellable, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_new_for_address, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, address, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, flags, IS_LONG, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, observer, Gtk4\\GDBusAuthObserver, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, cancellable, Gtk4\\GCancellable, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, callback, IS_CALLABLE, 1, "null")
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_call_finish, 0, 1, IS_MIXED, 0)
 	ZEND_ARG_OBJ_INFO(0, res, Gtk4\\GAsyncResult, 0)
@@ -394,10 +415,6 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GDBusConnection_get_unique_name arginfo_class_Gtk4_GAction_get_parameter_type
 
 #define arginfo_class_Gtk4_GDBusConnection_is_closed arginfo_class_Gtk4_GAction_get_enabled
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_remove_filter, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, filter_id, IS_LONG, 0)
-ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_set_exit_on_close, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, exit_on_close, _IS_BOOL, 0)
@@ -1316,9 +1333,13 @@ ZEND_METHOD(Gtk4_GCancellable, reset);
 ZEND_METHOD(Gtk4_GCancellable, set_error_if_cancelled);
 ZEND_METHOD(Gtk4_GCancellable, vfunc_cancelled);
 ZEND_METHOD(Gtk4_GDBusArgInfo, __construct);
+ZEND_METHOD(Gtk4_GDBusAuthObserver, __construct);
+ZEND_METHOD(Gtk4_GDBusAuthObserver, allow_mechanism);
 ZEND_METHOD(Gtk4_GDBusConnection, __construct);
 ZEND_METHOD(Gtk4_GDBusConnection, new_finish);
 ZEND_METHOD(Gtk4_GDBusConnection, new_for_address_finish);
+ZEND_METHOD(Gtk4_GDBusConnection, new_for_address_sync);
+ZEND_METHOD(Gtk4_GDBusConnection, new_for_address);
 ZEND_METHOD(Gtk4_GDBusConnection, call_finish);
 ZEND_METHOD(Gtk4_GDBusConnection, close);
 ZEND_METHOD(Gtk4_GDBusConnection, close_finish);
@@ -1335,7 +1356,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, get_guid);
 ZEND_METHOD(Gtk4_GDBusConnection, get_last_serial);
 ZEND_METHOD(Gtk4_GDBusConnection, get_unique_name);
 ZEND_METHOD(Gtk4_GDBusConnection, is_closed);
-ZEND_METHOD(Gtk4_GDBusConnection, remove_filter);
 ZEND_METHOD(Gtk4_GDBusConnection, set_exit_on_close);
 ZEND_METHOD(Gtk4_GDBusConnection, signal_unsubscribe);
 ZEND_METHOD(Gtk4_GDBusConnection, start_message_processing);
@@ -1729,10 +1749,18 @@ static const zend_function_entry class_Gtk4_GDBusArgInfo_methods[] = {
 	ZEND_FE_END
 };
 
+static const zend_function_entry class_Gtk4_GDBusAuthObserver_methods[] = {
+	ZEND_ME(Gtk4_GDBusAuthObserver, __construct, arginfo_class_Gtk4_GDBusAuthObserver___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GDBusAuthObserver, allow_mechanism, arginfo_class_Gtk4_GDBusAuthObserver_allow_mechanism, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
 static const zend_function_entry class_Gtk4_GDBusConnection_methods[] = {
 	ZEND_ME(Gtk4_GDBusConnection, __construct, arginfo_class_Gtk4_GDBusConnection___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(Gtk4_GDBusConnection, new_finish, arginfo_class_Gtk4_GDBusConnection_new_finish, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GDBusConnection, new_for_address_finish, arginfo_class_Gtk4_GDBusConnection_new_for_address_finish, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
+	ZEND_ME(Gtk4_GDBusConnection, new_for_address_sync, arginfo_class_Gtk4_GDBusConnection_new_for_address_sync, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
+	ZEND_ME(Gtk4_GDBusConnection, new_for_address, arginfo_class_Gtk4_GDBusConnection_new_for_address, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GDBusConnection, call_finish, arginfo_class_Gtk4_GDBusConnection_call_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, close, arginfo_class_Gtk4_GDBusConnection_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, close_finish, arginfo_class_Gtk4_GDBusConnection_close_finish, ZEND_ACC_PUBLIC)
@@ -1749,7 +1777,6 @@ static const zend_function_entry class_Gtk4_GDBusConnection_methods[] = {
 	ZEND_ME(Gtk4_GDBusConnection, get_last_serial, arginfo_class_Gtk4_GDBusConnection_get_last_serial, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, get_unique_name, arginfo_class_Gtk4_GDBusConnection_get_unique_name, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, is_closed, arginfo_class_Gtk4_GDBusConnection_is_closed, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GDBusConnection, remove_filter, arginfo_class_Gtk4_GDBusConnection_remove_filter, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, set_exit_on_close, arginfo_class_Gtk4_GDBusConnection_set_exit_on_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, signal_unsubscribe, arginfo_class_Gtk4_GDBusConnection_signal_unsubscribe, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, start_message_processing, arginfo_class_Gtk4_GDBusConnection_start_message_processing, ZEND_ACC_PUBLIC)
@@ -2307,6 +2334,16 @@ static zend_class_entry *register_class_Gtk4_GDBusArgInfo(void)
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GDBusArgInfo", class_Gtk4_GDBusArgInfo_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NOT_SERIALIZABLE);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GDBusAuthObserver(zend_class_entry *class_entry_Gtk4_GObject)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GDBusAuthObserver", class_Gtk4_GDBusAuthObserver_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
 
 	return class_entry;
 }

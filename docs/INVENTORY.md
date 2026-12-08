@@ -16,7 +16,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | --- | ---: | --- |
 | [GLib](#glib) | 7 | <https://docs.gtk.org/glib/> |
 | [GObject](#gobject) | 2 | <https://docs.gtk.org/gobject/> |
-| [Gio](#gio) | 53 | <https://docs.gtk.org/gio/> |
+| [Gio](#gio) | 54 | <https://docs.gtk.org/gio/> |
 | [Gdk](#gdk) | 53 | <https://docs.gtk.org/gdk4/> |
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
 | [Gtk](#gtk) | 230 | <https://docs.gtk.org/gtk4/> |
@@ -28,7 +28,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **577** | |
+| **all** | **578** | |
 
 ## GLib
 
@@ -72,6 +72,7 @@ GIO, <https://docs.gtk.org/gio/>.
 | `GBusType` | enum | generated | [Gio.BusType](https://docs.gtk.org/gio/enum.BusType.html) |
 | `GCancellable` | class | generated | [Gio.Cancellable](https://docs.gtk.org/gio/class.Cancellable.html) |
 | `GDBusArgInfo` | struct | generated | [Gio.DBusArgInfo](https://docs.gtk.org/gio/struct.DBusArgInfo.html) |
+| `GDBusAuthObserver` | class | generated | [Gio.DBusAuthObserver](https://docs.gtk.org/gio/class.DBusAuthObserver.html) |
 | `GDBusCallFlags` | flags | generated | [Gio.DBusCallFlags](https://docs.gtk.org/gio/flags.DBusCallFlags.html) |
 | `GDBusCapabilityFlags` | flags | generated | [Gio.DBusCapabilityFlags](https://docs.gtk.org/gio/flags.DBusCapabilityFlags.html) |
 | `GDBusConnection` | class | generated | [Gio.DBusConnection](https://docs.gtk.org/gio/class.DBusConnection.html) |

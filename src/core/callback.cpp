@@ -49,6 +49,10 @@ void callback_drain() {
 // Invoke the callable; a Throwable goes through the exception policy with cb->origin.
 bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   ZVAL_UNDEF(retval);
+  if (!on_request_thread()) {
+    refuse_foreign_thread(nullptr, cb->origin);
+    return false;
+  }
   if (EG(exception) != nullptr) {
     // Rethrow mode: an earlier callback threw and the Throwable is meant to stay pending
     // until the next return into PHP. In Log mode nothing but an exit stays pending, so this

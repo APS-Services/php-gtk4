@@ -74,6 +74,10 @@ void object_prebind(Object *self, GObject *obj);
 // MINIT: instances of `type` are referenced from other threads, so a handle holds a plain
 // reference on them, never a toggle ref (see the header comment). GLib's D-Bus classes.
 void object_threaded_type(GType type);
+// Whether `obj` is of such a type: other threads may drop its last reference at any moment.
+bool object_is_threaded(GObject *obj);
+// The same for a type (a subtype of one counts).
+bool object_type_is_threaded(GType type);
 
 // Bind a handle to an object someone else owns (a GtkRoot constructor: GTK's toplevel list holds
 // the initial reference): takes a plain reference of its own and leaves a floating one alone, as

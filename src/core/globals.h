@@ -32,6 +32,10 @@ struct RunningLoopEntry {
 struct TrackedHandler {
   GObject *instance;
   gulong id;
+  // For an instance other threads unref (object_threaded_type()): GLib's worker may finalize it
+  // at any moment, so teardown asks this instead of trusting `instance`. Heap-allocated because a
+  // GWeakRef is registered by address and the map's values are copied.
+  GWeakRef *weak;
 };
 // subtype.cpp: what a vfunc lookup is keyed by - the instance's PHP class and the slot, whose
 // name is the thunk's own string literal, so its address identifies it.

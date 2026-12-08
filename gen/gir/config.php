@@ -694,6 +694,9 @@ const PARAM_DOMAINS = [
     // reads once. Not a GTK assertion but a process-ending value, which the same rule covers.
     'g_input_stream_read_bytes.count' => [0, 2147483647],
     'g_input_stream_read_bytes_async.count' => [0, 2147483647],
+    // g_dbus_proxy_set_default_timeout(): `timeout_msec == -1 || timeout_msec >= 0` (-1 is GLib's
+    // default); the call overrides (gen/overrides/Gio.DBus*.call*.cpp) bound theirs the same way
+    'g_dbus_proxy_set_default_timeout.timeout_msec' => [-1, null],
     // pango_tab_array_*: `tab_index >= 0`, and a tab stop's `location >= 0`; an index past the
     // end grows the array (set) or answers 0 (get), so only the sign is asserted
     'pango_tab_array_get_tab.tab_index' => [0, null],

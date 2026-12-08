@@ -42,10 +42,14 @@ GtkBuilderScopeInterface *c_iface(PhpBuilderScope *scope) {
   return GTK_BUILDER_SCOPE_GET_IFACE(scope->c);
 }
 
-// GtkBuilderScopeInterface.get_type_from_name: GTK's own resolution, unchanged.
+// GtkBuilderScopeInterface.get_type_from_name: GTK's own resolution, minus the types other
+// threads unref (object_threaded_type()). A <signal> closure is tracked without its instance
+// (create_closure() is not told it), and teardown could not tell such an instance GLib's worker
+// finalized from a live one; a document cannot initialise a D-Bus connection or proxy anyway.
 GType scope_type_from_name(GtkBuilderScope *self, GtkBuilder *builder, const char *type_name) {
   auto *scope = reinterpret_cast<PhpBuilderScope *>(self);
-  return c_iface(scope)->get_type_from_name(scope->c, builder, type_name);
+  const GType type = c_iface(scope)->get_type_from_name(scope->c, builder, type_name);
+  return type != G_TYPE_INVALID && phpgtk::object_type_is_threaded(type) ? G_TYPE_INVALID : type;
 }
 
 // GtkBuilderScopeInterface.get_type_from_function: GTK's own resolution, unchanged.

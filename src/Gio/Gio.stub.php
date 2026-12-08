@@ -690,6 +690,19 @@ final class GDBusArgInfo
 }
 
 /**
+ * `GDBusAuthObserver` provides a mechanism for participating in how a `DBusServer` (or a
+ * `DBusConnection`) authenticates remote peers.
+ */
+class GDBusAuthObserver extends GObject
+{
+    /** Creates a new #GDBusAuthObserver object. */
+    public function __construct() {}
+
+    /** Emits the #GDBusAuthObserver::allow-mechanism signal on $observer. */
+    public function allow_mechanism(string $mechanism): bool {}
+}
+
+/**
  * Flags used in g_dbus_connection_call() and similar APIs.
  */
 final class GDBusCallFlags
@@ -713,6 +726,7 @@ final class GDBusCapabilityFlags
  * buses.
  *
  * @property-write ?string $address
+ * @property-write ?GDBusAuthObserver $authentication_observer
  * @property-read int $capabilities
  * @property-read bool $closed
  * @property bool $exit_on_close
@@ -730,6 +744,20 @@ class GDBusConnection extends GObject
 
     /** Finishes an operation started with g_dbus_connection_new_for_address(). */
     public static function new_for_address_finish(GAsyncResult $res): GDBusConnection {}
+
+    /**
+     * Synchronously connects and sets up a D-Bus client connection for exchanging D-Bus messages
+     * with an endpoint specified by $address which must be in the [D-Bus address
+     * format](https://dbus.freedesktop.org/doc/dbus-specification.html#addresses).
+     */
+    public static function new_for_address_sync(string $address, int $flags, ?GDBusAuthObserver $observer = null, ?GCancellable $cancellable = null): GDBusConnection {}
+
+    /**
+     * Asynchronously connects and sets up a D-Bus client connection for exchanging D-Bus messages
+     * with an endpoint specified by $address which must be in the [D-Bus address
+     * format](https://dbus.freedesktop.org/doc/dbus-specification.html#addresses).
+     */
+    public static function new_for_address(string $address, int $flags, ?GDBusAuthObserver $observer = null, ?GCancellable $cancellable = null, ?callable $callback = null): void {}
 
     /** Finishes an operation started with g_dbus_connection_call(). */
     public function call_finish(GAsyncResult $res): mixed {}
@@ -810,9 +838,6 @@ class GDBusConnection extends GObject
 
     /** Gets whether $connection is closed. */
     public function is_closed(): bool {}
-
-    /** Removes a filter. */
-    public function remove_filter(int $filter_id): void {}
 
     /**
      * Sets whether the process should be terminated when $connection is closed by the remote peer.

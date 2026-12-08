@@ -57,12 +57,14 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `ref` — memory management belongs to the handle (clone / destructor)
 - `unref` — memory management belongs to the handle (clone / destructor)
 
+## GDBusAuthObserver
+
+- `authorize_authenticated_peer` — parameter `stream` of type Gio.IOStream
+
 ## GDBusConnection
 
-- `new_for_address_sync` — parameter `observer` of type Gio.DBusAuthObserver
 - `new_sync` — parameter `stream` of type Gio.IOStream
 - `new` — parameter `stream` of type Gio.IOStream
-- `new_for_address` — parameter `observer` of type Gio.DBusAuthObserver
 - `add_filter` — callback parameter (needs an override)
 - `call_with_unix_fd_list` — parameter `fd_list` of type Gio.UnixFDList
 - `call_with_unix_fd_list_finish` — out parameter `out_fd_list` of type Gio.UnixFDList
@@ -70,14 +72,14 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `get_peer_credentials` — return type Gio.Credentials (not in the closure)
 - `get_stream` — return type Gio.IOStream (not in the closure)
 - `register_subtree` — callback parameter (needs an override)
+- `remove_filter` — skip.txt: add_filter() is not bound (its GDBusMessageFilterFunction hands over a GDBusMessage, which is not either): no id PHP holds is a filter, and GLib warns about every other one
 - `send_message` — parameter `message` of type Gio.DBusMessage
 - `send_message_with_reply` — parameter `message` of type Gio.DBusMessage
 - `send_message_with_reply_finish` — return type Gio.DBusMessage (not in the closure)
 - `send_message_with_reply_sync` — parameter `message` of type Gio.DBusMessage
 - `__construct` — skip.txt: a connection is a GInitable over a stream GLib authenticates: g_object_new() without one is an object every call CRITICALs on - bus_get_sync() (the session or system bus) and new_for_address_sync() are where one comes from
-- `property authentication-observer` — property type Gio.DBusAuthObserver not mappable
 - `property stream` — property type Gio.IOStream not mappable
-- `smoke test` — no constructor or factory whose parameters can be sampled
+- `smoke test` — smoke-skip.txt: every factory needs a bus: 'smoke' is no D-Bus address (GDBusTest connects to the suite's own)
 
 ## GDBusInterfaceInfo
 
@@ -1846,6 +1848,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gio/GAsyncResult.cpp`
 - `Gio/GCancellable.cpp`
 - `Gio/GDBusArgInfo.cpp`
+- `Gio/GDBusAuthObserver.cpp`
 - `Gio/GDBusConnection.cpp`
 - `Gio/GDBusInterfaceInfo.cpp`
 - `Gio/GDBusMethodInfo.cpp`
@@ -2147,6 +2150,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `tests/Generated/PangoContextSmokeTest.php`
 - `tests/Generated/GApplicationSmokeTest.php`
 - `tests/Generated/GCancellableSmokeTest.php`
+- `tests/Generated/GDBusAuthObserverSmokeTest.php`
 - `tests/Generated/GInputStreamSmokeTest.php`
 - `tests/Generated/GListStoreSmokeTest.php`
 - `tests/Generated/GMemoryInputStreamSmokeTest.php`

@@ -97,6 +97,17 @@ final class BuilderTest extends GtkTestCase
         self::assertSame(['click', 'click'], $seen);
     }
 
+    public function testATypeOtherThreadsReleaseIsNoObjectOfTheDocument(): void
+    {
+        // a <signal> closure is tracked without its instance, and GLib's worker may finalize a
+        // D-Bus object at any moment: the PHP scope refuses the type instead
+        $builder = new GtkBuilder();
+        $builder->set_handlers(['on_allow' => fn(): bool => true]);
+        $this->expectException(GError::class);
+        $builder->add_from_string('<interface><object class="GDBusAuthObserver" id="o">'
+            . '<signal name="allow-mechanism" handler="on_allow"/></object></interface>');
+    }
+
     public function testAnUnknownHandlerIsAParseError(): void
     {
         $builder = new GtkBuilder();

@@ -232,6 +232,10 @@ zend_function *property_accessor_of(GObject *obj, const std::string &method, GPa
 // GObjectClass.get_property for the properties of the interfaces a PHP class implements: what
 // the PHP getter of the same name answers, converted like a property write (core/marshal).
 void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *pspec) {
+  if (!on_request_thread()) {
+    refuse_foreign_thread(G_OBJECT_TYPE_NAME(obj), pspec->name);
+    return;
+  }
   const std::string method = property_accessor("get_", pspec->name);
   zval zself;
   zend_function *fn =
@@ -256,6 +260,10 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
 // GObjectClass.set_property for the same properties: the PHP setter of the same name gets the
 // value as PHP data (core/marshal).
 void iface_set_property(GObject *obj, guint /*id*/, const GValue *value, GParamSpec *pspec) {
+  if (!on_request_thread()) {
+    refuse_foreign_thread(G_OBJECT_TYPE_NAME(obj), pspec->name);
+    return;
+  }
   const std::string method = property_accessor("set_", pspec->name);
   zval zself;
   zend_function *fn =
@@ -487,6 +495,10 @@ GObject *subtype_new(zval *self, const char *first_property, ...) {
 
 // Thunks: the user-defined vfunc_<name>() on the instance's handle, or nullptr (chain native).
 zend_function *subtype_vfunc(GObject *obj, const char *method, zval *self) {
+  if (!on_request_thread()) {  // the native slot answers instead, as for an object without a handle
+    refuse_foreign_thread(G_OBJECT_TYPE_NAME(obj), method);
+    return nullptr;
+  }
   Object *handle = object_handle(obj);
   if (handle == nullptr) return nullptr;
   // Per class and slot, once per request: a PHP widget's measure/snapshot/size_allocate slots

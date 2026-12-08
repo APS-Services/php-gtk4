@@ -15,6 +15,9 @@ namespace phpgtk {
 void teardown_track_closure(GClosure *closure, GObject *instance, gulong handler_id);
 // Called by the closure finalize notifier.
 void teardown_untrack_closure(GClosure *closure);
+// A closure finalized on another thread, once its own thread reaps it (core/gsignal): untracked
+// only while the entry still carries handler_id, i.e. no newer closure took its address.
+void teardown_untrack_closure(GClosure *closure, gulong handler_id);
 // Called by GLib::idle_add()/timeout_add(): remember an armed source until its destroy notify.
 void teardown_track_source(guint source_id);
 // A PHP callable installed on `owner` with a GDestroyNotify (draw funcs,
