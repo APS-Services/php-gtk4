@@ -6,7 +6,7 @@
 #ifdef PHPGTK_WITH_WEBKIT  // WebKit, JavaScriptCore, Soup
 // MINIT: the classes of WebKit, JavaScriptCore, Soup, registered from here so that
 // a build without the feature carries none of it.
-static void register_webkit_classes(zend_class_entry *ce_GObject, zend_class_entry *ce_GtkWidget) {
+static void register_webkit_classes(zend_class_entry *ce_GObject, zend_class_entry *ce_GtkAccessible, zend_class_entry *ce_GtkWidget) {
 // --- enums and flags
   phpgtk::register_enum(WEBKIT_TYPE_AUTHENTICATION_SCHEME, register_class_Gtk4_WebKitAuthenticationScheme());
   phpgtk::register_enum(WEBKIT_TYPE_AUTOMATION_BROWSING_CONTEXT_PRESENTATION, register_class_Gtk4_WebKitAutomationBrowsingContextPresentation());
@@ -175,7 +175,7 @@ static void register_webkit_classes(zend_class_entry *ce_GObject, zend_class_ent
   phpgtk::register_class("WebKitWebInspector", ce_WebKitWebInspector, WEBKIT_TYPE_WEB_INSPECTOR);
   zend_class_entry *ce_WebKitWebResource = register_class_Gtk4_WebKitWebResource(ce_GObject);
   phpgtk::register_class("WebKitWebResource", ce_WebKitWebResource, WEBKIT_TYPE_WEB_RESOURCE);
-  zend_class_entry *ce_WebKitWebViewBase = register_class_Gtk4_WebKitWebViewBase(ce_GtkWidget);
+  zend_class_entry *ce_WebKitWebViewBase = register_class_Gtk4_WebKitWebViewBase(ce_GtkWidget, ce_GtkAccessible);
   phpgtk::register_class("WebKitWebViewBase", ce_WebKitWebViewBase, WEBKIT_TYPE_WEB_VIEW_BASE);
   zend_class_entry *ce_WebKitWebViewSessionState = register_class_Gtk4_WebKitWebViewSessionState();
   phpgtk::register_WebKitWebViewSessionState(ce_WebKitWebViewSessionState);
@@ -215,7 +215,7 @@ static void register_webkit_classes(zend_class_entry *ce_GObject, zend_class_ent
   phpgtk::register_class("WebKitNavigationPolicyDecision", ce_WebKitNavigationPolicyDecision, WEBKIT_TYPE_NAVIGATION_POLICY_DECISION);
   zend_class_entry *ce_WebKitNotificationPermissionRequest = register_class_Gtk4_WebKitNotificationPermissionRequest(ce_GObject, ce_WebKitPermissionRequest);
   phpgtk::register_class("WebKitNotificationPermissionRequest", ce_WebKitNotificationPermissionRequest, WEBKIT_TYPE_NOTIFICATION_PERMISSION_REQUEST);
-  zend_class_entry *ce_WebKitWebView = register_class_Gtk4_WebKitWebView(ce_WebKitWebViewBase);
+  zend_class_entry *ce_WebKitWebView = register_class_Gtk4_WebKitWebView(ce_WebKitWebViewBase, ce_GtkAccessible);
   phpgtk::register_class("WebKitWebView", ce_WebKitWebView, WEBKIT_TYPE_WEB_VIEW);
 // --- vfunc thunks for PHP subclasses (core/subtype.h)
   register_vfuncs_WebKitInputMethodContext();

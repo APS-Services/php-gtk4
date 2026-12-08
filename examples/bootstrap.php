@@ -72,7 +72,7 @@ final class Demo
      */
     public const array SECTIONS = [
         'Widgets' => [
-            'GtkWidget', 'GtkWindow', 'GtkRoot', 'GtkBox', 'GtkOrientable', 'GtkButton',
+            'GtkWidget', 'GtkAccessible', 'GtkWindow', 'GtkRoot', 'GtkBox', 'GtkOrientable', 'GtkButton',
             'GtkLabel', 'GtkTooltip', 'GtkDrawingArea', 'CairoContext', 'CairoSurface', 'GtkSnapshot',
         ],
         'Toplevel surface' => [

@@ -80,7 +80,9 @@ trait EmitsClasses
         // then declares only the vfunc-backed methods (what an implementor must provide); the
         // utility methods (items_changed, get_object) exist on the generated implementors through
         // @implementation-alias, their C bodies still live in the interface's .cpp.
-        $ifaceVfuncs = $n->kind === 'interface' ? array_map(fn($v) => $v->name, $n->vfuncs) : null;
+        // skip.txt `<Iface>.vfuncs`: PHP cannot implement it (core/subtype refuses), so it declares everything
+        $ifaceVfuncs = $n->kind === 'interface' && !isset($this->skipList[$n->qname() . '.vfuncs'])
+            ? array_map(fn($v) => $v->name, $n->vfuncs) : null;
         $declares = fn(string $name) => $ifaceVfuncs === null || $ifaceVfuncs === []
             || in_array($name, $ifaceVfuncs, true);
         foreach ($n->funcs as $f) {
@@ -313,7 +315,10 @@ trait EmitsClasses
         }
         if ($n->kind === 'interface') {
             $minit[] = "  zend_class_entry *$ce = register_class_{$this->ceName($php)}(" . implode(', ', $args) . ');';
-            $minit[] = "  phpgtk::register_interface(\"$php\", $ce, $typeMacro);";
+            // skip.txt `<Iface>.vfuncs`: core/subtype refuses a PHP implementation (same MINIT entry)
+            $refuse = isset($this->skipList[$n->qname() . '.vfuncs'])
+                ? "\n  phpgtk::refuse_php_implementation($typeMacro);" : '';
+            $minit[] = "  phpgtk::register_interface(\"$php\", $ce, $typeMacro);" . $refuse;
             foreach ($n->funcs as $f) {
                 if ($f->kind === 'method' && $f->shadowedBy === null && $this->methodEmittable($n, $f)) {
                     $protos[] = "ZEND_METHOD({$this->ceName($php)}, " . ($f->shadows ?? $f->name) . ');';

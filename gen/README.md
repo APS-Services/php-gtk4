@@ -41,7 +41,10 @@
     emits (`GObject.Object`, the boxed and fundamental handles);
   - `skip.txt` — `Ns.Type.member reason`: members deliberately not exposed; `Ns.Type.__construct`
     on an abstract class keeps its constructor private (no PHP subtypes: `GdkTexture` needs state
-    only its factories set);
+    only its factories set); `Ns.Type.vfuncs` emits no thunks, and on an interface it also means PHP
+    cannot implement it - the PHP interface declares every method and `core/subtype` refuses a class
+    that declares it without inheriting a native implementation (`GtkAccessible`: GTK needs a
+    `GtkATContext` only it builds);
   - `ctor-props.txt` — `Ns.Type.param property`: constructor arguments that are construct
     properties under another name (`Gtk.Label.str label`), so `new MyLabel('x')` on a PHP subclass
     (its own GType, `src/core/subtype`) can apply them through `g_object_new()`; arguments that are

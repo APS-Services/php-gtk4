@@ -236,7 +236,7 @@ tests\run --filter SignalTest            :: PHPUnit on the real desktop (no Xvfb
 
 `bin/php-gtk4.cmd` and `tests/run.cmd` are the Windows counterparts of `bin/php-gtk4` and
 `tests/run.sh`. There is no php-gtk3 to filter out and no display to fake, so they are only
-`PATH` + `-dextension`; `tests/run.cmd` sets `GSK_RENDERER=cairo`, `GTK_A11Y=none` and
+`PATH` + `-dextension`; `tests/run.cmd` sets `GSK_RENDERER=cairo`, `GTK_A11Y=test` and
 `XDEBUG_MODE=off` like the Linux runner does.
 
 Those two are defaults, not overrides: a `GSK_RENDERER` or `GDK_GL` already in the environment

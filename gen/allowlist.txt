@@ -593,3 +593,15 @@ Gio.TestDBusFlags
 Gio.DBusError
 # A tooltip, handed to query-tooltip handlers and vfunc_query_tooltip() (GtkTooltipTest hovers one up).
 Gtk.Tooltip
+# Accessibility (issue #63): an accessible name, description, relation or state set from PHP -
+# an icon-only button's label, the check box of a table row "labelled by" its name cell. The
+# variadic update_*() are overrides (gen/overrides/Gtk.Accessible.*.cpp); the enums are what
+# their values are typed by.
+Gtk.Accessible
+Gtk.AccessibleProperty
+Gtk.AccessibleRelation
+Gtk.AccessibleState
+Gtk.AccessibleTristate
+Gtk.AccessibleAutocomplete
+Gtk.AccessibleSort
+Gtk.AccessibleInvalidState

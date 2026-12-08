@@ -31,9 +31,11 @@ else
         export GDK_DEBUG=${GDK_DEBUG:-gl-disable}
     fi
 fi
-# No accessibility bus under Xvfb: silences the "Unable to acquire the address of the
-# accessibility bus" warning on runners that have a session bus but no a11y service.
-export GTK_A11Y=${GTK_A11Y:-none}
+# GTK's test accessibility backend, not AT-SPI: there is no accessibility bus under Xvfb (AT-SPI
+# warned "Unable to acquire the address of the accessibility bus" on runners with a session bus
+# but no a11y service), and unlike `none` it keeps the accessible attributes a widget is given,
+# which AccessibleTest reads back.
+export GTK_A11Y=${GTK_A11Y:-test}
 # GDK prefers Wayland over the DISPLAY xvfb-run provides when WAYLAND_DISPLAY is set in the
 # developer's session - the suite would then run on the real compositor (and hit a GTK
 # Wayland-backend heap corruption on 4.14). Pin the X11 backend: Xvfb is the target.

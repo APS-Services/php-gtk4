@@ -693,6 +693,13 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
+## GtkAccessible
+
+- `announce` — skip.txt: GTK (4.14 to at least 4.18) calls the AT context's announce slot unchecked, and its test backend - the only one on Windows, AT-SPI's fallback on Linux - leaves it NULL: on a realized widget the call ends the process
+- `get_at_context` — return type Gtk.ATContext (not in the closure)
+- `update_next_accessible_sibling` — skip.txt: GTK 4.14 g_object_unref()s the accessible parent it only holds a weak pointer to, so every call steals a reference from it (a use-after-free once it runs out), and without a parent it is a CRITICAL; set_accessible_parent() sets the sibling together with the parent
+- `vfuncs` — skip.txt: GTK reaches every accessible through get_at_context(), which hands out a GtkATContext only GTK builds; a PHP implementation without it is a NULL call on the first gtk_accessible_*() - extend a widget, which implements the interface natively
+
 ## GtkActionable
 
 - `set_action_target` — varargs
@@ -1628,6 +1635,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gsk.Stroke`: get_dash, set_dash
 - `Gsk.TextNode`: get_color, get_glyphs
 - `Gsk.Transform`: parse
+- `Gtk.Accessible`: update_property, update_relation, update_state
 - `Gtk.Box`: get_children
 - `Gtk.Builder`: __construct, add_from_string, add_objects_from_string, set_current_object, set_handlers
 - `Gtk.CustomFilter`: __construct, set_filter_func
@@ -1668,6 +1676,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## Emitted files
 
 - `Gtk/GtkAboutDialog.cpp`
+- `Gtk/GtkAccessible.cpp`
 - `Gtk/GtkActionBar.cpp`
 - `Gtk/GtkActionable.cpp`
 - `Gtk/GtkAdjustment.cpp`

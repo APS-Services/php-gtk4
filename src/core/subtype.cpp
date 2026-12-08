@@ -38,6 +38,12 @@ std::vector<Vfunc> &iface_vfuncs() {
   return v;
 }
 
+// Interfaces PHP cannot implement (MINIT-filled): refuse_php_implementation().
+std::vector<GType> &refused_ifaces() {
+  static std::vector<GType> v;
+  return v;
+}
+
 // Stable storage for the interface GType an iface_init receives as iface_data (process-wide,
 // like the GTypes themselves; a deque never moves its elements).
 std::deque<GType> &iface_keys() {
@@ -76,6 +82,7 @@ std::vector<GType> php_interfaces(zend_class_entry *ce) {
   for (uint32_t i = 0; i < ce->num_interfaces; i++) {
     const GType it = gtype_for_class(ce->interfaces[i]);
     if (it == 0 || G_TYPE_IS_INTERFACE(it) == FALSE) continue;
+    if (std::ranges::find(refused_ifaces(), it) != refused_ifaces().end()) continue;
     // an interface PHP can implement: one with slots php-gtk4 thunks, or with properties
     // (GtkOrientable has only `orientation`) that override_interface_properties() backs
     if (std::ranges::any_of(iface_vfuncs(), [it](const Vfunc &vf) { return vf.owner == it; })) {
@@ -357,6 +364,11 @@ void register_iface_vfunc(GType iface, const char *name, VfuncInstall install) {
   iface_vfuncs().push_back({.owner = iface, .name = name, .install = install});
 }
 
+// MINIT (generated): remember an interface PHP cannot implement.
+void refuse_php_implementation(GType iface) {
+  refused_ifaces().push_back(iface);
+}
+
 // Registered here for a PHP class? (process-wide registry)
 bool is_php_type(GType type) {
   return php_type_name(type) != nullptr;
@@ -378,6 +390,17 @@ GType subtype_for_class(zend_class_entry *ce) {
                        ZSTR_VAL(ce->name), ZSTR_VAL(ce->parent->name));
     }
     return 0;
+  }
+  for (uint32_t i = 0; i < ce->num_interfaces; i++) {
+    const GType it = gtype_for_class(ce->interfaces[i]);
+    if (std::ranges::find(refused_ifaces(), it) != refused_ifaces().end() &&
+        g_type_is_a(parent, it) == FALSE) {
+      zend_throw_error(nullptr,
+                       "%s cannot implement %s from PHP: GTK calls slots of it that php-gtk4 "
+                       "cannot provide - extend a class that implements it",
+                       ZSTR_VAL(ce->name), ZSTR_VAL(ce->interfaces[i]->name));
+      return 0;
+    }
   }
   const std::string name = gtype_name_for(ce);
   const std::lock_guard<std::mutex> lock(types_mutex());

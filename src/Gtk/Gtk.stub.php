@@ -30,7 +30,7 @@ namespace Gtk4;
  * @property ?string $website_label
  * @property bool $wrap_license
  */
-class GtkAboutDialog extends GtkWindow implements GtkNative, GtkRoot
+class GtkAboutDialog extends GtkWindow implements GtkAccessible, GtkNative, GtkRoot
 {
     /** Creates a new `GtkAboutDialog`. */
     public function __construct() {}
@@ -150,6 +150,45 @@ class GtkAboutDialog extends GtkWindow implements GtkNative, GtkRoot
     /** Sets whether the license text in the about dialog should be automatically wrapped. */
     public function set_wrap_license(bool $wrap_license): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkNative::get_renderer */
     public function get_renderer(): ?GskRenderer {}
 
@@ -176,6 +215,151 @@ class GtkAboutDialog extends GtkWindow implements GtkNative, GtkRoot
 }
 
 /**
+ * `GtkAccessible` is an interface for describing UI elements for Assistive Technologies.
+ *
+ * @property GtkAccessibleRole $accessible_role
+ */
+interface GtkAccessible
+{
+    /** Retrieves the accessible parent for an accessible object. */
+    public function get_accessible_parent(): ?GtkAccessible;
+
+    /** Retrieves the accessible role of an accessible object. */
+    public function get_accessible_role(): GtkAccessibleRole;
+
+    /**
+     * Queries the coordinates and dimensions of this accessible
+     *
+     * @return array{int, int, int, int}|null
+     */
+    public function get_bounds(): ?array;
+
+    /** Retrieves the first accessible child of an accessible object. */
+    public function get_first_accessible_child(): ?GtkAccessible;
+
+    /** Retrieves the next accessible sibling of an accessible object */
+    public function get_next_accessible_sibling(): ?GtkAccessible;
+
+    /** Query a platform state, such as focus. */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool;
+
+    /** Resets the accessible $property to its default value. */
+    public function reset_property(GtkAccessibleProperty $property): void;
+
+    /** Resets the accessible $relation to its default value. */
+    public function reset_relation(GtkAccessibleRelation $relation): void;
+
+    /** Resets the accessible $state to its default value. */
+    public function reset_state(GtkAccessibleState $state): void;
+
+    /** Sets the parent and sibling of an accessible object. */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void;
+
+    /**
+     * Set the accessible $property to $value - a string, bool, int, float or enum case, as the case of
+     * {@see GtkAccessibleProperty} documents; null resets it, like {@see reset_property()}.
+     *
+     * What a screen reader announces: `GtkAccessibleProperty::Label` names an icon-only button or a
+     * table row's check box, `Description` adds the sentence after the name. A value of the wrong type
+     * is a TypeError naming the type the property takes.
+     */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void;
+
+    /**
+     * Set the accessible $relation to $value - a GtkAccessible, a list of them, an int or a string, as
+     * the case of {@see GtkAccessibleRelation} documents; null resets it, like {@see reset_relation()}.
+     * Which one a relation takes is the running GTK's: `ErrorMessage` is one widget on GTK 4.14 and a
+     * list from 4.16 on.
+     *
+     * `GtkAccessibleRelation::LabelledBy` takes the list of widgets whose text names this one (a table
+     * row's check box labelled by the row's name cell). GTK keeps weak references: a widget that goes
+     * away drops out of the relation.
+     */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void;
+
+    /**
+     * Set the accessible $state to $value - a bool, a {@see GtkAccessibleTristate} or a
+     * {@see GtkAccessibleInvalidState}, as the case of {@see GtkAccessibleState} documents; null resets
+     * it to its default ("undefined" where the state has one), like {@see reset_state()}.
+     */
+    public function update_state(GtkAccessibleState $state, mixed $value): void;
+}
+
+/**
+ * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
+ * registered interface is {@see GtkAccessible} - a private list model behind a `get_pages()`, for
+ * instance. Not a GType of its own and never constructed; it is {@see GtkAccessible} with a body.
+ *
+ * @not-serializable
+ */
+final class GtkAccessibleObject extends GObject implements GtkAccessible
+{
+    /** Never called: these handles only come from wrap(). */
+    private function __construct() {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+}
+
+/**
+ * The possible values for the %GTK_ACCESSIBLE_PROPERTY_AUTOCOMPLETE accessible property.
+ */
+enum GtkAccessibleAutocomplete: int
+{
+    case None = 0;
+    case Inline = 1;
+    case List = 2;
+    case Both = 3;
+}
+
+/**
+ * The possible values for the %GTK_ACCESSIBLE_STATE_INVALID accessible state.
+ */
+enum GtkAccessibleInvalidState: int
+{
+    case False = 0;
+    case True = 1;
+    case Grammar = 2;
+    case Spelling = 3;
+}
+
+/**
  * The various platform states which can be queried using `get_platform_state`.
  */
 enum GtkAccessiblePlatformState: int
@@ -186,11 +370,191 @@ enum GtkAccessiblePlatformState: int
 }
 
 /**
+ * The possible accessible properties of a `Accessible`.
+ */
+enum GtkAccessibleProperty: int
+{
+    case Autocomplete = 0;
+    case Description = 1;
+    case HasPopup = 2;
+    case KeyShortcuts = 3;
+    case Label = 4;
+    case Level = 5;
+    case Modal = 6;
+    case MultiLine = 7;
+    case MultiSelectable = 8;
+    case Orientation = 9;
+    case Placeholder = 10;
+    case ReadOnly = 11;
+    case Required = 12;
+    case RoleDescription = 13;
+    case Sort = 14;
+    case ValueMax = 15;
+    case ValueMin = 16;
+    case ValueNow = 17;
+    case ValueText = 18;
+}
+
+/**
+ * The possible accessible relations of a `Accessible`.
+ */
+enum GtkAccessibleRelation: int
+{
+    case ActiveDescendant = 0;
+    case ColCount = 1;
+    case ColIndex = 2;
+    case ColIndexText = 3;
+    case ColSpan = 4;
+    case Controls = 5;
+    case DescribedBy = 6;
+    case Details = 7;
+    case ErrorMessage = 8;
+    case FlowTo = 9;
+    case LabelledBy = 10;
+    case Owns = 11;
+    case PosInSet = 12;
+    case RowCount = 13;
+    case RowIndex = 14;
+    case RowIndexText = 15;
+    case RowSpan = 16;
+    case SetSize = 17;
+}
+
+/**
+ * The accessible role for a `Accessible` implementation.
+ */
+enum GtkAccessibleRole: int
+{
+    case Alert = 0;
+    case AlertDialog = 1;
+    case Banner = 2;
+    case Button = 3;
+    case Caption = 4;
+    case Cell = 5;
+    case Checkbox = 6;
+    case ColumnHeader = 7;
+    case ComboBox = 8;
+    case Command = 9;
+    case Composite = 10;
+    case Dialog = 11;
+    case Document = 12;
+    case Feed = 13;
+    case Form = 14;
+    case Generic = 15;
+    case Grid = 16;
+    case GridCell = 17;
+    case Group = 18;
+    case Heading = 19;
+    case Img = 20;
+    case Input = 21;
+    case Label = 22;
+    case Landmark = 23;
+    case Legend = 24;
+    case Link = 25;
+    case List = 26;
+    case ListBox = 27;
+    case ListItem = 28;
+    case Log = 29;
+    case Main = 30;
+    case Marquee = 31;
+    case Math = 32;
+    case Meter = 33;
+    case Menu = 34;
+    case MenuBar = 35;
+    case MenuItem = 36;
+    case MenuItemCheckbox = 37;
+    case MenuItemRadio = 38;
+    case Navigation = 39;
+    case None = 40;
+    case Note = 41;
+    case Option = 42;
+    case Presentation = 43;
+    case ProgressBar = 44;
+    case Radio = 45;
+    case RadioGroup = 46;
+    case Range = 47;
+    case Region = 48;
+    case Row = 49;
+    case RowGroup = 50;
+    case RowHeader = 51;
+    case Scrollbar = 52;
+    case Search = 53;
+    case SearchBox = 54;
+    case Section = 55;
+    case SectionHead = 56;
+    case Select = 57;
+    case Separator = 58;
+    case Slider = 59;
+    case SpinButton = 60;
+    case Status = 61;
+    case Structure = 62;
+    case Switch = 63;
+    case Tab = 64;
+    case Table = 65;
+    case TabList = 66;
+    case TabPanel = 67;
+    case TextBox = 68;
+    case Time = 69;
+    case Timer = 70;
+    case Toolbar = 71;
+    case Tooltip = 72;
+    case Tree = 73;
+    case TreeGrid = 74;
+    case TreeItem = 75;
+    case Widget = 76;
+    case Window = 77;
+    case ToggleButton = 78;
+    case Application = 79;
+    case Paragraph = 80;
+    case BlockQuote = 81;
+    case Article = 82;
+    case Comment = 83;
+    case Terminal = 84;
+}
+
+/**
+ * The possible values for the %GTK_ACCESSIBLE_PROPERTY_SORT accessible property.
+ */
+enum GtkAccessibleSort: int
+{
+    case None = 0;
+    case Ascending = 1;
+    case Descending = 2;
+    case Other = 3;
+}
+
+/**
+ * The possible accessible states of a `Accessible`.
+ */
+enum GtkAccessibleState: int
+{
+    case Busy = 0;
+    case Checked = 1;
+    case Disabled = 2;
+    case Expanded = 3;
+    case Hidden = 4;
+    case Invalid = 5;
+    case Pressed = 6;
+    case Selected = 7;
+    case Visited = 8;
+}
+
+/**
+ * The possible values for the %GTK_ACCESSIBLE_STATE_PRESSED accessible state.
+ */
+enum GtkAccessibleTristate: int
+{
+    case False = 0;
+    case True = 1;
+    case Mixed = 2;
+}
+
+/**
  * `GtkActionBar` is designed to present contextual actions.
  *
  * @property bool $revealed
  */
-class GtkActionBar extends GtkWidget
+class GtkActionBar extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkActionBar` widget. */
     public function __construct() {}
@@ -215,6 +579,45 @@ class GtkActionBar extends GtkWidget
 
     /** Reveals or conceals the content of the action bar. */
     public function set_revealed(bool $revealed): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -555,7 +958,7 @@ class GtkApplication extends GApplication implements GActionGroup, GActionMap
  *
  * @property bool $show_menubar
  */
-class GtkApplicationWindow extends GtkWindow implements GActionMap, GtkNative, GtkRoot
+class GtkApplicationWindow extends GtkWindow implements GActionMap, GtkAccessible, GtkNative, GtkRoot
 {
     /** Creates a new `GtkApplicationWindow`. */
     public function __construct(GtkApplication $application) {}
@@ -577,6 +980,45 @@ class GtkApplicationWindow extends GtkWindow implements GActionMap, GtkNative, G
 
     /** @implementation-alias Gtk4\GActionMap::remove_action */
     public function remove_action(string $action_name): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkNative::get_renderer */
     public function get_renderer(): ?GskRenderer {}
@@ -624,7 +1066,7 @@ enum GtkArrowType: int
  * @property float $xalign
  * @property float $yalign
  */
-class GtkAspectFrame extends GtkWidget
+class GtkAspectFrame extends GtkWidget implements GtkAccessible
 {
     /** Create a new `GtkAspectFrame`. */
     public function __construct(float $xalign, float $yalign, float $ratio, bool $obey_child) {}
@@ -666,6 +1108,45 @@ class GtkAspectFrame extends GtkWidget
 
     /** Sets the vertical alignment of the child within the allocation of the `GtkAspectFrame`. */
     public function set_yalign(float $yalign): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -798,7 +1279,7 @@ final class GtkBitset
  * @property bool $homogeneous
  * @property int $spacing
  */
-class GtkBox extends GtkWidget implements GtkOrientable
+class GtkBox extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a new `GtkBox`. */
     public function __construct(GtkOrientation $orientation, int $spacing) {}
@@ -848,6 +1329,45 @@ class GtkBox extends GtkWidget implements GtkOrientable
      * @return list<GtkWidget>
      */
     public function get_children(): array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -1050,7 +1570,7 @@ final class GtkBuilderScopeObject extends GObject implements GtkBuilderScope
  * @property ?string $label
  * @property bool $use_underline
  */
-class GtkButton extends GtkWidget implements GtkActionable
+class GtkButton extends GtkWidget implements GtkAccessible, GtkActionable
 {
     /** Creates a new `GtkButton` widget. */
     public function __construct() {}
@@ -1100,6 +1620,45 @@ class GtkButton extends GtkWidget implements GtkActionable
     /** Sets whether to use underlines as mnemonics. */
     public function set_use_underline(bool $use_underline): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkActionable::get_action_name */
     public function get_action_name(): ?string {}
 
@@ -1140,7 +1699,7 @@ class GtkButton extends GtkWidget implements GtkActionable
  * @property bool $show_week_numbers
  * @property int $year
  */
-class GtkCalendar extends GtkWidget
+class GtkCalendar extends GtkWidget implements GtkAccessible
 {
     /** Creates a new calendar, with the current date being selected. */
     public function __construct() {}
@@ -1198,6 +1757,45 @@ class GtkCalendar extends GtkWidget
 
     /** Removes the visual marker from a particular day. */
     public function unmark_day(int $day): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -1210,7 +1808,7 @@ class GtkCalendar extends GtkWidget
  * @property bool $shrink_center_last
  * @property ?GtkWidget $start_widget
  */
-class GtkCenterBox extends GtkWidget implements GtkOrientable
+class GtkCenterBox extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a new `GtkCenterBox`. */
     public function __construct() {}
@@ -1244,6 +1842,45 @@ class GtkCenterBox extends GtkWidget implements GtkOrientable
 
     /** Sets the start widget. */
     public function set_start_widget(?GtkWidget $child): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -1309,7 +1946,7 @@ class GtkCenterLayout extends GtkLayoutManager
  * @property ?string $label
  * @property bool $use_underline
  */
-class GtkCheckButton extends GtkWidget implements GtkActionable
+class GtkCheckButton extends GtkWidget implements GtkAccessible, GtkActionable
 {
     /** Creates a new `GtkCheckButton`. */
     public function __construct() {}
@@ -1352,6 +1989,45 @@ class GtkCheckButton extends GtkWidget implements GtkActionable
 
     /** Sets whether underlines in the label indicate mnemonics. */
     public function set_use_underline(bool $setting): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkActionable::get_action_name */
     public function get_action_name(): ?string {}
@@ -1435,7 +2111,7 @@ class GtkColorDialog extends GObject
  * @property ?GtkColorDialog $dialog
  * @property ?GdkRGBA $rgba
  */
-class GtkColorDialogButton extends GtkWidget
+class GtkColorDialogButton extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkColorDialogButton` with the given `GtkColorDialog`. */
     public function __construct(?GtkColorDialog $dialog = null) {}
@@ -1454,6 +2130,45 @@ class GtkColorDialogButton extends GtkWidget
 
     /** Sets the color of the button. */
     public function set_rgba(GdkRGBA $color): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -1471,7 +2186,7 @@ class GtkColorDialogButton extends GtkWidget
  * @property-read ?GtkSorter $sorter
  * @property GtkListTabBehavior $tab_behavior
  */
-class GtkColumnView extends GtkWidget implements GtkScrollable
+class GtkColumnView extends GtkWidget implements GtkAccessible, GtkScrollable
 {
     /** Creates a new `GtkColumnView`. */
     public function __construct(?GtkSelectionModel $model = null) {}
@@ -1559,6 +2274,45 @@ class GtkColumnView extends GtkWidget implements GtkScrollable
 
     /** Sets the sorting of the view. */
     public function sort_by_column(?GtkColumnViewColumn $column, GtkSortType $direction): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkScrollable::get_hadjustment */
     public function get_hadjustment(): ?GtkAdjustment {}
@@ -1869,7 +2623,7 @@ enum GtkDirectionType: int
  *
  * @property ?GtkWidget $child
  */
-class GtkDragIcon extends GtkWidget implements GtkNative, GtkRoot
+class GtkDragIcon extends GtkWidget implements GtkAccessible, GtkNative, GtkRoot
 {
     /** GtkDragIcon has no constructor in GTK: instances come from GTK, never from `new`. */
     private function __construct() {}
@@ -1885,6 +2639,45 @@ class GtkDragIcon extends GtkWidget implements GtkNative, GtkRoot
 
     /** Sets the widget to display as the drag icon. */
     public function set_child(?GtkWidget $child): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkNative::get_renderer */
     public function get_renderer(): ?GskRenderer {}
@@ -1950,7 +2743,7 @@ class GtkDragSource extends GtkGestureSingle
  * @property int $content_height
  * @property int $content_width
  */
-class GtkDrawingArea extends GtkWidget
+class GtkDrawingArea extends GtkWidget implements GtkAccessible
 {
     /** Creates a new drawing area. */
     public function __construct() {}
@@ -1973,6 +2766,45 @@ class GtkDrawingArea extends GtkWidget
      */
     public function set_draw_func(?callable $draw_func): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /**
      * Native `resize` (DrawingAreaClass.resize): the GTK implementation below any PHP subclass,
      * for `parent::vfunc_resize()` from an override.
@@ -1993,7 +2825,7 @@ class GtkDrawingArea extends GtkWidget
  * @property-read ?GObject $selected_item
  * @property bool $show_arrow
  */
-class GtkDropDown extends GtkWidget
+class GtkDropDown extends GtkWidget implements GtkAccessible
 {
     /** A GtkDropDown with default properties (GTK's own constructor is varargs-only; set the properties afterwards). */
     public function __construct() {}
@@ -2054,6 +2886,45 @@ class GtkDropDown extends GtkWidget
 
     /** Sets whether an arrow will be displayed within the widget. */
     public function set_show_arrow(bool $show_arrow): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -2305,7 +3176,7 @@ final class GtkEditableObject extends GObject implements GtkEditable
  * @property bool $truncate_multiline
  * @property bool $visibility
  */
-class GtkEntry extends GtkWidget implements GtkEditable
+class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
 {
     /** Creates a new entry. */
     public function __construct() {}
@@ -2492,6 +3363,45 @@ class GtkEntry extends GtkWidget implements GtkEditable
      * `grab_focus()` itself checks first and simply returns false, so this matches it.
      */
     public function grab_focus_without_selecting(): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkEditable::delegate_get_accessible_platform_state */
     public function delegate_get_accessible_platform_state(GtkAccessiblePlatformState $state): bool {}
@@ -2830,7 +3740,7 @@ enum GtkEventSequenceState: int
  * @property bool $use_markup
  * @property bool $use_underline
  */
-class GtkExpander extends GtkWidget
+class GtkExpander extends GtkWidget implements GtkAccessible
 {
     /** Creates a new expander using $label as the text of the label. */
     public function __construct(?string $label = null) {}
@@ -2885,6 +3795,45 @@ class GtkExpander extends GtkWidget
 
     /** If true, an underline in the text indicates a mnemonic. */
     public function set_use_underline(bool $use_underline): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -3164,7 +4113,7 @@ enum GtkFilterMatch: int
 /**
  * `GtkFixed` places its child widgets at fixed positions and with fixed sizes.
  */
-class GtkFixed extends GtkWidget
+class GtkFixed extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkFixed`. */
     public function __construct() {}
@@ -3193,6 +4142,45 @@ class GtkFixed extends GtkWidget
 
     /** Sets the transformation for $widget. */
     public function set_child_transform(GtkWidget $widget, ?GskTransform $transform): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -3231,7 +4219,7 @@ class GtkFixedLayoutChild extends GtkLayoutChild
  * @property int $row_spacing
  * @property GtkSelectionMode $selection_mode
  */
-class GtkFlowBox extends GtkWidget implements GtkOrientable
+class GtkFlowBox extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a `GtkFlowBox`. */
     public function __construct() {}
@@ -3356,6 +4344,45 @@ class GtkFlowBox extends GtkWidget implements GtkOrientable
      */
     public function set_sort_func(?callable $sort_func): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
 
@@ -3368,7 +4395,7 @@ class GtkFlowBox extends GtkWidget implements GtkOrientable
  *
  * @property ?GtkWidget $child
  */
-class GtkFlowBoxChild extends GtkWidget
+class GtkFlowBoxChild extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkFlowBoxChild`. */
     public function __construct() {}
@@ -3387,6 +4414,45 @@ class GtkFlowBoxChild extends GtkWidget
 
     /** Sets the child widget of $self. */
     public function set_child(?GtkWidget $child): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /**
      * Native `activate` (FlowBoxChildClass.activate): the GTK implementation below any PHP
@@ -3492,7 +4558,7 @@ class GtkFontDialog extends GObject
  * @property bool $use_font
  * @property bool $use_size
  */
-class GtkFontDialogButton extends GtkWidget
+class GtkFontDialogButton extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkFontDialogButton` with the given `GtkFontDialog`. */
     public function __construct(?GtkFontDialog $dialog = null) {}
@@ -3541,6 +4607,45 @@ class GtkFontDialogButton extends GtkWidget
 
     /** If $use_size is `TRUE`, the font name will be written using the selected font size. */
     public function set_use_size(bool $use_size): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -3562,7 +4667,7 @@ enum GtkFontLevel: int
  * @property ?GtkWidget $label_widget
  * @property float $label_xalign
  */
-class GtkFrame extends GtkWidget
+class GtkFrame extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkFrame`, with optional label $label. */
     public function __construct(?string $label = null) {}
@@ -3590,6 +4695,45 @@ class GtkFrame extends GtkWidget
 
     /** Sets the label widget for the frame. */
     public function set_label_widget(?GtkWidget $label_widget): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -3827,7 +4971,7 @@ class GtkGestureZoom extends GtkGesture
  * @property bool $row_homogeneous
  * @property int $row_spacing
  */
-class GtkGrid extends GtkWidget implements GtkOrientable
+class GtkGrid extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a new grid widget. */
     public function __construct() {}
@@ -3904,6 +5048,45 @@ class GtkGrid extends GtkWidget implements GtkOrientable
 
     /** Sets the amount of space between rows of $grid. */
     public function set_row_spacing(int $spacing): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -4015,7 +5198,7 @@ class GtkGridLayoutChild extends GtkLayoutChild
  * @property bool $single_click_activate
  * @property GtkListTabBehavior $tab_behavior
  */
-class GtkGridView extends GtkWidget implements GtkOrientable, GtkScrollable
+class GtkGridView extends GtkWidget implements GtkAccessible, GtkOrientable, GtkScrollable
 {
     /** Creates a new `GtkGridView` that uses the given $factory for mapping items to widgets. */
     public function __construct(?GtkSelectionModel $model = null, ?GtkListItemFactory $factory = null) {}
@@ -4065,6 +5248,45 @@ class GtkGridView extends GtkWidget implements GtkOrientable, GtkScrollable
     /** Sets the behavior of the <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> keys. */
     public function set_tab_behavior(GtkListTabBehavior $tab_behavior): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
 
@@ -4103,7 +5325,7 @@ class GtkGridView extends GtkWidget implements GtkOrientable, GtkScrollable
  * @property bool $show_title_buttons
  * @property ?GtkWidget $title_widget
  */
-class GtkHeaderBar extends GtkWidget
+class GtkHeaderBar extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkHeaderBar` widget. */
     public function __construct() {}
@@ -4134,6 +5356,45 @@ class GtkHeaderBar extends GtkWidget
 
     /** Sets the title for the `GtkHeaderBar`. */
     public function set_title_widget(?GtkWidget $title_widget): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -4294,7 +5555,7 @@ class GtkIconTheme extends GObject
  * @property-read GtkImageType $storage_type
  * @property bool $use_fallback
  */
-class GtkImage extends GtkWidget
+class GtkImage extends GtkWidget implements GtkAccessible
 {
     /** Creates a new empty `GtkImage` widget. */
     public function __construct() {}
@@ -4355,6 +5616,45 @@ class GtkImage extends GtkWidget
 
     /** Sets the pixel size to use for named icons. */
     public function set_pixel_size(int $pixel_size): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -4441,7 +5741,7 @@ enum GtkJustification: int
  * @property float $xalign
  * @property float $yalign
  */
-class GtkLabel extends GtkWidget
+class GtkLabel extends GtkWidget implements GtkAccessible
 {
     /** Creates a new label with the given text inside it. */
     public function __construct(?string $str = null) {}
@@ -4603,6 +5903,45 @@ class GtkLabel extends GtkWidget
 
     /** Sets the `yalign` of the label. */
     public function set_yalign(float $yalign): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -4748,7 +6087,7 @@ enum GtkLicense: int
  * @property GtkSelectionMode $selection_mode
  * @property bool $show_separators
  */
-class GtkListBox extends GtkWidget
+class GtkListBox extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkListBox` container. */
     public function __construct() {}
@@ -4871,6 +6210,45 @@ class GtkListBox extends GtkWidget
      * Order the rows by `function (GtkListBoxRow $row1, GtkListBoxRow $row2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
      */
     public function set_sort_func(?callable $sort_func): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -4880,7 +6258,7 @@ class GtkListBox extends GtkWidget
  * @property ?GtkWidget $child
  * @property bool $selectable
  */
-class GtkListBoxRow extends GtkWidget implements GtkActionable
+class GtkListBoxRow extends GtkWidget implements GtkAccessible, GtkActionable
 {
     /** Creates a new `GtkListBoxRow`. */
     public function __construct() {}
@@ -4917,6 +6295,45 @@ class GtkListBoxRow extends GtkWidget implements GtkActionable
 
     /** Set whether the row can be selected. */
     public function set_selectable(bool $selectable): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkActionable::get_action_name */
     public function get_action_name(): ?string {}
@@ -5085,7 +6502,7 @@ enum GtkListTabBehavior: int
  * @property bool $single_click_activate
  * @property GtkListTabBehavior $tab_behavior
  */
-class GtkListView extends GtkWidget implements GtkOrientable, GtkScrollable
+class GtkListView extends GtkWidget implements GtkAccessible, GtkOrientable, GtkScrollable
 {
     /** Creates a new `GtkListView` that uses the given $factory for mapping items to widgets. */
     public function __construct(?GtkSelectionModel $model = null, ?GtkListItemFactory $factory = null) {}
@@ -5138,6 +6555,45 @@ class GtkListView extends GtkWidget implements GtkOrientable, GtkScrollable
     /** Sets the behavior of the <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> keys. */
     public function set_tab_behavior(GtkListTabBehavior $tab_behavior): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
 
@@ -5185,7 +6641,7 @@ class GtkListView extends GtkWidget implements GtkOrientable, GtkScrollable
  * @property bool $primary
  * @property bool $use_underline
  */
-class GtkMenuButton extends GtkWidget
+class GtkMenuButton extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkMenuButton` widget with downwards-pointing arrow as the only child. */
     public function __construct() {}
@@ -5267,6 +6723,45 @@ class GtkMenuButton extends GtkWidget
      * so the popover or menu model can be built lazily; null removes it.
      */
     public function set_create_popup_func(?callable $func): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -5470,7 +6965,7 @@ class GtkNoSelection extends GObject implements GListModel, GtkSelectionModel
  * @property bool $show_tabs
  * @property GtkPositionType $tab_pos
  */
-class GtkNotebook extends GtkWidget
+class GtkNotebook extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkNotebook` widget with no pages. */
     public function __construct() {}
@@ -5612,6 +7107,45 @@ class GtkNotebook extends GtkWidget
 
     /** Sets whether the notebook tab can be reordered via drag and drop or not. */
     public function set_tab_reorderable(GtkWidget $child, bool $reorderable): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -5720,7 +7254,7 @@ enum GtkOverflow: int
  *
  * @property ?GtkWidget $child
  */
-class GtkOverlay extends GtkWidget
+class GtkOverlay extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkOverlay`. */
     public function __construct() {}
@@ -5748,6 +7282,45 @@ class GtkOverlay extends GtkWidget
 
     /** Sets whether $widget is included in the measured size of $overlay. */
     public function set_measure_overlay(GtkWidget $widget, bool $measure): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -5929,7 +7502,7 @@ enum GtkPanDirection: int
  * @property ?GtkWidget $start_child
  * @property bool $wide_handle
  */
-class GtkPaned extends GtkWidget implements GtkOrientable
+class GtkPaned extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a new `GtkPaned` widget. */
     public function __construct(GtkOrientation $orientation) {}
@@ -5981,6 +7554,45 @@ class GtkPaned extends GtkWidget implements GtkOrientable
 
     /** Sets whether the separator should be wide. */
     public function set_wide_handle(bool $wide): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -6081,7 +7693,7 @@ final class GtkPaperSize
  * @property ?string $placeholder_text
  * @property bool $show_peek_icon
  */
-class GtkPasswordEntry extends GtkWidget implements GtkEditable
+class GtkPasswordEntry extends GtkWidget implements GtkAccessible, GtkEditable
 {
     /** Creates a `GtkPasswordEntry`. */
     public function __construct() {}
@@ -6097,6 +7709,45 @@ class GtkPasswordEntry extends GtkWidget implements GtkEditable
 
     /** Sets whether the entry should have a clickable icon to reveal the contents. */
     public function set_show_peek_icon(bool $show_peek_icon): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkEditable::delegate_get_accessible_platform_state */
     public function delegate_get_accessible_platform_state(GtkAccessiblePlatformState $state): bool {}
@@ -6186,7 +7837,7 @@ final class GtkPickFlags
  * @property GtkContentFit $content_fit
  * @property ?GdkPaintable $paintable
  */
-class GtkPicture extends GtkWidget
+class GtkPicture extends GtkWidget implements GtkAccessible
 {
     /** Creates a new empty `GtkPicture` widget. */
     public function __construct() {}
@@ -6238,6 +7889,45 @@ class GtkPicture extends GtkWidget
 
     /** Makes $self load and display the resource at the given $resource_path. */
     public function set_resource(?string $resource_path): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -6264,7 +7954,7 @@ enum GtkPolicyType: int
  * @property ?GdkRectangle $pointing_to
  * @property GtkPositionType $position
  */
-class GtkPopover extends GtkWidget implements GtkNative
+class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
 {
     /** Creates a new `GtkPopover`. */
     public function __construct() {}
@@ -6352,6 +8042,45 @@ class GtkPopover extends GtkWidget implements GtkNative
      */
     public function popup(): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkNative::get_renderer */
     public function get_renderer(): ?GskRenderer {}
 
@@ -6387,7 +8116,7 @@ class GtkPopover extends GtkWidget implements GtkNative
  * @property ?GMenuModel $menu_model
  * @property ?string $visible_submenu
  */
-class GtkPopoverMenu extends GtkPopover implements GtkNative
+class GtkPopoverMenu extends GtkPopover implements GtkAccessible, GtkNative
 {
     /** A GtkPopoverMenu with default properties (GTK's own constructor is varargs-only; set the properties afterwards). */
     public function __construct() {}
@@ -6416,6 +8145,45 @@ class GtkPopoverMenu extends GtkPopover implements GtkNative
     /** Sets a new menu model on $popover. */
     public function set_menu_model(?GMenuModel $model): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkNative::get_renderer */
     public function get_renderer(): ?GskRenderer {}
 
@@ -6437,7 +8205,7 @@ class GtkPopoverMenu extends GtkPopover implements GtkNative
  *
  * @property ?GMenuModel $menu_model
  */
-class GtkPopoverMenuBar extends GtkWidget
+class GtkPopoverMenuBar extends GtkWidget implements GtkAccessible
 {
     /** A GtkPopoverMenuBar with default properties (GTK's own constructor is varargs-only; set the properties afterwards). */
     public function __construct() {}
@@ -6456,6 +8224,45 @@ class GtkPopoverMenuBar extends GtkWidget
 
     /** Sets a menu model from which $bar should take its contents. */
     public function set_menu_model(?GMenuModel $model): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -7173,7 +8980,7 @@ enum GtkPrintStatus: int
  * @property bool $show_text
  * @property ?string $text
  */
-class GtkProgressBar extends GtkWidget implements GtkOrientable
+class GtkProgressBar extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a new `GtkProgressBar`. */
     public function __construct() {}
@@ -7217,6 +9024,45 @@ class GtkProgressBar extends GtkWidget implements GtkOrientable
     /** Causes the given $text to appear next to the progress bar. */
     public function set_text(?string $text): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
 
@@ -7254,7 +9100,7 @@ enum GtkPropagationPhase: int
  * @property int $round_digits
  * @property bool $show_fill_level
  */
-class GtkRange extends GtkWidget implements GtkOrientable
+class GtkRange extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** A GtkRange with default properties (GTK's own constructor is varargs-only; set the properties afterwards). */
     public function __construct() {}
@@ -7335,6 +9181,45 @@ class GtkRange extends GtkWidget implements GtkOrientable
     /** Sets the current value of the range. */
     public function set_value(float $value): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
 
@@ -7390,7 +9275,7 @@ final class GtkRequisition
  * @property int $transition_duration
  * @property GtkRevealerTransitionType $transition_type
  */
-class GtkRevealer extends GtkWidget
+class GtkRevealer extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkRevealer`. */
     public function __construct() {}
@@ -7421,6 +9306,45 @@ class GtkRevealer extends GtkWidget
 
     /** Sets the type of animation that will be used for transitions in $revealer. */
     public function set_transition_type(GtkRevealerTransitionType $transition): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -7504,7 +9428,7 @@ final class GtkRootObject extends GObject implements GtkRoot
  * @property bool $has_origin
  * @property GtkPositionType $value_pos
  */
-class GtkScale extends GtkRange implements GtkOrientable
+class GtkScale extends GtkRange implements GtkAccessible, GtkOrientable
 {
     /** Creates a new `GtkScale`. */
     public function __construct(GtkOrientation $orientation, ?GtkAdjustment $adjustment = null) {}
@@ -7558,6 +9482,45 @@ class GtkScale extends GtkRange implements GtkOrientable
      * null goes back to GTK's own formatting (`digits` decimals).
      */
     public function set_format_value_func(?callable $func): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -7676,7 +9639,7 @@ enum GtkScrollablePolicy: int
  * @property GtkPolicyType $vscrollbar_policy
  * @property GtkCornerType $window_placement
  */
-class GtkScrolledWindow extends GtkWidget
+class GtkScrolledWindow extends GtkWidget implements GtkAccessible
 {
     /** Creates a new scrolled window. */
     public function __construct() {}
@@ -7789,6 +9752,45 @@ class GtkScrolledWindow extends GtkWidget
 
     /** Unsets the placement of the contents with respect to the scrollbars. */
     public function unset_placement(): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -7896,10 +9898,49 @@ final class GtkSelectionModelObject extends GObject implements GtkSelectionModel
 /**
  * `GtkSeparator` is a horizontal or vertical separator widget.
  */
-class GtkSeparator extends GtkWidget implements GtkOrientable
+class GtkSeparator extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Creates a new `GtkSeparator` with the given orientation. */
     public function __construct(GtkOrientation $orientation) {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -8340,7 +10381,7 @@ enum GtkSorterOrder: int
  * @property float $value
  * @property bool $wrap
  */
-class GtkSpinButton extends GtkWidget implements GtkEditable, GtkOrientable
+class GtkSpinButton extends GtkWidget implements GtkAccessible, GtkEditable, GtkOrientable
 {
     /** Creates a new `GtkSpinButton`. */
     public function __construct(?GtkAdjustment $adjustment, float $climb_rate, int $digits) {}
@@ -8449,6 +10490,45 @@ class GtkSpinButton extends GtkWidget implements GtkEditable, GtkOrientable
     /** Manually force an update of the spin button. */
     public function update(): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkEditable::delegate_get_accessible_platform_state */
     public function delegate_get_accessible_platform_state(GtkAccessiblePlatformState $state): bool {}
 
@@ -8554,7 +10634,7 @@ enum GtkSpinType: int
  *
  * @property bool $spinning
  */
-class GtkSpinner extends GtkWidget
+class GtkSpinner extends GtkWidget implements GtkAccessible
 {
     /** Returns a new spinner widget. Not yet started. */
     public function __construct() {}
@@ -8570,6 +10650,45 @@ class GtkSpinner extends GtkWidget
 
     /** Stops the animation of the spinner. */
     public function stop(): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -8585,7 +10704,7 @@ class GtkSpinner extends GtkWidget
  * @property ?GtkWidget $visible_child
  * @property ?string $visible_child_name
  */
-class GtkStack extends GtkWidget
+class GtkStack extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkStack`. */
     public function __construct() {}
@@ -8664,6 +10783,45 @@ class GtkStack extends GtkWidget
 
     /** Makes the child with the given name visible. */
     public function set_visible_child_name(string $name): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -8677,7 +10835,7 @@ class GtkStack extends GtkWidget
  * @property bool $use_underline
  * @property bool $visible
  */
-class GtkStackPage extends GObject
+class GtkStackPage extends GObject implements GtkAccessible
 {
     /** GtkStackPage has no constructor in GTK: instances come from GTK, never from `new`. */
     private function __construct() {}
@@ -8720,6 +10878,45 @@ class GtkStackPage extends GObject
 
     /** Sets whether $page is visible in its `GtkStack`. */
     public function set_visible(bool $visible): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -8727,7 +10924,7 @@ class GtkStackPage extends GObject
  *
  * @property ?GtkStack $stack
  */
-class GtkStackSidebar extends GtkWidget
+class GtkStackSidebar extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkStackSidebar`. */
     public function __construct() {}
@@ -8737,6 +10934,45 @@ class GtkStackSidebar extends GtkWidget
 
     /** Set the `GtkStack` associated with this `GtkStackSidebar`. */
     public function set_stack(GtkStack $stack): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -8744,7 +10980,7 @@ class GtkStackSidebar extends GtkWidget
  *
  * @property ?GtkStack $stack
  */
-class GtkStackSwitcher extends GtkWidget implements GtkOrientable
+class GtkStackSwitcher extends GtkWidget implements GtkAccessible, GtkOrientable
 {
     /** Create a new `GtkStackSwitcher`. */
     public function __construct() {}
@@ -8754,6 +10990,45 @@ class GtkStackSwitcher extends GtkWidget implements GtkOrientable
 
     /** Sets the stack to control. */
     public function set_stack(?GtkStack $stack): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkOrientable::get_orientation */
     public function get_orientation(): GtkOrientation {}
@@ -8920,7 +11195,7 @@ final class GtkStyleProviderObject extends GObject implements GtkStyleProvider
  * @property bool $truncate_multiline
  * @property bool $visibility
  */
-class GtkText extends GtkWidget implements GtkEditable
+class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
 {
     /** Creates a new `GtkText`. */
     public function __construct() {}
@@ -9046,6 +11321,45 @@ class GtkText extends GtkWidget implements GtkEditable
      * `grab_focus()` itself checks first and simply returns false, so this matches it.
      */
     public function grab_focus_without_selecting(): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkEditable::delegate_get_accessible_platform_state */
     public function delegate_get_accessible_platform_state(GtkAccessiblePlatformState $state): bool {}
@@ -10062,7 +12376,7 @@ class GtkTextTagTable extends GObject
  * @property int $top_margin
  * @property GtkWrapMode $wrap_mode
  */
-class GtkTextView extends GtkWidget implements GtkScrollable
+class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
 {
     /** Creates a new `GtkTextView`. */
     public function __construct() {}
@@ -10330,6 +12644,45 @@ class GtkTextView extends GtkWidget implements GtkScrollable
      */
     public function get_extra_menu(): ?GMenuModel {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /** @implementation-alias Gtk4\GtkScrollable::get_hadjustment */
     public function get_hadjustment(): ?GtkAdjustment {}
 
@@ -10469,7 +12822,7 @@ enum GtkTextWindowType: int
  * @property bool $active
  * @property-write ?GtkToggleButton $group
  */
-class GtkToggleButton extends GtkButton implements GtkActionable
+class GtkToggleButton extends GtkButton implements GtkAccessible, GtkActionable
 {
     /** Creates a new toggle button. */
     public function __construct() {}
@@ -10488,6 +12841,45 @@ class GtkToggleButton extends GtkButton implements GtkActionable
 
     /** Adds $self to the group of $group. */
     public function set_group(?GtkToggleButton $group): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkActionable::get_action_name */
     public function get_action_name(): ?string {}
@@ -10564,7 +12956,7 @@ class GtkTooltip extends GObject
  * @property-read ?GObject $item
  * @property ?GtkTreeListRow $list_row
  */
-class GtkTreeExpander extends GtkWidget
+class GtkTreeExpander extends GtkWidget implements GtkAccessible
 {
     /** Creates a new `GtkTreeExpander` */
     public function __construct() {}
@@ -10604,6 +12996,45 @@ class GtkTreeExpander extends GtkWidget
 
     /** Sets the tree list row that this expander should manage. */
     public function set_list_row(?GtkTreeListRow $list_row): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**
@@ -10740,7 +13171,7 @@ class GtkUriLauncher extends GObject
  * @property ?GtkWidget $child
  * @property bool $scroll_to_focus
  */
-class GtkViewport extends GtkWidget implements GtkScrollable
+class GtkViewport extends GtkWidget implements GtkAccessible, GtkScrollable
 {
     /** Creates a new `GtkViewport`. */
     public function __construct(?GtkAdjustment $hadjustment = null, ?GtkAdjustment $vadjustment = null) {}
@@ -10759,6 +13190,45 @@ class GtkViewport extends GtkWidget implements GtkScrollable
 
     /** Sets whether the viewport should automatically scroll to keep the focused child in view. */
     public function set_scroll_to_focus(bool $scroll_to_focus): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkScrollable::get_hadjustment */
     public function get_hadjustment(): ?GtkAdjustment {}
@@ -10823,7 +13293,7 @@ class GtkViewport extends GtkWidget implements GtkScrollable
  * @property bool $visible
  * @property int $width_request
  */
-class GtkWidget extends GObject
+class GtkWidget extends GObject implements GtkAccessible
 {
     /** GtkWidget is abstract in GTK: `new` only works on a PHP subclass (which gets its own GType). */
     public function __construct() {}
@@ -11351,6 +13821,45 @@ class GtkWidget extends GObject
      */
     public function insert_action_group(string $name, ?GActionGroup $group): void {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /**
      * Native `contains` (WidgetClass.contains): the GTK implementation below any PHP subclass, for
      * `parent::vfunc_contains()` from an override. Tests if the point at ($x, $y) is contained in
@@ -11533,7 +14042,7 @@ class GtkWidget extends GObject
  * @property ?GtkWidget $titlebar
  * @property ?GtkWindow $transient_for
  */
-class GtkWindow extends GtkWidget implements GtkNative, GtkRoot
+class GtkWindow extends GtkWidget implements GtkAccessible, GtkNative, GtkRoot
 {
     /** Creates a new `GtkWindow`. */
     public function __construct() {}
@@ -11736,6 +14245,45 @@ class GtkWindow extends GtkWidget implements GtkNative, GtkRoot
 
     /** Asks to unminimize the specified $window. */
     public function unminimize(): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 
     /** @implementation-alias Gtk4\GtkNative::get_renderer */
     public function get_renderer(): ?GskRenderer {}

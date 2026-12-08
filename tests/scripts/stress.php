@@ -38,6 +38,11 @@ use Gtk4\GtkWindow;
 use Gtk4\GVariant;
 use PhpGtk4\Tests\Scripts\StressSquare;
 
+// GTK's test accessibility backend keeps what update_property()/update_relation() store, so the
+// reference lists GTK takes over below really change hands (with `none` GTK drops them unseen).
+if (getenv('GTK_A11Y') === false) {
+    putenv('GTK_A11Y=test');
+}
 if (!Gtk::init()) {
     fwrite(STDERR, "no display\n");
     exit(1);
@@ -350,6 +355,26 @@ for ($i = 0; $i < $rounds; $i++) {
     }
 }
 $filtered = $target = null;
+
+// accessible attributes: a reference list GTK takes over (weak refs on its labels), one whose
+// target goes away first, one refused halfway through (the part built is freed), and resets
+for ($i = 0; $i < $rounds; $i++) {
+    $row = new GtkBox(GtkOrientation::Horizontal, 0);
+    $name = new GtkLabel("name $i");
+    $row->update_property(Gtk4\GtkAccessibleProperty::Label, "row $i");
+    $row->update_relation(Gtk4\GtkAccessibleRelation::LabelledBy, [$name, new GtkLabel('gone')]);
+    $row->update_relation(Gtk4\GtkAccessibleRelation::ActiveDescendant, $name);
+    try {
+        $row->update_relation(Gtk4\GtkAccessibleRelation::DescribedBy, [$name, new GObject()]);
+    } catch (TypeError) {
+    }
+    if ($i % 2 === 0) {
+        $row->reset_relation(Gtk4\GtkAccessibleRelation::LabelledBy);
+        $name = null;
+    }
+    $row->update_state(Gtk4\GtkAccessibleState::Checked, Gtk4\GtkAccessibleTristate::Mixed);
+    $row = $name = null;
+}
 
 Gtk::set_exception_mode(ExceptionMode::Log);
 $app = new GtkApplication(null, 1 << 5);

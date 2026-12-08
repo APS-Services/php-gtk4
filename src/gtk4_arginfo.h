@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: d0ff1b89658dbd1e04f5b9b01944cf3229ba1786 */
+ * Stub hash: b64e51cc2cbeb9c7da91b75ba1f3e488a97bc814 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GObject___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -95,6 +95,11 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_Gtk_testing_run_dispose, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, object, Gtk4\\GtkWidget, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_Gtk_testing_accessible_value, 0, 2, IS_STRING, 1)
+	ZEND_ARG_OBJ_INFO(0, accessible, Gtk4\\GtkAccessible, 0)
+	ZEND_ARG_OBJ_TYPE_MASK(0, attribute, Gtk4\\GtkAccessibleProperty|Gtk4\\GtkAccessibleRelation|Gtk4\\GtkAccessibleState, 0, NULL)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GLib_idle_add, 0, 1, IS_LONG, 0)
@@ -463,6 +468,7 @@ ZEND_METHOD(Gtk4_Gtk, add_provider_for_display);
 ZEND_METHOD(Gtk4_Gtk, remove_provider_for_display);
 ZEND_METHOD(Gtk4_Gtk, testing_iterate_nested);
 ZEND_METHOD(Gtk4_Gtk, testing_run_dispose);
+ZEND_METHOD(Gtk4_Gtk, testing_accessible_value);
 ZEND_METHOD(Gtk4_GLib, idle_add);
 ZEND_METHOD(Gtk4_GLib, timeout_add);
 ZEND_METHOD(Gtk4_GLib, io_add_watch);
@@ -606,6 +612,7 @@ static const zend_function_entry class_Gtk4_Gtk_methods[] = {
 	ZEND_ME(Gtk4_Gtk, remove_provider_for_display, arginfo_class_Gtk4_Gtk_remove_provider_for_display, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_Gtk, testing_iterate_nested, arginfo_class_Gtk4_Gtk_testing_iterate_nested, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_Gtk, testing_run_dispose, arginfo_class_Gtk4_Gtk_testing_run_dispose, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
+	ZEND_ME(Gtk4_Gtk, testing_accessible_value, arginfo_class_Gtk4_Gtk_testing_accessible_value, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_FE_END
 };
 

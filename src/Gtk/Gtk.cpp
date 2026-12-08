@@ -1,5 +1,6 @@
 // Gtk4\Gtk: static entry points (init, exception handler / mode).
 #include "php_gtk4.h"
+#include "core/enums.h"
 #include "core/error.h"
 #include "core/globals.h"
 #include "core/mainloop.h"
@@ -9,6 +10,35 @@
 #include <string>
 
 using namespace phpgtk;
+
+namespace {
+
+template <typename Check>
+// What GTK holds for an accessible attribute, printed: gtk_test_accessible_check_*() answers
+// NULL when the attribute equals the value it is given and GTK's printout of the attribute
+// otherwise, so probing with two different values of the attribute's type (one NULL pointer
+// where NULL means the default) always yields the printout. `type` is the attribute's declared
+// value type (gtk_accessible_*_init_value()), `check` the vararg check with the accessible and
+// the attribute bound.
+char *accessible_printout(GType type, Check check) {
+  if (type == G_TYPE_STRING || type == G_TYPE_POINTER || type == GTK_TYPE_ACCESSIBLE) {
+    return check(static_cast<gpointer>(nullptr));
+  }
+  if (type == G_TYPE_DOUBLE) {
+    char *r = check(0.0);
+    return r != nullptr ? r : check(1.0);
+  }
+  char *r = check(0);  // booleans, ints, tristates and enum tokens all travel as an int
+  return r != nullptr ? r : check(1);
+}
+
+template <typename Attr>
+// The attribute's enum value (a case of one of the three attribute enums).
+Attr attribute_value(zval *attribute) {
+  return static_cast<Attr>(Z_LVAL_P(zend_enum_fetch_case_value(Z_OBJ_P(attribute))));
+}
+
+}  // namespace
 
 /**
  * static Gtk4\Gtk::init(): bool
@@ -216,4 +246,72 @@ ZEND_METHOD(Gtk4_Gtk, testing_run_dispose) {
   GObject *obj = unwrap(object, GTK_TYPE_WIDGET);
   if (obj == nullptr) RETURN_THROWS();
   g_object_run_dispose(obj);
+}
+
+/**
+ * static Gtk4\Gtk::testing_accessible_value(GtkAccessible $accessible,
+ * GtkAccessibleProperty|GtkAccessibleRelation|GtkAccessibleState $attribute): ?string
+ *
+ * A test hook, not part of the supported surface: what GTK holds for $attribute of $accessible, as
+ * GTK prints it (`gtk_test_accessible_check_*()`), or null while it is not set. GTK 4.14 has no
+ * getter for an accessible attribute; this is how a test sees what {@see
+ * GtkAccessible::update_property()} and friends stored.
+ */
+ZEND_METHOD(Gtk4_Gtk, testing_accessible_value) {
+  zval *accessible;
+  zval *attribute;
+  ZEND_PARSE_PARAMETERS_START(2, 2)
+  Z_PARAM_OBJECT_OF_CLASS(accessible, class_for_gtype(GTK_TYPE_ACCESSIBLE))
+  Z_PARAM_OBJECT(attribute)
+  ZEND_PARSE_PARAMETERS_END();
+  GObject *obj = unwrap(accessible, GTK_TYPE_ACCESSIBLE);
+  if (obj == nullptr) RETURN_THROWS();
+  GtkAccessible *a = GTK_ACCESSIBLE(obj);
+  zend_class_entry *ce = Z_OBJCE_P(attribute);
+  GValue declared = G_VALUE_INIT;
+  char *printout = nullptr;
+  bool set = false;
+  if (ce == enum_class_for_type(GTK_TYPE_ACCESSIBLE_PROPERTY)) {
+    const auto p = attribute_value<GtkAccessibleProperty>(attribute);
+    set = gtk_test_accessible_has_property(a, p) == TRUE;
+    gtk_accessible_property_init_value(p, &declared);
+    if (set) {
+      printout = accessible_printout(G_VALUE_TYPE(&declared), [a, p](auto v) {
+        return gtk_test_accessible_check_property(a, p, v);
+      });
+    }
+  } else if (ce == enum_class_for_type(GTK_TYPE_ACCESSIBLE_RELATION)) {
+    const auto r = attribute_value<GtkAccessibleRelation>(attribute);
+    set = gtk_test_accessible_has_relation(a, r) == TRUE;
+    gtk_accessible_relation_init_value(r, &declared);
+    if (set) {
+      printout = accessible_printout(G_VALUE_TYPE(&declared), [a, r](auto v) {
+        return gtk_test_accessible_check_relation(a, r, v);
+      });
+    }
+  } else if (ce == enum_class_for_type(GTK_TYPE_ACCESSIBLE_STATE)) {
+    const auto st = attribute_value<GtkAccessibleState>(attribute);
+    set = gtk_test_accessible_has_state(a, st) == TRUE;
+    // GTK 4.14's init_value stops at SELECTED; VISITED is a boolean-or-undefined (an int) too
+    if (st == GTK_ACCESSIBLE_STATE_VISITED) {
+      g_value_init(&declared, G_TYPE_INT);
+    } else {
+      gtk_accessible_state_init_value(st, &declared);
+    }
+    if (set) {
+      printout = accessible_printout(G_VALUE_TYPE(&declared), [a, st](auto v) {
+        return gtk_test_accessible_check_state(a, st, v);
+      });
+    }
+  } else {
+    zend_argument_type_error(2,
+                             "must be of type Gtk4\\GtkAccessibleProperty|"
+                             "Gtk4\\GtkAccessibleRelation|Gtk4\\GtkAccessibleState, %s given",
+                             zend_zval_value_name(attribute));
+    RETURN_THROWS();
+  }
+  g_value_unset(&declared);
+  if (!set) RETURN_NULL();
+  RETVAL_STRING(printout != nullptr ? printout : "");
+  g_free(printout);
 }

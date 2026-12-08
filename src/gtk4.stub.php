@@ -260,6 +260,17 @@ final class Gtk
      * then on.
      */
     public static function testing_run_dispose(GtkWidget $object): void {}
+
+    /**
+     * A test hook, not part of the supported surface: what GTK holds for $attribute of
+     * $accessible, as GTK prints it (`gtk_test_accessible_check_*()`), or null while it is not
+     * set. GTK 4.14 has no getter for an accessible attribute; this is how a test sees what
+     * {@see GtkAccessible::update_property()} and friends stored.
+     */
+    public static function testing_accessible_value(
+        GtkAccessible $accessible,
+        GtkAccessibleProperty|GtkAccessibleRelation|GtkAccessibleState $attribute,
+    ): ?string {}
 }
 
 /**

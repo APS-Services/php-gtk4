@@ -55,6 +55,7 @@ final class GtkInstances
         // registered. Every widget descends from the registered GtkWidget, so the fallbacks
         // for widget interfaces can never be reached - GtkEntry::get_delegate() answers with
         // the bound GtkText, not with GtkEditableObject. They exist for the non-widget case.
+        \Gtk4\GtkAccessibleObject::class => 'every GtkAccessible is a widget or a GtkStackPage, so wrap() finds one',
         \Gtk4\GtkActionableObject::class => 'every GtkActionable is a widget, so wrap() finds a class',
         \Gtk4\GtkEditableObject::class => 'every GtkEditable is a widget, so wrap() finds a class',
         \Gtk4\GtkNativeObject::class => 'every GtkNative is a widget, so wrap() finds a class',

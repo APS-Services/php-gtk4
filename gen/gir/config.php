@@ -254,6 +254,8 @@ const RETURNS_HOLD_SELF = [
     'gtk_stack_get_pages' => 'GtkStackPages keeps a bare GtkStack pointer (the stack holds only a weak one back)',
     'gtk_widget_get_first_child' => 'a composite widget hands out private children that measure through its own struct',
     'gtk_widget_get_last_child' => 'a composite widget hands out private children that measure through its own struct',
+    'gtk_accessible_get_first_accessible_child' => 'on a widget it is the first child widget: the same private '
+        . 'children as gtk_widget_get_first_child()',
 ];
 
 /**
@@ -456,6 +458,10 @@ const NEEDS_DISPLAY = [
  * pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors.
  */
 const ARG_PRECONDITIONS = [
+    // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
+    // parent is a CRITICAL and sets nothing.
+    'gtk_accessible_set_accessible_parent' => [[2, 'next_sibling_o == nullptr || parent_o != nullptr',
+        'must be null when argument #1 ($parent) is null']],
     // A byte index into the layout's text. Pango asserts `index >= 0 && index <= layout->length`
     // on get_cursor_pos() and returns; get_caret_pos() calls it, then walks on with the index
     // regardless - and a negative one finds no line, so pango_layout_line_get_run(NULL, ...)

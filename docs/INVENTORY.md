@@ -19,7 +19,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [Gio](#gio) | 53 | <https://docs.gtk.org/gio/> |
 | [Gdk](#gdk) | 53 | <https://docs.gtk.org/gdk4/> |
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
-| [Gtk](#gtk) | 220 | <https://docs.gtk.org/gtk4/> |
+| [Gtk](#gtk) | 230 | <https://docs.gtk.org/gtk4/> |
 | [Pango](#pango) | 29 | <https://docs.gtk.org/Pango/> |
 | [GdkPixbuf](#gdkpixbuf) | 8 | <https://docs.gtk.org/gdk-pixbuf/> |
 | [cairo](#cairo) | 2 | <https://www.cairographics.org/manual/> |
@@ -28,7 +28,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **567** | |
+| **all** | **577** | |
 
 ## GLib
 
@@ -238,7 +238,17 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | Class | Kind | Origin | Documentation |
 | --- | --- | --- | --- |
 | `GtkAboutDialog` | class | generated | [Gtk.AboutDialog](https://docs.gtk.org/gtk4/class.AboutDialog.html) |
+| `GtkAccessible` | interface | generated | [Gtk.Accessible](https://docs.gtk.org/gtk4/iface.Accessible.html) |
+| `GtkAccessibleAutocomplete` | enum | generated | [Gtk.AccessibleAutocomplete](https://docs.gtk.org/gtk4/enum.AccessibleAutocomplete.html) |
+| `GtkAccessibleInvalidState` | enum | generated | [Gtk.AccessibleInvalidState](https://docs.gtk.org/gtk4/enum.AccessibleInvalidState.html) |
+| `GtkAccessibleObject` | class | generated | [Gtk.Accessible](https://docs.gtk.org/gtk4/iface.Accessible.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |
 | `GtkAccessiblePlatformState` | enum | generated | [Gtk.AccessiblePlatformState](https://docs.gtk.org/gtk4/enum.AccessiblePlatformState.html) |
+| `GtkAccessibleProperty` | enum | generated | [Gtk.AccessibleProperty](https://docs.gtk.org/gtk4/enum.AccessibleProperty.html) |
+| `GtkAccessibleRelation` | enum | generated | [Gtk.AccessibleRelation](https://docs.gtk.org/gtk4/enum.AccessibleRelation.html) |
+| `GtkAccessibleRole` | enum | generated | [Gtk.AccessibleRole](https://docs.gtk.org/gtk4/enum.AccessibleRole.html) |
+| `GtkAccessibleSort` | enum | generated | [Gtk.AccessibleSort](https://docs.gtk.org/gtk4/enum.AccessibleSort.html) |
+| `GtkAccessibleState` | enum | generated | [Gtk.AccessibleState](https://docs.gtk.org/gtk4/enum.AccessibleState.html) |
+| `GtkAccessibleTristate` | enum | generated | [Gtk.AccessibleTristate](https://docs.gtk.org/gtk4/enum.AccessibleTristate.html) |
 | `GtkActionBar` | class | generated | [Gtk.ActionBar](https://docs.gtk.org/gtk4/class.ActionBar.html) |
 | `GtkActionable` | interface | generated | [Gtk.Actionable](https://docs.gtk.org/gtk4/iface.Actionable.html) |
 | `GtkActionableObject` | class | generated | [Gtk.Actionable](https://docs.gtk.org/gtk4/iface.Actionable.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |

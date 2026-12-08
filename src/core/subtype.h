@@ -24,6 +24,10 @@ void register_vfunc(GType owner, const char *name, VfuncInstall install);
 // (g_type_add_interface_static) with every registered slot pointing at a thunk that calls the
 // PHP method of the same name.
 void register_iface_vfunc(GType iface, const char *name, VfuncInstall install);
+// MINIT (generated, skip.txt `<Iface>.vfuncs`): an interface PHP cannot implement - GTK calls a
+// slot of it php-gtk4 has no thunk for (GtkAccessible's get_at_context()). A PHP class that
+// declares it without inheriting a native implementation is refused at its first `new`.
+void refuse_php_implementation(GType iface);
 
 // True for a GType registered here for a PHP class.
 bool is_php_type(GType type);

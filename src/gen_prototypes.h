@@ -4,6 +4,19 @@
 #pragma once
 #include "php_gtk4.h"
 
+ZEND_METHOD(Gtk4_GtkAccessible, get_accessible_parent);
+ZEND_METHOD(Gtk4_GtkAccessible, get_accessible_role);
+ZEND_METHOD(Gtk4_GtkAccessible, get_bounds);
+ZEND_METHOD(Gtk4_GtkAccessible, get_first_accessible_child);
+ZEND_METHOD(Gtk4_GtkAccessible, get_next_accessible_sibling);
+ZEND_METHOD(Gtk4_GtkAccessible, get_platform_state);
+ZEND_METHOD(Gtk4_GtkAccessible, reset_property);
+ZEND_METHOD(Gtk4_GtkAccessible, reset_relation);
+ZEND_METHOD(Gtk4_GtkAccessible, reset_state);
+ZEND_METHOD(Gtk4_GtkAccessible, set_accessible_parent);
+ZEND_METHOD(Gtk4_GtkAccessible, update_property);
+ZEND_METHOD(Gtk4_GtkAccessible, update_relation);
+ZEND_METHOD(Gtk4_GtkAccessible, update_state);
 void register_vfuncs_GtkActionable();
 ZEND_METHOD(Gtk4_GtkActionable, get_action_name);
 ZEND_METHOD(Gtk4_GtkActionable, get_action_target_value);

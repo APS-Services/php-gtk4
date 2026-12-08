@@ -7,6 +7,9 @@ Gdk.Texture.__construct abstract for GTK's own subclasses only: a texture needs 
 Gdk.Display.__construct GDK owns displays (GdkDisplay::get_default() / open()); a PHP subtype would have no backend behind it
 Gtk.StackPage.__construct GtkStack creates its pages (add_child()/add_titled(), get_page()); `new` g_error()s "is missing a child widget"
 Gtk.NotebookPage.__construct GtkNotebook creates its pages (get_page()); a page without a notebook has no child
+Gtk.Accessible.vfuncs   GTK reaches every accessible through get_at_context(), which hands out a GtkATContext only GTK builds; a PHP implementation without it is a NULL call on the first gtk_accessible_*() - extend a widget, which implements the interface natively
+Gtk.Accessible.update_next_accessible_sibling   GTK 4.14 g_object_unref()s the accessible parent it only holds a weak pointer to, so every call steals a reference from it (a use-after-free once it runs out), and without a parent it is a CRITICAL; set_accessible_parent() sets the sibling together with the parent
+Gtk.Accessible.announce   GTK (4.14 to at least 4.18) calls the AT context's announce slot unchecked, and its test backend - the only one on Windows, AT-SPI's fallback on Linux - leaves it NULL: on a realized widget the call ends the process
 Gtk.ApplicationWindow.implements:Gio.ActionGroup   GtkWidget::activate_action(string, mixed): bool is incompatible with the interface's activate_action(): void; the window stays a GActionMap (add/lookup/remove_action) and the widget method reaches its actions ("win.x")
 Gtk.MenuButton.get_direction   gtk_menu_button_get_direction (GtkArrowType) clashes with GtkWidget::get_direction (GtkTextDirection) in PHP; the `direction` property still reads the arrow
 Gtk.MenuButton.set_direction   same; `$button->direction = GtkArrowType::Left` sets the arrow

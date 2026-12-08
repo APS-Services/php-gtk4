@@ -2977,7 +2977,7 @@ final class WebKitWebResource extends GObject
  * @property ?WebKitWebsitePolicies $website_policies
  * @property float $zoom_level
  */
-class WebKitWebView extends WebKitWebViewBase
+class WebKitWebView extends WebKitWebViewBase implements GtkAccessible
 {
     /**
      * Asynchronously call $body with $arguments in the script world with name $world_name of the
@@ -3269,6 +3269,45 @@ class WebKitWebView extends WebKitWebViewBase
      */
     public function __construct(?WebKitNetworkSession $network_session = null) {}
 
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
+
     /**
      * Native `authenticate` (WebViewClass.authenticate): the GTK implementation below any PHP
      * subclass, for `parent::vfunc_authenticate()` from an override.
@@ -3443,10 +3482,49 @@ class WebKitWebView extends WebKitWebViewBase
     public function vfunc_web_process_terminated(WebKitWebProcessTerminationReason $reason): void {}
 }
 
-class WebKitWebViewBase extends GtkWidget
+class WebKitWebViewBase extends GtkWidget implements GtkAccessible
 {
     /** WebKitWebViewBase has no constructor in GTK: instances come from GTK, never from `new`. */
     private function __construct() {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
+    public function get_accessible_parent(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_accessible_role */
+    public function get_accessible_role(): GtkAccessibleRole {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_bounds */
+    public function get_bounds(): ?array {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_first_accessible_child */
+    public function get_first_accessible_child(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_next_accessible_sibling */
+    public function get_next_accessible_sibling(): ?GtkAccessible {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::get_platform_state */
+    public function get_platform_state(GtkAccessiblePlatformState $state): bool {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_property */
+    public function reset_property(GtkAccessibleProperty $property): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_relation */
+    public function reset_relation(GtkAccessibleRelation $relation): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::reset_state */
+    public function reset_state(GtkAccessibleState $state): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::set_accessible_parent */
+    public function set_accessible_parent(?GtkAccessible $parent, ?GtkAccessible $next_sibling): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_property */
+    public function update_property(GtkAccessibleProperty $property, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_relation */
+    public function update_relation(GtkAccessibleRelation $relation, mixed $value): void {}
+
+    /** @implementation-alias Gtk4\GtkAccessible::update_state */
+    public function update_state(GtkAccessibleState $state, mixed $value): void {}
 }
 
 /**

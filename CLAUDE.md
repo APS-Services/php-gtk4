@@ -330,11 +330,12 @@ display, and calls `Gtk::init()` once.
   scroll and focus events, a drag and its drop, WebKit's choosers, option menu, hit test and the
   permissions a click allows) comes from XTEST input into a presented window (`tests/XInput.php`), and is
   `ENVIRONMENTAL` where the X11 backend, ext-ffi or libXtst is missing.
-- The two `Gtk::testing_*` hooks — `testing_iterate_nested()` (a GTK-internal nested main loop)
-  and `testing_run_dispose()` — are compiled into **every** build. They exist for tests that need
-  C-driven behaviour PHP cannot produce; their docblocks say they are not part of the supported
-  surface. There is no build flag: what the suite runs is what ships, and nothing skips itself for
-  want of a configure switch.
+- The three `Gtk::testing_*` hooks — `testing_iterate_nested()` (a GTK-internal nested main loop),
+  `testing_run_dispose()` and `testing_accessible_value()` (what GTK stored for an accessible
+  attribute, which GTK 4.14 has no getter for) — are compiled into **every** build. They exist for
+  tests that need C-driven behaviour or C-side state PHP cannot reach; their docblocks say they are
+  not part of the supported surface. There is no build flag: what the suite runs is what ships, and
+  nothing skips itself for want of a configure switch.
 - Tests are the *only* thing that exercises the C++ — a segfault shows up as PHPUnit dying
   mid-run; isolate with `--filter 'Class::method$'` per test to find it.
 - `EveryClassTest` constructs every instantiable class and calls every arg-less `get_*/is_*/has_*`

@@ -31,6 +31,18 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 - `WebKitWebsiteDataManager::remove()`: removes the stored data of the given types for the sites `fetch()`
   listed, a list of `WebKitWebsiteData`, where `clear()` removes it for every site.
 
+- `GtkAccessible` on every widget (and `GtkStackPage`): what a screen reader is told about it.
+  `update_property(GtkAccessibleProperty::Label, 'Anna Meier')` names an icon-only button or a table row's
+  check box, `update_relation(GtkAccessibleRelation::LabelledBy, [$nameLabel])` lets another widget's text
+  name it, `update_state()` sets states such as `Checked` or `Hidden`; `null` or `reset_property()`,
+  `reset_relation()` and `reset_state()` go back to the default. A value of the wrong type for the attribute
+  is a `TypeError` before GTK sees it. With the interface come `get_accessible_role()`, `get_bounds()`, the
+  accessible parent and sibling getters, `set_accessible_parent()`, and the enums `GtkAccessibleProperty`,
+  `GtkAccessibleRelation`, `GtkAccessibleState`, `GtkAccessibleTristate`, `GtkAccessibleSort`,
+  `GtkAccessibleAutocomplete`, `GtkAccessibleInvalidState` and `GtkAccessibleRole`. A PHP class cannot
+  implement `GtkAccessible` itself (GTK needs an accessibility context only it builds); a widget subclass
+  inherits it.
+
 ### Changed
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
