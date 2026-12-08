@@ -1,7 +1,5 @@
-/* This is a generated file, edit WebKit.stub.php instead.
- * Stub hash: 3343b002ba7adef516b6d60449e0f95723488cdd */
-
-#include "zend_enum.h"
+/* This is a generated file, edit the .stub.php file instead.
+ * Stub hash: b99b73f9cdb1f4490b9d32f359144a8f5e76ced3 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -687,9 +685,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_d
 	ZEND_ARG_TYPE_INFO(0, uri, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, 0, 0, Gtk4\\WebKitCookieManager, 0)
-ZEND_END_ARG_INFO()
-
 #define arginfo_class_Gtk4_WebKitNetworkSession_get_itp_enabled arginfo_class_Gtk4_WebKitAuthenticationRequest_can_save_credentials
 
 #define arginfo_class_Gtk4_WebKitNetworkSession_get_itp_summary arginfo_class_Gtk4_WebKitCookieManager_get_accept_policy
@@ -721,6 +716,9 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_set_tls_errors_policy, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, policy, Gtk4\\WebKitTLSErrorsPolicy, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, 0, 0, Gtk4\\WebKitCookieManager, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitNotification___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
@@ -2339,7 +2337,6 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, get_default);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_memory_pressure_settings);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, allow_tls_certificate_for_host);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, download_uri);
-ZEND_METHOD(Gtk4_WebKitNetworkSession, get_cookie_manager);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_enabled);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_summary);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_summary_finish);
@@ -2352,6 +2349,7 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_itp_enabled);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_persistent_credential_storage_enabled);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_proxy_settings);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_tls_errors_policy);
+ZEND_METHOD(Gtk4_WebKitNetworkSession, get_cookie_manager);
 ZEND_METHOD(Gtk4_WebKitNotification, __construct);
 ZEND_METHOD(Gtk4_WebKitNotification, clicked);
 ZEND_METHOD(Gtk4_WebKitNotification, close);
@@ -3192,7 +3190,6 @@ static const zend_function_entry class_Gtk4_WebKitNetworkSession_methods[] = {
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_memory_pressure_settings, arginfo_class_Gtk4_WebKitNetworkSession_set_memory_pressure_settings, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, allow_tls_certificate_for_host, arginfo_class_Gtk4_WebKitNetworkSession_allow_tls_certificate_for_host, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, download_uri, arginfo_class_Gtk4_WebKitNetworkSession_download_uri, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_WebKitNetworkSession, get_cookie_manager, arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, get_itp_enabled, arginfo_class_Gtk4_WebKitNetworkSession_get_itp_enabled, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, get_itp_summary, arginfo_class_Gtk4_WebKitNetworkSession_get_itp_summary, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, get_itp_summary_finish, arginfo_class_Gtk4_WebKitNetworkSession_get_itp_summary_finish, ZEND_ACC_PUBLIC)
@@ -3205,6 +3202,7 @@ static const zend_function_entry class_Gtk4_WebKitNetworkSession_methods[] = {
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_persistent_credential_storage_enabled, arginfo_class_Gtk4_WebKitNetworkSession_set_persistent_credential_storage_enabled, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_proxy_settings, arginfo_class_Gtk4_WebKitNetworkSession_set_proxy_settings, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_tls_errors_policy, arginfo_class_Gtk4_WebKitNetworkSession_set_tls_errors_policy, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_WebKitNetworkSession, get_cookie_manager, arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -4370,33 +4368,33 @@ static zend_class_entry *register_class_Gtk4_WebKitEditorTypingAttributes(void)
 
 	zval const_NONE_value;
 	ZVAL_LONG(&const_NONE_value, 2);
-	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, true);
+	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_NONE_name, &const_NONE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_NONE_name, true);
+	zend_string_release(const_NONE_name);
 
 	zval const_BOLD_value;
 	ZVAL_LONG(&const_BOLD_value, 4);
-	zend_string *const_BOLD_name = zend_string_init_interned("BOLD", sizeof("BOLD") - 1, true);
+	zend_string *const_BOLD_name = zend_string_init_interned("BOLD", sizeof("BOLD") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_BOLD_name, &const_BOLD_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_BOLD_name, true);
+	zend_string_release(const_BOLD_name);
 
 	zval const_ITALIC_value;
 	ZVAL_LONG(&const_ITALIC_value, 8);
-	zend_string *const_ITALIC_name = zend_string_init_interned("ITALIC", sizeof("ITALIC") - 1, true);
+	zend_string *const_ITALIC_name = zend_string_init_interned("ITALIC", sizeof("ITALIC") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_ITALIC_name, &const_ITALIC_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_ITALIC_name, true);
+	zend_string_release(const_ITALIC_name);
 
 	zval const_UNDERLINE_value;
 	ZVAL_LONG(&const_UNDERLINE_value, 16);
-	zend_string *const_UNDERLINE_name = zend_string_init_interned("UNDERLINE", sizeof("UNDERLINE") - 1, true);
+	zend_string *const_UNDERLINE_name = zend_string_init_interned("UNDERLINE", sizeof("UNDERLINE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_UNDERLINE_name, &const_UNDERLINE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_UNDERLINE_name, true);
+	zend_string_release(const_UNDERLINE_name);
 
 	zval const_STRIKETHROUGH_value;
 	ZVAL_LONG(&const_STRIKETHROUGH_value, 32);
-	zend_string *const_STRIKETHROUGH_name = zend_string_init_interned("STRIKETHROUGH", sizeof("STRIKETHROUGH") - 1, true);
+	zend_string *const_STRIKETHROUGH_name = zend_string_init_interned("STRIKETHROUGH", sizeof("STRIKETHROUGH") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_STRIKETHROUGH_name, &const_STRIKETHROUGH_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_STRIKETHROUGH_name, true);
+	zend_string_release(const_STRIKETHROUGH_name);
 
 	return class_entry;
 }
@@ -4518,39 +4516,39 @@ static zend_class_entry *register_class_Gtk4_WebKitFindOptions(void)
 
 	zval const_NONE_value;
 	ZVAL_LONG(&const_NONE_value, 0);
-	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, true);
+	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_NONE_name, &const_NONE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_NONE_name, true);
+	zend_string_release(const_NONE_name);
 
 	zval const_CASE_INSENSITIVE_value;
 	ZVAL_LONG(&const_CASE_INSENSITIVE_value, 1);
-	zend_string *const_CASE_INSENSITIVE_name = zend_string_init_interned("CASE_INSENSITIVE", sizeof("CASE_INSENSITIVE") - 1, true);
+	zend_string *const_CASE_INSENSITIVE_name = zend_string_init_interned("CASE_INSENSITIVE", sizeof("CASE_INSENSITIVE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_CASE_INSENSITIVE_name, &const_CASE_INSENSITIVE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_CASE_INSENSITIVE_name, true);
+	zend_string_release(const_CASE_INSENSITIVE_name);
 
 	zval const_AT_WORD_STARTS_value;
 	ZVAL_LONG(&const_AT_WORD_STARTS_value, 2);
-	zend_string *const_AT_WORD_STARTS_name = zend_string_init_interned("AT_WORD_STARTS", sizeof("AT_WORD_STARTS") - 1, true);
+	zend_string *const_AT_WORD_STARTS_name = zend_string_init_interned("AT_WORD_STARTS", sizeof("AT_WORD_STARTS") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_AT_WORD_STARTS_name, &const_AT_WORD_STARTS_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_AT_WORD_STARTS_name, true);
+	zend_string_release(const_AT_WORD_STARTS_name);
 
 	zval const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_value;
 	ZVAL_LONG(&const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_value, 4);
-	zend_string *const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_name = zend_string_init_interned("TREAT_MEDIAL_CAPITAL_AS_WORD_START", sizeof("TREAT_MEDIAL_CAPITAL_AS_WORD_START") - 1, true);
+	zend_string *const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_name = zend_string_init_interned("TREAT_MEDIAL_CAPITAL_AS_WORD_START", sizeof("TREAT_MEDIAL_CAPITAL_AS_WORD_START") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_name, &const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_name, true);
+	zend_string_release(const_TREAT_MEDIAL_CAPITAL_AS_WORD_START_name);
 
 	zval const_BACKWARDS_value;
 	ZVAL_LONG(&const_BACKWARDS_value, 8);
-	zend_string *const_BACKWARDS_name = zend_string_init_interned("BACKWARDS", sizeof("BACKWARDS") - 1, true);
+	zend_string *const_BACKWARDS_name = zend_string_init_interned("BACKWARDS", sizeof("BACKWARDS") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_BACKWARDS_name, &const_BACKWARDS_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_BACKWARDS_name, true);
+	zend_string_release(const_BACKWARDS_name);
 
 	zval const_WRAP_AROUND_value;
 	ZVAL_LONG(&const_WRAP_AROUND_value, 16);
-	zend_string *const_WRAP_AROUND_name = zend_string_init_interned("WRAP_AROUND", sizeof("WRAP_AROUND") - 1, true);
+	zend_string *const_WRAP_AROUND_name = zend_string_init_interned("WRAP_AROUND", sizeof("WRAP_AROUND") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_WRAP_AROUND_name, &const_WRAP_AROUND_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_WRAP_AROUND_name, true);
+	zend_string_release(const_WRAP_AROUND_name);
 
 	return class_entry;
 }
@@ -4630,45 +4628,45 @@ static zend_class_entry *register_class_Gtk4_WebKitHitTestResultContext(void)
 
 	zval const_DOCUMENT_value;
 	ZVAL_LONG(&const_DOCUMENT_value, 2);
-	zend_string *const_DOCUMENT_name = zend_string_init_interned("DOCUMENT", sizeof("DOCUMENT") - 1, true);
+	zend_string *const_DOCUMENT_name = zend_string_init_interned("DOCUMENT", sizeof("DOCUMENT") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_DOCUMENT_name, &const_DOCUMENT_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_DOCUMENT_name, true);
+	zend_string_release(const_DOCUMENT_name);
 
 	zval const_LINK_value;
 	ZVAL_LONG(&const_LINK_value, 4);
-	zend_string *const_LINK_name = zend_string_init_interned("LINK", sizeof("LINK") - 1, true);
+	zend_string *const_LINK_name = zend_string_init_interned("LINK", sizeof("LINK") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_LINK_name, &const_LINK_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_LINK_name, true);
+	zend_string_release(const_LINK_name);
 
 	zval const_IMAGE_value;
 	ZVAL_LONG(&const_IMAGE_value, 8);
-	zend_string *const_IMAGE_name = zend_string_init_interned("IMAGE", sizeof("IMAGE") - 1, true);
+	zend_string *const_IMAGE_name = zend_string_init_interned("IMAGE", sizeof("IMAGE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_IMAGE_name, &const_IMAGE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_IMAGE_name, true);
+	zend_string_release(const_IMAGE_name);
 
 	zval const_MEDIA_value;
 	ZVAL_LONG(&const_MEDIA_value, 16);
-	zend_string *const_MEDIA_name = zend_string_init_interned("MEDIA", sizeof("MEDIA") - 1, true);
+	zend_string *const_MEDIA_name = zend_string_init_interned("MEDIA", sizeof("MEDIA") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_MEDIA_name, &const_MEDIA_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_MEDIA_name, true);
+	zend_string_release(const_MEDIA_name);
 
 	zval const_EDITABLE_value;
 	ZVAL_LONG(&const_EDITABLE_value, 32);
-	zend_string *const_EDITABLE_name = zend_string_init_interned("EDITABLE", sizeof("EDITABLE") - 1, true);
+	zend_string *const_EDITABLE_name = zend_string_init_interned("EDITABLE", sizeof("EDITABLE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_EDITABLE_name, &const_EDITABLE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_EDITABLE_name, true);
+	zend_string_release(const_EDITABLE_name);
 
 	zval const_SCROLLBAR_value;
 	ZVAL_LONG(&const_SCROLLBAR_value, 64);
-	zend_string *const_SCROLLBAR_name = zend_string_init_interned("SCROLLBAR", sizeof("SCROLLBAR") - 1, true);
+	zend_string *const_SCROLLBAR_name = zend_string_init_interned("SCROLLBAR", sizeof("SCROLLBAR") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_SCROLLBAR_name, &const_SCROLLBAR_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_SCROLLBAR_name, true);
+	zend_string_release(const_SCROLLBAR_name);
 
 	zval const_SELECTION_value;
 	ZVAL_LONG(&const_SELECTION_value, 128);
-	zend_string *const_SELECTION_name = zend_string_init_interned("SELECTION", sizeof("SELECTION") - 1, true);
+	zend_string *const_SELECTION_name = zend_string_init_interned("SELECTION", sizeof("SELECTION") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_SELECTION_name, &const_SELECTION_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_SELECTION_name, true);
+	zend_string_release(const_SELECTION_name);
 
 	return class_entry;
 }
@@ -4702,45 +4700,45 @@ static zend_class_entry *register_class_Gtk4_WebKitInputHints(void)
 
 	zval const_NONE_value;
 	ZVAL_LONG(&const_NONE_value, 0);
-	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, true);
+	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_NONE_name, &const_NONE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_NONE_name, true);
+	zend_string_release(const_NONE_name);
 
 	zval const_SPELLCHECK_value;
 	ZVAL_LONG(&const_SPELLCHECK_value, 1);
-	zend_string *const_SPELLCHECK_name = zend_string_init_interned("SPELLCHECK", sizeof("SPELLCHECK") - 1, true);
+	zend_string *const_SPELLCHECK_name = zend_string_init_interned("SPELLCHECK", sizeof("SPELLCHECK") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_SPELLCHECK_name, &const_SPELLCHECK_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_SPELLCHECK_name, true);
+	zend_string_release(const_SPELLCHECK_name);
 
 	zval const_LOWERCASE_value;
 	ZVAL_LONG(&const_LOWERCASE_value, 2);
-	zend_string *const_LOWERCASE_name = zend_string_init_interned("LOWERCASE", sizeof("LOWERCASE") - 1, true);
+	zend_string *const_LOWERCASE_name = zend_string_init_interned("LOWERCASE", sizeof("LOWERCASE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_LOWERCASE_name, &const_LOWERCASE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_LOWERCASE_name, true);
+	zend_string_release(const_LOWERCASE_name);
 
 	zval const_UPPERCASE_CHARS_value;
 	ZVAL_LONG(&const_UPPERCASE_CHARS_value, 4);
-	zend_string *const_UPPERCASE_CHARS_name = zend_string_init_interned("UPPERCASE_CHARS", sizeof("UPPERCASE_CHARS") - 1, true);
+	zend_string *const_UPPERCASE_CHARS_name = zend_string_init_interned("UPPERCASE_CHARS", sizeof("UPPERCASE_CHARS") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_UPPERCASE_CHARS_name, &const_UPPERCASE_CHARS_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_UPPERCASE_CHARS_name, true);
+	zend_string_release(const_UPPERCASE_CHARS_name);
 
 	zval const_UPPERCASE_WORDS_value;
 	ZVAL_LONG(&const_UPPERCASE_WORDS_value, 8);
-	zend_string *const_UPPERCASE_WORDS_name = zend_string_init_interned("UPPERCASE_WORDS", sizeof("UPPERCASE_WORDS") - 1, true);
+	zend_string *const_UPPERCASE_WORDS_name = zend_string_init_interned("UPPERCASE_WORDS", sizeof("UPPERCASE_WORDS") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_UPPERCASE_WORDS_name, &const_UPPERCASE_WORDS_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_UPPERCASE_WORDS_name, true);
+	zend_string_release(const_UPPERCASE_WORDS_name);
 
 	zval const_UPPERCASE_SENTENCES_value;
 	ZVAL_LONG(&const_UPPERCASE_SENTENCES_value, 16);
-	zend_string *const_UPPERCASE_SENTENCES_name = zend_string_init_interned("UPPERCASE_SENTENCES", sizeof("UPPERCASE_SENTENCES") - 1, true);
+	zend_string *const_UPPERCASE_SENTENCES_name = zend_string_init_interned("UPPERCASE_SENTENCES", sizeof("UPPERCASE_SENTENCES") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_UPPERCASE_SENTENCES_name, &const_UPPERCASE_SENTENCES_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_UPPERCASE_SENTENCES_name, true);
+	zend_string_release(const_UPPERCASE_SENTENCES_name);
 
 	zval const_INHIBIT_OSK_value;
 	ZVAL_LONG(&const_INHIBIT_OSK_value, 32);
-	zend_string *const_INHIBIT_OSK_name = zend_string_init_interned("INHIBIT_OSK", sizeof("INHIBIT_OSK") - 1, true);
+	zend_string *const_INHIBIT_OSK_name = zend_string_init_interned("INHIBIT_OSK", sizeof("INHIBIT_OSK") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_INHIBIT_OSK_name, &const_INHIBIT_OSK_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_INHIBIT_OSK_name, true);
+	zend_string_release(const_INHIBIT_OSK_name);
 
 	return class_entry;
 }
@@ -5341,21 +5339,21 @@ static zend_class_entry *register_class_Gtk4_WebKitSnapshotOptions(void)
 
 	zval const_NONE_value;
 	ZVAL_LONG(&const_NONE_value, 0);
-	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, true);
+	zend_string *const_NONE_name = zend_string_init_interned("NONE", sizeof("NONE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_NONE_name, &const_NONE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_NONE_name, true);
+	zend_string_release(const_NONE_name);
 
 	zval const_INCLUDE_SELECTION_HIGHLIGHTING_value;
 	ZVAL_LONG(&const_INCLUDE_SELECTION_HIGHLIGHTING_value, 1);
-	zend_string *const_INCLUDE_SELECTION_HIGHLIGHTING_name = zend_string_init_interned("INCLUDE_SELECTION_HIGHLIGHTING", sizeof("INCLUDE_SELECTION_HIGHLIGHTING") - 1, true);
+	zend_string *const_INCLUDE_SELECTION_HIGHLIGHTING_name = zend_string_init_interned("INCLUDE_SELECTION_HIGHLIGHTING", sizeof("INCLUDE_SELECTION_HIGHLIGHTING") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_INCLUDE_SELECTION_HIGHLIGHTING_name, &const_INCLUDE_SELECTION_HIGHLIGHTING_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_INCLUDE_SELECTION_HIGHLIGHTING_name, true);
+	zend_string_release(const_INCLUDE_SELECTION_HIGHLIGHTING_name);
 
 	zval const_TRANSPARENT_BACKGROUND_value;
 	ZVAL_LONG(&const_TRANSPARENT_BACKGROUND_value, 2);
-	zend_string *const_TRANSPARENT_BACKGROUND_name = zend_string_init_interned("TRANSPARENT_BACKGROUND", sizeof("TRANSPARENT_BACKGROUND") - 1, true);
+	zend_string *const_TRANSPARENT_BACKGROUND_name = zend_string_init_interned("TRANSPARENT_BACKGROUND", sizeof("TRANSPARENT_BACKGROUND") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_TRANSPARENT_BACKGROUND_name, &const_TRANSPARENT_BACKGROUND_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_TRANSPARENT_BACKGROUND_name, true);
+	zend_string_release(const_TRANSPARENT_BACKGROUND_name);
 
 	return class_entry;
 }
@@ -5712,81 +5710,81 @@ static zend_class_entry *register_class_Gtk4_WebKitWebsiteDataTypes(void)
 
 	zval const_MEMORY_CACHE_value;
 	ZVAL_LONG(&const_MEMORY_CACHE_value, 1);
-	zend_string *const_MEMORY_CACHE_name = zend_string_init_interned("MEMORY_CACHE", sizeof("MEMORY_CACHE") - 1, true);
+	zend_string *const_MEMORY_CACHE_name = zend_string_init_interned("MEMORY_CACHE", sizeof("MEMORY_CACHE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_MEMORY_CACHE_name, &const_MEMORY_CACHE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_MEMORY_CACHE_name, true);
+	zend_string_release(const_MEMORY_CACHE_name);
 
 	zval const_DISK_CACHE_value;
 	ZVAL_LONG(&const_DISK_CACHE_value, 2);
-	zend_string *const_DISK_CACHE_name = zend_string_init_interned("DISK_CACHE", sizeof("DISK_CACHE") - 1, true);
+	zend_string *const_DISK_CACHE_name = zend_string_init_interned("DISK_CACHE", sizeof("DISK_CACHE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_DISK_CACHE_name, &const_DISK_CACHE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_DISK_CACHE_name, true);
+	zend_string_release(const_DISK_CACHE_name);
 
 	zval const_OFFLINE_APPLICATION_CACHE_value;
 	ZVAL_LONG(&const_OFFLINE_APPLICATION_CACHE_value, 4);
-	zend_string *const_OFFLINE_APPLICATION_CACHE_name = zend_string_init_interned("OFFLINE_APPLICATION_CACHE", sizeof("OFFLINE_APPLICATION_CACHE") - 1, true);
+	zend_string *const_OFFLINE_APPLICATION_CACHE_name = zend_string_init_interned("OFFLINE_APPLICATION_CACHE", sizeof("OFFLINE_APPLICATION_CACHE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_OFFLINE_APPLICATION_CACHE_name, &const_OFFLINE_APPLICATION_CACHE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_OFFLINE_APPLICATION_CACHE_name, true);
+	zend_string_release(const_OFFLINE_APPLICATION_CACHE_name);
 
 	zval const_SESSION_STORAGE_value;
 	ZVAL_LONG(&const_SESSION_STORAGE_value, 8);
-	zend_string *const_SESSION_STORAGE_name = zend_string_init_interned("SESSION_STORAGE", sizeof("SESSION_STORAGE") - 1, true);
+	zend_string *const_SESSION_STORAGE_name = zend_string_init_interned("SESSION_STORAGE", sizeof("SESSION_STORAGE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_SESSION_STORAGE_name, &const_SESSION_STORAGE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_SESSION_STORAGE_name, true);
+	zend_string_release(const_SESSION_STORAGE_name);
 
 	zval const_LOCAL_STORAGE_value;
 	ZVAL_LONG(&const_LOCAL_STORAGE_value, 16);
-	zend_string *const_LOCAL_STORAGE_name = zend_string_init_interned("LOCAL_STORAGE", sizeof("LOCAL_STORAGE") - 1, true);
+	zend_string *const_LOCAL_STORAGE_name = zend_string_init_interned("LOCAL_STORAGE", sizeof("LOCAL_STORAGE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_LOCAL_STORAGE_name, &const_LOCAL_STORAGE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_LOCAL_STORAGE_name, true);
+	zend_string_release(const_LOCAL_STORAGE_name);
 
 	zval const_INDEXEDDB_DATABASES_value;
 	ZVAL_LONG(&const_INDEXEDDB_DATABASES_value, 32);
-	zend_string *const_INDEXEDDB_DATABASES_name = zend_string_init_interned("INDEXEDDB_DATABASES", sizeof("INDEXEDDB_DATABASES") - 1, true);
+	zend_string *const_INDEXEDDB_DATABASES_name = zend_string_init_interned("INDEXEDDB_DATABASES", sizeof("INDEXEDDB_DATABASES") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_INDEXEDDB_DATABASES_name, &const_INDEXEDDB_DATABASES_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_INDEXEDDB_DATABASES_name, true);
+	zend_string_release(const_INDEXEDDB_DATABASES_name);
 
 	zval const_COOKIES_value;
 	ZVAL_LONG(&const_COOKIES_value, 64);
-	zend_string *const_COOKIES_name = zend_string_init_interned("COOKIES", sizeof("COOKIES") - 1, true);
+	zend_string *const_COOKIES_name = zend_string_init_interned("COOKIES", sizeof("COOKIES") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_COOKIES_name, &const_COOKIES_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_COOKIES_name, true);
+	zend_string_release(const_COOKIES_name);
 
 	zval const_DEVICE_ID_HASH_SALT_value;
 	ZVAL_LONG(&const_DEVICE_ID_HASH_SALT_value, 128);
-	zend_string *const_DEVICE_ID_HASH_SALT_name = zend_string_init_interned("DEVICE_ID_HASH_SALT", sizeof("DEVICE_ID_HASH_SALT") - 1, true);
+	zend_string *const_DEVICE_ID_HASH_SALT_name = zend_string_init_interned("DEVICE_ID_HASH_SALT", sizeof("DEVICE_ID_HASH_SALT") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_DEVICE_ID_HASH_SALT_name, &const_DEVICE_ID_HASH_SALT_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_DEVICE_ID_HASH_SALT_name, true);
+	zend_string_release(const_DEVICE_ID_HASH_SALT_name);
 
 	zval const_HSTS_CACHE_value;
 	ZVAL_LONG(&const_HSTS_CACHE_value, 256);
-	zend_string *const_HSTS_CACHE_name = zend_string_init_interned("HSTS_CACHE", sizeof("HSTS_CACHE") - 1, true);
+	zend_string *const_HSTS_CACHE_name = zend_string_init_interned("HSTS_CACHE", sizeof("HSTS_CACHE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_HSTS_CACHE_name, &const_HSTS_CACHE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_HSTS_CACHE_name, true);
+	zend_string_release(const_HSTS_CACHE_name);
 
 	zval const_ITP_value;
 	ZVAL_LONG(&const_ITP_value, 512);
-	zend_string *const_ITP_name = zend_string_init_interned("ITP", sizeof("ITP") - 1, true);
+	zend_string *const_ITP_name = zend_string_init_interned("ITP", sizeof("ITP") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_ITP_name, &const_ITP_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_ITP_name, true);
+	zend_string_release(const_ITP_name);
 
 	zval const_SERVICE_WORKER_REGISTRATIONS_value;
 	ZVAL_LONG(&const_SERVICE_WORKER_REGISTRATIONS_value, 1024);
-	zend_string *const_SERVICE_WORKER_REGISTRATIONS_name = zend_string_init_interned("SERVICE_WORKER_REGISTRATIONS", sizeof("SERVICE_WORKER_REGISTRATIONS") - 1, true);
+	zend_string *const_SERVICE_WORKER_REGISTRATIONS_name = zend_string_init_interned("SERVICE_WORKER_REGISTRATIONS", sizeof("SERVICE_WORKER_REGISTRATIONS") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_SERVICE_WORKER_REGISTRATIONS_name, &const_SERVICE_WORKER_REGISTRATIONS_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_SERVICE_WORKER_REGISTRATIONS_name, true);
+	zend_string_release(const_SERVICE_WORKER_REGISTRATIONS_name);
 
 	zval const_DOM_CACHE_value;
 	ZVAL_LONG(&const_DOM_CACHE_value, 2048);
-	zend_string *const_DOM_CACHE_name = zend_string_init_interned("DOM_CACHE", sizeof("DOM_CACHE") - 1, true);
+	zend_string *const_DOM_CACHE_name = zend_string_init_interned("DOM_CACHE", sizeof("DOM_CACHE") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_DOM_CACHE_name, &const_DOM_CACHE_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_DOM_CACHE_name, true);
+	zend_string_release(const_DOM_CACHE_name);
 
 	zval const_ALL_value;
 	ZVAL_LONG(&const_ALL_value, 4095);
-	zend_string *const_ALL_name = zend_string_init_interned("ALL", sizeof("ALL") - 1, true);
+	zend_string *const_ALL_name = zend_string_init_interned("ALL", sizeof("ALL") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_ALL_name, &const_ALL_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_ALL_name, true);
+	zend_string_release(const_ALL_name);
 
 	return class_entry;
 }
@@ -5831,51 +5829,51 @@ static zend_class_entry *register_class_Gtk4_WebKitXRSessionFeatures(void)
 
 	zval const_VIEWER_value;
 	ZVAL_LONG(&const_VIEWER_value, 1);
-	zend_string *const_VIEWER_name = zend_string_init_interned("VIEWER", sizeof("VIEWER") - 1, true);
+	zend_string *const_VIEWER_name = zend_string_init_interned("VIEWER", sizeof("VIEWER") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_VIEWER_name, &const_VIEWER_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_VIEWER_name, true);
+	zend_string_release(const_VIEWER_name);
 
 	zval const_LOCAL_value;
 	ZVAL_LONG(&const_LOCAL_value, 2);
-	zend_string *const_LOCAL_name = zend_string_init_interned("LOCAL", sizeof("LOCAL") - 1, true);
+	zend_string *const_LOCAL_name = zend_string_init_interned("LOCAL", sizeof("LOCAL") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_LOCAL_name, &const_LOCAL_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_LOCAL_name, true);
+	zend_string_release(const_LOCAL_name);
 
 	zval const_LOCAL_FLOOR_value;
 	ZVAL_LONG(&const_LOCAL_FLOOR_value, 4);
-	zend_string *const_LOCAL_FLOOR_name = zend_string_init_interned("LOCAL_FLOOR", sizeof("LOCAL_FLOOR") - 1, true);
+	zend_string *const_LOCAL_FLOOR_name = zend_string_init_interned("LOCAL_FLOOR", sizeof("LOCAL_FLOOR") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_LOCAL_FLOOR_name, &const_LOCAL_FLOOR_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_LOCAL_FLOOR_name, true);
+	zend_string_release(const_LOCAL_FLOOR_name);
 
 	zval const_BOUNDED_FLOOR_value;
 	ZVAL_LONG(&const_BOUNDED_FLOOR_value, 8);
-	zend_string *const_BOUNDED_FLOOR_name = zend_string_init_interned("BOUNDED_FLOOR", sizeof("BOUNDED_FLOOR") - 1, true);
+	zend_string *const_BOUNDED_FLOOR_name = zend_string_init_interned("BOUNDED_FLOOR", sizeof("BOUNDED_FLOOR") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_BOUNDED_FLOOR_name, &const_BOUNDED_FLOOR_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_BOUNDED_FLOOR_name, true);
+	zend_string_release(const_BOUNDED_FLOOR_name);
 
 	zval const_UNBOUNDED_value;
 	ZVAL_LONG(&const_UNBOUNDED_value, 16);
-	zend_string *const_UNBOUNDED_name = zend_string_init_interned("UNBOUNDED", sizeof("UNBOUNDED") - 1, true);
+	zend_string *const_UNBOUNDED_name = zend_string_init_interned("UNBOUNDED", sizeof("UNBOUNDED") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_UNBOUNDED_name, &const_UNBOUNDED_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_UNBOUNDED_name, true);
+	zend_string_release(const_UNBOUNDED_name);
 
 	zval const_HAND_TRACKING_value;
 	ZVAL_LONG(&const_HAND_TRACKING_value, 32);
-	zend_string *const_HAND_TRACKING_name = zend_string_init_interned("HAND_TRACKING", sizeof("HAND_TRACKING") - 1, true);
+	zend_string *const_HAND_TRACKING_name = zend_string_init_interned("HAND_TRACKING", sizeof("HAND_TRACKING") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_HAND_TRACKING_name, &const_HAND_TRACKING_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_HAND_TRACKING_name, true);
+	zend_string_release(const_HAND_TRACKING_name);
 
 	zval const_HIT_TEST_value;
 	ZVAL_LONG(&const_HIT_TEST_value, 64);
-	zend_string *const_HIT_TEST_name = zend_string_init_interned("HIT_TEST", sizeof("HIT_TEST") - 1, true);
+	zend_string *const_HIT_TEST_name = zend_string_init_interned("HIT_TEST", sizeof("HIT_TEST") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_HIT_TEST_name, &const_HIT_TEST_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_HIT_TEST_name, true);
+	zend_string_release(const_HIT_TEST_name);
 
 	zval const_LAYERS_value;
 	ZVAL_LONG(&const_LAYERS_value, 128);
-	zend_string *const_LAYERS_name = zend_string_init_interned("LAYERS", sizeof("LAYERS") - 1, true);
+	zend_string *const_LAYERS_name = zend_string_init_interned("LAYERS", sizeof("LAYERS") - 1, 1);
 	zend_declare_typed_class_constant(class_entry, const_LAYERS_name, &const_LAYERS_value, ZEND_ACC_PUBLIC, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
-	zend_string_release_ex(const_LAYERS_name, true);
+	zend_string_release(const_LAYERS_name);
 
 	return class_entry;
 }

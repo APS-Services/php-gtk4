@@ -21,6 +21,7 @@
 /config.log
 /config.nice
 /config.status
+/confdefs.h
 /config.guess
 /config.sub
 /Makefile

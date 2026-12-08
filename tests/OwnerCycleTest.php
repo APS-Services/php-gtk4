@@ -100,6 +100,31 @@ final class OwnerCycleTest extends GtkTestCase
         self::assertSame('moved', $again->get_label());
     }
 
+    /**
+     * Owner links outlive the parenting they came from, so two boxes that were each other's child
+     * in turn end up naming each other: collecting them walks that ring (free_obj() releases a
+     * handle's dependents first) and has to stop where it comes round, not overflow the stack.
+     */
+    public function testHandlesThatNameEachOtherAsOwnerAreCollected(): void
+    {
+        $a = new GtkBox(GtkOrientation::Vertical, 0);
+        $b = new GtkBox(GtkOrientation::Vertical, 0);
+        $a->append($b);
+        self::assertSame($b, $a->get_first_child());  // $b's owner: $a
+        $a->remove($b);
+        $b->append($a);
+        self::assertSame($a, $b->get_first_child());  // $a's owner: $b
+        $b->remove($a);
+        $weakA = \WeakReference::create($a);
+        $weakB = \WeakReference::create($b);
+        unset($a, $b);
+
+        gc_collect_cycles();
+
+        self::assertNull($weakA->get());
+        self::assertNull($weakB->get());
+    }
+
     /** A subclass storing the child it got from itself: the same cycle plus a property edge. */
     public function testASubclassStoringItsOwnChildIsCollected(): void
     {

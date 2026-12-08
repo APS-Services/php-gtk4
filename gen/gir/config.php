@@ -259,6 +259,17 @@ const RETURNS_HOLD_SELF = [
 ];
 
 /**
+ * RETURNS_HOLD_SELF for an object `$this` holds a reference on and that keeps only a bare pointer
+ * back, read in its dispose: the result outliving its owner ended the process when PHP dropped
+ * it. The handle also gives up its toggle reference (object_borrow_from_owner(), core/object.h),
+ * which would close a cycle through C that nothing collects before request shutdown. Final
+ * classes only. WebKitNetworkSession::get_cookie_manager() is an override and does the same.
+ */
+const RETURNS_OWNED_BY_SELF = [
+    'webkit_web_view_get_find_controller' => 'the find controller\'s dispose reads its web view',
+];
+
+/**
  * Widget parameters GTK requires to be in a particular place, as `<C identifier>.<param>` ->
  * the relation: `parent` (a child of `$this`), `page` (a page of this notebook), or
  * `child-of:<param>` (a child of the widget in another parameter). GTK checks each with a

@@ -89,6 +89,10 @@
     on a composite widget). The emitted `object_hold_owner(return_value, ZEND_THIS)` makes the
     returned *handle* keep `$this`'s handle alive - the object counterpart of `BOXED_OWNERS`,
     held between handles so a parent already owning its child is not turned into a leak.
+  - `RETURNS_OWNED_BY_SELF` — the same for a final class `$this` holds a reference on
+    (`webkit_web_view_get_find_controller()`): `object_borrow_from_owner()` also gives the handle a
+    plain reference instead of the toggle one, so the owner's GObject never holds the handle and
+    no cycle runs through C.
   Every emitted parameter carries its argument checks: a `utf8` string gets
   `phpgtk::check_utf8()` (no embedded NUL, valid UTF-8 - a `filename` does not, it is bytes and
   `Z_PARAM_PATH_STR` already refuses the NUL), and an integer narrower than `zend_long` or

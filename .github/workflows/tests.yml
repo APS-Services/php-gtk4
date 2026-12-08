@@ -327,6 +327,21 @@ jobs:
             phpunit-events.txt
           if-no-files-found: ignore
 
+      # The phpt files that need WebKit (shutdown-borrowed-owner.phpt) skip in every other job.
+      - name: Run run-tests.php (tests/phpt)
+        run: ./ci.sh --only=phpt
+
+      - name: Upload failing phpt output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phpt-failures-php8.5-webkit
+          path: |
+            tests/phpt/*.out
+            tests/phpt/*.diff
+            tests/phpt/*.log
+          if-no-files-found: ignore
+
   # Every other job runs with GL off (tests/run.sh), so GTK draws with cairo - not what an
   # application gets on real hardware, where GTK picks its GL renderer. This leg runs the whole
   # PHPUnit suite on that renderer, on Mesa's software rasterizer (llvmpipe) under Xvfb:

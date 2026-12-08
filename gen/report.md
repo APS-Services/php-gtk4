@@ -1669,6 +1669,8 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.Widget`: activate_action, allocate, insert_action_group
 - `JavaScriptCore.Value`: constructor_call, function_call, object_invoke_method
 - `Pango.GlyphString`: set_size
+- `WebKit.CookieManager`: set_persistent_storage
+- `WebKit.NetworkSession`: get_cookie_manager
 - `WebKit.ScriptDialog`: close
 - `WebKit.WebContext`: register_uri_scheme
 - `WebKit.WebResource`: get_data_finish

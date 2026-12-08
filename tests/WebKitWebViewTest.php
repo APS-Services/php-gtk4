@@ -261,6 +261,24 @@ final class WebKitWebViewTest extends GtkTestCase
         $controller->search_finish();
     }
 
+    /**
+     * The find controller keeps a bare pointer to its view and reads it in its dispose: one that
+     * outlived the view PHP dropped ended the process when it went too.
+     */
+    public function testTheFindControllerKeepsItsViewAlive(): void
+    {
+        $view = new WebKitWebView(WebKitNetworkSession::new_ephemeral());
+        $controller = $view->get_find_controller();
+        self::assertSame($controller, $view->get_find_controller(), 'one handle while PHP holds it');
+        $weak = \WeakReference::create($view);
+        unset($view);
+        self::assertSame($weak->get(), $controller->get_web_view(), 'the controller keeps its view');
+
+        unset($controller);  // the crash was here
+
+        self::assertNull($weak->get(), 'and lets it go: the view does not hold the handle in turn');
+    }
+
     public function testASnapshotIsATexture(): void
     {
         $view = $this->loaded();

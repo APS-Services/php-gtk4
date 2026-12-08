@@ -469,7 +469,7 @@ PHPUnit suite *and* `./ci.sh --only=phpt` for PHP 8.5 and 8.6 — NTS always, **
 and a release runs it regardless), on Ubuntu 24.04 (`fail-fast: false`;
 failing `.out`/`.diff` files upload as the `phpt-failures-php*-<ts>` artifact), plus `sanitizers`
 (`ci.sh --only=valgrind` + `--only=asan`) and a
-`webkit` job on 8.5 (`--enable-gtk4-webkit` build, load and the whole PHPUnit suite — the only run
+`webkit` job on 8.5 (`--enable-gtk4-webkit` build, load, the PHPUnit suite and phpt — the only run
 in which the `WebKit*`/`JSC*` classes and their tests exist — plus `WebKitWebViewTest` once more on the GL
 renderer, where a snapshot must render instead of skipping), a `gl` job on 8.5 (the whole PHPUnit suite
 on GTK's GL renderer, `GTK4_TEST_GL=1`, Mesa's llvmpipe under Xvfb: every other run draws with cairo, the
@@ -555,7 +555,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   the *handles*, not the GObjects, because a parent already owns its child and a GObject-level
   back-reference would be an uncollectable cycle — `get_gc` shows it to the collector, and the
   owner's `get_gc` reports the held child handles it is the parent of, the edge that runs
-  through C (`OwnerCycleTest`); a boxed value holds its owner's *handle* for the same reason; the
+  through C (`OwnerCycleTest`); `object_borrow_from_owner()` (`RETURNS_OWNED_BY_SELF`) for a final
+  class the owner holds a reference on (a web view's find controller, a session's cookie manager):
+  the handle takes a plain reference instead, so that cycle never forms; a boxed value holds its
+  owner's *handle* for the same reason; the
   GType-name → `zend_class_entry` registry; `wrap()`/`unwrap()`/
   `PHPGTK_SELF`; when the instance's own class is unregistered but it implements a registered
   *interface* whose generated `Gtk4\<Interface>Object` fallback extends the nearest registered

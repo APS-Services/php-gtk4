@@ -56,6 +56,16 @@ inline Object *object_from_zval(const zval *zv) {
 // parent widget), the one edge Zend cannot see by itself. Emitted by the generator for the
 // members listed in RETURNS_HOLD_SELF; a second call with the same owner is a no-op.
 void object_hold_owner(zval *handle, zval *owner);
+// object_hold_owner() for an object its owner holds a reference on and that keeps only a bare
+// pointer back - a WebKitNetworkSession's cookie manager, a web view's find controller, whose
+// dispose reads the owner. The handle holds a PLAIN reference from then on, like a threaded
+// type's: with the toggle reference the owner's GObject would hold the handle (`held`) and the
+// handle the owner's, a cycle through C that get_gc can only break for widgets, so every
+// session whose manager PHP ever asked for lived until request shutdown. The object remembers
+// its owner (a GWeakRef in qdata), so a handle wrap() makes for it later - the instance a signal
+// or an async callback hands over - borrows the same way. Only for final classes, which have no
+// PHP state the hold would have to keep. Emitted for RETURNS_OWNED_BY_SELF.
+void object_borrow_from_owner(zval *handle, zval *owner);
 
 // A converted property value against the pspec's own bounds (a float's minimum/maximum, an
 // enum's members): GLib would otherwise refuse it with a warning and keep the old value, telling

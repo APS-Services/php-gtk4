@@ -9,7 +9,9 @@ use Gtk4\GCancellable;
 use Gtk4\GError;
 use Gtk4\GLib;
 use Gtk4\SoupCookie;
+use Gtk4\WebKitCookieAcceptPolicy;
 use Gtk4\WebKitCookieManager;
+use Gtk4\WebKitCookiePersistentStorage;
 use Gtk4\WebKitNetworkSession;
 
 /**
@@ -63,7 +65,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         return $cookies;
     }
 
-    /** The session has to outlive the manager, so both are held for the length of a test. */
+    /** The session of manager(), held for the length of a test. */
     private ?WebKitNetworkSession $session = null;
 
     private function manager(): WebKitCookieManager
@@ -211,5 +213,96 @@ final class WebKitCookieManagerTest extends GtkTestCase
         });
 
         self::assertInstanceOf(GError::class, $outcome, 'a cancelled fetch is an error, not []');
+    }
+
+    /**
+     * An ephemeral session keeps its cookies in memory, and WebKit only refuses a file for them
+     * with a GLib CRITICAL: the binding refuses it first, as the object being in the wrong state.
+     */
+    public function testAnEphemeralSessionRefusesPersistentStorage(): void
+    {
+        $manager = WebKitNetworkSession::new_ephemeral()->get_cookie_manager();
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('ephemeral session');
+        $manager->set_persistent_storage(sys_get_temp_dir() . '/php-gtk4-cookies', WebKitCookiePersistentStorage::Text);
+    }
+
+    /** A persistent session takes the file; its own private directory, not the real profile. */
+    public function testAPersistentSessionTakesPersistentStorage(): void
+    {
+        $profile = sys_get_temp_dir() . '/php-gtk4-cookies-' . bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($profile, 0o700));
+        // the network process may still write there after the test; remove it at the very end
+        register_shutdown_function(static function () use ($profile): void {
+            exec('rm -rf ' . escapeshellarg($profile));
+        });
+        $this->session = new WebKitNetworkSession("$profile/data", "$profile/cache");
+        self::assertFalse($this->session->is_ephemeral());
+
+        $this->session->get_cookie_manager()
+            ->set_persistent_storage("$profile/cookies.txt", WebKitCookiePersistentStorage::Text);
+        $this->addToAssertionCount(1);  // no exception and no GLib CRITICAL (GtkTestCase)
+    }
+
+    /**
+     * The manager's dispose reads its session, which only keeps a bare pointer to it: a manager
+     * that outlived the session PHP dropped ended the process when it went too. Its handle keeps
+     * the session's alive (object_hold_owner()).
+     */
+    public function testTheManagerKeepsItsSessionAlive(): void
+    {
+        $manager = WebKitNetworkSession::new_ephemeral()->get_cookie_manager();
+        $manager->set_accept_policy(WebKitCookieAcceptPolicy::Never);
+        self::assertSame([], self::cookiesOf($manager), 'the session is still there to answer');
+        unset($manager);  // the crash was here
+        $this->addToAssertionCount(1);  // the next test asserts the hold itself
+    }
+
+    /**
+     * And the session goes as soon as both are dropped, without waiting for a collection: the
+     * manager's handle holds a plain reference, so the session's GObject never holds it in turn.
+     */
+    public function testASessionWhoseManagerWasAskedForIsStillFreed(): void
+    {
+        $session = WebKitNetworkSession::new_ephemeral();
+        $session->get_cookie_manager()->set_accept_policy(WebKitCookieAcceptPolicy::Never);
+        $manager = $session->get_cookie_manager();
+        self::assertSame($manager, $session->get_cookie_manager(), 'one handle while PHP holds it');
+        $weak = \WeakReference::create($session);
+        unset($session);
+        self::assertNotNull($weak->get(), 'the manager keeps it');
+
+        unset($manager);
+
+        self::assertNull($weak->get());
+    }
+
+    /**
+     * A manager handed to a callback is a new handle once the getter's has gone (wrap() of the
+     * source object): it keeps the session alive the same way (core/object, rewrap_borrowed()).
+     */
+    public function testAManagerHandedToACallbackKeepsItsSessionAlive(): void
+    {
+        $session = WebKitNetworkSession::new_ephemeral();
+        $kept = null;
+        $session->get_cookie_manager()->add_cookie(self::cookie(), null, static function (
+            WebKitCookieManager $m,
+            GAsyncResult $result,
+        ) use (&$kept): void {
+            $m->add_cookie_finish($result);
+            $kept = $m;
+        });
+        self::pump(static function () use (&$kept): bool {
+            return $kept !== null;
+        });
+        self::assertInstanceOf(WebKitCookieManager::class, $kept);
+        $weak = \WeakReference::create($session);
+        unset($session);
+        self::assertNotNull($weak->get(), 'the callback\'s manager keeps it');
+
+        $kept = null;  // the crash was here when the session had gone first
+
+        self::assertNull($weak->get());
     }
 }

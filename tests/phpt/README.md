@@ -35,7 +35,7 @@ What is here, by the rule above:
 | ---- | ------------------------------ |
 | `error-log-signal`, `error-log-callback`, `error-log-async-callback`, `error-handler-throws` | the uncaught-handler warning text, including which method an exception is blamed on |
 | `error-rethrow-fatal`, `error-rethrow-mainloop` | a Throwable that escapes, and the exit code it leaves |
-| `shutdown-teardown`, `shutdown-subtype`, `shutdown-io-watch` | what request shutdown does with closures, a live PHP subclass and an armed I/O watch |
+| `shutdown-teardown`, `shutdown-subtype`, `shutdown-io-watch`, `shutdown-borrowed-owner` | what request shutdown does with closures, a live PHP subclass, an armed I/O watch and a handle that holds its owner |
 | `variant-recursion-guard` | two inputs that used to be a SIGSEGV |
 | `application-run-argv-tostring` | a GLib warning raised while an exception is pending, which Zend never hands to a PHP error handler |
 | `init-no-display`, `widget-no-display`, `widget-display-from-application`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--`, on no display at all, or on who opens it |

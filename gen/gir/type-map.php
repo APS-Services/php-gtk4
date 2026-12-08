@@ -1494,6 +1494,10 @@ final class TypeMap
                 ...(isset(RETURNS_HOLD_SELF[$f->cid])
                     ? ['object_hold_owner(return_value, ZEND_THIS);  // '
                         . RETURNS_HOLD_SELF[$f->cid]]
+                    : []),
+                ...(isset(RETURNS_OWNED_BY_SELF[$f->cid])
+                    ? ['object_borrow_from_owner(return_value, ZEND_THIS);  // '
+                        . RETURNS_OWNED_BY_SELF[$f->cid]]
                     : [])]];
         }
         if ($node->kind === 'record' && $node->gtypeName !== null && $this->types->known($t->name)) {

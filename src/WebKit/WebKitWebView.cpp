@@ -532,6 +532,8 @@ ZEND_METHOD(Gtk4_WebKitWebView, get_find_controller) {
   WebKitWebView *self = PHPGTK_SELF(WebKitWebView, WEBKIT_TYPE_WEB_VIEW);
   WebKitFindController *phpgtk_ret = webkit_web_view_get_find_controller(self);
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  object_borrow_from_owner(return_value,
+                           ZEND_THIS);  // the find controller's dispose reads its web view
 }
 
 /**

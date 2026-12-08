@@ -61,6 +61,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- `WebKitCookieManager::set_persistent_storage()` on the cookie manager of an ephemeral `WebKitNetworkSession`
+  throws a `LogicException`: such a session keeps its cookies in memory, and WebKit ignored the call with a
+  GLib critical. A cookie manager keeps its `WebKitNetworkSession` alive, and a `WebKitFindController` its
+  `WebKitWebView`: one that outlived the session or view PHP had dropped ended the process when it went too.
+
 - `WebKitScriptDialog::close()` inside a `script-dialog` handler no longer ends the process: the dialog now
   closes at the main loop's next turn, with the answer `confirm_set_confirmed()` or `prompt_set_text()` gave.
   The confirm and prompt methods refuse, with a `LogicException`, a dialog of another kind, where WebKit

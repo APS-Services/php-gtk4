@@ -41,6 +41,19 @@ GQuark handle_quark() {
   static GQuark q = g_quark_from_static_string("php-gtk4-handle");
   return q;
 }
+
+// qdata key of a GObject object_borrow_from_owner() handed out: a GWeakRef to its owner.
+GQuark borrowed_from_quark() {
+  static GQuark q = g_quark_from_static_string("php-gtk4-borrowed-from");
+  return q;
+}
+
+// GDestroyNotify of that qdata.
+void free_weak_ref(gpointer data) {
+  auto *weak = static_cast<GWeakRef *>(data);
+  g_weak_ref_clear(weak);
+  g_free(weak);
+}
 }  // namespace
 
 // The handle registered on a GObject (qdata), nullptr if none.
@@ -263,9 +276,34 @@ zend_object *create_object(zend_class_entry *ce) {
   return &self->std;
 }
 
+// A handle that holds `o` as owner keeps it alive, so free_obj() only meets one while that
+// handle goes too - a collected cycle, or shutdown, which frees in slot order. Their objects go
+// first, deepest first (a box's child web view's find controller before the view), while the
+// owner each points into is still there. An owner link outlives the C relation it came from (a
+// child moved elsewhere keeps naming its old parent), so two boxes that were each other's child
+// in turn name each other: `seen` stops the walk where it comes round.
+void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen) {
+  seen.insert(o);
+  std::vector<Object *> dependents;
+  for (Object *dep : GTK4_G(owner_holders)) {
+    if (Z_OBJ(dep->owner) == o && dep->obj != nullptr && !seen.contains(&dep->std)) {
+      dependents.push_back(dep);
+    }
+  }
+  for (Object *dep : dependents) {
+    if (seen.contains(&dep->std)) continue;  // reached through an earlier sibling meanwhile
+    detach_dependents(&dep->std, seen);
+    detach(dep);
+  }
+}
+
 // free_obj handler: release the C object, then the standard zend_object parts.
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
+  if (!GTK4_G(owner_holders).empty()) {
+    std::unordered_set<const zend_object *> seen;
+    detach_dependents(o, seen);
+  }
   detach(self);
   if (Z_TYPE(self->owner) == IS_OBJECT) GTK4_G(owner_holders).erase(self);
   zval_ptr_dtor(&self->owner);  // the owner outlives us by exactly this reference
@@ -526,9 +564,33 @@ void object_hold_owner(zval *handle, zval *owner) {
   if (Z_OBJ_P(handle) == Z_OBJ_P(owner)) return;  // a getter that answered with itself
   Object *self = object_from_zval(handle);
   if (Z_TYPE(self->owner) == IS_OBJECT && Z_OBJ(self->owner) == Z_OBJ_P(owner)) return;
-  zval_ptr_dtor(&self->owner);  // reparented: the new owner is the one that matters now
+  // reparented: the new owner is the one that matters now. Swapped in before the old one is
+  // released, whose free_obj would otherwise still find this handle among its dependents.
+  zval old_owner;
+  ZVAL_COPY_VALUE(&old_owner, &self->owner);
   ZVAL_COPY(&self->owner, owner);
+  zval_ptr_dtor(&old_owner);
   GTK4_G(owner_holders).insert(self);  // for the owner's get_gc
+}
+
+// object_hold_owner(), and the handle trades its toggle reference for a plain one: see the header.
+void object_borrow_from_owner(zval *handle, zval *owner) {
+  object_hold_owner(handle, owner);
+  if (handle == nullptr || owner == nullptr || Z_TYPE_P(handle) != IS_OBJECT) return;
+  Object *self = object_from_zval(handle);
+  GObject *owner_obj = Z_TYPE_P(owner) == IS_OBJECT ? object_from_zval(owner)->obj : nullptr;
+  if (self->obj == nullptr || owner_obj == nullptr) return;
+  // remembered on the GObject, so a handle wrap() makes later (a signal's instance) borrows too
+  if (g_object_get_qdata(self->obj, borrowed_from_quark()) == nullptr) {
+    auto *weak = g_new0(GWeakRef, 1);
+    g_weak_ref_init(weak, owner_obj);
+    g_object_set_qdata_full(self->obj, borrowed_from_quark(), weak, free_weak_ref);
+  }
+  if (!self->toggled) return;
+  g_object_ref(self->obj);
+  g_object_remove_toggle_ref(self->obj, on_toggle, self);
+  self->toggled = false;
+  release_hold(self);  // after the swap: whatever the toggle notify did, no hold is left
 }
 
 // MINIT: build the shared handler table for all GObject classes.
@@ -639,6 +701,20 @@ zend_class_entry *class_for_gtype_name(const char *gtype_name) {
 // ---------------------------------------------------------------- conversions
 
 namespace {
+// A new handle on an object a getter once handed out through object_borrow_from_owner(): it
+// borrows from the same owner, or it would outlive it like the getter's handle did before.
+void rewrap_borrowed(zval *rv) {
+  GObject *obj = object_from_zval(rv)->obj;
+  auto *weak = static_cast<GWeakRef *>(g_object_get_qdata(obj, borrowed_from_quark()));
+  GObject *owner_obj = weak != nullptr ? G_OBJECT(g_weak_ref_get(weak)) : nullptr;
+  if (owner_obj == nullptr) return;
+  zval owner;
+  wrap(owner_obj, &owner);
+  g_object_unref(owner_obj);  // g_weak_ref_get()'s; the owner handle holds its own
+  object_borrow_from_owner(rv, &owner);
+  zval_ptr_dtor(&owner);
+}
+
 // wrap() and wrap_new(): the existing handle (qdata) or a new one of the nearest registered class.
 void wrap_as(GObject *obj, zval *rv, bool sink) {
   if (obj == nullptr) {
@@ -658,6 +734,7 @@ void wrap_as(GObject *obj, zval *rv, bool sink) {
         return;
       }
       take(object_from_zval(rv), obj, sink);
+      rewrap_borrowed(rv);
       return;
     }
   }

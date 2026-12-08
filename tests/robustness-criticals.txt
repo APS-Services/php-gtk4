@@ -102,10 +102,6 @@ Gtk4\GdkDisplay::translate_key#values	optional
 # WebKit asserts that a reply is still unanswered and offers no way to ask; the sweep's reply was
 # answered by the handler that captured it (GtkInstances::capture()).
 Gtk4\WebKitScriptMessageReply::return_error_message#arguments
-# WebKit asserts that a cookie manager's session is persistent before it moves its cookies to a
-# file, and a cookie manager does not say which session it belongs to; the sweep's is the one of
-# GtkInstances::webView(), an ephemeral session so that nothing reaches the real profile.
-Gtk4\WebKitCookieManager::set_persistent_storage#arguments
 # A drop can only be finished while it is being dropped and answered until it is finished;
 # GDK keeps the state private, and the sweep's drop (GtkInstances::captureInput()) is finished.
 Gtk4\GdkDrop::finish#arguments

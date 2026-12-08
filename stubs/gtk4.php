@@ -37624,7 +37624,12 @@ final class WebKitCookieManager extends GObject
     {
         unset($policy);
     }
-    /** Set non-session cookies. */
+    /**
+     * Set non-session cookies.
+     *
+     * A LogicException on the manager of an ephemeral session, which keeps its cookies in memory
+     * and has no persistent storage to set.
+     */
     public function set_persistent_storage(string $filename, WebKitCookiePersistentStorage $storage): void
     {
         unset($filename);
@@ -38866,11 +38871,6 @@ final class WebKitNetworkSession extends GObject
         unset($uri);
         return null;
     }
-    /** Get the #WebKitCookieManager of $session. */
-    public function get_cookie_manager(): WebKitCookieManager
-    {
-        return null;
-    }
     /** Get whether Intelligent Tracking Prevention (ITP) is enabled or not. */
     public function get_itp_enabled(): bool
     {
@@ -38944,6 +38944,15 @@ final class WebKitNetworkSession extends GObject
     public function set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void
     {
         unset($policy);
+    }
+    /**
+     * Get the #WebKitCookieManager of $session.
+     *
+     * The manager keeps $session alive for as long as PHP holds it.
+     */
+    public function get_cookie_manager(): WebKitCookieManager
+    {
+        return null;
     }
 }
 /**
