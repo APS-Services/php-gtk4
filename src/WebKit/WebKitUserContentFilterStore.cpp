@@ -300,7 +300,10 @@ ZEND_METHOD(Gtk4_WebKitUserContentFilterStore, save) {
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      g_bytes_unref(source_b);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       callback_new(&fci_callback.function_name, "WebKitUserContentFilterStore::save");
@@ -376,7 +379,10 @@ ZEND_METHOD(Gtk4_WebKitUserContentFilterStore, save_from_file) {
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (file_f != nullptr) g_object_unref(file_f);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       callback_new(&fci_callback.function_name, "WebKitUserContentFilterStore::save_from_file");

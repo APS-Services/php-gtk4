@@ -24,12 +24,12 @@ ZEND_METHOD(Gtk4_GtkDropTargetAsync, __construct) {
     formats_b = unwrap_boxed(formats, GDK_TYPE_CONTENT_FORMATS);
     if (formats_b == nullptr) RETURN_THROWS();
   }
-  if (formats_b != nullptr) formats_b = g_boxed_copy(GDK_TYPE_CONTENT_FORMATS, formats_b);
   if (!phpgtk::check_flags(GDK_TYPE_DRAG_ACTION, actions, 2)) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, "formats", static_cast<GdkContentFormats *>(formats_b),
                              "actions", static_cast<GdkDragAction>(actions), nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (formats_b != nullptr) formats_b = g_boxed_copy(GDK_TYPE_CONTENT_FORMATS, formats_b);
     obj = G_OBJECT(gtk_drop_target_async_new(static_cast<GdkContentFormats *>(formats_b),
                                              static_cast<GdkDragAction>(actions)));
   }

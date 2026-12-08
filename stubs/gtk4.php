@@ -2258,6 +2258,14 @@ class GdkClipboard extends GObject
     {
         return false;
     }
+    /** Asynchronously requests an input stream to read the $clipboard's contents from. */
+    public function read_async(array $mime_types, int $io_priority, ?GCancellable $cancellable, callable $callback): void
+    {
+        unset($mime_types);
+        unset($io_priority);
+        unset($cancellable);
+        unset($callback);
+    }
     /** Asynchronously request the $clipboard contents converted to a string. */
     public function read_text_async(?GCancellable $cancellable, callable $callback): void
     {
@@ -2310,20 +2318,6 @@ class GdkClipboard extends GObject
     {
         unset($result);
         return false;
-    }
-    /**
-     * Asynchronously requests an input stream to read the $clipboard's contents from.
-     *
-     * Generated but for the empty-list check: GDK asserts `mime_types[0] != NULL` and never calls
-     * the callback, so an empty list - what an unfiltered `array_filter()` leaves behind - is a read
-     * that silently never finishes.
-     */
-    public function read_async(array $mime_types, int $io_priority, ?GCancellable $cancellable, callable $callback): void
-    {
-        unset($mime_types);
-        unset($io_priority);
-        unset($cancellable);
-        unset($callback);
     }
     /**
      * Put $value on the clipboard, typed as $type (inferred from $value when omitted).
@@ -28972,6 +28966,70 @@ class GtkToggleButton extends GtkButton implements GtkActionable
     }
 }
 /**
+ * `GtkTooltip` is an object representing a widget tooltip.
+ */
+class GtkTooltip extends GObject
+{
+    /** A GtkTooltip with default properties (GTK's own constructor is varargs-only; set the properties afterwards). */
+    public function __construct()
+    {
+    }
+    /**
+     * Replaces the widget packed into the tooltip with $custom_widget. $custom_widget does not get
+     * destroyed when the tooltip goes away. By default a box with a `GtkImage` and `GtkLabel` is
+     * embedded in the tooltip, which can be configured using gtk_tooltip_set_markup() and
+     * gtk_tooltip_set_icon().
+     */
+    public function set_custom(?GtkWidget $custom_widget): void
+    {
+        unset($custom_widget);
+    }
+    /**
+     * Sets the icon of the tooltip (which is in front of the text) to be $paintable. If $paintable
+     * is `null`, the image will be hidden.
+     */
+    public function set_icon(?GdkPaintable $paintable): void
+    {
+        unset($paintable);
+    }
+    /**
+     * Sets the icon of the tooltip (which is in front of the text) to be the icon indicated by
+     * $gicon with the size indicated by $size. If $gicon is `null`, the image will be hidden.
+     */
+    public function set_icon_from_gicon(?GIcon $gicon): void
+    {
+        unset($gicon);
+    }
+    /**
+     * Sets the icon of the tooltip (which is in front of the text) to be the icon indicated by
+     * $icon_name with the size indicated by $size. If $icon_name is `null`, the image will be
+     * hidden.
+     */
+    public function set_icon_from_icon_name(?string $icon_name): void
+    {
+        unset($icon_name);
+    }
+    /** Sets the text of the tooltip to be $markup. */
+    public function set_markup(?string $markup): void
+    {
+        unset($markup);
+    }
+    /** Sets the text of the tooltip to be $text. */
+    public function set_text(?string $text): void
+    {
+        unset($text);
+    }
+    /**
+     * Sets the area of the widget, where the contents of this tooltip apply, to be $rect (in
+     * widget coordinates). This is especially useful for properly setting tooltips on
+     * `GtkTreeView` rows and cells, `GtkIconViews`, etc.
+     */
+    public function set_tip_area(GdkRectangle $rect): void
+    {
+        unset($rect);
+    }
+}
+/**
  * `GtkTreeExpander` is a widget that provides an expander for a list.
  *
  * @property ?GtkWidget $child
@@ -30284,6 +30342,20 @@ class GtkWidget extends GObject
     public function vfunc_move_focus(GtkDirectionType $direction): void
     {
         unset($direction);
+    }
+    /**
+     * Native `query_tooltip` (WidgetClass.query_tooltip): the GTK implementation below any PHP
+     * subclass, for `parent::vfunc_query_tooltip()` from an override. Signal emitted when
+     * “has-tooltip” is `true` and the hover timeout has expired with the cursor hovering
+     * “above” widget; or emitted when widget got focus in keyboard mode.
+     */
+    public function vfunc_query_tooltip(int $x, int $y, bool $keyboard_tooltip, GtkTooltip $tooltip): bool
+    {
+        unset($x);
+        unset($y);
+        unset($keyboard_tooltip);
+        unset($tooltip);
+        return false;
     }
     /**
      * Native `realize` (WidgetClass.realize): the GTK implementation below any PHP subclass, for
@@ -34302,7 +34374,7 @@ final class WebKitFileChooserRequest extends GObject
         return [];
     }
     /** Get the filter currently associated with the request. */
-    public function get_mime_types_filter(): GtkFileFilter
+    public function get_mime_types_filter(): ?GtkFileFilter
     {
         return null;
     }

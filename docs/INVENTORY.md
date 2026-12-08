@@ -19,7 +19,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [Gio](#gio) | 53 | <https://docs.gtk.org/gio/> |
 | [Gdk](#gdk) | 53 | <https://docs.gtk.org/gdk4/> |
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
-| [Gtk](#gtk) | 219 | <https://docs.gtk.org/gtk4/> |
+| [Gtk](#gtk) | 220 | <https://docs.gtk.org/gtk4/> |
 | [Pango](#pango) | 29 | <https://docs.gtk.org/Pango/> |
 | [GdkPixbuf](#gdkpixbuf) | 8 | <https://docs.gtk.org/gdk-pixbuf/> |
 | [cairo](#cairo) | 2 | <https://www.cairographics.org/manual/> |
@@ -28,7 +28,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **566** | |
+| **all** | **567** | |
 
 ## GLib
 
@@ -447,6 +447,7 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkTextView` | class | generated | [Gtk.TextView](https://docs.gtk.org/gtk4/class.TextView.html) |
 | `GtkTextWindowType` | enum | generated | [Gtk.TextWindowType](https://docs.gtk.org/gtk4/enum.TextWindowType.html) |
 | `GtkToggleButton` | class | generated | [Gtk.ToggleButton](https://docs.gtk.org/gtk4/class.ToggleButton.html) |
+| `GtkTooltip` | class | generated | [Gtk.Tooltip](https://docs.gtk.org/gtk4/class.Tooltip.html) |
 | `GtkTreeExpander` | class | generated | [Gtk.TreeExpander](https://docs.gtk.org/gtk4/class.TreeExpander.html) |
 | `GtkTreeListModel` | class | generated | [Gtk.TreeListModel](https://docs.gtk.org/gtk4/class.TreeListModel.html) |
 | `GtkTreeListRow` | class | generated | [Gtk.TreeListRow](https://docs.gtk.org/gtk4/class.TreeListRow.html) |

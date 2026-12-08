@@ -1005,13 +1005,12 @@ final class TypeMap
                     "  {$name}_o = unwrap($name, $typeMacro);",
                     "  if ({$name}_o == nullptr) RETURN_THROWS();", '}']
                 : ["GObject *{$name}_o = unwrap($name, $typeMacro);", "if ({$name}_o == nullptr) RETURN_THROWS();"];
-            if ($p->transfer === 'full') {
-                // The callee takes this reference (GIR transfer full); the handle keeps its own.
-                $pre[] = "if ({$name}_o != nullptr) g_object_ref({$name}_o);  // transfer full";
-            }
             array_push($pre, ...$this->childCheck($cid, $name, $argNum));
             return array_merge($r, [
-                'objectVar' => $p->transfer === 'full' ? "{$name}_o" : null,
+                // The callee takes this reference (GIR transfer full); the handle keeps its own.
+                // Taken right before the call ('own'), so no check after it has to give it back.
+                'own' => $p->transfer === 'full'
+                    ? ["if ({$name}_o != nullptr) g_object_ref({$name}_o);  // transfer full"] : [],
                 'phpType' => ($nullable ? '?' : '') . $phpT,
                 'decl' => "zval *$name" . ($nullable ? ' = nullptr' : '') . ';',
                 'zpp' => 'Z_PARAM_OBJECT_OF_CLASS' . ($nullable ? '_OR_NULL' : '') . "($name, $classExpr)",
@@ -1038,6 +1037,8 @@ final class TypeMap
                 'pre' => $pre,
                 'carg' => "{$name}_e",
                 'post' => $p->transfer === 'full' ? [] : ["if ({$name}_e != nullptr) g_error_free({$name}_e);"],
+                // the callee takes it - unless a later argument is refused and the call never comes
+                'abort' => $p->transfer === 'full' ? ["if ({$name}_e != nullptr) g_error_free({$name}_e);"] : [],
             ]);
         }
         if ($node->kind === 'record' && $node->gtypeName !== null && $this->types->known($t->name)) {
@@ -1046,16 +1047,16 @@ final class TypeMap
                 'decl' => "zval *$name" . ($nullable ? ' = nullptr' : '') . ';',
                 'zpp' => 'Z_PARAM_OBJECT_OF_CLASS' . ($nullable ? '_OR_NULL' : '')
                     . "($name, boxed_class_for_type($typeMacro)->ce)",
-                'pre' => array_merge($nullable
+                'pre' => $nullable
                     ? ["gpointer {$name}_b = nullptr;", "if ($name != nullptr) {",
                         "  {$name}_b = unwrap_boxed($name, $typeMacro);",
                         "  if ({$name}_b == nullptr) RETURN_THROWS();", '}']
                     : ["gpointer {$name}_b = unwrap_boxed($name, $typeMacro);",
-                        "if ({$name}_b == nullptr) RETURN_THROWS();"], $p->transfer === 'full'
-                        // The callee consumes this value (a ref for a refcounted record, the
-                        // struct itself otherwise); the handle keeps what it owns.
-                        ? ["if ({$name}_b != nullptr) {$name}_b = g_boxed_copy($typeMacro, {$name}_b);"]
-                        : []),
+                        "if ({$name}_b == nullptr) RETURN_THROWS();"],
+                // The callee consumes this value (a ref for a refcounted record, the struct itself
+                // otherwise); the handle keeps what it owns. Copied right before the call ('own').
+                'own' => $p->transfer === 'full'
+                    ? ["if ({$name}_b != nullptr) {$name}_b = g_boxed_copy($typeMacro, {$name}_b);"] : [],
                 'carg' => "static_cast<{$node->ctype} *>({$name}_b)",
             ]);
         }
@@ -1274,11 +1275,6 @@ final class TypeMap
                         // A PHP subclass gets an instance of its own GType (core/subtype.h); the
                         // constructor arguments become construct properties.
                         $l = ["GObject *obj = {$subtype['call']};"];
-                        if ($subtype['post'] !== []) {
-                            $l[] = 'if (obj != nullptr) {';
-                            array_push($l, ...array_map(fn($x) => "  $x", $subtype['post']));
-                            $l[] = '}';
-                        }
                         $l[] = 'if (obj == nullptr) {';
                         $l[] = '  if (EG(exception) != nullptr) RETURN_THROWS();';
                         $l[] = "  obj = G_OBJECT($call);";

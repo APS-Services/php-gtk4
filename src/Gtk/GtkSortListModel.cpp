@@ -24,22 +24,18 @@ ZEND_METHOD(Gtk4_GtkSortListModel, __construct) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
-  if (model_o != nullptr) g_object_ref(model_o);  // transfer full
   GObject *sorter_o = nullptr;
   if (sorter != nullptr) {
     sorter_o = unwrap(sorter, GTK_TYPE_SORTER);
     if (sorter_o == nullptr) RETURN_THROWS();
   }
-  if (sorter_o != nullptr) g_object_ref(sorter_o);  // transfer full
   GObject *obj =
       subtype_new(ZEND_THIS, "model", model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
                   "sorter", sorter_o != nullptr ? GTK_SORTER(sorter_o) : nullptr, nullptr);
-  if (obj != nullptr) {
-    if (model_o != nullptr) g_object_unref(model_o);
-    if (sorter_o != nullptr) g_object_unref(sorter_o);
-  }
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (model_o != nullptr) g_object_ref(model_o);    // transfer full
+    if (sorter_o != nullptr) g_object_ref(sorter_o);  // transfer full
     obj = G_OBJECT(gtk_sort_list_model_new(model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
                                            sorter_o != nullptr ? GTK_SORTER(sorter_o) : nullptr));
   }

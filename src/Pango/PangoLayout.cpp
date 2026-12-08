@@ -51,7 +51,10 @@ ZEND_METHOD(Gtk4_PangoLayout, deserialize) {
   GObject *context_o = unwrap(context, PANGO_TYPE_CONTEXT);
   if (context_o == nullptr) RETURN_THROWS();
   GBytes *bytes_b = g_bytes_new(ZSTR_VAL(bytes), ZSTR_LEN(bytes));
-  if (!phpgtk::check_flags(PANGO_TYPE_LAYOUT_DESERIALIZE_FLAGS, flags, 3)) RETURN_THROWS();
+  if (!phpgtk::check_flags(PANGO_TYPE_LAYOUT_DESERIALIZE_FLAGS, flags, 3)) {
+    g_bytes_unref(bytes_b);
+    RETURN_THROWS();
+  }
   GError *error = nullptr;
   PangoLayout *call_result = pango_layout_deserialize(
       PANGO_CONTEXT(context_o), bytes_b, static_cast<PangoLayoutDeserializeFlags>(flags), &error);

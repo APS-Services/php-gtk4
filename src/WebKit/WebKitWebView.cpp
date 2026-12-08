@@ -95,23 +95,33 @@ ZEND_METHOD(Gtk4_WebKitWebView, call_async_javascript_function) {
     if (arguments_v == nullptr) RETURN_THROWS();
     g_variant_ref_sink(arguments_v);
   }
-  if (world_name != nullptr && !phpgtk::check_utf8(world_name, 4)) RETURN_THROWS();
-  if (source_uri != nullptr && !phpgtk::check_utf8(source_uri, 5)) RETURN_THROWS();
+  if (world_name != nullptr && !phpgtk::check_utf8(world_name, 4)) {
+    if (arguments_v != nullptr) g_variant_unref(arguments_v);
+    RETURN_THROWS();
+  }
+  if (source_uri != nullptr && !phpgtk::check_utf8(source_uri, 5)) {
+    if (arguments_v != nullptr) g_variant_unref(arguments_v);
+    RETURN_THROWS();
+  }
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (arguments_v != nullptr) g_variant_unref(arguments_v);
+      RETURN_THROWS();
+    }
+  }
+  const bool precondition_0 =
+      length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(body));
+  if (!precondition_0) {
+    if (arguments_v != nullptr) g_variant_unref(arguments_v);
+    zend_argument_value_error(2, "must be -1 or at most the length of the body");
+    RETURN_THROWS();
   }
   Callback *cb_callback = ZEND_FCI_INITIALIZED(fci_callback)
                               ? callback_new(&fci_callback.function_name,
                                              "WebKitWebView::call_async_javascript_function")
                               : nullptr;
-  const bool precondition_0 =
-      length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(body));
-  if (!precondition_0) {
-    zend_argument_value_error(2, "must be -1 or at most the length of the body");
-    RETURN_THROWS();
-  }
   webkit_web_view_call_async_javascript_function(
       self, ZSTR_VAL(body), static_cast<gssize>(length), arguments_v,
       world_name != nullptr ? ZSTR_VAL(world_name) : nullptr,
@@ -325,16 +335,16 @@ ZEND_METHOD(Gtk4_WebKitWebView, evaluate_javascript) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
     if (cancellable_o == nullptr) RETURN_THROWS();
   }
-  Callback *cb_callback =
-      ZEND_FCI_INITIALIZED(fci_callback)
-          ? callback_new(&fci_callback.function_name, "WebKitWebView::evaluate_javascript")
-          : nullptr;
   const bool precondition_0 =
       length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(script));
   if (!precondition_0) {
     zend_argument_value_error(2, "must be -1 or at most the length of the script");
     RETURN_THROWS();
   }
+  Callback *cb_callback =
+      ZEND_FCI_INITIALIZED(fci_callback)
+          ? callback_new(&fci_callback.function_name, "WebKitWebView::evaluate_javascript")
+          : nullptr;
   webkit_web_view_evaluate_javascript(
       self, ZSTR_VAL(script), static_cast<gssize>(length),
       world_name != nullptr ? ZSTR_VAL(world_name) : nullptr,
@@ -1016,9 +1026,18 @@ ZEND_METHOD(Gtk4_WebKitWebView, load_bytes) {
   ZEND_PARSE_PARAMETERS_END();
   WebKitWebView *self = PHPGTK_SELF(WebKitWebView, WEBKIT_TYPE_WEB_VIEW);
   GBytes *bytes_b = g_bytes_new(ZSTR_VAL(bytes), ZSTR_LEN(bytes));
-  if (mime_type != nullptr && !phpgtk::check_utf8(mime_type, 2)) RETURN_THROWS();
-  if (encoding != nullptr && !phpgtk::check_utf8(encoding, 3)) RETURN_THROWS();
-  if (base_uri != nullptr && !phpgtk::check_utf8(base_uri, 4)) RETURN_THROWS();
+  if (mime_type != nullptr && !phpgtk::check_utf8(mime_type, 2)) {
+    g_bytes_unref(bytes_b);
+    RETURN_THROWS();
+  }
+  if (encoding != nullptr && !phpgtk::check_utf8(encoding, 3)) {
+    g_bytes_unref(bytes_b);
+    RETURN_THROWS();
+  }
+  if (base_uri != nullptr && !phpgtk::check_utf8(base_uri, 4)) {
+    g_bytes_unref(bytes_b);
+    RETURN_THROWS();
+  }
   webkit_web_view_load_bytes(self, bytes_b, mime_type != nullptr ? ZSTR_VAL(mime_type) : nullptr,
                              encoding != nullptr ? ZSTR_VAL(encoding) : nullptr,
                              base_uri != nullptr ? ZSTR_VAL(base_uri) : nullptr);
@@ -1240,11 +1259,17 @@ ZEND_METHOD(Gtk4_WebKitWebView, save_to_file) {
   WebKitWebView *self = PHPGTK_SELF(WebKitWebView, WEBKIT_TYPE_WEB_VIEW);
   GFile *file_f = g_file_new_for_commandline_arg(ZSTR_VAL(file));
   gint save_mode_v = 0;
-  if (!enum_from_php(save_mode, WEBKIT_TYPE_SAVE_MODE, &save_mode_v)) RETURN_THROWS();
+  if (!enum_from_php(save_mode, WEBKIT_TYPE_SAVE_MODE, &save_mode_v)) {
+    if (file_f != nullptr) g_object_unref(file_f);
+    RETURN_THROWS();
+  }
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (file_f != nullptr) g_object_unref(file_f);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       ZEND_FCI_INITIALIZED(fci_callback)

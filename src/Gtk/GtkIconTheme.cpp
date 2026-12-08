@@ -219,12 +219,27 @@ ZEND_METHOD(Gtk4_GtkIconTheme, lookup_icon) {
     fallbacks_v = strv_from_php(fallbacks);
     if (fallbacks_v == nullptr) RETURN_THROWS();
   }
-  if (!phpgtk::check_range<int>(size, 3)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(scale, 4)) RETURN_THROWS();
-  if (!phpgtk::check_domain(scale, 1, ZEND_LONG_MAX, 4)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(size, 3)) {
+    if (fallbacks_v != nullptr) g_strfreev(fallbacks_v);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(scale, 4)) {
+    if (fallbacks_v != nullptr) g_strfreev(fallbacks_v);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_domain(scale, 1, ZEND_LONG_MAX, 4)) {
+    if (fallbacks_v != nullptr) g_strfreev(fallbacks_v);
+    RETURN_THROWS();
+  }
   gint direction_v = 0;
-  if (!enum_from_php(direction, GTK_TYPE_TEXT_DIRECTION, &direction_v)) RETURN_THROWS();
-  if (!phpgtk::check_flags(GTK_TYPE_ICON_LOOKUP_FLAGS, flags, 6)) RETURN_THROWS();
+  if (!enum_from_php(direction, GTK_TYPE_TEXT_DIRECTION, &direction_v)) {
+    if (fallbacks_v != nullptr) g_strfreev(fallbacks_v);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_flags(GTK_TYPE_ICON_LOOKUP_FLAGS, flags, 6)) {
+    if (fallbacks_v != nullptr) g_strfreev(fallbacks_v);
+    RETURN_THROWS();
+  }
   GtkIconPaintable *call_result = gtk_icon_theme_lookup_icon(
       self, ZSTR_VAL(icon_name), const_cast<const char **>(fallbacks_v), static_cast<int>(size),
       static_cast<int>(scale), static_cast<GtkTextDirection>(direction_v),

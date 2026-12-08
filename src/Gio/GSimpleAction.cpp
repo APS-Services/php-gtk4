@@ -25,6 +25,7 @@ ZEND_METHOD(Gtk4_GSimpleAction, __construct) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(parameter_type))) {
       zend_argument_value_error(2, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(parameter_type));
+      if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
       RETURN_THROWS();
     }
     parameter_type_t = g_variant_type_new(ZSTR_VAL(parameter_type));
@@ -64,6 +65,7 @@ ZEND_METHOD(Gtk4_GSimpleAction, new_stateful) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(parameter_type))) {
       zend_argument_value_error(2, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(parameter_type));
+      if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
       RETURN_THROWS();
     }
     parameter_type_t = g_variant_type_new(ZSTR_VAL(parameter_type));
@@ -71,7 +73,10 @@ ZEND_METHOD(Gtk4_GSimpleAction, new_stateful) {
   GVariant *state_v = nullptr;
   if (state != nullptr && Z_TYPE_P(state) != IS_NULL) {
     state_v = php_to_variant(state, nullptr);
-    if (state_v == nullptr) RETURN_THROWS();
+    if (state_v == nullptr) {
+      if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
+      RETURN_THROWS();
+    }
     g_variant_ref_sink(state_v);
   }
   GSimpleAction *call_result =

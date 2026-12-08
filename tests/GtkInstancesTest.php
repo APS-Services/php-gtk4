@@ -116,7 +116,16 @@ final class GtkInstancesTest extends GtkTestCase
         }
         $instance = $class === GtkWindow::class ? $this->window() : GtkInstances::make($class);
         if ($instance === null && isset(GtkInstances::ENVIRONMENTAL[$class])) {
-            self::markTestSkipped("$class: " . GtkInstances::ENVIRONMENTAL[$class]);
+            $reason = GtkInstances::ENVIRONMENTAL[$class];
+            if ($reason !== GtkInstances::NEEDS_FAKE_INPUT || !GtkInstances::canFakeInput()) {
+                self::markTestSkipped("$class: $reason");
+            }
+            self::fail(
+                "fake input works here, yet it handed out no $class: the sweeps lose it under a reason that is "
+                    . 'not true on this machine' . (GtkInstances::captureProblems() === []
+                    ? ''
+                    : '; ' . implode('; ', GtkInstances::captureProblems())),
+            );
         }
         self::assertInstanceOf(
             $class,

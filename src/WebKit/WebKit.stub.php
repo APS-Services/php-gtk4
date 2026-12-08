@@ -789,7 +789,7 @@ final class WebKitFileChooserRequest extends GObject
     public function get_mime_types(): array {}
 
     /** Get the filter currently associated with the request. */
-    public function get_mime_types_filter(): GtkFileFilter {}
+    public function get_mime_types_filter(): ?GtkFileFilter {}
 
     /** Whether the file chooser should allow selecting multiple files. */
     public function get_select_multiple(): bool {}

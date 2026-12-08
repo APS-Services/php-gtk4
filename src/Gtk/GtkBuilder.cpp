@@ -233,9 +233,14 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_file) {
   zend_string *filename_abs = phpgtk::absolute_filename(filename, 1);
   if (filename_abs == nullptr) RETURN_THROWS();
   char **object_ids_v = strv_from_php(object_ids);
-  if (object_ids_v == nullptr) RETURN_THROWS();
+  if (object_ids_v == nullptr) {
+    if (filename_abs != nullptr) zend_string_release(filename_abs);
+    RETURN_THROWS();
+  }
   const bool precondition_0 = zend_hash_num_elements(Z_ARRVAL_P(object_ids)) > 0;
   if (!precondition_0) {
+    if (filename_abs != nullptr) zend_string_release(filename_abs);
+    g_strfreev(object_ids_v);
     zend_argument_value_error(2, "must name at least one object");
     RETURN_THROWS();
   }
@@ -271,6 +276,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_resource) {
   if (object_ids_v == nullptr) RETURN_THROWS();
   const bool precondition_0 = zend_hash_num_elements(Z_ARRVAL_P(object_ids)) > 0;
   if (!precondition_0) {
+    g_strfreev(object_ids_v);
     zend_argument_value_error(2, "must name at least one object");
     RETURN_THROWS();
   }

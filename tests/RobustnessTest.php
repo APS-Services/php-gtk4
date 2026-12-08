@@ -293,7 +293,8 @@ final class RobustnessTest extends GtkTestCase
 
     protected function tearDown(): void
     {
-        $key = $this->sweeping;
+        // a sweep skipped for want of a target ran nothing: its pin is neither met nor stale
+        $key = $this->status()->isSkipped() ? '' : $this->sweeping;
         GtkInstances::release();
         $seen = $this->gtkCriticals();
         $this->sweeping = '';
@@ -475,7 +476,6 @@ final class RobustnessTest extends GtkTestCase
     private const SIGNAL_VALUE_UNREACHABLE = [
         'gpointer' => 'a raw pointer; G_TYPE_POINTER is unsupported on purpose (CLAUDE.md)',
         'GdkEventSequence' => 'emit() takes only one the gesture tracks, and only input starts one',
-        'GtkTooltip' => 'not bound: only GTK makes one, for query-tooltip, and PHP has no class for it',
         'GApplicationCommandLine' => 'not bound: only GApplication makes one, for command-line',
         'GVariantDict' => 'not bound: only GApplication makes one, for handle-local-options',
         'GdkToplevelSize' => 'not bound: only GDK makes one, for GdkToplevel::compute-size',
@@ -570,11 +570,12 @@ final class RobustnessTest extends GtkTestCase
             self::markTestSkipped("opens GTK's inspector: a second application in the process, watching "
                 . 'every widget the rest of the suite creates and destroys');
         }
-        if ($signal === 'script-dialog' && $target instanceof \Gtk4\WebKitWebView) {
-            // Claimed by a handler, so WebKit's default one does not run: it puts a dialog widget
-            // into the shared view that nothing closes, and WebKit's dispose leaves it there - a
-            // GTK warning in whichever later test the view happens to be finalized in.
-            $target->connect('script-dialog', static fn(): bool => true);
+        if (in_array($signal, ['script-dialog', 'run-file-chooser'], true) && $target instanceof \Gtk4\WebKitWebView) {
+            // Claimed by a handler, so WebKit's default one does not run. For a script dialog it
+            // puts a dialog widget into the shared view that nothing closes, and WebKit's dispose
+            // leaves it there - a GTK warning in whichever later test the view happens to be
+            // finalized in; for a file chooser it opens a file dialog window.
+            $target->connect($signal, static fn(): bool => true);
         }
         try {
             $target->emit($signal, ...$valid);   // what a script may mean: survived, or refused

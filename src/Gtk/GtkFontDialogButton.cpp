@@ -25,14 +25,11 @@ ZEND_METHOD(Gtk4_GtkFontDialogButton, __construct) {
     dialog_o = unwrap(dialog, GTK_TYPE_FONT_DIALOG);
     if (dialog_o == nullptr) RETURN_THROWS();
   }
-  if (dialog_o != nullptr) g_object_ref(dialog_o);  // transfer full
   GObject *obj = subtype_new(ZEND_THIS, "dialog",
                              dialog_o != nullptr ? GTK_FONT_DIALOG(dialog_o) : nullptr, nullptr);
-  if (obj != nullptr) {
-    if (dialog_o != nullptr) g_object_unref(dialog_o);
-  }
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (dialog_o != nullptr) g_object_ref(dialog_o);  // transfer full
     obj = G_OBJECT(
         gtk_font_dialog_button_new(dialog_o != nullptr ? GTK_FONT_DIALOG(dialog_o) : nullptr));
   }

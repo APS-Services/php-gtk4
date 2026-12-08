@@ -86,6 +86,7 @@ ZEND_METHOD(Gtk4_GNotification, add_button_with_target) {
   }
   const bool precondition_0 = g_str_has_prefix(ZSTR_VAL(action), "app.");
   if (!precondition_0) {
+    if (target_v != nullptr) g_variant_unref(target_v);
     zend_argument_value_error(2, "must name an application action (app.<name>)");
     RETURN_THROWS();
   }
@@ -174,6 +175,7 @@ ZEND_METHOD(Gtk4_GNotification, set_default_action_and_target) {
   }
   const bool precondition_0 = g_str_has_prefix(ZSTR_VAL(action), "app.");
   if (!precondition_0) {
+    if (target_v != nullptr) g_variant_unref(target_v);
     zend_argument_value_error(1, "must name an application action (app.<name>)");
     RETURN_THROWS();
   }

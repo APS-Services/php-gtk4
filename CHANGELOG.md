@@ -20,6 +20,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   disabled; a toggle or check button follows a boolean state, toggles sharing a string state form a radio
   group.
 
+- `GtkTooltip`: a `query-tooltip` handler (or a `vfunc_query_tooltip()` override) gets the tooltip to fill -
+  `set_text()`, `set_markup()`, an icon, a custom widget, and `set_tip_area()` for the part of the widget the
+  answer is for - instead of a plain `GObject` without methods.
+
 ### Changed
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
@@ -34,6 +38,17 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `ValueError`. `WebKitDownload::get_response()`, `WebKitURIResponse::get_http_headers()` and
   `WebKitURISchemeRequest::get_http_body()` are declared nullable: they answer `null` before a response, for
   a response that did not come over HTTP and for a request without a body.
+
+- `GdkDrop::read_async()` refuses an empty list of mime types with a `ValueError`, like
+  `GdkClipboard::read_async()`: GDK never called the callback. A generated method whose arguments are
+  refused no longer leaks what it had already converted (a string list, a variant, bytes, a path, a callback,
+  the copy or reference a callee takes over) until the end of the process.
+
+- `new GtkTooltip()`, `new WebKitSettings()` and `new WebKitWebContext()` without a display throw an `Error`
+  like a widget's constructor, instead of crashing inside GTK. `WebKitFileChooserRequest::get_mime_types_filter()`
+  is declared nullable: a file input without `accept` has none. `emit('finished')` on a
+  `WebKitColorChooserRequest` is refused with a `LogicException`: WebKit emits it from `finish()` and
+  `cancel()`, and a second one released the request a second time.
 
 - `emit()` refuses, with a `LogicException`, the signals GTK emits itself while it changes state
   (`GtkWidget`'s `realize`, `unrealize`, `map`, `unmap`, `show`, `hide`; `GtkApplication`'s `window-added`,

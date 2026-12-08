@@ -109,6 +109,7 @@ ZEND_METHOD(Gtk4_GtkStringList, splice) {
   }
   const bool precondition_0 = position + n_removals <= g_list_model_get_n_items(G_LIST_MODEL(self));
   if (!precondition_0) {
+    if (additions_v != nullptr) g_strfreev(additions_v);
     zend_argument_value_error(2, "must not remove past the end of the list");
     RETURN_THROWS();
   }

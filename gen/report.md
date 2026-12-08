@@ -1068,7 +1068,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `vfunc compute_expand` — parameter vexpand_p is a pointer to a scalar without direction
 - `vfunc css_changed` — parameter `change` of type Gtk.CssStyleChange
 - `vfunc hide` — deprecated (4.10)
-- `vfunc query_tooltip` — parameter `tooltip` of type Gtk.Tooltip
 - `vfunc show` — deprecated (4.10)
 
 ## GtkWindow
@@ -1597,7 +1596,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## Overrides in effect
 
-- `Gdk.Clipboard`: read_async, set_value
+- `Gdk.Clipboard`: set_value
 - `Gdk.ContentFormats`: __construct, contain_gtype, get_gtypes, get_mime_types
 - `Gdk.ContentProvider`: get_value, new_for_value
 - `Gdk.Display`: open
@@ -1807,6 +1806,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkTextTagTable.cpp`
 - `Gtk/GtkTextView.cpp`
 - `Gtk/GtkToggleButton.cpp`
+- `Gtk/GtkTooltip.cpp`
 - `Gtk/GtkTreeExpander.cpp`
 - `Gtk/GtkTreeListModel.cpp`
 - `Gtk/GtkTreeListRow.cpp`
@@ -2128,6 +2128,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `tests/Generated/GtkTextTagTableSmokeTest.php`
 - `tests/Generated/GtkTextViewSmokeTest.php`
 - `tests/Generated/GtkToggleButtonSmokeTest.php`
+- `tests/Generated/GtkTooltipSmokeTest.php`
 - `tests/Generated/GtkTreeExpanderSmokeTest.php`
 - `tests/Generated/GtkUriLauncherSmokeTest.php`
 - `tests/Generated/GtkViewportSmokeTest.php`

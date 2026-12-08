@@ -70,7 +70,10 @@ ZEND_METHOD(Gtk4_WebKitUserScript, __construct) {
   char **block_list_v = nullptr;
   if (block_list != nullptr) {
     block_list_v = strv_from_php(block_list);
-    if (block_list_v == nullptr) RETURN_THROWS();
+    if (block_list_v == nullptr) {
+      if (allow_list_v != nullptr) g_strfreev(allow_list_v);
+      RETURN_THROWS();
+    }
   }
   gpointer obj = webkit_user_script_new(
       ZSTR_VAL(source), static_cast<WebKitUserContentInjectedFrames>(injected_frames_v),
@@ -127,7 +130,10 @@ ZEND_METHOD(Gtk4_WebKitUserScript, new_for_world) {
   char **block_list_v = nullptr;
   if (block_list != nullptr) {
     block_list_v = strv_from_php(block_list);
-    if (block_list_v == nullptr) RETURN_THROWS();
+    if (block_list_v == nullptr) {
+      if (allow_list_v != nullptr) g_strfreev(allow_list_v);
+      RETURN_THROWS();
+    }
   }
   gpointer phpgtk_ret = webkit_user_script_new_for_world(
       ZSTR_VAL(source), static_cast<WebKitUserContentInjectedFrames>(injected_frames_v),

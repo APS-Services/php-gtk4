@@ -18,6 +18,7 @@ use Gtk4\GtkFileDialog;
 use Gtk4\GtkPrintOperation;
 use Gtk4\GtkPrintOperationAction;
 use Gtk4\GtkStringList;
+use Gtk4\GtkTooltip;
 use Gtk4\GtkUriLauncher;
 use Gtk4\GtkWidget;
 use Gtk4\GtkWindow;
@@ -57,6 +58,7 @@ attempt('uri launcher', fn() => (new GtkUriLauncher('https://example.org'))->lau
 attempt('content formats', fn() => (new GdkContentFormats(['text/plain']))->union_serialize_mime_types());
 attempt('inspector', fn() => GtkWindow::set_interactive_debugging(true));
 attempt('print', fn() => (new GtkPrintOperation())->run(GtkPrintOperationAction::Print, null));
+attempt('tooltip', fn() => new GtkTooltip());   // builds its window while it is constructed
 
 // every widget class `new` can build: none may get past the check
 $swept = 0;
@@ -79,6 +81,24 @@ foreach ((new ReflectionExtension('gtk4'))->getClassNames() as $class) {
 }
 var_dump($swept > 40, $missed);
 
+// every other class `new` can build: none may crash inside GTK (one that needs the display refuses,
+// like the tooltip above, and WebKit's settings and context in a WebKit build). In a WebKit build,
+// the first one that starts JavaScriptCore notes on stderr that it takes over a signal handler (%A).
+$others = 0;
+foreach ((new ReflectionExtension('gtk4'))->getClassNames() as $class) {
+    $r = new ReflectionClass($class);
+    if (!$r->isInstantiable() || $r->isEnum() || $r->isSubclassOf(GtkWidget::class) || $class === GtkWidget::class
+        || $r->getConstructor()?->getNumberOfRequiredParameters()) {
+        continue;
+    }
+    $others++;
+    try {
+        new $class();
+    } catch (Error) {
+    }
+}
+var_dump($others > 100);
+
 // what needs no display still works
 echo (new GtkStringList(['a', 'b']))->get_n_items(), "\n";
 var_dump(GdkDisplay::open(':12345'));
@@ -90,7 +110,7 @@ $op->set_export_filename($pdf);
 var_dump($op->run(GtkPrintOperationAction::Export, null), filesize($pdf) > 0);
 unlink($pdf);
 ?>
---EXPECT--
+--EXPECTF--
 GtkWindow::__construct(): no display - build widgets once Gtk4\Gtk::init() returned true, or from a GtkApplication's startup or activate
 display before init: Error GdkDisplay::open(): GTK is not initialised - call Gtk4\Gtk::init() first
 bool(false)
@@ -105,9 +125,11 @@ uri launcher: Error GtkUriLauncher::launch(): no display
 content formats: Error GdkContentFormats::union_serialize_mime_types(): no display
 inspector: Error GtkWindow::set_interactive_debugging(): no display
 print: Error GtkPrintOperation::run(): no display
+tooltip: Error GtkTooltip::__construct(): no display
 bool(true)
 array(0) {
 }
+%Abool(true)
 2
 NULL
 enum(Gtk4\GtkPrintOperationResult::Apply)

@@ -120,6 +120,7 @@ ZEND_METHOD(Gtk4_GMenuItem, get_attribute_value) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
       zend_argument_value_error(2, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(expected_type));
+      if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
       RETURN_THROWS();
     }
     expected_type_t = g_variant_type_new(ZSTR_VAL(expected_type));

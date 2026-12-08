@@ -25,15 +25,12 @@ ZEND_METHOD(Gtk4_GtkColumnViewColumn, __construct) {
     factory_o = unwrap(factory, GTK_TYPE_LIST_ITEM_FACTORY);
     if (factory_o == nullptr) RETURN_THROWS();
   }
-  if (factory_o != nullptr) g_object_ref(factory_o);  // transfer full
   GObject *obj =
       subtype_new(ZEND_THIS, "title", title != nullptr ? ZSTR_VAL(title) : nullptr, "factory",
                   factory_o != nullptr ? GTK_LIST_ITEM_FACTORY(factory_o) : nullptr, nullptr);
-  if (obj != nullptr) {
-    if (factory_o != nullptr) g_object_unref(factory_o);
-  }
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (factory_o != nullptr) g_object_ref(factory_o);  // transfer full
     obj = G_OBJECT(gtk_column_view_column_new(
         title != nullptr ? ZSTR_VAL(title) : nullptr,
         factory_o != nullptr ? GTK_LIST_ITEM_FACTORY(factory_o) : nullptr));

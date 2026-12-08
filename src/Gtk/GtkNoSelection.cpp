@@ -22,14 +22,11 @@ ZEND_METHOD(Gtk4_GtkNoSelection, __construct) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
-  if (model_o != nullptr) g_object_ref(model_o);  // transfer full
   GObject *obj = subtype_new(ZEND_THIS, "model",
                              model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr, nullptr);
-  if (obj != nullptr) {
-    if (model_o != nullptr) g_object_unref(model_o);
-  }
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (model_o != nullptr) g_object_ref(model_o);  // transfer full
     obj = G_OBJECT(gtk_no_selection_new(model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr));
   }
   if (obj == nullptr) {

@@ -142,6 +142,7 @@ void uri_scheme_request_clear(GObject *owner) {
  */
 ZEND_METHOD(Gtk4_WebKitWebContext, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("WebKitWebContext::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -185,6 +186,7 @@ ZEND_METHOD(Gtk4_WebKitWebContext, add_path_to_sandbox) {
   if (path_abs == nullptr) RETURN_THROWS();
   if (!(g_file_test(ZSTR_VAL(path_abs), G_FILE_TEST_EXISTS))) {
     zend_argument_value_error(1, "must be an existing path");
+    if (path_abs != nullptr) zend_string_release(path_abs);
     RETURN_THROWS();
   }
   webkit_web_context_add_path_to_sandbox(self, ZSTR_VAL(path_abs), read_only);

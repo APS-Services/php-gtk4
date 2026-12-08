@@ -263,6 +263,8 @@
   phpgtk::register_class("GtkTextTag", ce_GtkTextTag, GTK_TYPE_TEXT_TAG);
   zend_class_entry *ce_GtkTextTagTable = register_class_Gtk4_GtkTextTagTable(ce_GObject);
   phpgtk::register_class("GtkTextTagTable", ce_GtkTextTagTable, GTK_TYPE_TEXT_TAG_TABLE);
+  zend_class_entry *ce_GtkTooltip = register_class_Gtk4_GtkTooltip(ce_GObject);
+  phpgtk::register_class("GtkTooltip", ce_GtkTooltip, GTK_TYPE_TOOLTIP);
   zend_class_entry *ce_GtkTreeListRow = register_class_Gtk4_GtkTreeListRow(ce_GObject);
   phpgtk::register_class("GtkTreeListRow", ce_GtkTreeListRow, GTK_TYPE_TREE_LIST_ROW);
   zend_class_entry *ce_GtkUriLauncher = register_class_Gtk4_GtkUriLauncher(ce_GObject);

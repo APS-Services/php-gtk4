@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 5283c978caf4474bf4248e3fe74a3b26a9e2f81f */
+ * Stub hash: 6c2d33ba0c5ff3bc6f79aab31741a5dd856f0b98 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -6490,6 +6490,30 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkToggleButton_set_detailed_action_name arginfo_class_Gtk4_GtkActionableObject_set_detailed_action_name
 
+#define arginfo_class_Gtk4_GtkTooltip___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTooltip_set_custom, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, custom_widget, Gtk4\\GtkWidget, 1)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkTooltip_set_icon arginfo_class_Gtk4_GtkImage_set_from_paintable
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTooltip_set_icon_from_gicon, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, gicon, Gtk4\\GIcon, 1)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkTooltip_set_icon_from_icon_name arginfo_class_Gtk4_GtkAboutDialog_set_logo_icon_name
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTooltip_set_markup, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, markup, IS_STRING, 1)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkTooltip_set_text arginfo_class_Gtk4_GtkEntry_set_placeholder_text
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTooltip_set_tip_area, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, rect, Gtk4\\GdkRectangle, 0)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_GtkTreeExpander___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
 #define arginfo_class_Gtk4_GtkTreeExpander_get_child arginfo_class_Gtk4_GtkAboutDialog_get_focus
@@ -6981,9 +7005,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_set_state_f
 	ZEND_ARG_TYPE_INFO(0, clear, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_set_tooltip_markup, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, markup, IS_STRING, 1)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkWidget_set_tooltip_markup arginfo_class_Gtk4_GtkTooltip_set_markup
 
 #define arginfo_class_Gtk4_GtkWidget_set_tooltip_text arginfo_class_Gtk4_GtkEntry_set_placeholder_text
 
@@ -7052,6 +7074,13 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_vfunc_move_focus, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, direction, Gtk4\\GtkDirectionType, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_vfunc_query_tooltip, 0, 4, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, x, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, y, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, keyboard_tooltip, _IS_BOOL, 0)
+	ZEND_ARG_OBJ_INFO(0, tooltip, Gtk4\\GtkTooltip, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkWidget_vfunc_realize arginfo_class_Gtk4_GtkAboutDialog_realize
@@ -9251,6 +9280,14 @@ ZEND_METHOD(Gtk4_GtkToggleButton, new_with_mnemonic);
 ZEND_METHOD(Gtk4_GtkToggleButton, get_active);
 ZEND_METHOD(Gtk4_GtkToggleButton, set_active);
 ZEND_METHOD(Gtk4_GtkToggleButton, set_group);
+ZEND_METHOD(Gtk4_GtkTooltip, __construct);
+ZEND_METHOD(Gtk4_GtkTooltip, set_custom);
+ZEND_METHOD(Gtk4_GtkTooltip, set_icon);
+ZEND_METHOD(Gtk4_GtkTooltip, set_icon_from_gicon);
+ZEND_METHOD(Gtk4_GtkTooltip, set_icon_from_icon_name);
+ZEND_METHOD(Gtk4_GtkTooltip, set_markup);
+ZEND_METHOD(Gtk4_GtkTooltip, set_text);
+ZEND_METHOD(Gtk4_GtkTooltip, set_tip_area);
 ZEND_METHOD(Gtk4_GtkTreeExpander, __construct);
 ZEND_METHOD(Gtk4_GtkTreeExpander, get_child);
 ZEND_METHOD(Gtk4_GtkTreeExpander, get_hide_expander);
@@ -9448,6 +9485,7 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_map);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_measure);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_mnemonic_activate);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_move_focus);
+ZEND_METHOD(Gtk4_GtkWidget, vfunc_query_tooltip);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_realize);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_root);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_set_focus_child);
@@ -12416,6 +12454,18 @@ static const zend_function_entry class_Gtk4_GtkToggleButton_methods[] = {
 	ZEND_FE_END
 };
 
+static const zend_function_entry class_Gtk4_GtkTooltip_methods[] = {
+	ZEND_ME(Gtk4_GtkTooltip, __construct, arginfo_class_Gtk4_GtkTooltip___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_custom, arginfo_class_Gtk4_GtkTooltip_set_custom, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_icon, arginfo_class_Gtk4_GtkTooltip_set_icon, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_icon_from_gicon, arginfo_class_Gtk4_GtkTooltip_set_icon_from_gicon, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_icon_from_icon_name, arginfo_class_Gtk4_GtkTooltip_set_icon_from_icon_name, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_markup, arginfo_class_Gtk4_GtkTooltip_set_markup, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_text, arginfo_class_Gtk4_GtkTooltip_set_text, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTooltip, set_tip_area, arginfo_class_Gtk4_GtkTooltip_set_tip_area, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
 static const zend_function_entry class_Gtk4_GtkTreeExpander_methods[] = {
 	ZEND_ME(Gtk4_GtkTreeExpander, __construct, arginfo_class_Gtk4_GtkTreeExpander___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTreeExpander, get_child, arginfo_class_Gtk4_GtkTreeExpander_get_child, ZEND_ACC_PUBLIC)
@@ -12646,6 +12696,7 @@ static const zend_function_entry class_Gtk4_GtkWidget_methods[] = {
 	ZEND_ME(Gtk4_GtkWidget, vfunc_measure, arginfo_class_Gtk4_GtkWidget_vfunc_measure, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, vfunc_mnemonic_activate, arginfo_class_Gtk4_GtkWidget_vfunc_mnemonic_activate, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, vfunc_move_focus, arginfo_class_Gtk4_GtkWidget_vfunc_move_focus, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkWidget, vfunc_query_tooltip, arginfo_class_Gtk4_GtkWidget_vfunc_query_tooltip, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, vfunc_realize, arginfo_class_Gtk4_GtkWidget_vfunc_realize, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, vfunc_root, arginfo_class_Gtk4_GtkWidget_vfunc_root, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, vfunc_set_focus_child, arginfo_class_Gtk4_GtkWidget_vfunc_set_focus_child, ZEND_ACC_PUBLIC)
@@ -15971,6 +16022,16 @@ static zend_class_entry *register_class_Gtk4_GtkToggleButton(zend_class_entry *c
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkToggleButton", class_Gtk4_GtkToggleButton_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GtkButton, 0);
 	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkActionable);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GtkTooltip(zend_class_entry *class_entry_Gtk4_GObject)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkTooltip", class_Gtk4_GtkTooltip_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
 
 	return class_entry;
 }

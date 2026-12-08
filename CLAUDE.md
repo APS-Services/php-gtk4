@@ -311,21 +311,23 @@ display, and calls `Gtk::init()` once.
   suite covers those classes by default; CI is the other way round - only the `webkit` job has
   them, and every other job proves the build without them still works. Run both when touching
   them (`GTK4_CONFIGURE_ARGS= ./ci.sh --only=build,test` is the one without).
-- **`tests/GtkInstances.php` is the shared sweep target factory**: one named branch per class
-  that `new` cannot build (an abstract base, a handle only GTK hands out, a constructor argument
-  the generic path cannot invent), used by both generic sweeps — `RobustnessTest` and
-  `TypeDeclarationTest` — so a class is either live in both or skipped by both. Adding a branch
-  puts a whole method surface under both; `GtkInstances::UNREACHABLE` names what nothing can
-  build and why (real input events, a drag, the widget-interface `*Object` fallbacks `wrap()`
-  never reaches), and those reasons are what the remaining skips print. A fallback whose methods
-  only alias its interfaces, each implemented by a class the factory builds, is no gap and no
-  test case: `isInterfaceFallback()` leaves it out of both sweeps, and `GtkInstancesTest` proves
-  the aliasing. `release()` (called from both tearDowns) drops the owners a handle needs alive.
-  What WebKit only hands out while a page runs (policy decisions, a script dialog, a form
-  submission, permission requests, a URI scheme request, ...) comes from `captured()`: once per
-  process a web view loads a page served from a PHP URI scheme and a `http://localhost/` page,
-  denies every permission (nothing real is opened) and keeps what each signal handed out and
-  what the finished loads give; `captureProblems()` says why one is missing.
+- **`tests/GtkInstances.php` is the shared sweep target factory**: one named branch per class that `new`
+  cannot build (an abstract base, a handle only GTK hands out, a constructor argument the generic path
+  cannot invent), used by both generic sweeps — `RobustnessTest` and `TypeDeclarationTest` — so a class is
+  either live in both or skipped by both. Adding a branch puts a whole method surface under both;
+  `GtkInstances::UNREACHABLE` names what nothing can build and why (the touch, touchpad and pad events Xvfb
+  has no device for, the widget-interface `*Object` fallbacks `wrap()` never reaches), and those reasons are
+  what the remaining skips print. A fallback whose methods only alias its interfaces, each implemented by a
+  class the factory builds, is no gap and no test case: `isInterfaceFallback()` leaves it out of both
+  sweeps, and `GtkInstancesTest` proves the aliasing. `release()` (called from both tearDowns) drops the
+  owners a handle needs alive. What WebKit only hands out while a page runs (policy decisions, a script
+  dialog, a form submission, permission requests, a URI scheme request, ...) comes from `captured()`: once
+  per process a web view loads a page served from a PHP URI scheme and a `http://localhost/` page, denies
+  every permission (nothing real is opened) and keeps what each signal handed out and what the finished
+  loads give; `captureProblems()` says why one is missing. What only real input hands out (the key, button,
+  scroll and focus events, a drag and its drop, WebKit's choosers, option menu, hit test and the
+  permissions a click allows) comes from XTEST input into a presented window (`tests/XInput.php`), and is
+  `ENVIRONMENTAL` where the X11 backend, ext-ffi or libXtst is missing.
 - The two `Gtk::testing_*` hooks — `testing_iterate_nested()` (a GTK-internal nested main loop)
   and `testing_run_dispose()` — are compiled into **every** build. They exist for tests that need
   C-driven behaviour PHP cannot produce; their docblocks say they are not part of the supported

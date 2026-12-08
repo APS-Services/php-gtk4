@@ -448,7 +448,10 @@ ZEND_METHOD(Gtk4_GOutputStream, write_bytes) {
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      g_bytes_unref(bytes_b);
+      RETURN_THROWS();
+    }
   }
   GError *error = nullptr;
   gssize call_result = g_output_stream_write_bytes(
@@ -501,11 +504,17 @@ ZEND_METHOD(Gtk4_GOutputStream, write_bytes_async) {
   ZEND_PARSE_PARAMETERS_END();
   GOutputStream *self = PHPGTK_SELF(GOutputStream, G_TYPE_OUTPUT_STREAM);
   GBytes *bytes_b = g_bytes_new(ZSTR_VAL(bytes), ZSTR_LEN(bytes));
-  if (!phpgtk::check_range<int>(io_priority, 2)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(io_priority, 2)) {
+    g_bytes_unref(bytes_b);
+    RETURN_THROWS();
+  }
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      g_bytes_unref(bytes_b);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       ZEND_FCI_INITIALIZED(fci_callback)

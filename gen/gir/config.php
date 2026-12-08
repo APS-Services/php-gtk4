@@ -172,6 +172,7 @@ const NULLABLE_RETURNS = [
     'webkit_download_get_response' => 'NULL until the download has a response',
     'webkit_uri_response_get_http_headers' => 'NULL for a response that did not come over HTTP',
     'webkit_uri_scheme_request_get_http_body' => 'NULL for a request without a body',
+    'webkit_file_chooser_request_get_mime_types_filter' => 'NULL for a file input without accept',
 ];
 
 /**
@@ -437,6 +438,12 @@ const NEEDS_DISPLAY = [
     'gdk_content_formats_union_serialize_mime_types',
     // opens the inspector window
     'gtk_window_set_interactive_debugging',
+    // Non-widget classes that build something on the display while being constructed: a
+    // tooltip its window, WebKit's settings and context the display's settings. GtkTooltip's
+    // constructor is the generator's own (GIR has none), named `<Ns>.<Type>.__construct`.
+    'Gtk.Tooltip.__construct',
+    'webkit_settings_new',
+    'webkit_web_context_new',
 ];
 
 /**
@@ -486,6 +493,12 @@ const ARG_PRECONDITIONS = [
     // expectation HTTP has
     'soup_message_headers_set_expectations' => [[1, '(expectations & ~SOUP_EXPECTATION_CONTINUE) == 0',
         'must be 0 or SoupExpectation::CONTINUE']],
+    // GDK asserts `mime_types[0] != NULL` and never calls the callback, so an empty list - what an
+    // unfiltered array_filter() leaves behind - is a read that silently never finishes
+    'gdk_clipboard_read_async' => [[1,
+        'zend_hash_num_elements(Z_ARRVAL_P(mime_types)) > 0', 'must name at least one mime type']],
+    'gdk_drop_read_async' => [[1,
+        'zend_hash_num_elements(Z_ARRVAL_P(mime_types)) > 0', 'must name at least one mime type']],
     // an icon with no names, and a localised list with no items, are both assertions
     'g_themed_icon_new_from_names' => [[1,
         'zend_hash_num_elements(Z_ARRVAL_P(iconnames)) > 0', 'must name at least one icon']],

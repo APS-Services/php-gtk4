@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 2c48752f0f6daa775dacd445f921bd9cd1cf3ed6 */
+ * Stub hash: 55b29c7b83faf08e572e214b265e0e4d935a8cce */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -395,7 +395,7 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitFileChooserRequest_get_mime_types arginfo_class_Gtk4_WebKitApplicationInfo_get_version
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitFileChooserRequest_get_mime_types_filter, 0, 0, Gtk4\\GtkFileFilter, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitFileChooserRequest_get_mime_types_filter, 0, 0, Gtk4\\GtkFileFilter, 1)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitFileChooserRequest_get_select_multiple arginfo_class_Gtk4_WebKitAuthenticationRequest_can_save_credentials

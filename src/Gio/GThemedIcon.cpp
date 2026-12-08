@@ -43,6 +43,7 @@ ZEND_METHOD(Gtk4_GThemedIcon, new_from_names) {
   if (iconnames_v == nullptr) RETURN_THROWS();
   const bool precondition_0 = zend_hash_num_elements(Z_ARRVAL_P(iconnames)) > 0;
   if (!precondition_0) {
+    g_strfreev(iconnames_v);
     zend_argument_value_error(1, "must name at least one icon");
     RETURN_THROWS();
   }

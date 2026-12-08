@@ -9,13 +9,13 @@ parameters:
 		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
-			count: 2
+			count: 1
 			path: gen/gir.php
 
 		-
 			message: '#^Binary operation "\." between ''  '' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 4
+			count: 3
 			path: gen/gir.php
 
 		-
@@ -175,12 +175,6 @@ parameters:
 			path: gen/gir.php
 
 		-
-			message: '#^Part \$p\[''objectVar''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 2
-			path: gen/gir.php
-
-		-
 			message: '#^Possibly invalid array key type mixed\.$#'
 			identifier: offsetAccess.invalidOffset
 			count: 2
@@ -291,7 +285,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: gen/gir/type-map.php
 
 		-
@@ -309,7 +303,7 @@ parameters:
 		-
 			message: '#^Part \$x \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 2
+			count: 1
 			path: gen/gir/type-map.php
 
 		-

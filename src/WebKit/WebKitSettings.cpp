@@ -17,6 +17,7 @@ using namespace phpgtk;
  */
 ZEND_METHOD(Gtk4_WebKitSettings, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
+  if (!check_display("WebKitSettings::__construct()")) RETURN_THROWS();
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();

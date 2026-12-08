@@ -25,14 +25,11 @@ ZEND_METHOD(Gtk4_GtkColumnView, __construct) {
     model_o = unwrap(model, GTK_TYPE_SELECTION_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
-  if (model_o != nullptr) g_object_ref(model_o);  // transfer full
   GObject *obj = subtype_new(ZEND_THIS, "model",
                              model_o != nullptr ? GTK_SELECTION_MODEL(model_o) : nullptr, nullptr);
-  if (obj != nullptr) {
-    if (model_o != nullptr) g_object_unref(model_o);
-  }
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (model_o != nullptr) g_object_ref(model_o);  // transfer full
     obj =
         G_OBJECT(gtk_column_view_new(model_o != nullptr ? GTK_SELECTION_MODEL(model_o) : nullptr));
   }
@@ -261,7 +258,6 @@ ZEND_METHOD(Gtk4_GtkColumnView, scroll_to) {
     scroll_b = unwrap_boxed(scroll, GTK_TYPE_SCROLL_INFO);
     if (scroll_b == nullptr) RETURN_THROWS();
   }
-  if (scroll_b != nullptr) scroll_b = g_boxed_copy(GTK_TYPE_SCROLL_INFO, scroll_b);
   const bool precondition_0 =
       gtk_column_view_get_model(self) != nullptr &&
       pos < g_list_model_get_n_items(G_LIST_MODEL(gtk_column_view_get_model(self)));
@@ -269,6 +265,7 @@ ZEND_METHOD(Gtk4_GtkColumnView, scroll_to) {
     zend_argument_value_error(1, "must be the position of an item");
     RETURN_THROWS();
   }
+  if (scroll_b != nullptr) scroll_b = g_boxed_copy(GTK_TYPE_SCROLL_INFO, scroll_b);
   gtk_column_view_scroll_to(self, static_cast<guint>(pos),
                             column_o != nullptr ? GTK_COLUMN_VIEW_COLUMN(column_o) : nullptr,
                             static_cast<GtkListScrollFlags>(flags),

@@ -73,7 +73,7 @@ final class Demo
     public const array SECTIONS = [
         'Widgets' => [
             'GtkWidget', 'GtkWindow', 'GtkRoot', 'GtkBox', 'GtkOrientable', 'GtkButton',
-            'GtkLabel', 'GtkDrawingArea', 'CairoContext', 'CairoSurface', 'GtkSnapshot',
+            'GtkLabel', 'GtkTooltip', 'GtkDrawingArea', 'CairoContext', 'CairoSurface', 'GtkSnapshot',
         ],
         'Toplevel surface' => [
             'GdkToplevel', 'GdkToplevelLayout', 'GdkToplevelState', 'GdkFullscreenMode',

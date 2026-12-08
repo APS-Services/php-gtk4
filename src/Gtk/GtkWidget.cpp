@@ -2637,6 +2637,47 @@ void vfunc_install_move_focus(gpointer klass) {
   GTK_WIDGET_CLASS(klass)->move_focus = vfunc_thunk_move_focus;
 }
 
+// vfunc thunk: GTK_WIDGET_CLASS->query_tooltip -> $this->vfunc_query_tooltip() on a PHP subclass
+gboolean vfunc_thunk_query_tooltip(GtkWidget *self, int x, int y, gboolean keyboard_tooltip,
+                                   GtkTooltip *tooltip) {
+  zval zself;
+  zend_function *fn = subtype_vfunc(G_OBJECT(self), "vfunc_query_tooltip", &zself);
+  if (fn == nullptr) {  // no handle (mid-construction, after shutdown)
+    auto *native = GTK_WIDGET_CLASS(subtype_native_class(G_OBJECT(self)));
+    return native->query_tooltip != nullptr
+               ? native->query_tooltip(self, x, y, keyboard_tooltip, tooltip)
+               : FALSE;
+  }
+  // PHP cannot run with an exception pending, and the default is no answer to
+  // give GTK: park it for the call, as Zend does around a __destruct().
+  const SetAsideException set_aside = set_aside_exception();
+  std::array<zval, 4> args{};
+  zval *argv = args.data();
+  ZVAL_LONG(&argv[0], static_cast<zend_long>(x));
+  ZVAL_LONG(&argv[1], static_cast<zend_long>(y));
+  ZVAL_BOOL(&argv[2], keyboard_tooltip != FALSE);
+  wrap(tooltip != nullptr ? G_OBJECT(tooltip) : nullptr, &argv[3]);
+  zval ret;
+  ZVAL_UNDEF(&ret);
+  gboolean result = FALSE;
+  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data());
+  if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    result = zend_is_true(&ret) ? TRUE : FALSE;
+  }
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  zval_ptr_dtor(&ret);
+  zval_ptr_dtor(&zself);
+  report_pending_exception("GtkWidget::vfunc_query_tooltip");
+  put_back_exception(set_aside);  // the parked one, previous of whatever this threw
+  return result;
+}
+
+// vfunc installer: GTK_WIDGET_CLASS->query_tooltip (called from class_init / iface_init of a PHP
+// subtype)
+void vfunc_install_query_tooltip(gpointer klass) {
+  GTK_WIDGET_CLASS(klass)->query_tooltip = vfunc_thunk_query_tooltip;
+}
+
 // vfunc thunk: GTK_WIDGET_CLASS->realize -> $this->vfunc_realize() on a PHP subclass
 void vfunc_thunk_realize(GtkWidget *self) {
   zval zself;
@@ -3237,6 +3278,46 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_move_focus) {
 }
 
 /**
+ * Gtk4\GtkWidget::vfunc_query_tooltip(int $x, int $y, bool $keyboard_tooltip, GtkTooltip $tooltip):
+ * bool
+ *
+ * Native `query_tooltip` (WidgetClass.query_tooltip): the GTK implementation below any PHP
+ * subclass, for `parent::vfunc_query_tooltip()` from an override. Signal emitted when
+ * “has-tooltip” is `true` and the hover timeout has expired with the cursor hovering
+ * “above” widget; or emitted when widget got focus in keyboard mode.
+ */
+ZEND_METHOD(Gtk4_GtkWidget, vfunc_query_tooltip) {
+  zend_long x;
+  zend_long y;
+  bool keyboard_tooltip;
+  zval *tooltip;
+  ZEND_PARSE_PARAMETERS_START(4, 4)
+  Z_PARAM_LONG(x)
+  Z_PARAM_LONG(y)
+  Z_PARAM_BOOL(keyboard_tooltip)
+  Z_PARAM_OBJECT_OF_CLASS(tooltip, class_for_gtype(GTK_TYPE_TOOLTIP))
+  ZEND_PARSE_PARAMETERS_END();
+  GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
+  if (!is_php_type(G_OBJECT_TYPE(self))) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "GtkWidget::vfunc_query_tooltip(): for parent:: chaining from a PHP subclass "
+        "only; call the public method instead");
+    RETURN_THROWS();
+  }
+  auto *klass = GTK_WIDGET_CLASS(subtype_native_class(G_OBJECT(self)));
+  if (!phpgtk::check_range<int>(x, 1)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(y, 2)) RETURN_THROWS();
+  GObject *tooltip_o = unwrap(tooltip, GTK_TYPE_TOOLTIP);
+  if (tooltip_o == nullptr) RETURN_THROWS();
+  if (klass->query_tooltip == nullptr) {
+    RETURN_FALSE;
+  }
+  RETURN_BOOL(klass->query_tooltip(self, static_cast<int>(x), static_cast<int>(y), keyboard_tooltip,
+                                   GTK_TOOLTIP(tooltip_o)));
+}
+
+/**
  * Gtk4\GtkWidget::vfunc_realize(): void
  *
  * Native `realize` (WidgetClass.realize): the GTK implementation below any PHP subclass, for
@@ -3518,6 +3599,7 @@ void register_vfuncs_GtkWidget() {
   register_vfunc(GTK_TYPE_WIDGET, "measure", vfunc_install_measure);
   register_vfunc(GTK_TYPE_WIDGET, "mnemonic_activate", vfunc_install_mnemonic_activate);
   register_vfunc(GTK_TYPE_WIDGET, "move_focus", vfunc_install_move_focus);
+  register_vfunc(GTK_TYPE_WIDGET, "query_tooltip", vfunc_install_query_tooltip);
   register_vfunc(GTK_TYPE_WIDGET, "realize", vfunc_install_realize);
   register_vfunc(GTK_TYPE_WIDGET, "root", vfunc_install_root);
   register_vfunc(GTK_TYPE_WIDGET, "set_focus_child", vfunc_install_set_focus_child);

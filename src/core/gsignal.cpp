@@ -221,6 +221,7 @@ enum class EmitNeeds : std::uint8_t {
   Root,      // the widget in a window: the handler forwards to get_root()
   Focus,     // a focused widget in the widget's window: GtkPopover passes it on unchecked
   Realized,  // the widget realized, in a shown window (GtkPaned finds no realized panes otherwise)
+  WebKit,    // like Gtk, for a WebKit signal: WebKit emits it itself, from the methods in `hint`
 };
 struct EmitRule {
   GType (*owner)();
@@ -228,6 +229,12 @@ struct EmitRule {
   EmitNeeds needs;
   const char *hint;
 };
+// WebKit's types by name: nothing outside src/WebKit/ may include a WebKit header, and a build
+// without WebKit answers 0, which no signal's owner is.
+GType webkit_color_chooser_request_type() {
+  return g_type_from_name("WebKitColorChooserRequest");
+}
+
 constexpr EmitRule emit_rules[] = {
     {.owner = gtk_widget_get_type,
      .signal = "realize",
@@ -289,6 +296,12 @@ constexpr EmitRule emit_rules[] = {
      .signal = "insert-emoji",
      .needs = EmitNeeds::Realized,
      .hint = nullptr},
+    // WebKit's handler ends the chooser and drops its reference to the request: a second
+    // finished, after the page's chooser has gone, unrefs what is no longer an object
+    {.owner = webkit_color_chooser_request_type,
+     .signal = "finished",
+     .needs = EmitNeeds::WebKit,
+     .hint = "finish(), cancel()"},
 };
 
 // Throws and answers false when `query` is a signal emit_rules refuses on this instance.
@@ -301,6 +314,11 @@ bool emit_allowed(GObject *obj, const GSignalQuery &query) {
       case EmitNeeds::Gtk:
         zend_throw_exception_ex(spl_ce_LogicException, 0,
                                 "emit(): %s::%s is run by GTK (%s), not emitted", owner,
+                                query.signal_name, rule.hint);
+        return false;
+      case EmitNeeds::WebKit:
+        zend_throw_exception_ex(spl_ce_LogicException, 0,
+                                "emit(): %s::%s is run by WebKit (%s), not emitted", owner,
                                 query.signal_name, rule.hint);
         return false;
       case EmitNeeds::Root:

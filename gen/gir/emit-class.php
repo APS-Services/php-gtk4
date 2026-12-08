@@ -121,7 +121,7 @@ trait EmitsClasses
             // skip.txt "Ns.Type.__construct": abstract for GTK's own subclasses only (GdkTexture
             // needs internal state a factory sets; g_object_new() of a subtype aborts on 4.16+).
             $notSubclassable = isset($this->skipList[$n->qname() . '.__construct']);
-            $displayCheck = $this->isWidget($n)
+            $displayCheck = $this->isWidget($n) || in_array($n->qname() . '.__construct', NEEDS_DISPLAY, true)
                 ? "  if (!check_display(\"$php::__construct()\")) RETURN_THROWS();\n" : '';
             if ($notSubclassable) {
                 $this->skip($n, '__construct', 'skip.txt: ' . $this->skipList[$n->qname() . '.__construct']);
@@ -735,15 +735,36 @@ trait EmitsClasses
             array_push($lines, ...array_map(fn($l) => "  $l", $vfuncPre));
             $callArgs[] = 'self';
         }
+        // The callbacks are made after every check below, and what a callee takes over (a
+        // transfer-full reference or copy, 'own') right before the call: neither can fail, and a
+        // check that throws after them would have to give them back. What the other conversions
+        // allocated, a later conversion or check that throws releases itself ($released: the
+        // parameter's 'post', as the normal path does after the call, and its 'abort', what the
+        // callee would have freed), from the line on that has made it.
+        $released = [];
         foreach ($ins as $p) {
-            foreach ($p['pre'] as $l) {
-                $lines[] = '  ' . $l;
+            if (isset($p['cbVar'])) {
+                continue;
             }
+            $own = array_map(
+                fn(string $l): string => "    $l",
+                [...self::linesOf($p, 'post'), ...self::linesOf($p, 'abort')],
+            );
+            $seen = '';
+            assert(is_array($p['pre']));
+            foreach ($p['pre'] as $l) {
+                assert(is_string($l));
+                $ready = array_values(array_filter($own, fn(string $r): bool => self::madeBy($r, $seen, $l)));
+                array_push($lines, ...self::releasingOnThrow('  ' . $l, [...$released, ...$ready]));
+                $seen .= "$l\n";
+            }
+            array_push($released, ...$own);
         }
         foreach (ARG_PRECONDITIONS[$f->cid] ?? [] as $i => [$argNum, $predicate, $wording]) {
             // a named bool rather than `if (!(a || b))`: clang-tidy would rewrite the latter
             $lines[] = "  const bool precondition_$i = $predicate;";
             $lines[] = "  if (!precondition_$i) {";
+            array_push($lines, ...$released);
             $lines[] = "    zend_argument_value_error($argNum, \"$wording\");";
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
@@ -752,6 +773,7 @@ trait EmitsClasses
             [$predicate, $wording] = SELF_PRECONDITIONS[$f->cid];
             $lines[] = "  const bool state_holds = $predicate;";
             $lines[] = '  if (!state_holds) {';
+            array_push($lines, ...$released);
             $lines[] = '    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): ' . $wording . '",';
             $lines[] = '                            ZSTR_VAL(EX(func)->common.function_name));';
             $lines[] = '    RETURN_THROWS();';
@@ -761,12 +783,26 @@ trait EmitsClasses
             $parent = SELF_UNPARENTED_OR[$f->cid] . '_o';
             $lines[] = '  if (gtk_widget_get_parent(GTK_WIDGET(self)) != nullptr &&';
             $lines[] = "      gtk_widget_get_parent(GTK_WIDGET(self)) != GTK_WIDGET($parent)) {";
+            array_push($lines, ...$released);
             $lines[] = '    zend_throw_exception_ex(spl_ce_LogicException, 0,';
             $lines[] = '                            "%s(): this %s already has a parent, and not the one given",';
             $lines[] = '                            ZSTR_VAL(EX(func)->common.function_name),';
             $lines[] = '                            G_OBJECT_TYPE_NAME(self));';
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
+        }
+        foreach ($ins as $p) {
+            if (isset($p['cbVar'])) {
+                assert(is_array($p['pre']));
+                foreach ($p['pre'] as $l) {
+                    assert(is_string($l));
+                    $lines[] = '  ' . $l;
+                }
+            }
+        }
+        $owned = [];
+        foreach ($ins as $p) {
+            array_push($owned, ...self::linesOf($p, 'own'));
         }
         $posts = [];
         foreach ($ins as $p) {
@@ -780,7 +816,8 @@ trait EmitsClasses
         // left NULL is a no-op, but the arguments still have to be what the slot would take. It
         // returns early, so what the conversions allocated (a GError) is released there too.
         if ($vfuncChecked !== []) {
-            $released = array_map(fn($l) => "  $l", $posts);
+            $aborts = array_merge(...array_map(fn($p) => self::linesOf($p, 'abort'), $ins));
+            $released = array_map(fn($l) => "  $l", [...$posts, ...$aborts]);
             $vfuncChecked = [$vfuncChecked[0], ...$released, ...array_slice($vfuncChecked, 1)];
         }
         array_push($lines, ...array_map(fn($l) => "  $l", $vfuncChecked));
@@ -814,6 +851,26 @@ trait EmitsClasses
         if ($posts !== []) {
             $body = self::spliceCall($body, $call, $posts, $f->ret->ctype);
         }
+        // What the callee takes over is taken right before it is called: on a PHP subclass the
+        // constructor goes through g_object_new(), which copies or refs the values itself.
+        if ($owned !== []) {
+            assert(is_array($body));
+            $at = null;
+            $callLine = '';
+            foreach ($body as $i => $l) {
+                assert(is_string($l));
+                if (str_contains($l, $call)) {
+                    [$at, $callLine] = [$i, $l];
+                    break;
+                }
+            }
+            if ($at === null) {
+                throw new \LogicException("{$f->cid}: no call to take the transferred arguments over in");
+            }
+            preg_match('/^\s*/', $callLine, $indent);
+            $body = [...array_slice($body, 0, $at), ...array_map(fn($l) => ($indent[0] ?? '') . $l, $owned),
+                ...array_slice($body, $at)];
+        }
         foreach ($body as $l) {
             $lines[] = '  ' . $l;
         }
@@ -839,7 +896,7 @@ trait EmitsClasses
      * of this class cannot be built through `new` (reported, plain wrapper subclass as before).
      *
      * @param list<array<string, mixed>> $ins
-     * @return array{call: string, post: list<string>}|null
+     * @return array{call: string}|null
      */
     private function subtypeCall(Node $n, Func $f, array $ins): ?array
     {
@@ -859,7 +916,6 @@ trait EmitsClasses
             }
         }
         $args = [];
-        $post = [];
         foreach ($ins as $p) {
             $name = $p['phpName'];
             $prop = $this->ctorProps[$n->qname()][$name] ?? str_replace('_', '-', $name);
@@ -870,13 +926,9 @@ trait EmitsClasses
             }
             $args[] = "\"$prop\"";
             $args[] = $p['carg'];
-            if (($p['objectVar'] ?? null) !== null) {
-                // g_object_new() takes its own reference; the one taken for the C constructor goes
-                $post[] = "if ({$p['objectVar']} != nullptr) g_object_unref({$p['objectVar']});";
-            }
         }
         $args[] = 'nullptr';
-        return ['call' => 'subtype_new(ZEND_THIS, ' . implode(', ', $args) . ')', 'post' => $post];
+        return ['call' => 'subtype_new(ZEND_THIS, ' . implode(', ', $args) . ')'];
     }
 
     /**
@@ -912,5 +964,63 @@ trait EmitsClasses
             $out[] = $line;
         }
         return $out;
+    }
+
+    /**
+     * The C lines a converted parameter lists under $key ('pre', 'post', 'abort', 'own').
+     *
+     * @param array<mixed> $p
+     * @return list<string>
+     */
+    private static function linesOf(array $p, string $key): array
+    {
+        $lines = $p[$key] ?? [];
+        assert(is_array($lines) && array_is_list($lines));
+        return array_map(static function (mixed $l): string {
+            assert(is_string($l));
+            return $l;
+        }, $lines);
+    }
+
+    /**
+     * Whether release line $release can run on an early return in $line: every local it names
+     * has been assigned in $seen (the parameter's lines before), and $line is not that local's
+     * own null check.
+     */
+    private static function madeBy(string $release, string $seen, string $line): bool
+    {
+        preg_match_all('/\b([a-z_][a-z0-9_]*)\b(?!\s*\()/', $release, $m);
+        foreach (array_diff($m[1], ['if', 'nullptr']) as $local) {
+            if (preg_match('/\b' . $local . '\s*=[^=]/', $seen) !== 1 || str_contains($line, "$local == nullptr")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A conversion line with its early return releasing what the conversions before it allocated:
+     * `if (...) RETURN_THROWS();` becomes a block, a bare `RETURN_THROWS();` gets the releases in
+     * front. $released is indented for a block at the method's top level (four spaces).
+     *
+     * @param list<string> $released
+     * @return list<string>
+     */
+    private static function releasingOnThrow(string $line, array $released): array
+    {
+        if ($released === [] || !str_contains($line, 'RETURN_THROWS();')) {
+            return [$line];
+        }
+        $extra = static fn(string $indent): array => array_map(
+            static fn(string $l): string => $indent . substr($l, 4),
+            $released,
+        );
+        if (preg_match('/^(\s*)RETURN_THROWS\(\);$/', $line, $m) === 1) {
+            return [...$extra($m[1]), $line];
+        }
+        if (preg_match('/^(\s*)(\S.*) RETURN_THROWS\(\);$/', $line, $m) === 1) {
+            return ["$m[1]$m[2] {", ...$extra("$m[1]  "), "$m[1]  RETURN_THROWS();", "$m[1]}"];
+        }
+        throw new \LogicException("cannot release before the early return in: $line");
     }
 }

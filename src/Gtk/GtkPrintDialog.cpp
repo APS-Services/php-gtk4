@@ -210,7 +210,10 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, print_file) {
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (file_f != nullptr) g_object_unref(file_f);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       ZEND_FCI_INITIALIZED(fci_callback)

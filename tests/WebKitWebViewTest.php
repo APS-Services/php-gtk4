@@ -406,6 +406,23 @@ final class WebKitWebViewTest extends GtkTestCase
         ], $refused);
     }
 
+    /**
+     * A color chooser request's finished is WebKit's to emit (finish(), cancel()): its handler
+     * ends the chooser and drops the request, and a second one unreffed what was gone.
+     */
+    public function testAColorChooserRequestRefusesAFinishedByHand(): void
+    {
+        $request = GtkInstances::make(\Gtk4\WebKitColorChooserRequest::class);
+        if ($request === null) {
+            self::markTestSkipped(GtkInstances::ENVIRONMENTAL[\Gtk4\WebKitColorChooserRequest::class]);
+        }
+        self::assertInstanceOf(\Gtk4\WebKitColorChooserRequest::class, $request);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('WebKitColorChooserRequest::finished is run by WebKit (finish(), cancel())');
+        $request->emit('finished');
+    }
+
     /** WebKit writes a download to a path it insists is absolute; a relative one is refused here. */
     public function testADownloadGoesOnlyToAnAbsolutePath(): void
     {

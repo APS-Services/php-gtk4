@@ -146,11 +146,23 @@ ZEND_METHOD(Gtk4_GdkDrop, read_async) {
   GdkDrop *self = PHPGTK_SELF(GdkDrop, GDK_TYPE_DROP);
   char **mime_types_v = strv_from_php(mime_types);
   if (mime_types_v == nullptr) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(io_priority, 2)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(io_priority, 2)) {
+    g_strfreev(mime_types_v);
+    RETURN_THROWS();
+  }
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      g_strfreev(mime_types_v);
+      RETURN_THROWS();
+    }
+  }
+  const bool precondition_0 = zend_hash_num_elements(Z_ARRVAL_P(mime_types)) > 0;
+  if (!precondition_0) {
+    g_strfreev(mime_types_v);
+    zend_argument_value_error(1, "must name at least one mime type");
+    RETURN_THROWS();
   }
   Callback *cb_callback = ZEND_FCI_INITIALIZED(fci_callback)
                               ? callback_new(&fci_callback.function_name, "GdkDrop::read_async")

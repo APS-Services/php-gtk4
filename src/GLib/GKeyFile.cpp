@@ -1026,6 +1026,7 @@ ZEND_METHOD(Gtk4_GKeyFile, set_locale_string_list) {
   if (list_v == nullptr) RETURN_THROWS();
   const bool precondition_0 = zend_hash_num_elements(Z_ARRVAL_P(list)) > 0;
   if (!precondition_0) {
+    g_strfreev(list_v);
     zend_argument_value_error(4, "must not be empty");
     RETURN_THROWS();
   }

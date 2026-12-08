@@ -42,7 +42,7 @@ ZEND_METHOD(Gtk4_WebKitFileChooserRequest, get_mime_types) {
 }
 
 /**
- * Gtk4\WebKitFileChooserRequest::get_mime_types_filter(): GtkFileFilter
+ * Gtk4\WebKitFileChooserRequest::get_mime_types_filter(): ?GtkFileFilter
  *
  * Get the filter currently associated with the request.
  */

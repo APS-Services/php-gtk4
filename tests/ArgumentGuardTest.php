@@ -395,6 +395,19 @@ final class ArgumentGuardTest extends GtkTestCase
         $clipboard->read_async([], 0, null, static fn() => null);
     }
 
+    /** The same assertion on a drop's read (`gdk_drop_read_async()`), from a real drag and drop. */
+    public function testDropReadWithoutAMimeTypeIsRejected(): void
+    {
+        $drop = GtkInstances::make(\Gtk4\GdkDrop::class);
+        if (!$drop instanceof \Gtk4\GdkDrop) {
+            self::markTestSkipped(GtkInstances::ENVIRONMENTAL[\Gtk4\GdkDrop::class]);
+        }
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #1 ($mime_types) must name at least one mime type');
+        $drop->read_async([], 0, null, null);
+    }
+
     /**
      * GIR marks the `GAsyncReadyCallback` of these four nullable, as C allows for a fire-and-
      * forget call; GDK asserts `callback != NULL` and does nothing at all. The stub therefore

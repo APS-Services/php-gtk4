@@ -28,22 +28,18 @@ ZEND_METHOD(Gtk4_GtkListView, __construct) {
     model_o = unwrap(model, GTK_TYPE_SELECTION_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
-  if (model_o != nullptr) g_object_ref(model_o);  // transfer full
   GObject *factory_o = nullptr;
   if (factory != nullptr) {
     factory_o = unwrap(factory, GTK_TYPE_LIST_ITEM_FACTORY);
     if (factory_o == nullptr) RETURN_THROWS();
   }
-  if (factory_o != nullptr) g_object_ref(factory_o);  // transfer full
   GObject *obj = subtype_new(
       ZEND_THIS, "model", model_o != nullptr ? GTK_SELECTION_MODEL(model_o) : nullptr, "factory",
       factory_o != nullptr ? GTK_LIST_ITEM_FACTORY(factory_o) : nullptr, nullptr);
-  if (obj != nullptr) {
-    if (model_o != nullptr) g_object_unref(model_o);
-    if (factory_o != nullptr) g_object_unref(factory_o);
-  }
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
+    if (model_o != nullptr) g_object_ref(model_o);      // transfer full
+    if (factory_o != nullptr) g_object_ref(factory_o);  // transfer full
     obj = G_OBJECT(
         gtk_list_view_new(model_o != nullptr ? GTK_SELECTION_MODEL(model_o) : nullptr,
                           factory_o != nullptr ? GTK_LIST_ITEM_FACTORY(factory_o) : nullptr));
@@ -160,7 +156,6 @@ ZEND_METHOD(Gtk4_GtkListView, scroll_to) {
     scroll_b = unwrap_boxed(scroll, GTK_TYPE_SCROLL_INFO);
     if (scroll_b == nullptr) RETURN_THROWS();
   }
-  if (scroll_b != nullptr) scroll_b = g_boxed_copy(GTK_TYPE_SCROLL_INFO, scroll_b);
   const bool precondition_0 =
       gtk_list_view_get_model(self) != nullptr &&
       pos < g_list_model_get_n_items(G_LIST_MODEL(gtk_list_view_get_model(self)));
@@ -168,6 +163,7 @@ ZEND_METHOD(Gtk4_GtkListView, scroll_to) {
     zend_argument_value_error(1, "must be the position of an item");
     RETURN_THROWS();
   }
+  if (scroll_b != nullptr) scroll_b = g_boxed_copy(GTK_TYPE_SCROLL_INFO, scroll_b);
   gtk_list_view_scroll_to(self, static_cast<guint>(pos), static_cast<GtkListScrollFlags>(flags),
                           static_cast<GtkScrollInfo *>(scroll_b));
 }

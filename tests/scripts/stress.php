@@ -313,6 +313,44 @@ if (count($dropped) !== $rounds || $dropped[0] !== 'drop 0' || ($rounds > 1 && $
 $dropped = [];
 $target = null;
 
+// Refused arguments after a conversion that allocated: a string list, then an io priority out of
+// range, an empty list (a precondition), and a dead callback never made (LSan finds any of them).
+$clipboard = Gtk4\GdkDisplay::get_default()?->get_clipboard();
+for ($i = 0; $clipboard !== null && $i < $rounds; $i++) {
+    foreach ([[['text/plain'], PHP_INT_MAX], [[], 0]] as [$types, $priority]) {
+        try {
+            $clipboard->read_async($types, $priority, null, static fn() => null);
+            fwrite(STDERR, "a refused clipboard read went through\n");
+            exit(1);
+        } catch (ValueError) {
+        }
+    }
+}
+$clipboard = null;
+
+// A PHP subclass built with arguments its C constructor takes over (transfer full): g_object_new()
+// copies and refs them itself, so the copy and the reference the C constructor needs must not be
+// taken (LSan/valgrind find a leak) nor given back twice (ASan finds the handle's own one freed).
+$model = new Gtk4\GListStore('Gtk4\GObject');
+$formats = new Gtk4\GdkContentFormats(['text/plain']);
+for ($i = 0; $i < $rounds; $i++) {
+    $filtered = new class ($model, new Gtk4\GtkCustomFilter(null)) extends Gtk4\GtkFilterListModel {
+        public int $round = 0;
+    };
+    $target = new class ($formats, Gtk4\GdkDragAction::COPY) extends Gtk4\GtkDropTargetAsync {
+        public int $round = 0;
+    };
+    try {
+        new Gtk4\GtkDropTargetAsync($formats, -1);   // refused after conversion: nothing taken over leaks
+    } catch (ValueError) {
+    }
+    if ($filtered->get_model() !== $model || $target->get_formats()?->contain_mime_type('text/plain') !== true) {
+        fwrite(STDERR, "a subclass lost its constructor arguments\n");
+        exit(1);
+    }
+}
+$filtered = $target = null;
+
 Gtk::set_exception_mode(ExceptionMode::Log);
 $app = new GtkApplication(null, 1 << 5);
 $app->connect('activate', function (GtkApplication $a): void {

@@ -32,23 +32,18 @@ final class GtkInstances
      * @var array<string, string>
      */
     public const UNREACHABLE = [
-        // Real input events. GTK 4 has no public constructor for any of them (GDK 3's
-        // gdk_event_new() is gone), and X11 under Xvfb has no device to synthesise from.
-        \Gtk4\GdkEvent::class => 'only GDK creates events, from real input',
-        \Gtk4\GdkButtonEvent::class => 'only GDK creates events, from real input',
-        \Gtk4\GdkCrossingEvent::class => 'only GDK creates events, from real input',
-        \Gtk4\GdkFocusEvent::class => 'only GDK creates events, from real input',
+        // Input events GTK 4 has no public constructor for (GDK 3's gdk_event_new() is gone) and
+        // XTEST cannot fake under Xvfb, which has no touch screen, touchpad or tablet pad; a broken
+        // grab needs another client to take the pointer; a crossing never reaches a handler. The
+        // rest come from captureInput().
+        \Gtk4\GdkCrossingEvent::class => 'GTK 4 turns a crossing into enter/leave on the controllers and '
+            . 'hands the event to none: get_current_event() is null there, and the legacy controller sees '
+            . 'none (under Xvfb with XTEST: plain, and across an implicit grab)',
         \Gtk4\GdkGrabBrokenEvent::class => 'only GDK creates events, from real input',
-        \Gtk4\GdkKeyEvent::class => 'only GDK creates events, from real input',
         \Gtk4\GdkPadEvent::class => 'only GDK creates events, from real input',
-        \Gtk4\GdkScrollEvent::class => 'only GDK creates events, from real input',
         \Gtk4\GdkTouchEvent::class => 'only GDK creates events, from real input',
         \Gtk4\GdkTouchpadEvent::class => 'only GDK creates events, from real input',
         \Gtk4\GdkEventSequence::class => 'identity of a touch sequence, only ever seen in an event',
-        // A drag needs a real pointer grab; the icon needs the drag.
-        \Gtk4\GdkDrag::class => 'needs a pointer grab a headless X server cannot give',
-        \Gtk4\GdkDrop::class => 'needs a drag from another client',
-        \Gtk4\GtkDragIcon::class => 'GtkDragIcon::get_for_drag() needs a GdkDrag',
         // A render node whose constructor takes what the binding does not speak.
         \Gtk4\GskSubsurfaceNode::class => 'needs a GdkSubsurface, a gpointer GDK keeps private',
         // An animation iterator needs a GTimeVal start time (GLib.TimeVal is not bound).
@@ -88,21 +83,11 @@ final class GtkInstances
         \Gtk4\WebKitAuthenticationRequest::class => 'only a server challenge (HTTP 401 or 407, a TLS client'
             . ' certificate) raises ::authenticate; the suite runs no server',
         \Gtk4\WebKitAutomationSession::class => 'only a WebDriver client raises ::automation-started',
-        \Gtk4\WebKitColorChooserRequest::class => 'a color input opens its chooser on a click only (real input)',
-        \Gtk4\WebKitFileChooserRequest::class => 'a file input opens its chooser on a click only (real input)',
-        \Gtk4\WebKitHitTestResult::class => 'only WebKitWebView::mouse-target-changed hands one out (real input)',
         \Gtk4\WebKitNotification::class =>
-            'Notification.requestPermission() is denied without a request, so no page can show one',
-        \Gtk4\WebKitOptionMenu::class => 'a <select> opens its menu on a click only (real input)',
-        \Gtk4\WebKitOptionMenuItem::class => 'only a WebKitOptionMenu holds them',
-        \Gtk4\WebKitClipboardPermissionRequest::class =>
-            'navigator.clipboard.readText() needs a user gesture (real input)',
+            'showing one needs the notification permission granted, which WebKit keeps in the real profile',
         \Gtk4\WebKitDeviceInfoPermissionRequest::class => 'enumerateDevices() answers without asking',
         \Gtk4\WebKitMediaKeySystemPermissionRequest::class =>
             'Encrypted Media Extensions are not enabled in the distribution\'s WebKitGTK build',
-        \Gtk4\WebKitNotificationPermissionRequest::class =>
-            'Notification.requestPermission() is denied without a request',
-        \Gtk4\WebKitPointerLockPermissionRequest::class => 'requestPointerLock() needs a user gesture (real input)',
         \Gtk4\WebKitWebsiteDataAccessPermissionRequest::class =>
             'requestStorageAccess() is granted to a first-party page without asking',
         \Gtk4\WebKitXRPermissionRequest::class =>
@@ -114,6 +99,9 @@ final class GtkInstances
             'the ITP summary is empty without third-party traffic, which needs the network',
     ];
 
+    /** The ENVIRONMENTAL reason of what only fake input hands out ({@see canFakeInput()}). */
+    public const NEEDS_FAKE_INPUT = 'needs fake input: the X11 backend, ext-ffi and libXtst (tests/XInput.php)';
+
     /**
      * Classes the factory builds only where the machine has what they need, with what that is.
      * A branch answers null when it is missing, and {@see GtkInstancesTest} skips the class with
@@ -122,6 +110,24 @@ final class GtkInstances
      * @var array<string, string>
      */
     public const ENVIRONMENTAL = [
+        // inputEvent() and captureWebKitInput(): real input through XTEST, which needs the X11
+        // backend, ext-ffi and libXtst
+        \Gtk4\GdkEvent::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GdkButtonEvent::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GdkFocusEvent::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GdkKeyEvent::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GdkScrollEvent::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GdkDrag::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GdkDrop::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\GtkDragIcon::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitHitTestResult::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitOptionMenu::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitOptionMenuItem::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitColorChooserRequest::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitFileChooserRequest::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitClipboardPermissionRequest::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitPointerLockPermissionRequest::class => self::NEEDS_FAKE_INPUT,
+        \Gtk4\WebKitNotificationPermissionRequest::class => self::NEEDS_FAKE_INPUT,
         \Gtk4\GTlsCertificate::class => 'needs a GIO TLS backend (Debian/Ubuntu: glib-networking)',
         \Gtk4\GdkToplevelObject::class => 'its window-manager requests are real off X11 (tests/run.sh forces'
             . ' GDK_BACKEND=x11, where Xvfb has no manager to answer them): on the Windows desktop the'
@@ -528,6 +534,13 @@ final class GtkInstances
             ),
             \Gtk4\SoupCookie::class => new \Gtk4\SoupCookie('name', 'value', 'example.test', '/', -1),
             \Gtk4\SoupMessageHeaders::class => new \Gtk4\SoupMessageHeaders(\Gtk4\SoupMessageHeadersType::Request),
+            \Gtk4\GdkEvent::class, \Gtk4\GdkButtonEvent::class, \Gtk4\GdkFocusEvent::class,
+            \Gtk4\GdkKeyEvent::class, \Gtk4\GdkScrollEvent::class,
+            \Gtk4\GdkDrag::class, \Gtk4\GdkDrop::class, \Gtk4\GtkDragIcon::class => self::inputEvent($class),
+            \Gtk4\WebKitHitTestResult::class, \Gtk4\WebKitOptionMenu::class, \Gtk4\WebKitOptionMenuItem::class,
+            \Gtk4\WebKitColorChooserRequest::class, \Gtk4\WebKitFileChooserRequest::class,
+            \Gtk4\WebKitClipboardPermissionRequest::class, \Gtk4\WebKitPointerLockPermissionRequest::class,
+            \Gtk4\WebKitNotificationPermissionRequest::class => self::captured($class),
             \Gtk4\WebKitPolicyDecision::class => self::captured(\Gtk4\WebKitNavigationPolicyDecision::class),
             \Gtk4\WebKitURISchemeRequest::class,
             \Gtk4\WebKitFormSubmissionRequest::class,
@@ -665,6 +678,93 @@ final class GtkInstances
         </script>
         HTML;
 
+    /**
+     * The page {@see captureWebKitInput()} clicks through, one control per 60 px row from the top
+     * of the view: what WebKit only answers to real input (a chooser, a menu, a user gesture).
+     */
+    private const INPUT_PAGE = <<<'HTML'
+        <!doctype html><title>input</title>
+        <style>body { margin: 0 } .row { position: absolute; left: 0; width: 200px; height: 40px }</style>
+        <select class="row" style="top: 0"><option>one</option><option>two</option></select>
+        <input class="row" style="top: 60px" type="color">
+        <input class="row" style="top: 120px" type="file">
+        <button class="row" style="top: 180px" onclick="navigator.clipboard.readText().catch(() => null);
+            document.body.requestPointerLock(); Notification.requestPermission();">ask</button>
+        HTML;
+
+    /**
+     * The objects WebKit hands out for real input, into $got: a hit test result as the pointer
+     * moves, the option menu of a clicked <select> (and its first item), the color and file
+     * choosers, and the permission requests a click's user gesture allows (clipboard, pointer
+     * lock, notifications - denied like every other). Every chooser is cancelled and the menu
+     * closed. Needs the view on screen at the top left of the display and fake input
+     * (tests/XInput.php); without it the classes stay unbuilt, which ENVIRONMENTAL excuses.
+     *
+     * @param array<class-string, object> $got
+     */
+    private static function captureWebKitInput(\Gtk4\WebKitWebView $view, array &$got): void
+    {
+        if (!self::canFakeInput()) {
+            return;
+        }
+        $keep = static function (?object $object) use (&$got): void {
+            if ($object !== null) {
+                $got[$object::class] ??= $object;
+            }
+        };
+        $view->connect('mouse-target-changed', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitHitTestResult $hit,
+        ) use ($keep): void {
+            $keep($hit);
+        });
+        $view->connect('show-option-menu', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitOptionMenu $menu,
+        ) use ($keep): bool {
+            $keep($menu);
+            $keep($menu->get_item(0));
+            $menu->close();
+            return true;
+        });
+        $view->connect('run-color-chooser', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitColorChooserRequest $request,
+        ) use ($keep): bool {
+            $keep($request);
+            $request->cancel();
+            return true;
+        });
+        $view->connect('run-file-chooser', static function (
+            \Gtk4\WebKitWebView $view,
+            \Gtk4\WebKitFileChooserRequest $request,
+        ) use ($keep): bool {
+            $keep($request);
+            $request->cancel();
+            return true;
+        });
+        $view->load_html(self::INPUT_PAGE, 'http://localhost/');
+        self::pumpUntil('the input page', static fn(): bool => $view->get_title() === 'input' && !$view->is_loading());
+        $rows = [   // what a click on each row raises
+            [\Gtk4\WebKitOptionMenu::class],
+            [\Gtk4\WebKitColorChooserRequest::class],
+            [\Gtk4\WebKitFileChooserRequest::class],
+            [
+                \Gtk4\WebKitClipboardPermissionRequest::class,
+                \Gtk4\WebKitPointerLockPermissionRequest::class,
+                \Gtk4\WebKitNotificationPermissionRequest::class,
+            ],
+        ];
+        foreach ($rows as $row => $classes) {
+            XInput::move(50, 20 + 60 * $row);
+            XInput::click(1);
+            $raised = 'a click to raise ' . implode(', ', $classes);
+            self::pumpUntil($raised, static function () use (&$got, $classes): bool {
+                return array_diff($classes, array_keys($got)) === [];
+            });
+        }
+    }
+
     /** @var array<class-string, object>|null */
     private static ?array $captured = null;
 
@@ -799,10 +899,12 @@ final class GtkInstances
 
         // A page asks for the location or a microphone only while it is on screen.
         $window = new \Gtk4\GtkWindow();
+        $window->set_default_size(300, 300);   // room for every row of INPUT_PAGE
         $window->set_child($view);
         $window->present();
         $view->load_html(self::PERMISSION_PAGE, 'http://localhost/');
         self::pumpUntil('the permission page\'s requests', static fn(): bool => $view->get_title() === 'answered');
+        self::captureWebKitInput($view, $got);
         $window->set_child(null);
         $window->destroy();
 
@@ -865,6 +967,126 @@ final class GtkInstances
         $download = $view->download_uri('about:blank');
         $download->cancel();   // in the same turn, before WebKit picks a destination: nothing is written
         $keep($download);
+        return $got;
+    }
+
+    /** @var array<class-string, object>|null */
+    private static ?array $inputEvents = null;
+
+    /** Whether XTEST input reaches GTK here: the X11 backend, ext-ffi and libXtst (tests/XInput.php). */
+    public static function canFakeInput(): bool
+    {
+        return getenv('GDK_BACKEND') === 'x11' && XInput::available();
+    }
+
+    /**
+     * What real input hands out - an event of $class, a drag, a drop, a drag icon - from
+     * {@see captureInput()}; null where input cannot be faked.
+     *
+     * @param class-string $class
+     */
+    private static function inputEvent(string $class): ?object
+    {
+        self::$inputEvents ??= self::quietly(self::captureInput(...));
+        return self::$inputEvents[$class] ?? null;
+    }
+
+    /**
+     * Once per process: a presented window with a legacy controller, which sees the events GTK
+     * propagates, a drag source on its left half and a drop target on its right, and XTEST input
+     * into it (tests/XInput.php). The window taking the focus is a focus event; the pointer moves
+     * (a plain GdkEvent: motion has no class of its own), clicks, turns the wheel (scroll), a key
+     * goes in, and a press-move-release from one half to the other is a drag and a drop. Each
+     * step is retried until its class came. One object of each class is kept, and the window is
+     * destroyed again: an event keeps its surface alive.
+     *
+     * @return array<class-string, object>
+     */
+    private static function captureInput(): array
+    {
+        if (!self::canFakeInput()) {
+            return [];
+        }
+        $got = [];
+        $keep = static function (?object $object) use (&$got): void {
+            if ($object !== null) {
+                $got[$object::class] ??= $object;
+            }
+        };
+        $from = new \Gtk4\GtkLabel('from');
+        $from->set_size_request(150, 200);
+        $to = new \Gtk4\GtkLabel('to');
+        $to->set_size_request(150, 200);
+        $box = new \Gtk4\GtkBox(\Gtk4\GtkOrientation::Horizontal, 0);
+        $box->append($from);
+        $box->append($to);
+        $window = new \Gtk4\GtkWindow();
+        $window->set_child($box);
+
+        $legacy = new \Gtk4\GtkEventControllerLegacy();
+        $legacy->connect('event', static function (
+            \Gtk4\GtkEventControllerLegacy $controller,
+            \Gtk4\GdkEvent $event,
+        ) use ($keep): bool {
+            $keep($event);
+            return false;
+        });
+        $window->add_controller($legacy);
+
+        $source = new \Gtk4\GtkDragSource();
+        $source->connect('prepare', static fn(): \Gtk4\GdkContentProvider
+            => \Gtk4\GdkContentProvider::new_for_value('dragged'));
+        $source->connect('drag-begin', static function (
+            \Gtk4\GtkDragSource $source,
+            \Gtk4\GdkDrag $drag,
+        ) use ($keep): void {
+            $keep($drag);
+            $keep(\Gtk4\GtkDragIcon::get_for_drag($drag));
+        });
+        $from->add_controller($source);
+        $target = new \Gtk4\GtkDropTarget('string', \Gtk4\GdkDragAction::COPY);
+        $target->connect('drop', static function (\Gtk4\GtkDropTarget $target) use ($keep): bool {
+            $keep($target->get_current_drop());
+            return true;
+        });
+        $to->add_controller($target);
+
+        $window->present();
+        $pause = static function (float $seconds): void {
+            $deadline = microtime(true) + $seconds;
+            while (microtime(true) < $deadline) {
+                \Gtk4\GLib::main_context_iteration(false);
+                usleep(2000);
+            }
+        };
+        // Each step is input and the class it should hand out, tried until that class came: a
+        // fixed pause after present() was sometimes too short for the window to be mapped.
+        $step = static function (callable $input, string $class) use (&$got): void {
+            for ($try = 0; $try < 3 && !isset($got[$class]); $try++) {
+                $input();
+                $deadline = microtime(true) + 1.0;
+                while (!isset($got[$class]) && microtime(true) < $deadline) {
+                    \Gtk4\GLib::main_context_iteration(false);
+                    usleep(2000);
+                }
+            }
+        };
+        $step(static fn(): bool => true, \Gtk4\GdkFocusEvent::class);   // the window taking the focus
+        $step(static fn() => XInput::move(60, 50), \Gtk4\GdkEvent::class);   // motion has no class of its own
+        $step(static fn() => XInput::click(1), \Gtk4\GdkButtonEvent::class);
+        $step(static fn() => XInput::click(4), \Gtk4\GdkScrollEvent::class);   // X's wheel-up button
+        $step(static fn() => XInput::key(0x61), \Gtk4\GdkKeyEvent::class);   // GDK_KEY_a
+        // drag from the left half to the right one
+        $step(static function () use ($pause): void {
+            XInput::move(50, 60);
+            XInput::press(1);
+            foreach ([60, 80, 120, 160, 200, 220] as $x) {
+                XInput::move($x, 60);
+                $pause(0.1);
+            }
+            XInput::release(1);
+        }, \Gtk4\GdkDrop::class);
+        $window->destroy();
         return $got;
     }
 

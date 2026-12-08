@@ -67,11 +67,15 @@ ZEND_METHOD(Gtk4_GdkMemoryTexture, __construct) {
   gint format_v = 0;
   if (!enum_from_php(format, GDK_TYPE_MEMORY_FORMAT, &format_v)) RETURN_THROWS();
   GBytes *bytes_b = g_bytes_new(ZSTR_VAL(bytes), ZSTR_LEN(bytes));
-  if (!phpgtk::check_range<gsize>(stride, 5)) RETURN_THROWS();
+  if (!phpgtk::check_range<gsize>(stride, 5)) {
+    g_bytes_unref(bytes_b);
+    RETURN_THROWS();
+  }
   const bool precondition_0 =
       static_cast<gsize>(stride) >=
       static_cast<gsize>(width) * bytes_per_pixel(static_cast<GdkMemoryFormat>(format_v));
   if (!precondition_0) {
+    g_bytes_unref(bytes_b);
     zend_argument_value_error(5,
                               "must be at least the width times the bytes per pixel of the format");
     RETURN_THROWS();
@@ -81,6 +85,7 @@ ZEND_METHOD(Gtk4_GdkMemoryTexture, __construct) {
       static_cast<gsize>(stride) * static_cast<gsize>(height - 1) +
           static_cast<gsize>(width) * bytes_per_pixel(static_cast<GdkMemoryFormat>(format_v));
   if (!precondition_1) {
+    g_bytes_unref(bytes_b);
     zend_argument_value_error(
         4, "must hold every row of the image (stride * (height - 1) + width * bytes per pixel)");
     RETURN_THROWS();

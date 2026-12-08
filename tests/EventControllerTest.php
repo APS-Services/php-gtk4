@@ -127,7 +127,9 @@ final class EventControllerTest extends GtkTestCase
         );
 
         XInput::key(self::KEY_A);
-        self::pump(2.0, static fn(): bool => $seen !== []);
+        self::pump(2.0, static function () use (&$seen): bool {
+            return $seen !== [];
+        });
         self::assertCount(1, $seen, 'one key press arrived');
         [$keyval, $keycode, $state, $event, $eventState, $time] = $seen[0];
         self::assertSame(self::KEY_A, $keyval);
@@ -168,7 +170,9 @@ final class EventControllerTest extends GtkTestCase
         XInput::move(100, 100);
         XInput::click(3);
         $isButton = static fn(GdkEvent $e): bool => $e instanceof GdkButtonEvent;
-        self::pump(2.0, static fn(): bool => count(array_filter($events, $isButton)) >= 2);
+        self::pump(2.0, static function () use (&$events, $isButton): bool {
+            return count(array_filter($events, $isButton)) >= 2;
+        });
         $buttons = [];
         foreach ($events as $e) {
             if ($e instanceof GdkButtonEvent) {
@@ -306,7 +310,9 @@ final class EventControllerTest extends GtkTestCase
         XInput::move(50, 60);
         self::pump(0.3);
         XInput::release(1);
-        self::pump(2.0, static fn(): bool => $log !== [] && $log[array_key_last($log)][0] === 'end');
+        self::pump(2.0, static function () use (&$log): bool {
+            return $log !== [] && $log[array_key_last($log)][0] === 'end';
+        });
         self::assertSame('begin', $log[0][0]);
         self::assertSame([20.0, 20.0], [$log[0][1], $log[0][2]]);
         self::assertSame([20.0, 20.0], $log[0][3], 'get_start_point() -> [x, y]');
@@ -333,7 +339,9 @@ final class EventControllerTest extends GtkTestCase
         XInput::move(150, 150);
         self::pump(0.4);
         XInput::move(30, 70);
-        self::pump(2.0, static fn(): bool => $moves !== [] && $moves[array_key_last($moves)][1] === 30.0);
+        self::pump(2.0, static function () use (&$moves): bool {
+            return $moves !== [] && $moves[array_key_last($moves)][1] === 30.0;
+        });
         self::assertSame('enter', $moves[0][0]);
         self::assertTrue($moves[0][3], 'contains_pointer() inside the enter handler');
         $last = $moves[array_key_last($moves)];
@@ -378,7 +386,9 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($scroll);
         XInput::move(100, 100);
         XInput::click(5);  // wheel down
-        self::pump(2.0, static fn(): bool => $scrolls !== []);
+        self::pump(2.0, static function () use (&$scrolls): bool {
+            return $scrolls !== [];
+        });
         self::assertCount(1, $scrolls);
         [$dx, $dy, $event] = $scrolls[0];
         self::assertSame(0.0, $dx);
@@ -404,7 +414,9 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($long);
         XInput::move(80, 80);
         XInput::press(1);
-        self::pump(2.5, static fn(): bool => $pressed !== []);
+        self::pump(2.5, static function () use (&$pressed): bool {
+            return $pressed !== [];
+        });
         XInput::release(1);
         self::pump(0.3);
         self::assertSame([[80.0, 80.0]], $pressed, 'held long enough');

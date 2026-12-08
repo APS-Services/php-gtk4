@@ -57,7 +57,10 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_file_with_password) {
   ZEND_PARSE_PARAMETERS_END();
   zend_string *file_abs = phpgtk::absolute_filename(file, 1);
   if (file_abs == nullptr) RETURN_THROWS();
-  if (!phpgtk::check_utf8(password, 2)) RETURN_THROWS();
+  if (!phpgtk::check_utf8(password, 2)) {
+    if (file_abs != nullptr) zend_string_release(file_abs);
+    RETURN_THROWS();
+  }
   GError *error = nullptr;
   GTlsCertificate *call_result =
       g_tls_certificate_new_from_file_with_password(ZSTR_VAL(file_abs), ZSTR_VAL(password), &error);
@@ -92,7 +95,10 @@ ZEND_METHOD(Gtk4_GTlsCertificate, new_from_files) {
   zend_string *cert_file_abs = phpgtk::absolute_filename(cert_file, 1);
   if (cert_file_abs == nullptr) RETURN_THROWS();
   zend_string *key_file_abs = phpgtk::absolute_filename(key_file, 2);
-  if (key_file_abs == nullptr) RETURN_THROWS();
+  if (key_file_abs == nullptr) {
+    if (cert_file_abs != nullptr) zend_string_release(cert_file_abs);
+    RETURN_THROWS();
+  }
   GError *error = nullptr;
   GTlsCertificate *call_result =
       g_tls_certificate_new_from_files(ZSTR_VAL(cert_file_abs), ZSTR_VAL(key_file_abs), &error);

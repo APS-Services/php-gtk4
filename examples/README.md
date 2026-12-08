@@ -73,6 +73,7 @@ drives a window with no `GtkApplication`. Both pass a standalone override to `De
 | [GtkWindow.php](GtkWindow.php) | title, default size, and a `close-request` veto you can toggle |
 | [GtkButton.php](GtkButton.php) | `clicked`, a widget child, `activate()` |
 | [GtkLabel.php](GtkLabel.php) | Pango markup, wrapping, and live `get_selection_bounds()` |
+| [GtkTooltip.php](GtkTooltip.php) | a `query-tooltip` handler filling the tooltip per cell, with `set_tip_area()` |
 | [GtkDrawingArea.php](GtkDrawingArea.php) | a draw func plus `queue_draw()` — a sweeping clock hand |
 | [CairoContext.php](CairoContext.php) | a sampler of every cairo call: paths, sources, matrix, text |
 

@@ -102,3 +102,7 @@ Gtk4\GdkDisplay::translate_key#values	optional
 # WebKit asserts that a reply is still unanswered and offers no way to ask; the sweep's reply was
 # answered by the handler that captured it (GtkInstances::capture()).
 Gtk4\WebKitScriptMessageReply::return_error_message#arguments
+# A drop can only be finished while it is being dropped and answered until it is finished;
+# GDK keeps the state private, and the sweep's drop (GtkInstances::captureInput()) is finished.
+Gtk4\GdkDrop::finish#arguments
+Gtk4\GdkDrop::status#arguments

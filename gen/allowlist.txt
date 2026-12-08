@@ -591,3 +591,5 @@ Gio.DBusCapabilityFlags
 Gio.DBusPropertyInfoFlags
 Gio.TestDBusFlags
 Gio.DBusError
+# A tooltip, handed to query-tooltip handlers and vfunc_query_tooltip() (GtkTooltipTest hovers one up).
+Gtk.Tooltip

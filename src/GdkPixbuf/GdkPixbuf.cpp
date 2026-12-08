@@ -115,15 +115,42 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_bytes) {
   ZEND_PARSE_PARAMETERS_END();
   GBytes *data_b = g_bytes_new(ZSTR_VAL(data), ZSTR_LEN(data));
   gint colorspace_v = 0;
-  if (!enum_from_php(colorspace, GDK_TYPE_COLORSPACE, &colorspace_v)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(bits_per_sample, 4)) RETURN_THROWS();
-  if (!phpgtk::check_domain(bits_per_sample, 8, 8, 4)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(width, 5)) RETURN_THROWS();
-  if (!phpgtk::check_domain(width, 1, ZEND_LONG_MAX, 5)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(height, 6)) RETURN_THROWS();
-  if (!phpgtk::check_domain(height, 1, ZEND_LONG_MAX, 6)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(rowstride, 7)) RETURN_THROWS();
-  if (!phpgtk::check_domain(rowstride, 1, ZEND_LONG_MAX, 7)) RETURN_THROWS();
+  if (!enum_from_php(colorspace, GDK_TYPE_COLORSPACE, &colorspace_v)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(bits_per_sample, 4)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_domain(bits_per_sample, 8, 8, 4)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(width, 5)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_domain(width, 1, ZEND_LONG_MAX, 5)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(height, 6)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_domain(height, 1, ZEND_LONG_MAX, 6)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(rowstride, 7)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_domain(rowstride, 1, ZEND_LONG_MAX, 7)) {
+    g_bytes_unref(data_b);
+    RETURN_THROWS();
+  }
   GdkPixbuf *call_result =
       gdk_pixbuf_new_from_bytes(data_b, static_cast<GdkColorspace>(colorspace_v), has_alpha,
                                 static_cast<int>(bits_per_sample), static_cast<int>(width),
@@ -177,8 +204,14 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_file_at_scale) {
   ZEND_PARSE_PARAMETERS_END();
   zend_string *filename_abs = phpgtk::absolute_filename(filename, 1);
   if (filename_abs == nullptr) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(width, 2)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(height, 3)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(width, 2)) {
+    if (filename_abs != nullptr) zend_string_release(filename_abs);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(height, 3)) {
+    if (filename_abs != nullptr) zend_string_release(filename_abs);
+    RETURN_THROWS();
+  }
   GError *error = nullptr;
   GdkPixbuf *call_result =
       gdk_pixbuf_new_from_file_at_scale(ZSTR_VAL(filename_abs), static_cast<int>(width),
@@ -210,8 +243,14 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_file_at_size) {
   ZEND_PARSE_PARAMETERS_END();
   zend_string *filename_abs = phpgtk::absolute_filename(filename, 1);
   if (filename_abs == nullptr) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(width, 2)) RETURN_THROWS();
-  if (!phpgtk::check_range<int>(height, 3)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(width, 2)) {
+    if (filename_abs != nullptr) zend_string_release(filename_abs);
+    RETURN_THROWS();
+  }
+  if (!phpgtk::check_range<int>(height, 3)) {
+    if (filename_abs != nullptr) zend_string_release(filename_abs);
+    RETURN_THROWS();
+  }
   GError *error = nullptr;
   GdkPixbuf *call_result = gdk_pixbuf_new_from_file_at_size(
       ZSTR_VAL(filename_abs), static_cast<int>(width), static_cast<int>(height), &error);
@@ -467,7 +506,10 @@ ZEND_METHOD(Gtk4_GdkPixbuf, get_file_info_async) {
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (filename_abs != nullptr) zend_string_release(filename_abs);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       callback_new(&fci_callback.function_name, "GdkPixbuf::get_file_info_async");
@@ -1121,12 +1163,19 @@ ZEND_METHOD(Gtk4_GdkPixbuf, save_to_streamv) {
   char **option_values_v = nullptr;
   if (option_values != nullptr) {
     option_values_v = strv_from_php(option_values);
-    if (option_values_v == nullptr) RETURN_THROWS();
+    if (option_values_v == nullptr) {
+      if (option_keys_v != nullptr) g_strfreev(option_keys_v);
+      RETURN_THROWS();
+    }
   }
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (option_keys_v != nullptr) g_strfreev(option_keys_v);
+      if (option_values_v != nullptr) g_strfreev(option_values_v);
+      RETURN_THROWS();
+    }
   }
   GError *error = nullptr;
   const gboolean ok = gdk_pixbuf_save_to_streamv(
@@ -1193,12 +1242,19 @@ ZEND_METHOD(Gtk4_GdkPixbuf, save_to_streamv_async) {
   char **option_values_v = nullptr;
   if (option_values != nullptr) {
     option_values_v = strv_from_php(option_values);
-    if (option_values_v == nullptr) RETURN_THROWS();
+    if (option_values_v == nullptr) {
+      if (option_keys_v != nullptr) g_strfreev(option_keys_v);
+      RETURN_THROWS();
+    }
   }
   GObject *cancellable_o = nullptr;
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
-    if (cancellable_o == nullptr) RETURN_THROWS();
+    if (cancellable_o == nullptr) {
+      if (option_keys_v != nullptr) g_strfreev(option_keys_v);
+      if (option_values_v != nullptr) g_strfreev(option_values_v);
+      RETURN_THROWS();
+    }
   }
   Callback *cb_callback =
       ZEND_FCI_INITIALIZED(fci_callback)
