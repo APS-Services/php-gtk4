@@ -109,6 +109,7 @@ if test "$PHP_GTK4" != "no"; then
     GTK4_SOURCES=`cd "$srcdir" && find src -name '*.cpp' | LC_ALL=C sort | tr '\n' ' '`
   fi
   PHP_NEW_EXTENSION([gtk4], [$GTK4_SOURCES], [$ext_shared], [], [$GTK4_CXXFLAGS], [cxx])
+  PHP_ADD_MAKEFILE_FRAGMENT
   for gtk4_dir in `cd "$srcdir" && find src -type d -not -name '.libs' | LC_ALL=C sort`; do
     PHP_ADD_BUILD_DIR([$ext_builddir/$gtk4_dir])
   done

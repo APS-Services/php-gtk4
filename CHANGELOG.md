@@ -90,6 +90,8 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
+  (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `WebKitCookieManager::set_persistent_storage()` on the cookie manager of an ephemeral `WebKitNetworkSession`
   throws a `LogicException`: such a session keeps its cookies in memory, and WebKit ignored the call with a
   GLib critical. A cookie manager keeps its `WebKitNetworkSession` alive, and a `WebKitFindController` its

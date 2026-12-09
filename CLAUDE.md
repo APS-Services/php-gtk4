@@ -90,7 +90,10 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
 - **API declaration = `src/gtk4.stub.php`.** `gen/gen_stub.php` (vendored from php-src) generates
   `src/gtk4_arginfo.h` (class entries, method tables, typed arginfo); `gen/ide-stub.php` generates
   `stubs/gtk4.php` for IDEs. Both generated files are committed; `./ci.sh --only=stubs` (and CI)
-  fail if they are stale (`--fix` regenerates). **Never edit the generated files.** `stubs/` is
+  fail if they are stale (`--fix` regenerates). `make` regenerates a stale `*_arginfo.h` with the vendored
+  generator too: `Makefile.frag` replaces phpize's rule, which used the installed PHP's `build/gen_stub.php`
+  and wrote a different file under the same stub hash, invisible to the gate (`StubsTest`). **Never edit the
+  generated files.** `stubs/` is
   also the Composer package `php-gtk4/stubs` (`stubs/composer.json`, `stubs/extension.neon` for
   PHPStan, no autoload - the extension defines the classes): `release.yml` pushes the directory to
   the `apss-pohl/php-gtk4-stubs` repository and tags it on every real release

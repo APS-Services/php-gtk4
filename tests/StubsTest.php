@@ -77,6 +77,30 @@ final class StubsTest extends TestCase
         self::assertMatchesRegularExpression('/^namespace Gtk4;/m', self::source());
     }
 
+    /**
+     * phpize's Makefile regenerates a stale *_arginfo.h with the installed PHP's build/gen_stub.php,
+     * whose output differs from the vendored one's under the same stub hash, so the `stubs` gate
+     * passed a file it never wrote. Makefile.frag replaces that rule with the vendored generator.
+     */
+    public function testTheBuildRegeneratesArginfoWithTheVendoredGenerator(): void
+    {
+        $root = __DIR__ . '/..';
+        if (PHP_OS_FAMILY === 'Windows' || !is_file("$root/Makefile")) {
+            self::markTestSkipped('no phpize Makefile in this checkout');
+        }
+        // not under the sanitizer runtime the asan stage preloads into this process: make is not
+        // built for it, and ASan reported make's own strndup() reading its makefiles
+        $cmd = sprintf(
+            'env -u LD_PRELOAD make -C %s -n -W src/Gio/Gio.stub.php src/Gio/Gio_arginfo.h 2>&1',
+            escapeshellarg($root),
+        );
+        exec($cmd, $out, $code);
+        $plan = implode("\n", $out);
+        self::assertSame(0, $code, $plan);
+        self::assertStringContainsString('/gen/gen_stub.php', $plan);
+        self::assertStringNotContainsString('/build/gen_stub.php', $plan);
+    }
+
     public function testIdeStubIsGeneratedFromTheStubSource(): void
     {
         // stubs/gtk4.php is derived from src/gtk4.stub.php by gen/ide-stub.php.
