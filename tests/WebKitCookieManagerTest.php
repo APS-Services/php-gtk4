@@ -13,6 +13,7 @@ use Gtk4\WebKitCookieAcceptPolicy;
 use Gtk4\WebKitCookieManager;
 use Gtk4\WebKitCookiePersistentStorage;
 use Gtk4\WebKitNetworkSession;
+use PHPUnit\Framework\AssertionFailedError;
 
 /**
  * Cookies in and out of a network session, which is what binding `SoupCookie` was for: the
@@ -62,7 +63,81 @@ final class WebKitCookieManagerTest extends GtkTestCase
         do {
             $cookies = self::cookiesOf($manager, $uri);
         } while (count($cookies) !== $count && microtime(true) < $deadline);
+        if (count($cookies) !== $count) {
+            self::fail(sprintf(
+                '%s holds %d cookie(s) after 20 s, expected %d. %s',
+                $uri,
+                count($cookies),
+                $count,
+                self::whatTheStoreHolds($manager),
+            ));
+        }
         return $cookies;
+    }
+
+    /**
+     * What a failed wait reports: the accept policy (libsoup's jar drops an added cookie under
+     * Never and the add still reports success) and every cookie the store holds, for any host,
+     * with the clock to read the expiry against. Only CI has lost a cookie so far, never a local
+     * run: this is what tells the possible causes apart there.
+     */
+    private static function whatTheStoreHolds(WebKitCookieManager $manager): string
+    {
+        $policy = null;
+        $manager->get_accept_policy(null, static function (
+            WebKitCookieManager $m,
+            GAsyncResult $result,
+        ) use (&$policy): void {
+            $policy = $m->get_accept_policy_finish($result);
+        });
+        $all = null;
+        $manager->get_all_cookies(null, static function (
+            WebKitCookieManager $m,
+            GAsyncResult $result,
+        ) use (&$all): void {
+            $all = $m->get_all_cookies_finish($result);
+        });
+        self::pump(static function () use (&$policy, &$all): bool {
+            return $policy !== null && $all !== null;
+        });
+        $held = array_map(static fn(SoupCookie $c): string => sprintf(
+            '%s@%s%s expires %s',
+            $c->get_name(),
+            $c->get_domain(),
+            $c->get_path(),
+            $c->get_expires()?->format_iso8601() ?? 'never',
+        ), $all ?? []);
+        return sprintf(
+            'Accept policy: %s. All cookies: %s. Now: %s. Added again: %s. In a new session: %s.',
+            $policy->name ?? 'no answer',
+            $all === null ? 'no answer' : ($held === [] ? 'none' : implode(', ', $held)),
+            gmdate('Y-m-d\TH:i:s\Z'),
+            self::sticks($manager),
+            self::sticks(WebKitNetworkSession::new_ephemeral()->get_cookie_manager()),
+        );
+    }
+
+    /**
+     * Whether a cookie added now comes back within 5 s: on the failed manager it tells a write
+     * lost at the session's start from a session that stores nothing, and on a new session one
+     * broken session from a broken network process.
+     */
+    private static function sticks(WebKitCookieManager $manager): string
+    {
+        try {
+            self::add($manager, self::cookie('again'));
+            $deadline = microtime(true) + 5.0;
+            do {
+                $names = array_map(
+                    static fn(SoupCookie $c): string => $c->get_name(),
+                    self::cookiesOf($manager),
+                );
+            } while (!in_array('again', $names, true) && microtime(true) < $deadline);
+        } catch (AssertionFailedError $e) {
+            // a network process that stopped answering: say so instead of replacing the report
+            return 'no answer (' . $e->getMessage() . ')';
+        }
+        return in_array('again', $names, true) ? 'stored' : 'lost too';
     }
 
     /** The session of manager(), held for the length of a test. */
