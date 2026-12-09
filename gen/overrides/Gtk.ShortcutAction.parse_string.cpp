@@ -12,9 +12,7 @@ ZEND_METHOD(Gtk4_GtkShortcutAction, parse_string) {
   Z_PARAM_STR(string)
   ZEND_PARSE_PARAMETERS_END();
   if (!phpgtk::check_utf8(string, 1)) RETURN_THROWS();
-  for (const char *function : {"action()", "signal()"}) {
-    if (strncmp(ZSTR_VAL(string), function, strlen(function)) == 0) RETURN_NULL();
-  }
+  if (phpgtk::shortcut_action_unnamed(ZSTR_VAL(string))) RETURN_NULL();
   GObject *obj = G_OBJECT(gtk_shortcut_action_parse_string(ZSTR_VAL(string)));
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference

@@ -1431,22 +1431,10 @@ class GtkBoxLayout extends GtkLayoutManager implements GtkOrientable
 class GtkBuilder extends GObject
 {
     /**
-     * Parses a file containing a UI definition and merges it with the current contents of
-     * $builder.
-     */
-    public function add_from_file(string $filename): bool {}
-
-    /**
      * Parses a resource file containing a UI definition and merges it with the current contents of
      * $builder.
      */
     public function add_from_resource(string $resource_path): bool {}
-
-    /**
-     * Parses a file containing a UI definition building only the requested objects and merges them
-     * with the current contents of $builder.
-     */
-    public function add_objects_from_file(string $filename, array $object_ids): bool {}
 
     /**
      * Parses a resource file containing a UI definition, building only the requested objects and
@@ -1479,9 +1467,6 @@ class GtkBuilder extends GObject
     /** Gets the translation domain of $builder. */
     public function get_translation_domain(): ?string {}
 
-    /** Sets the scope the builder should operate in. */
-    public function set_scope(?GtkBuilderScope $scope): void {}
-
     /** Sets the translation domain of $builder. */
     public function set_translation_domain(?string $domain): void {}
 
@@ -1494,18 +1479,60 @@ class GtkBuilder extends GObject
     public function __construct() {}
 
     /**
+     * Parses a file containing a UI definition and merges it with the current contents of
+     * $builder.
+     *
+     * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
+     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
+     * takes none, an <object> of a class GTK cannot instantiate - also inside a
+     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
+     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * A file must be a regular file in markup form, not GTK's precompiled one.
+     */
+    public function add_from_file(string $filename): bool {}
+
+    /**
      * Parse $buffer and merge what it describes into $builder.
      *
      * GTK takes the length separately; a PHP string carries its own, and letting the script pass one
      * meant `add_from_string($xml, PHP_INT_MAX)` read past the end of the buffer.
+     *
+     * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
+     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
+     * takes none, an <object> of a class GTK cannot instantiate - also inside a
+     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
+     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
      */
     public function add_from_string(string $buffer): bool {}
+
+    /**
+     * Parses a file containing a UI definition building only the requested objects and merges them
+     * with the current contents of $builder.
+     *
+     * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
+     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
+     * takes none, an <object> of a class GTK cannot instantiate - also inside a
+     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
+     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * A file must be a regular file in markup form, not GTK's precompiled one.
+     */
+    public function add_objects_from_file(string $filename, array $object_ids): bool {}
 
     /**
      * Parse $buffer, merging only the objects $object_ids names (and whatever they need).
      *
      * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}. An empty
      * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
+     *
+     * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
+     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
+     * takes none, an <object> of a class GTK cannot instantiate - also inside a
+     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
+     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
      */
     public function add_objects_from_string(string $buffer, array $object_ids): bool {}
 
@@ -1530,6 +1557,16 @@ class GtkBuilder extends GObject
      * what it captured with `use`.
      */
     public function set_handlers(array $handlers): void {}
+
+    /**
+     * Sets the scope the builder should operate in.
+     *
+     * Only a scope a GtkBuilder handed out ({@see GtkBuilder::get_scope()}) is taken, and null gives
+     * the builder a fresh one without handlers: GTK's own C scope resolves whatever C symbol a
+     * document names (`type-func="abort"`, `<signal handler="abort">`), so any other scope is a
+     * ValueError.
+     */
+    public function set_scope(?GtkBuilderScope $scope): void {}
 }
 
 /**

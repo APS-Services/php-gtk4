@@ -5,6 +5,8 @@
 #pragma once
 #include "php_gtk4.h"
 
+#include <string_view>
+
 namespace phpgtk {
 
 // insert_action_group(): remember the group under `prefix`, or forget it (group == nullptr).
@@ -21,6 +23,19 @@ bool widget_action_parameter(GtkWidget *widget, const char *name, zval *args, ui
 // GtkShortcutAction::activate() or from the GtkShortcut that pairs them (its setters and its
 // `action`/`arguments` property writes).
 bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, const char *caller);
+
+// The most '|' alternatives a shortcut trigger string may hold: GTK parses each one a recursion
+// level deeper, and a long enough string overflowed the stack (GtkShortcutTrigger::parse_string(),
+// and the trigger values a GtkBuilder document hands the same parser).
+inline constexpr std::ptrdiff_t max_trigger_alternatives = 64;
+
+// An action string GTK's parser turns into a named or signal action with an empty name, which the
+// action's constructor g_assert()s against (GtkShortcutAction::parse_string(), and the action
+// values a GtkBuilder document hands the same parser).
+inline bool shortcut_action_unnamed(std::string_view text) {
+  return text == "action()" || text == "signal()";
+}
+
 // write_property (core/object): the rule above for a GtkShortcut's `action`/`arguments` write of
 // `value`; true for every other property.
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,

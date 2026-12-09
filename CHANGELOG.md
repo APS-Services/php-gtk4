@@ -108,6 +108,18 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 - `GActionGroup::activate_action()` on an application that is not registered yet throws a `LogicException` like
   the other queries, `GtkBuilder::add_objects_from_string()` with no ids a `ValueError`, and `emit()` with a stale
   `GtkTextIter` says so in its `ValueError` without GTK's warning on top.
+- A `GtkBuilder` document can no longer end the process through what GTK does with it: a shortcut trigger of
+  more than 64 alternatives (`a|b|...`, which overflowed the stack, also as a `<constant>` in an expression),
+  a `GtkShortcut` pairing a signal action with arguments (which GTK hands to the signal unchecked), a
+  `GtkNamedAction` or `GtkSignalAction` without its name (also as `action()` or `signal()`), a `<child>` of an
+  object that takes none, or an `<object>` of an abstract or non-object class is refused before GTK reads
+  anything, with a `ValueError` naming the line. A builder resolves a type name or `type-func` only through
+  the get-type function GIR names for it (GTK's own scope guessed a C function from the name and called it,
+  `type-func="abort"` included), whichever way the builder got its scope; GTK's singleton triggers and
+  actions, whose second instance aborted, are no class a document can name. The document of a
+  `GtkBuilderListItemFactory` inside is checked too, and since GTK reads it with its own scope it may hold no
+  `type-func`, `<signal>` or `<closure>` and only type names GIR knows. `add_from_file()` reads only a regular
+  file in markup form, not GTK's precompiled one.
 - `WebKitCookieManager::set_persistent_storage()` on the cookie manager of an ephemeral `WebKitNetworkSession`
   throws a `LogicException`: such a session keeps its cookies in memory, and WebKit ignored the call with a
   GLib critical. A cookie manager keeps its `WebKitNetworkSession` alive, and a `WebKitFindController` its

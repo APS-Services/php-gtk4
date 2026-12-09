@@ -11,10 +11,10 @@ ZEND_METHOD(Gtk4_GtkShortcutTrigger, parse_string) {
   Z_PARAM_STR(string)
   ZEND_PARSE_PARAMETERS_END();
   if (!phpgtk::check_utf8(string, 1)) RETURN_THROWS();
-  constexpr std::ptrdiff_t max_alternatives = 64;
-  if (std::count(ZSTR_VAL(string), ZSTR_VAL(string) + ZSTR_LEN(string), '|') >= max_alternatives) {
+  if (std::count(ZSTR_VAL(string), ZSTR_VAL(string) + ZSTR_LEN(string), '|') >=
+      max_trigger_alternatives) {
     zend_argument_value_error(1, "must not hold more than %d alternatives ('|')",
-                              static_cast<int>(max_alternatives));
+                              static_cast<int>(max_trigger_alternatives));
     RETURN_THROWS();
   }
   GObject *obj = G_OBJECT(gtk_shortcut_trigger_parse_string(ZSTR_VAL(string)));

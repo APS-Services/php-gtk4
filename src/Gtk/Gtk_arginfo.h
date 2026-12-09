@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: fb89f61d0f03458de6ecb48934ca5296ae66f69f */
+ * Stub hash: 494e1ddaab6fe532331fac116e32785e3f7504a7 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -848,17 +848,8 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkBoxLayout_set_orientation arginfo_class_Gtk4_GtkBox_set_orientation
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_from_file, 0, 1, _IS_BOOL, 0)
-	ZEND_ARG_TYPE_INFO(0, filename, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_from_resource, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_TYPE_INFO(0, resource_path, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_objects_from_file, 0, 2, _IS_BOOL, 0)
-	ZEND_ARG_TYPE_INFO(0, filename, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO(0, object_ids, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_objects_from_resource, 0, 2, _IS_BOOL, 0)
@@ -885,18 +876,23 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkBuilder_get_translation_domain arginfo_class_Gtk4_GtkAboutDialog_get_comments
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_set_scope, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, scope, Gtk4\\GtkBuilderScope, 1)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_set_translation_domain, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, domain, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkBuilder___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_from_file, 0, 1, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, filename, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_from_string, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_TYPE_INFO(0, buffer, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_objects_from_file, 0, 2, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, filename, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, object_ids, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_add_objects_from_string, 0, 2, _IS_BOOL, 0)
@@ -910,6 +906,10 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_set_handlers, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, handlers, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_set_scope, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, scope, Gtk4\\GtkBuilderScope, 1)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkBuilderScopeObject___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -9192,9 +9192,7 @@ ZEND_METHOD(Gtk4_GtkBoxLayout, set_baseline_child);
 ZEND_METHOD(Gtk4_GtkBoxLayout, set_baseline_position);
 ZEND_METHOD(Gtk4_GtkBoxLayout, set_homogeneous);
 ZEND_METHOD(Gtk4_GtkBoxLayout, set_spacing);
-ZEND_METHOD(Gtk4_GtkBuilder, add_from_file);
 ZEND_METHOD(Gtk4_GtkBuilder, add_from_resource);
-ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_file);
 ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_resource);
 ZEND_METHOD(Gtk4_GtkBuilder, expose_object);
 ZEND_METHOD(Gtk4_GtkBuilder, get_current_object);
@@ -9202,13 +9200,15 @@ ZEND_METHOD(Gtk4_GtkBuilder, get_object);
 ZEND_METHOD(Gtk4_GtkBuilder, get_objects);
 ZEND_METHOD(Gtk4_GtkBuilder, get_scope);
 ZEND_METHOD(Gtk4_GtkBuilder, get_translation_domain);
-ZEND_METHOD(Gtk4_GtkBuilder, set_scope);
 ZEND_METHOD(Gtk4_GtkBuilder, set_translation_domain);
 ZEND_METHOD(Gtk4_GtkBuilder, __construct);
+ZEND_METHOD(Gtk4_GtkBuilder, add_from_file);
 ZEND_METHOD(Gtk4_GtkBuilder, add_from_string);
+ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_file);
 ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_string);
 ZEND_METHOD(Gtk4_GtkBuilder, set_current_object);
 ZEND_METHOD(Gtk4_GtkBuilder, set_handlers);
+ZEND_METHOD(Gtk4_GtkBuilder, set_scope);
 ZEND_METHOD(Gtk4_GtkBuilderScopeObject, __construct);
 ZEND_METHOD(Gtk4_GtkButton, __construct);
 ZEND_METHOD(Gtk4_GtkButton, new_from_icon_name);
@@ -11691,9 +11691,7 @@ static const zend_function_entry class_Gtk4_GtkBoxLayout_methods[] = {
 };
 
 static const zend_function_entry class_Gtk4_GtkBuilder_methods[] = {
-	ZEND_ME(Gtk4_GtkBuilder, add_from_file, arginfo_class_Gtk4_GtkBuilder_add_from_file, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, add_from_resource, arginfo_class_Gtk4_GtkBuilder_add_from_resource, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkBuilder, add_objects_from_file, arginfo_class_Gtk4_GtkBuilder_add_objects_from_file, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, add_objects_from_resource, arginfo_class_Gtk4_GtkBuilder_add_objects_from_resource, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, expose_object, arginfo_class_Gtk4_GtkBuilder_expose_object, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, get_current_object, arginfo_class_Gtk4_GtkBuilder_get_current_object, ZEND_ACC_PUBLIC)
@@ -11701,13 +11699,15 @@ static const zend_function_entry class_Gtk4_GtkBuilder_methods[] = {
 	ZEND_ME(Gtk4_GtkBuilder, get_objects, arginfo_class_Gtk4_GtkBuilder_get_objects, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, get_scope, arginfo_class_Gtk4_GtkBuilder_get_scope, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, get_translation_domain, arginfo_class_Gtk4_GtkBuilder_get_translation_domain, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkBuilder, set_scope, arginfo_class_Gtk4_GtkBuilder_set_scope, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, set_translation_domain, arginfo_class_Gtk4_GtkBuilder_set_translation_domain, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, __construct, arginfo_class_Gtk4_GtkBuilder___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkBuilder, add_from_file, arginfo_class_Gtk4_GtkBuilder_add_from_file, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, add_from_string, arginfo_class_Gtk4_GtkBuilder_add_from_string, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkBuilder, add_objects_from_file, arginfo_class_Gtk4_GtkBuilder_add_objects_from_file, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, add_objects_from_string, arginfo_class_Gtk4_GtkBuilder_add_objects_from_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, set_current_object, arginfo_class_Gtk4_GtkBuilder_set_current_object, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, set_handlers, arginfo_class_Gtk4_GtkBuilder_set_handlers, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkBuilder, set_scope, arginfo_class_Gtk4_GtkBuilder_set_scope, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

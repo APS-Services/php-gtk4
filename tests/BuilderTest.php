@@ -10,6 +10,7 @@ use Gtk4\GtkBox;
 use Gtk4\GtkBuilder;
 use Gtk4\GtkButton;
 use Gtk4\GtkLabel;
+use Gtk4\GtkShortcut;
 
 /**
  * A .ui document from PHP. Two things here are not the generator's mechanical translation: the
@@ -285,5 +286,391 @@ final class BuilderTest extends GtkTestCase
         self::assertInstanceOf(GtkButton::class, $button);
         $button->emit('clicked');
         self::assertSame(1, $alive->calls);
+    }
+
+    /** @return array<string, array{string, string}> a document GTK's own parsers would end the process on */
+    public static function documentsGtkCannotSurvive(): array
+    {
+        $many = implode('|', array_fill(0, 65, 'a'));
+        $shortcut = static fn(string $properties): string => '<interface><object class="GtkShortcut" id="s">'
+            . $properties . '</object></interface>';
+        $refusedShortcut = $shortcut('<property name="action">signal(activate)</property>'
+            . '<property name="arguments">(1,)</property>');
+        // a factory whose document holds $item inside its list item (GTK parses it with its C scope)
+        $factory = static fn(string $item): string => '<interface><object class="GtkBuilderListItemFactory" '
+            . 'id="f"><property name="bytes">' . htmlspecialchars(
+                '<interface><template class="GtkListItem"><property name="child">' . $item
+                . '</property></template></interface>',
+                ENT_XML1,
+            ) . '</property></object></interface>';
+        return [
+            'a trigger of many alternatives' => [
+                $shortcut("<property name=\"trigger\">$many</property>"),
+                "must not hold a shortcut trigger of more than 64 alternatives ('|') (line 1)",
+            ],
+            'an alternative trigger of many alternatives' => [
+                '<interface><object class="GtkAlternativeTrigger" id="s">'
+                . "<property name=\"first\">$many</property><property name=\"second\">b</property>"
+                . '</object></interface>',
+                "must not hold a shortcut trigger of more than 64 alternatives ('|')",
+            ],
+            'a signal action with arguments' => [
+                $refusedShortcut,
+                'must not hold a GtkShortcut that pairs a signal action',
+            ],
+            'arguments before the signal action' => [
+                $shortcut('<property name="arguments">(1,)</property>'
+                    . '<property name="action">signal(activate)</property>'),
+                'must not hold a GtkShortcut that pairs a signal action',
+            ],
+            'an indented signal action with arguments' => [
+                $shortcut("<property name=\"action\">\n  signal(activate)\n</property>"
+                    . '<property name="arguments">(1,)</property>'),
+                'unchecked (line 3)',
+            ],
+            'an action bound at run time, with arguments' => [
+                $shortcut('<binding name="action"><constant type="GtkShortcutAction">signal(activate)</constant>'
+                    . '</binding><property name="arguments">(1,)</property>'),
+                'an action bound at run time',
+            ],
+            'a class given by type-func' => [
+                '<interface><object class="GtkLabel" type-func="gtk_shortcut_get_type" id="s">'
+                . "<property name=\"trigger\">$many</property></object></interface>",
+                'more than 64 alternatives',
+            ],
+            'a trigger constant in an expression' => [
+                '<interface><object class="GtkLabel" id="s"><binding name="label">'
+                . "<constant type=\"GtkShortcutTrigger\">$many</constant></binding></object></interface>",
+                'more than 64 alternatives',
+            ],
+            'a child of an object that takes none' => [
+                '<interface><object class="GtkAlternativeTrigger" id="s"><child><object class="GtkLabel"/>'
+                . '</child></object></interface>',
+                'must not hold a <child> of a GtkAlternativeTrigger, which is no GtkBuildable',
+            ],
+            "a list item factory's own document" => [
+                '<interface><object class="GtkBuilderListItemFactory" id="s"><property name="bytes"><![CDATA['
+                . $refusedShortcut . ']]></property></object></interface>',
+                'unchecked (line 1 of the document in the `bytes` of the GtkBuilderListItemFactory at line 1)',
+            ],
+            'a signal action given as an object, with arguments' => [
+                $shortcut('<property name="action"><object class="GtkSignalAction">'
+                    . '<property name="signal-name">activate</property></object></property>'
+                    . '<property name="arguments">(1,)</property>'),
+                'must not hold a GtkShortcut that pairs a signal action',
+            ],
+            'a named action without its name' => [
+                '<interface><object class="GtkNamedAction" id="s"/></interface>',
+                'must not hold a GtkNamedAction without a `action-name` when GTK constructs it, which GTK asserts on',
+            ],
+            'a signal action with an empty name' => [
+                '<interface><object class="GtkSignalAction" id="s"><property name="signal-name"></property>'
+                . '</object></interface>',
+                'must not hold a GtkSignalAction without a `signal-name`',
+            ],
+            'an action() without a name' => [
+                $shortcut('<property name="action">action()</property>'),
+                'must not hold a shortcut action `action()` or `signal()` without a name',
+            ],
+            'a signal() without a name, indented' => [
+                $shortcut("<property name=\"action\">\n  signal()\n</property>"),
+                'without a name, which GTK asserts on',
+            ],
+            'a named action whose name comes after a tag that constructs it' => [
+                '<interface><object class="GtkNamedAction" id="s"><unknown/>'
+                . '<property name="action-name">win.close</property></object></interface>',
+                'must not hold a GtkNamedAction without a `action-name` when GTK constructs it',
+            ],
+            'a signal action whose name comes after a tag that constructs it' => [
+                '<interface><object class="GtkSignalAction" id="s"><unknown/>'
+                . '<property name="signal-name">activate</property></object></interface>',
+                'must not hold a GtkSignalAction without a `signal-name` when GTK constructs it',
+            ],
+            'an unnamed action as the initial value of a bound property' => [
+                '<interface><object class="GtkLabel" id="l"/><object class="GtkShortcut" id="s">'
+                . '<property name="action" bind-source="l" bind-property="label">action()</property>'
+                . '</object></interface>',
+                'must not hold a shortcut action `action()` or `signal()` without a name',
+            ],
+            'a trigger of many alternatives as the initial value of a bound property' => [
+                '<interface><object class="GtkLabel" id="l"/><object class="GtkShortcut" id="s">'
+                . '<property name="trigger" bind-source="l" bind-property="label">'
+                . implode('|', array_fill(0, 65, 'a')) . '</property></object></interface>',
+                'more than 64 alternatives',
+            ],
+            'a signal action with arguments when GTK constructs the shortcut, replaced later' => [
+                $shortcut('<property name="action">signal(move-cursor)</property>'
+                    . '<property name="arguments">(0,1,false,false)</property><unknown/>'
+                    . '<property name="action">action(win.close)</property>'),
+                'with arguments when GTK constructs it, which GTK passes to the signal unchecked',
+            ],
+            'an unnamed action in a second columns block' => [
+                '<interface><object class="GtkListStore" id="s"><columns><column type="gchararray"/></columns>'
+                . '<columns><column type="GtkShortcutAction"/></columns>'
+                . '<data><row><col id="0">signal()</col></row></data></object></interface>',
+                'must not hold a shortcut action `action()` or `signal()` without a name',
+            ],
+            'a columns block after data' => [
+                '<interface><object class="GtkListStore" id="s"><columns><column type="GtkShortcutAction"/>'
+                . '</columns><data><row><col id="0">action(a.b)</col></row></data>'
+                . '<columns><column type="gchararray"/></columns>'
+                . '<data><row><col id="0">signal()</col></row></data></object></interface>',
+                'must not hold a <columns> block after a <data> block, which GTK ignores',
+            ],
+            'a constructor=' => [
+                '<interface><object class="GtkBox" id="c"/><object class="GtkLabel" id="s" constructor="c"/>'
+                . '</interface>',
+                'must not hold a constructor=, which no GTK 4 class supports',
+            ],
+            'an unnamed action in a list store cell' => [
+                '<interface><object class="GtkListStore" id="s"><columns><column type="GtkShortcutAction"/>'
+                . '</columns><data><row><col id="0">signal()</col></row></data></object></interface>',
+                'must not hold a shortcut action `action()` or `signal()` without a name',
+            ],
+            'a trigger of many alternatives in a list store cell' => [
+                '<interface><object class="GtkListStore" id="s"><columns><column type="gchararray"/>'
+                . '<column type="GtkShortcutTrigger"/></columns><data><row><col id="1">'
+                . implode('|', array_fill(0, 65, 'a')) . '</col></row></data></object></interface>',
+                'more than 64 alternatives',
+            ],
+            'an abstract class' => [
+                '<interface><object class="GtkWidget" id="s"/></interface>',
+                'must not hold an <object> of class GtkWidget, which is no GObject class GTK can instantiate',
+            ],
+            'an interface' => [
+                '<interface><object class="GtkOrientable" id="s"/></interface>',
+                'an <object> of class GtkOrientable',
+            ],
+            'a boxed class whose guessed get-type function takes an argument' => [
+                '<interface><object class="CairoSurface" id="s"/></interface>',
+                'an <object> of class CairoSurface',
+            ],
+            "a type-func in a factory's document" => [
+                $factory('<object class="GtkLabel" type-func="gtk_label_get_type"/>'),
+                "must not hold a type-func, which GTK's own scope (the one a factory's document gets) looks up",
+            ],
+            "a signal in a factory's document" => [
+                $factory('<object class="GtkLabel"><signal name="notify" handler="abort"/></object>'),
+                'must not hold a <signal>, which',
+            ],
+            "a closure in a factory's document" => [
+                $factory('<object class="GtkLabel"><binding name="label"><closure type="gchararray" '
+                    . 'function="abort"/></binding></object>'),
+                'must not hold a <closure>, whose function',
+            ],
+            "a column type no GIR file names, in a factory's document" => [
+                $factory('<object class="GtkListStore"><columns><column type="PhpGtk4NoSuchType"/></columns>'
+                    . '</object>'),
+                "must not hold the type name 'PhpGtk4NoSuchType', which no GIR file names",
+            ],
+            "a type name no GIR file names, in a factory's document" => [
+                $factory('<object class="PhpGtk4NoSuchClass"/>'),
+                "must not hold the type name 'PhpGtk4NoSuchClass', which no GIR file names",
+            ],
+        ];
+    }
+
+    /**
+     * GTK parses a trigger one recursion level per '|' (a long one overflowed the stack) and hands a
+     * signal action its arguments unchecked: a document doing either is refused before GTK reads
+     * it, and the builder is left as it was.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('documentsGtkCannotSurvive')]
+    public function testADocumentGtkCannotSurviveIsRefusedBeforeGtkReadsIt(string $ui, string $message): void
+    {
+        $builder = new GtkBuilder();
+        try {
+            $builder->add_from_string($ui);
+            self::fail('the document was read');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString($message, $e->getMessage());
+        }
+        self::assertSame([], $builder->get_objects());
+    }
+
+    /** The same check covers the other ways a document comes in. */
+    public function testEveryWayADocumentComesInIsChecked(): void
+    {
+        [$ui] = self::documentsGtkCannotSurvive()['a signal action with arguments'];
+        $file = (string) tempnam(sys_get_temp_dir(), 'ui');
+        file_put_contents($file, $ui);
+        $calls = [
+            'add_objects_from_string' => fn(GtkBuilder $b) => $b->add_objects_from_string($ui, ['s']),
+            'add_from_file' => fn(GtkBuilder $b) => $b->add_from_file($file),
+            'add_objects_from_file' => fn(GtkBuilder $b) => $b->add_objects_from_file($file, ['s']),
+        ];
+        $precompiled = (string) tempnam(sys_get_temp_dir(), 'ui');
+        file_put_contents($precompiled, "GBU\0\0\x09");
+        $calls['add_from_file (precompiled)'] = fn(GtkBuilder $b) => $b->add_from_file($precompiled);
+        try {
+            foreach ($calls as $method => $call) {
+                try {
+                    $call(new GtkBuilder());
+                    self::fail("$method read the document");
+                } catch (\ValueError $e) {
+                    self::assertStringContainsString(
+                        'GtkBuilder::' . strtok($method, ' ') . '(): Argument #1',
+                        $e->getMessage(),
+                    );
+                }
+            }
+        } finally {
+            unlink($file);
+            unlink($precompiled);
+        }
+    }
+
+    /**
+     * type-func names a C function GTK calls: only a `*_get_type` one is resolved - the C scope
+     * called whatever the document named, and type-func="abort" ended the process.
+     */
+    public function testATypeFuncIsOnlyEverAGetTypeFunction(): void
+    {
+        foreach (['abort', 'g_variant_get_type'] as $function) {
+            try {
+                new GtkBuilder()->add_from_string(
+                    "<interface><object class=\"GtkLabel\" type-func=\"$function\" id=\"x\"/></interface>",
+                );
+                self::fail("type-func=\"$function\" was resolved");
+            } catch (GError $e) {
+                self::assertStringContainsString("Invalid type function '$function'", $e->getMessage());
+            }
+        }
+
+        $builder = new GtkBuilder();
+        $builder->add_from_string(
+            '<interface><object class="GtkLabel" type-func="gtk_button_get_type" id="b"/></interface>',
+        );
+        self::assertInstanceOf(\Gtk4\GtkButton::class, $builder->get_object('b'));
+    }
+
+    /** @return array<string, array{string}> GTK's singletons, whose second instance aborts in finalize */
+    public static function singletonClasses(): array
+    {
+        return [
+            'GtkNeverTrigger' => ['GtkNeverTrigger'],
+            'GtkNothingAction' => ['GtkNothingAction'],
+            'GtkActivateAction' => ['GtkActivateAction'],
+            'GtkMnemonicAction' => ['GtkMnemonicAction'],
+        ];
+    }
+
+    /**
+     * GTK hands its singleton triggers and actions out through their getters; a document that
+     * built one made a second, whose finalize aborts. The class is not one a document can name.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('singletonClasses')]
+    public function testASingletonShortcutClassIsNoClassADocumentCanName(string $class): void
+    {
+        $this->expectException(GError::class);
+        $this->expectExceptionMessage("Invalid object type '$class'");
+        new GtkBuilder()->add_from_string("<interface><object class=\"$class\" id=\"x\"/></interface>");
+    }
+
+    /** A FIFO would hand the check one document and GTK the next: only a regular file is read. */
+    public function testOnlyARegularFileIsRead(): void
+    {
+        if (!function_exists('posix_mkfifo')) {
+            self::markTestSkipped('ext/posix is not loaded');
+        }
+        $fifo = sys_get_temp_dir() . '/php-gtk4-ui-' . getmypid();
+        self::assertTrue(posix_mkfifo($fifo, 0o600));
+        try {
+            $this->expectException(\ValueError::class);
+            $this->expectExceptionMessage('must name a regular file');
+            new GtkBuilder()->add_from_file($fifo);
+        } finally {
+            unlink($fifo);
+        }
+    }
+
+    /**
+     * set_scope(null) used to hand GTK NULL, which installs GTK's C scope: a document could then
+     * name any C symbol again. Null is a fresh scope of php-gtk4's, and another builder's is taken;
+     * a scope that came another way is replaced before a document is read.
+     */
+    public function testAScopeIsAlwaysOneThatResolvesNoCSymbol(): void
+    {
+        $abort = '<interface><object class="GtkLabel" type-func="abort" id="x"/></interface>';
+        $set = new GtkBuilder();
+        $set->set_scope(null);
+        $set->set_scope(new GtkBuilder()->get_scope());
+        // GTK installs its C scope for a null `scope` property, and a builder a document built never
+        // had php-gtk4's: every way a document comes in puts it back first
+        $written = new GtkBuilder();
+        $written->scope = null;
+        $outer = new GtkBuilder();
+        $outer->add_from_string('<interface><object class="GtkBuilder" id="inner"/></interface>');
+        $built = $outer->get_object('inner');
+        self::assertInstanceOf(GtkBuilder::class, $built);
+        foreach (['set_scope()' => $set, 'a property write' => $written, 'a document' => $built] as $how => $builder) {
+            try {
+                $builder->add_from_string($abort);
+                self::fail("a builder whose scope came from $how resolved type-func=\"abort\"");
+            } catch (GError $e) {
+                self::assertStringContainsString("Invalid type function 'abort'", $e->getMessage(), $how);
+            }
+        }
+    }
+
+    /** A factory document inside a factory document, `$depth` deep (each level escaped once more). */
+    private static function nestedFactories(int $depth): string
+    {
+        $ui = '<interface><template class="GtkListItem"></template></interface>';
+        for ($i = 0; $i < $depth; $i++) {
+            $ui = '<interface><object class="GtkBuilderListItemFactory"><property name="bytes">'
+                . htmlspecialchars($ui, ENT_XML1) . '</property></object></interface>';
+        }
+        return $ui;
+    }
+
+    /** GTK parses one level at a time; the check walks them all at once, so it stops at 8. */
+    public function testFactoryDocumentsNestOnlySoDeep(): void
+    {
+        new GtkBuilder()->add_from_string(self::nestedFactories(8));
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('GtkBuilderListItemFactory documents nested more than 8 deep');
+        new GtkBuilder()->add_from_string(self::nestedFactories(9));
+    }
+
+    /** Up to the limit, and a named action with arguments, GTK builds as before. */
+    public function testWhatGtkHandlesStillBuilds(): void
+    {
+        $builder = new GtkBuilder();
+        $builder->add_from_string('<interface>'
+            . '<object class="GtkShortcut" id="many"><property name="trigger">'
+            . implode('|', array_fill(0, 64, 'a')) . '</property></object>'
+            . '<object class="GtkShortcut" id="named"><property name="action">action(win.close)</property>'
+            . '<property name="arguments">(1,)</property></object>'
+            . '<object class="GtkShortcut" id="signal"><property name="action">signal(activate)</property></object>'
+            . '<object class="GtkLabel" id="pipes"><property name="label">' . str_repeat('|', 200)
+            . '</property></object>'
+            . '<object class="GtkBuilderListItemFactory" id="factory"><property name="bytes"><![CDATA[<interface>'
+            . '<template class="GtkListItem"><property name="child"><object class="GtkLabel"/></property></template>'
+            . '</interface>]]></property></object>'
+            . '<object class="GObject" id="plain"/>'
+            . '<object class="GtkNamedAction" id="action()"><property name="action-name">win.close</property></object>'
+            . '<object class="GtkShortcut" id="by-id"><binding name="action"><constant>action()</constant></binding>'
+            . '</object>'
+            . '<object class="GListStore" id="store"><property name="item-type">GObject</property>'
+            . '<child><object class="GObject"/></child></object>'
+            . '<object class="GtkListStore" id="rows"><columns><column type="gchararray"/></columns>'
+            . '<data><row><col id="0">a|b|c</col></row></data></object>'
+            . '</interface>');
+        self::assertNotNull($builder->get_object('plain'));
+        // an untyped <constant> is the id of an object, not an action string
+        self::assertInstanceOf(GtkShortcut::class, $builder->get_object('by-id'));
+        $store = $builder->get_object('store');
+        self::assertInstanceOf(\Gtk4\GListStore::class, $store);
+        self::assertSame(1, $store->get_n_items(), 'GTK appends a list store\'s children');
+        $pipes = $builder->get_object('pipes');
+        self::assertInstanceOf(GtkLabel::class, $pipes);
+        self::assertSame(str_repeat('|', 200), $pipes->get_label());
+        self::assertNotNull($builder->get_object('factory'));
+        self::assertInstanceOf(GtkShortcut::class, $builder->get_object('many'));
+        $named = $builder->get_object('named');
+        self::assertInstanceOf(GtkShortcut::class, $named);
+        self::assertNotNull($named->get_arguments());
+        self::assertInstanceOf(GtkShortcut::class, $builder->get_object('signal'));
     }
 }

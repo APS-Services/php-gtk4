@@ -1657,7 +1657,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gsk.Transform`: parse
 - `Gtk.Accessible`: update_property, update_relation, update_state
 - `Gtk.Box`: get_children
-- `Gtk.Builder`: __construct, add_from_string, add_objects_from_string, set_current_object, set_handlers
+- `Gtk.Builder`: __construct, add_from_file, add_from_string, add_objects_from_file, add_objects_from_string, set_current_object, set_handlers, set_scope
 - `Gtk.CallbackAction`: __construct
 - `Gtk.CustomFilter`: __construct, set_filter_func
 - `Gtk.CustomSorter`: __construct, set_sort_func
@@ -2068,6 +2068,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `gen_minit_defs.inc`
 - `gen_minit.inc`
 - `gen_prototypes.h`
+- `gen_get_types.inc`
 - `gen_arginfo.h`
 - `examples/generated-sections.inc`
 - `tests/Generated/GtkAboutDialogSmokeTest.php`
