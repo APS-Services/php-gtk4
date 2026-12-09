@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\ExceptionMode;
 use Gtk4\GAsyncResult;
 use Gtk4\GBusType;
 use Gtk4\GDBusAuthObserver;
@@ -15,7 +16,9 @@ use Gtk4\GDBusProxy;
 use Gtk4\GDBusProxyFlags;
 use Gtk4\GError;
 use Gtk4\GLib;
+use Gtk4\Gtk;
 use Gtk4\GVariant;
+use PhpGtk4\Tests\Subclass\PhpActionGroup;
 
 /**
  * D-Bus on the session bus (a private one under tests/run.sh): the connection, an exported
@@ -732,5 +735,100 @@ final class GDBusTest extends GtkTestCase
         $left = 'org.phpgtk4.Left';
         self::assertGreaterThan(0, $conn->register_object('/org/phpgtk4/Left', $info, fn() => null));
         self::assertGreaterThan(0, $conn->signal_subscribe(null, $left, null, null, null, 0, fn() => null));
+    }
+
+    /**
+     * An exported group describes each action's parameter type as a D-Bus signature to the
+     * client that asks, and GLib ended the process on a maybe type, which has none: exporting a
+     * group that holds one is a ValueError. A group without one exports as before.
+     */
+    public function testAGroupWithATypeDBusCannotCarryIsNotExported(): void
+    {
+        $conn = self::connection();
+        $group = new PhpActionGroup();
+        $id = $conn->export_action_group('/org/phpgtk4/Actions', $group);
+        self::assertGreaterThan(0, $id);
+        $conn->unexport_action_group($id);
+
+        $group->actions['pick'] = ['enabled' => true, 'parameter' => 'mi', 'state_type' => null, 'state' => null];
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage("holds 'pick', whose parameter type mi has no D-Bus form");
+        $conn->export_action_group('/org/phpgtk4/Actions', $group);
+    }
+
+    /**
+     * GLib describes an action the group announces after the export, and a PHP group can name any
+     * type then: a maybe type is refused there (a ValueError for the handler) and the action is
+     * described without a parameter, instead of ending the process.
+     */
+    public function testAnExportedGroupCannotNameATypeDBusCannotCarryLater(): void
+    {
+        $conn = self::connection();
+        $group = new PhpActionGroup();
+        $id = $conn->export_action_group('/org/phpgtk4/Later', $group);
+        $group->actions['pick'] = ['enabled' => true, 'parameter' => 'mi', 'state_type' => null, 'state' => null];
+
+        $captured = $this->captureHandlerException(function () use ($group): void {
+            $group->emit('action-added', 'pick');
+            for ($i = 0; $i < 20; $i++) {
+                GLib::main_context_iteration(false);
+            }
+        });
+        $conn->unexport_action_group($id);
+
+        self::assertNotNull($captured, 'GLib asked for the type and the answer was refused');
+        self::assertStringContainsString('Return value mi has no D-Bus form', $captured[0]);
+    }
+
+    /**
+     * In Rethrow mode a PHP group whose list_actions() throws leaves the exception pending:
+     * the export does not happen, so the path is free for the next one.
+     */
+    public function testAGroupThatThrowsListingItsActionsIsNotExported(): void
+    {
+        $conn = self::connection();
+        $group = new PhpActionGroup();
+        $group->listingFails = new \RuntimeException('no list today');
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            $conn->export_action_group('/org/phpgtk4/Thrown', $group);
+            self::fail('exported');
+        } catch (\RuntimeException $e) {
+            self::assertSame('no list today', $e->getMessage());
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+        }
+        $group->listingFails = null;
+        $conn->unexport_action_group($conn->export_action_group('/org/phpgtk4/Thrown', $group));
+    }
+
+    /**
+     * Exporting a group again asks it for its actions, and a PHP getter can pump the main loop
+     * meanwhile: GLib then describes an action the exported group announced, and the group stays
+     * held to the rule during the question - the description sees no parameter instead of ending
+     * the process, and the export is refused for the maybe type.
+     */
+    public function testAGroupPumpingTheLoopWhileExportedAgainIsStillHeldToTheRule(): void
+    {
+        $conn = self::connection();
+        $group = new PhpActionGroup();
+        $id = $conn->export_action_group('/org/phpgtk4/Pumped', $group);
+        $group->actions['pick'] = ['enabled' => true, 'parameter' => 'mi', 'state_type' => null, 'state' => null];
+        $group->emit('action-added', 'pick');   // GLib describes it from an idle
+        $group->whileListing = function (): void {
+            for ($i = 0; $i < 20; $i++) {
+                GLib::main_context_iteration(false);
+            }
+        };
+        try {
+            $conn->export_action_group('/org/phpgtk4/Pumped2', $group);
+            self::fail('exported again');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString("holds 'pick', whose parameter type mi", $e->getMessage());
+        } finally {
+            $group->whileListing = null;
+            unset($group->actions['pick']);
+            $conn->unexport_action_group($id);
+        }
     }
 }

@@ -1633,8 +1633,9 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `GdkPixbuf.PixbufAnimationIter`: advance
 - `Gio.Action`: activate
 - `Gio.ActionGroup`: activate_action, change_action_state, get_action_enabled, get_action_parameter_type, get_action_state, get_action_state_hint, get_action_state_type, has_action, list_actions
+- `Gio.ActionMap`: add_action
 - `Gio.Application`: get_dbus_connection, get_dbus_object_path, get_is_remote, run
-- `Gio.DBusConnection`: bus_get_sync, call, call_sync, emit_signal, register_object, signal_subscribe
+- `Gio.DBusConnection`: bus_get_sync, call, call_sync, emit_signal, export_action_group, register_object, signal_subscribe
 - `Gio.DBusMethodInvocation`: return_dbus_error, return_gerror, return_value
 - `Gio.DBusProxy`: call, call_sync
 - `Gio.ListStore`: __construct

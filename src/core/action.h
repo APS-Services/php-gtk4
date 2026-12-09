@@ -26,4 +26,21 @@ bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, c
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller);
 
+// D-Bus export describes every action's parameter type as a D-Bus signature, and GLib aborts on
+// one that is not (a maybe type: `m` has no D-Bus form). An application and an application
+// window export their actions: false with a ValueError on argument `arg_num` when `action`
+// cannot go into `map` for that (or a PHP action's getter threw); an admitted action is marked as
+// with mark_exported().
+bool action_fits_map(GObject *map, GAction *action, uint32_t arg_num);
+// GDBusConnection::export_action_group(): the same for every action `group` holds, and false
+// as well when asking the group threw (a PHP group).
+bool group_exportable(GActionGroup *group, uint32_t arg_num);
+// An exported group or action: a PHP one's parameter type answer (get_action_parameter_type(),
+// get_parameter_type()) is held to the same rule from now on (subtype_keep_variant_type()), since
+// GLib asks again whenever it describes an action.
+void mark_exported(GObject *obj);
+// The ValueError for a PHP group's or action's answer `type` when `obj` is exported and D-Bus has
+// no form for it; false then.
+bool exported_parameter_type_ok(GObject *obj, const char *origin, const char *type);
+
 }  // namespace phpgtk

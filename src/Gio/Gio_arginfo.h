@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 88b6faf1fe998fd0675bcd20a47da194a97b4981 */
+ * Stub hash: 93729ce8ac2ee82f7d78700db03159d6a7c5108e */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GAction_change_state, 0, 0, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, value, IS_MIXED, 0, "null")
@@ -119,15 +119,15 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GActionGroupObject_list_actions arginfo_class_Gtk4_GActionGroup_list_actions
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GActionMap_add_action, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, action, Gtk4\\GAction, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GActionMap_lookup_action, 0, 1, Gtk4\\GAction, 1)
 	ZEND_ARG_TYPE_INFO(0, action_name, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GActionMap_remove_action arginfo_class_Gtk4_GActionGroup_action_added
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GActionMap_add_action, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, action, Gtk4\\GAction, 0)
+ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GActionMapObject___construct arginfo_class_Gtk4_GActionObject___construct
 
@@ -386,11 +386,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GDBusConnection_close_sync arginfo_class_Gtk4_GApplication_register
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_export_action_group, 0, 2, IS_LONG, 0)
-	ZEND_ARG_TYPE_INFO(0, object_path, IS_STRING, 0)
-	ZEND_ARG_OBJ_INFO(0, action_group, Gtk4\\GActionGroup, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_export_menu_model, 0, 2, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, object_path, IS_STRING, 0)
 	ZEND_ARG_OBJ_INFO(0, menu, Gtk4\\GMenuModel, 0)
@@ -477,6 +472,11 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_emit_
 	ZEND_ARG_TYPE_INFO(0, signal_name, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, parameters, IS_ARRAY, 1, "null")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, signature, IS_STRING, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_export_action_group, 0, 2, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, object_path, IS_STRING, 0)
+	ZEND_ARG_OBJ_INFO(0, action_group, Gtk4\\GActionGroup, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GDBusConnection_register_object, 0, 3, IS_LONG, 0)
@@ -1338,7 +1338,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, call_finish);
 ZEND_METHOD(Gtk4_GDBusConnection, close);
 ZEND_METHOD(Gtk4_GDBusConnection, close_finish);
 ZEND_METHOD(Gtk4_GDBusConnection, close_sync);
-ZEND_METHOD(Gtk4_GDBusConnection, export_action_group);
 ZEND_METHOD(Gtk4_GDBusConnection, export_menu_model);
 ZEND_METHOD(Gtk4_GDBusConnection, flush);
 ZEND_METHOD(Gtk4_GDBusConnection, flush_finish);
@@ -1361,6 +1360,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, bus_get_sync);
 ZEND_METHOD(Gtk4_GDBusConnection, call);
 ZEND_METHOD(Gtk4_GDBusConnection, call_sync);
 ZEND_METHOD(Gtk4_GDBusConnection, emit_signal);
+ZEND_METHOD(Gtk4_GDBusConnection, export_action_group);
 ZEND_METHOD(Gtk4_GDBusConnection, register_object);
 ZEND_METHOD(Gtk4_GDBusConnection, signal_subscribe);
 ZEND_METHOD(Gtk4_GDBusInterfaceInfo, __construct);
@@ -1632,9 +1632,9 @@ static const zend_function_entry class_Gtk4_GActionGroupObject_methods[] = {
 };
 
 static const zend_function_entry class_Gtk4_GActionMap_methods[] = {
-	ZEND_RAW_FENTRY("add_action", NULL, arginfo_class_Gtk4_GActionMap_add_action, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("lookup_action", NULL, arginfo_class_Gtk4_GActionMap_lookup_action, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("remove_action", NULL, arginfo_class_Gtk4_GActionMap_remove_action, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("add_action", NULL, arginfo_class_Gtk4_GActionMap_add_action, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_FE_END
 };
 
@@ -1758,7 +1758,6 @@ static const zend_function_entry class_Gtk4_GDBusConnection_methods[] = {
 	ZEND_ME(Gtk4_GDBusConnection, close, arginfo_class_Gtk4_GDBusConnection_close, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, close_finish, arginfo_class_Gtk4_GDBusConnection_close_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, close_sync, arginfo_class_Gtk4_GDBusConnection_close_sync, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GDBusConnection, export_action_group, arginfo_class_Gtk4_GDBusConnection_export_action_group, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, export_menu_model, arginfo_class_Gtk4_GDBusConnection_export_menu_model, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, flush, arginfo_class_Gtk4_GDBusConnection_flush, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, flush_finish, arginfo_class_Gtk4_GDBusConnection_flush_finish, ZEND_ACC_PUBLIC)
@@ -1781,6 +1780,7 @@ static const zend_function_entry class_Gtk4_GDBusConnection_methods[] = {
 	ZEND_ME(Gtk4_GDBusConnection, call, arginfo_class_Gtk4_GDBusConnection_call, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, call_sync, arginfo_class_Gtk4_GDBusConnection_call_sync, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, emit_signal, arginfo_class_Gtk4_GDBusConnection_emit_signal, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GDBusConnection, export_action_group, arginfo_class_Gtk4_GDBusConnection_export_action_group, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, register_object, arginfo_class_Gtk4_GDBusConnection_register_object, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GDBusConnection, signal_subscribe, arginfo_class_Gtk4_GDBusConnection_signal_subscribe, ZEND_ACC_PUBLIC)
 	ZEND_FE_END

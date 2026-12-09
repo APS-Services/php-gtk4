@@ -5,6 +5,7 @@
 #include "diagnostics.h"
 #include "marshal.h"
 #include "object.h"
+#include "action.h"
 
 #include <algorithm>
 #include <array>
@@ -583,6 +584,11 @@ const GVariantType *subtype_keep_variant_type(GObject *obj, const char *origin, 
   if (g_variant_type_string_is_valid(value) == FALSE) {
     zend_type_error("%s(): Return value must be a valid GVariant type string, \"%s\" returned",
                     origin, value);
+    return nullptr;
+  }
+  const bool parameter_type = std::strcmp(slot, "get_action_parameter_type") == 0 ||
+                              std::strcmp(slot, "get_parameter_type") == 0;
+  if (parameter_type && !exported_parameter_type_ok(obj, origin, value)) {
     return nullptr;
   }
   const GQuark q = keep_quark(slot);

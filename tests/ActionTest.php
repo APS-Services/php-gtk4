@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\ExceptionMode;
 use Gtk4\GAction;
 use Gtk4\GActionGroup;
 use Gtk4\GActionMap;
+use Gtk4\GLib;
 use Gtk4\GObject;
 use Gtk4\GSimpleAction;
+use Gtk4\Gtk;
 use Gtk4\GtkApplication;
+use Gtk4\GtkApplicationWindow;
 use Gtk4\GtkButton;
+use PhpGtk4\Tests\Subclass\PhpAction;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** GSimpleAction, the GAction/GActionMap/GActionGroup interfaces, and GVariant <-> PHP mapping. */
@@ -194,6 +199,143 @@ final class ActionTest extends GtkTestCase
         self::assertSame(['x' => 2], $s->get_state());
         $this->expectException(\LogicException::class);
         new GSimpleAction('stateless')->set_state(1);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function typesDBusCannotCarry(): array
+    {
+        return ['maybe' => ['mi'], 'a maybe inside' => ['a{smi}']];
+    }
+
+    /**
+     * An application and its windows export their actions over D-Bus, which describes every
+     * parameter type as a D-Bus signature, and a maybe type has none: GLib ended the process
+     * (`g_variant_new: expected GVariant of type '(bgav)'`) as soon as a registered application
+     * announced one. add_action() refuses it first, on both maps.
+     */
+    #[DataProvider('typesDBusCannotCarry')]
+    public function testAnExportingMapRefusesATypeDBusCannotCarry(string $type): void
+    {
+        /** @var int $n */
+        static $n = 0;
+        $app = new GtkApplication(sprintf('org.phpgtk4.tests.export.p%d.n%d', getmypid(), $n++), 1 << 5);
+        $app->register(null);
+        $window = $this->ownWindow(new GtkApplicationWindow($app));
+        foreach (['application' => $app, 'window' => $window] as $map) {
+            try {
+                $map->add_action(new GSimpleAction('x', $type));
+                self::fail("the $type action went in");
+            } catch (\ValueError $e) {
+                self::assertStringContainsString("parameter type $type of 'x' has no D-Bus form", $e->getMessage());
+            }
+            self::assertNull($map->lookup_action('x'));
+        }
+    }
+
+    /**
+     * GLib asks an action for its type again whenever it describes it, so a PHP action admitted
+     * with a type D-Bus can carry is held to the rule afterwards: a maybe type it names later is
+     * refused (a ValueError for the handler) and the action has no parameter, instead of ending
+     * the process at the next description.
+     */
+    public function testAnAdmittedPhpActionCannotNameATypeDBusCannotCarryLater(): void
+    {
+        $app = new GtkApplication(sprintf('org.phpgtk4.tests.later.p%d', getmypid()), 1 << 5);
+        $app->register(null);
+        $action = new PhpAction('pick', 's');
+        $app->add_action($action);
+        $action->parameter_type = 'mi';
+
+        // what the exporter asks when it describes the action: the application, then the action
+        $captured = $this->captureHandlerException(
+            fn() => self::assertNull($app->get_action_parameter_type('pick')),
+        );
+        // the registered application stays on the bus: a later description would refuse it again
+        $action->parameter_type = 's';
+        $app->remove_action('pick');
+
+        self::assertNotNull($captured);
+        self::assertStringContainsString('Return value mi has no D-Bus form', $captured[0]);
+    }
+
+    /**
+     * Adding an admitted PHP action again asks it for its type, and its getter can pump the main
+     * loop meanwhile: GLib then describes the action, and it stays held to the rule during the
+     * question - no parameter instead of the end of the process, and add_action() refuses it.
+     */
+    public function testAPhpActionPumpingTheLoopWhileAddedAgainIsStillHeldToTheRule(): void
+    {
+        $app = new GtkApplication(sprintf('org.phpgtk4.tests.pumped.p%d', getmypid()), 1 << 5);
+        $app->register(null);
+        $action = new PhpAction('pick', 's');
+        $app->add_action($action);
+        $action->parameter_type = 'mi';
+        $app->emit('action-added', 'pick');   // GLib describes it from an idle
+        $action->whileAsked = function (): void {
+            for ($i = 0; $i < 20; $i++) {
+                GLib::main_context_iteration(false);
+            }
+        };
+        try {
+            $app->add_action($action);
+            self::fail('added again');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString("parameter type mi of 'pick' has no D-Bus form", $e->getMessage());
+        } finally {
+            $action->whileAsked = null;
+            $action->parameter_type = 's';
+            $app->remove_action('pick');
+        }
+    }
+
+    /**
+     * A valid action whose getter asks about another, refused one is admitted: the refusal is the
+     * other action's own error, not the answer about the one being added.
+     */
+    public function testAnotherActionsRefusalDuringTheQuestionIsNotTheAnswer(): void
+    {
+        $app = new GtkApplication(sprintf('org.phpgtk4.tests.other.p%d', getmypid()), 1 << 5);
+        $app->register(null);
+        $old = new PhpAction('old', 's');
+        $app->add_action($old);
+        $old->parameter_type = 'mi';
+        $good = new PhpAction('good', 's');
+        $good->whileAsked = fn() => $app->get_action_parameter_type('old');
+        try {
+            $captured = $this->captureHandlerException(fn() => $app->add_action($good));
+            self::assertTrue($app->has_action('good'));
+            self::assertNotNull($captured);
+            self::assertStringContainsString('Return value mi has no D-Bus form', $captured[0]);
+        } finally {
+            $good->whileAsked = null;
+            $old->parameter_type = 's';
+            $app->remove_action('old');
+            $app->remove_action('good');
+        }
+    }
+
+    /** In Rethrow mode a PHP action whose type getter fails is not admitted: the error is the answer. */
+    public function testAPhpActionWhoseTypeCannotBeReadIsNotAdmitted(): void
+    {
+        $app = self::app();
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            $app->add_action(new PhpAction('pick', 'not a type'));
+            self::fail('admitted');
+        } catch (\TypeError $e) {
+            self::assertStringContainsString('valid GVariant type string', $e->getMessage());
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+        }
+        self::assertNull($app->lookup_action('pick'));
+    }
+
+    /** A type D-Bus can carry goes in as before, a variant and a dictionary of them included. */
+    public function testAnExportingMapTakesATypeDBusCanCarry(): void
+    {
+        $app = self::app();
+        $app->add_action(new GSimpleAction('x', 'a{sv}'));
+        self::assertNotNull($app->lookup_action('x'));
     }
 
     public function testApplicationActionMapAndGroup(): void

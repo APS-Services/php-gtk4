@@ -92,6 +92,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
+- `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an
+  action whose parameter type has a maybe in it (`mi`, `a{smi}`), and `GDBusConnection::export_action_group()`
+  for a group that holds one: those maps export their actions over D-Bus, which has no form for a maybe
+  type, and GLib ended the process describing it.
 - `WebKitCookieManager::set_persistent_storage()` on the cookie manager of an ephemeral `WebKitNetworkSession`
   throws a `LogicException`: such a session keeps its cookies in memory, and WebKit ignored the call with a
   GLib critical. A cookie manager keeps its `WebKitNetworkSession` alive, and a `WebKitFindController` its

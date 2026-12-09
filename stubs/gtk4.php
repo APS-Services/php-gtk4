@@ -7423,12 +7423,18 @@ final class GActionGroupObject extends GObject implements GActionGroup
  */
 interface GActionMap
 {
-    /** Adds an action to the $action_map. */
-    public function add_action(GAction $action): void;
     /** Looks up the action with the name $action_name in $action_map. */
     public function lookup_action(string $action_name): ?GAction;
     /** Removes the named action from the action map. */
     public function remove_action(string $action_name): void;
+    /**
+     * Adds an action to the $action_map.
+     *
+     * An action whose parameter type has no D-Bus form (a maybe type, `mi`) is a ValueError on a map
+     * that exports its actions over D-Bus, an application or an application window: GLib ended the
+     * process describing it.
+     */
+    public function add_action(GAction $action): void;
 }
 /**
  * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
@@ -8133,13 +8139,6 @@ class GDBusConnection extends GObject
         unset($cancellable);
         return false;
     }
-    /** Exports $action_group on $connection at $object_path. */
-    public function export_action_group(string $object_path, GActionGroup $action_group): int
-    {
-        unset($object_path);
-        unset($action_group);
-        return 0;
-    }
     /** Exports $menu on $connection at $object_path. */
     public function export_menu_model(string $object_path, GMenuModel $menu): int
     {
@@ -8348,6 +8347,20 @@ class GDBusConnection extends GObject
         unset($parameters);
         unset($signature);
         return false;
+    }
+    /**
+     * Exports $action_group on $connection at $object_path.
+     *
+     * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
+     * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
+     * that names such a type later, from get_action_parameter_type(), has the answer refused (a
+     * ValueError for the exception handler) and its action described without a parameter.
+     */
+    public function export_action_group(string $object_path, GActionGroup $action_group): int
+    {
+        unset($object_path);
+        unset($action_group);
+        return 0;
     }
     /**
      * Registers callbacks for exported objects at object_path with the D-Bus interface that is

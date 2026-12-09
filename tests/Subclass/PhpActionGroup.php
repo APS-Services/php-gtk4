@@ -19,6 +19,9 @@ final class PhpActionGroup extends GObject implements GActionGroup
     /** @var list<string> slot names in call order */
     public array $calls = [];
 
+    /** Run by list_actions() first when set (a getter that pumps the main loop). */
+    public ?\Closure $whileListing = null;
+
     /** Thrown from list_actions() when set. */
     public ?\Throwable $listingFails = null;
 
@@ -106,6 +109,9 @@ final class PhpActionGroup extends GObject implements GActionGroup
     public function list_actions(): array
     {
         $this->calls[] = 'list_actions';
+        if ($this->whileListing !== null) {
+            ($this->whileListing)();
+        }
         if ($this->listingFails !== null) {
             throw $this->listingFails;
         }

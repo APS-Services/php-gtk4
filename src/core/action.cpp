@@ -161,4 +161,130 @@ bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *
   return true;
 }
 
+namespace {
+// qdata on a group export_action_group() exported.
+GQuark exported_quark() {
+  static const GQuark q = g_quark_from_static_string("php-gtk4-exported-action-group");
+  return q;
+}
+
+// The parameter type of an action, when D-Bus cannot describe it: a string the caller frees.
+char *unexportable_type(const GVariantType *type) {
+  if (type == nullptr) return nullptr;
+  char *str = g_variant_type_dup_string(type);
+  if (g_variant_is_signature(str) == TRUE) {
+    g_free(str);
+    return nullptr;
+  }
+  return str;
+}
+
+// A preflight question about one object's parameter type D-Bus cannot carry: the answer itself,
+// or the one the thunk refused for that object (exported_parameter_type_ok() leaves it here instead
+// of raising, so the mark stays on during the question and a description GLib runs meanwhile - a
+// PHP getter pumping the loop - is still refused). Only the object asked about: another one's
+// refusal during the question is that one's own error, raised as usual. The caller frees.
+class Preflight {
+ public:
+  explicit Preflight(GObject *target) : target(target), outer(active) { active = this; }
+  ~Preflight() { active = outer; }
+  Preflight(const Preflight &) = delete;
+  Preflight &operator=(const Preflight &) = delete;
+  Preflight(Preflight &&) = delete;
+  Preflight &operator=(Preflight &&) = delete;
+
+  template <typename Query>
+  char *unexportable(Query query) {
+    refused.clear();
+    const GVariantType *answer = query();
+    if (refused.empty()) return unexportable_type(answer);
+    return g_strdup(refused.c_str());
+  }
+
+  // the innermost preflight asking about obj, if any: where its refusal goes
+  static std::string *capturing(GObject *obj) {
+    return active != nullptr && active->target == obj ? &active->refused : nullptr;
+  }
+
+ private:
+  static thread_local Preflight *active;
+  GObject *target;
+  std::string refused;
+  Preflight *outer;
+};
+thread_local Preflight *Preflight::active = nullptr;
+
+}  // namespace
+
+// add_action(): refuses an action an exporting map would abort on (action.h).
+bool action_fits_map(GObject *map, GAction *action, uint32_t arg_num) {
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
+  if (!G_IS_APPLICATION(map) && !GTK_IS_APPLICATION_WINDOW(map)) return true;
+  Preflight preflight(G_OBJECT(action));
+  char *type = preflight.unexportable([action] { return g_action_get_parameter_type(action); });
+  const bool answered = EG(exception) == nullptr;  // a PHP action's getter threw (Rethrow mode)
+  if (answered && type != nullptr) {
+    zend_argument_value_error(arg_num,
+                              "cannot go into a %s: it exports its actions over D-Bus, and the "
+                              "parameter type %s of '%s' has no D-Bus form (a maybe type)",
+                              G_OBJECT_TYPE_NAME(map), type, g_action_get_name(action));
+  }
+  const bool ok = answered && type == nullptr;
+  g_free(type);
+  // admitted: GLib asks the action again whenever it describes it, a PHP one is held to the rule
+  if (ok) mark_exported(G_OBJECT(action));
+  return ok;
+}
+
+// export_action_group(): refuses a group holding such an action (action.h).
+bool group_exportable(GActionGroup *group, uint32_t arg_num) {
+  // their actions passed action_fits_map() on the way in, and an unregistered application
+  // cannot even list them (a GLib CRITICAL)
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
+  if (G_IS_APPLICATION(group) || GTK_IS_APPLICATION_WINDOW(group)) return true;
+  Preflight preflight(G_OBJECT(group));
+  char **names = g_action_group_list_actions(group);
+  bool ok = EG(exception) == nullptr;  // a PHP group's list_actions() threw (Rethrow mode)
+  for (char **name = names; ok && *name != nullptr; name++) {
+    char *type = preflight.unexportable(
+        [group, name] { return g_action_group_get_action_parameter_type(group, *name); });
+    ok = EG(exception) == nullptr;
+    if (ok && type != nullptr) {
+      zend_argument_value_error(arg_num,
+                                "holds '%s', whose parameter type %s has no D-Bus form (a maybe "
+                                "type): exporting it would end the process",
+                                *name, type);
+      ok = false;
+    }
+    g_free(type);
+  }
+  g_strfreev(names);
+  return ok;
+}
+
+// An exported action or group: held to the rule from now on (action.h).
+void mark_exported(GObject *obj) {
+  // shortcut: the mark outlives unexport_action_group() and remove_action(); an action or group
+  // exported once is held to the rule for good, which only matters to a script that re-uses it
+  // unexported with a maybe type
+  g_object_set_qdata(obj, exported_quark(), obj);  // any non-null marker
+}
+
+// A PHP action's or group's parameter type answer, checked against its export (action.h).
+bool exported_parameter_type_ok(GObject *obj, const char *origin, const char *type) {
+  if (g_object_get_qdata(obj, exported_quark()) == nullptr ||
+      g_variant_is_signature(type) == TRUE) {
+    return true;
+  }
+  if (std::string *refused = Preflight::capturing(obj)) {  // reported as the preflight's ValueError
+    *refused = type;
+    return false;
+  }
+  zend_value_error(
+      "%s(): Return value %s has no D-Bus form (a maybe type), and the action is "
+      "exported over D-Bus, which would end the process describing it",
+      origin, type);
+  return false;
+}
+
 }  // namespace phpgtk

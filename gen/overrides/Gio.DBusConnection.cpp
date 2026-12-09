@@ -8,6 +8,7 @@
 #include "core/boxed.h"
 #include "core/gerror.h"
 #include "core/error.h"
+#include "core/action.h"
 
 #include <array>
 
