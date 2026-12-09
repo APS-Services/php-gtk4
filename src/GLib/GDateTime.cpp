@@ -63,8 +63,7 @@ ZEND_METHOD(Gtk4_GDateTime, __construct) {
                                  static_cast<gint>(month), static_cast<gint>(day),
                                  static_cast<gint>(hour), static_cast<gint>(minute), seconds);
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), G_TYPE_DATE_TIME, obj);

@@ -22,10 +22,7 @@ ZEND_METHOD(Gtk4_JSCContext, __construct) {
     obj = G_OBJECT(jsc_context_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -44,6 +41,10 @@ ZEND_METHOD(Gtk4_JSCContext, new_with_virtual_machine) {
   GObject *vm_o = unwrap(vm, JSC_TYPE_VIRTUAL_MACHINE);
   if (vm_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(jsc_context_new_with_virtual_machine(JSC_VIRTUAL_MACHINE(vm_o)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

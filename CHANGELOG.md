@@ -96,6 +96,18 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   action whose parameter type has a maybe in it (`mi`, `a{smi}`), and `GDBusConnection::export_action_group()`
   for a group that holds one: those maps export their actions over D-Bus, which has no form for a maybe
   type, and GLib ended the process describing it.
+- A GLib warning or critical raised by a call that then throws reaches `set_error_handler()` (PHPUnit, frameworks)
+  instead of being lost: it is reported once the exception is caught, at the line of the call, or where PHP reports
+  the uncaught exception. A handler that throws on one no longer loses the ones after it, and a GLib message the
+  handler itself causes goes to stderr instead of back to that handler.
+- A static factory that promises an object (`GdkCursor::new_from_texture()`, `GtkButton::new_with_label()`, ...)
+  throws an `Error` when GTK refuses its arguments, like a failed `new`, instead of answering `null`.
+  `JSCValue::new_from_json()`, `GtkPaperSize::new_from_gvariant()` and `GdkPixbuf::new_from_xpm_data()`, whose
+  `null` is an answer, are declared nullable. The refusal names the class (`GdkCursor::new_from_texture(): GTK
+  refused to create the object`).
+- `GActionGroup::activate_action()` on an application that is not registered yet throws a `LogicException` like
+  the other queries, `GtkBuilder::add_objects_from_string()` with no ids a `ValueError`, and `emit()` with a stale
+  `GtkTextIter` says so in its `ValueError` without GTK's warning on top.
 - `WebKitCookieManager::set_persistent_storage()` on the cookie manager of an ephemeral `WebKitNetworkSession`
   throws a `LogicException`: such a session keeps its cookies in memory, and WebKit ignored the call with a
   GLib critical. A cookie manager keeps its `WebKitNetworkSession` alive, and a `WebKitFindController` its

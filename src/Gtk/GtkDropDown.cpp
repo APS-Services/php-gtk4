@@ -41,6 +41,10 @@ ZEND_METHOD(Gtk4_GtkDropDown, new_from_strings) {
   GtkWidget *call_result = gtk_drop_down_new_from_strings(const_cast<const char **>(strings_v));
   g_strfreev(strings_v);
   GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

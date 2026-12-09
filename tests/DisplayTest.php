@@ -301,4 +301,20 @@ final class DisplayTest extends GtkTestCase
         self::assertSame($texture, $cursor->get_texture());
         self::assertSame(0, $cursor->get_hotspot_x());
     }
+
+    /**
+     * A hotspot outside the texture: GTK refuses it with a CRITICAL and no cursor. The factory
+     * promises one, so that is an Error naming the method - and the CRITICAL still reaches the
+     * suite's error handler after the throw (asserted both ways by expectsGtkCritical()).
+     */
+    public function testACursorGtkRefusesIsAnErrorWithItsCriticalAfterIt(): void
+    {
+        $texture = GdkTexture::new_from_bytes((string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ));
+        $this->expectsGtkCritical('gdk_cursor_new_from_texture');
+        $this->expectException(\Error::class);
+        $this->expectExceptionMessage('Gtk4\\GdkCursor::new_from_texture(): GTK refused to create the object');
+        GdkCursor::new_from_texture($texture, 1000, 1000, null);
+    }
 }

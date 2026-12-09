@@ -44,8 +44,7 @@ ZEND_METHOD(Gtk4_WebKitWebViewSessionState, __construct) {
   gpointer obj = webkit_web_view_session_state_new(data_b);
   g_bytes_unref(data_b);
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), WEBKIT_TYPE_WEB_VIEW_SESSION_STATE, obj);

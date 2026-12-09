@@ -42,8 +42,7 @@ ZEND_METHOD(Gtk4_GKeyFile, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer obj = g_key_file_new();
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), G_TYPE_KEY_FILE, obj);

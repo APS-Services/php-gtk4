@@ -303,6 +303,12 @@ final class SignalTest extends GtkTestCase
             [fn() => $buffer->emit('apply-tag', $tag, $buffer->get_start_iter(), $foreign->get_end_iter()),
                 'Argument #4 must be an iterator of this GtkTextBuffer'],
         ];
+        $edited = new GtkTextBuffer();
+        $edited->set_text('before');
+        $stale = $edited->get_start_iter();
+        $edited->set_text('after');   // every iterator made before is stale now
+        $refusals[] = [fn() => $edited->emit('insert-text', $stale, 'x', 1),
+            "Argument #2 must be an iterator made since the buffer's last change"];
         foreach ($refusals as [$emit, $message]) {
             try {
                 $emit();

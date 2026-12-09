@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 0c4dd0c1ba4d8593fcef40526ff93e75642b6468 */
+ * Stub hash: a9dc99031753cd399a463ddc0cfcf14c15a2b983 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkPixbuf___construct, 0, 0, 5)
 	ZEND_ARG_OBJ_INFO(0, colorspace, Gtk4\\GdkColorspace, 0)
@@ -64,7 +64,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_new_from_str
 	ZEND_ARG_OBJ_INFO(0, async_result, Gtk4\\GAsyncResult, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_new_from_xpm_data, 0, 1, Gtk4\\GdkPixbuf, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_new_from_xpm_data, 0, 1, Gtk4\\GdkPixbuf, 1)
 	ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 

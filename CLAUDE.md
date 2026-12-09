@@ -585,7 +585,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `g_critical`/`g_warning` as PHP errors: a `g_log_set_writer_func` *records* — it runs inside GTK
   frames, where `zend_error()` could run a throwing error handler or `longjmp` across them — and
   sets `EG(vm_interrupt)`; the chained `zend_interrupt_function` then reports at the VM's next safe
-  point, which the engine documents as after an internal call, i.e. the PHP line that made it.
+  point, which the engine documents as after an internal call, i.e. the PHP line that made it -
+  or, when that call threw, the first safe point after the catch or where PHP reports the uncaught
+  exception (`zend_error()` runs no *user* error handler while an exception is in flight; a `fatal`
+  report runs none and goes at once).
   Each entry carries the file/line it was recorded at, so `zend_error_at()` keeps the attribution.
   **`gtk4.diagnostics`** (`PHP_INI_ALL`) chooses: `warning` (default — both `E_WARNING`),
   `fatal` (`CRITICAL` → `E_ERROR`), `stderr` (GLib's own writer), `off`.

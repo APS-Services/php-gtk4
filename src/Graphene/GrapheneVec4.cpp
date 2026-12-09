@@ -46,6 +46,10 @@ ZEND_METHOD(Gtk4_GrapheneVec4, __construct) {
 ZEND_METHOD(Gtk4_GrapheneVec4, alloc) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer phpgtk_ret = graphene_vec4_alloc();
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GRAPHENE_TYPE_VEC4, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GRAPHENE_TYPE_VEC4, phpgtk_ret);
 }

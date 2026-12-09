@@ -1159,6 +1159,17 @@ final class TypeMap
         $throwCheck = fn(string $cond) => $f->throws
             ? ["if ($cond) {", '  throw_gerror(error);', '  RETURN_THROWS();', '}']
             : [];
+        // NULL without a GError: usually a g_return_val_if_fail() inside GTK refused the arguments
+        // (its CRITICAL takes its own way, core/diagnostics). throw_refused() names the method.
+        $refused = fn(string $cond, string $what) => [
+            "if ($cond) {",
+            "  throw_refused(\"$what\");",
+            '  RETURN_THROWS();',
+            '}',
+        ];
+        // A factory GIR does not mark nullable promises an instance: NULL is that refusal too.
+        $factoryRefused = fn(string $cond, string $what) => $f->kind === 'constructor' && !$f->throws
+            && !$f->retNullable ? $refused($cond, $what) : [];
         $outPosts = array_merge([], ...array_map(fn($o) => $o['post'], $outs));
         $outLines = function () use ($outs, $outPosts) {
             $l = ['array_init_size(return_value, ' . count($outs) . ');'];
@@ -1178,17 +1189,12 @@ final class TypeMap
         // C constructor allocated (transfer full), like a boxed record's does.
         if ($f->kind === 'constructor' && $f->name === 'new' && $n->fundamental) {
             $macro = $this->typeMacroOf($n);
-            return ['phpType' => '', 'lines' => function (string $call) use ($f, $throwCheck, $macro) {
+            return ['phpType' => '', 'lines' => function (string $call) use ($f, $throwCheck, $refused, $macro) {
                 $l = ["gpointer obj = $call;"];
                 if ($f->throws) {
                     array_push($l, ...$throwCheck('obj == nullptr'));
                 } else {
-                    $l[] = 'if (obj == nullptr) {';
-                    $l[] = '  zend_throw_error(nullptr, "%s(): GTK refused to create the instance '
-                        . '(see the CRITICAL above)",';
-                    $l[] = '                   ZSTR_VAL(EX(func)->common.function_name));';
-                    $l[] = '  RETURN_THROWS();';
-                    $l[] = '}';
+                    array_push($l, ...$refused('obj == nullptr', 'instance'));
                 }
                 $l[] = "fundamental_adopt(fundamental_from_zval(ZEND_THIS), $macro, obj);";
                 return $l;
@@ -1217,18 +1223,14 @@ final class TypeMap
                 ) use (
                     $f,
                     $throwCheck,
+                    $refused,
                     $recordMacro
                 ) {
                     $l = ["gpointer obj = $call;"];
                     if ($f->throws) {
                         array_push($l, ...$throwCheck('obj == nullptr'));
                     } else {
-                        $l[] = 'if (obj == nullptr) {';
-                        $l[] = '  zend_throw_error(nullptr, "%s(): GTK refused to create the value '
-                            . '(see the CRITICAL above)",';
-                        $l[] = '                   ZSTR_VAL(EX(func)->common.function_name));';
-                        $l[] = '  RETURN_THROWS();';
-                        $l[] = '}';
+                        array_push($l, ...$refused('obj == nullptr', 'value'));
                     }
                     $l[] = "boxed_adopt(boxed_from_zval(ZEND_THIS), $recordMacro, obj);";
                     return $l;
@@ -1241,6 +1243,7 @@ final class TypeMap
             return ['phpType' => ($f->retNullable ? '?' : '') . phpClass($n), 'lines' => function (string $call) use (
                 $f,
                 $throwCheck,
+                $factoryRefused,
                 $full,
                 $recordMacro
             ) {
@@ -1251,6 +1254,7 @@ final class TypeMap
                     ? 'gconstpointer' : 'gpointer';
                 $l = ["$ptr phpgtk_ret = $call;"];
                 array_push($l, ...$throwCheck('phpgtk_ret == nullptr'));
+                array_push($l, ...$factoryRefused('phpgtk_ret == nullptr', 'value'));
                 $l[] = "wrap_boxed($recordMacro, phpgtk_ret, return_value);";
                 if ($full) {
                     $l[] = "if (phpgtk_ret != nullptr) g_boxed_free($recordMacro, phpgtk_ret);";
@@ -1267,7 +1271,8 @@ final class TypeMap
                     ?array $subtype,
                 ) use (
                     $f,
-                    $throwCheck
+                    $throwCheck,
+                    $refused
                 ) {
                     if ($subtype === null) {
                         $l = ["GObject *obj = G_OBJECT($call);"];
@@ -1284,13 +1289,8 @@ final class TypeMap
                         array_push($l, ...$throwCheck('obj == nullptr'));
                     } else {
                         // g_return_val_if_fail() inside GTK (invalid arguments) yields NULL: never
-                        // leave a dead handle behind, the Gtk-CRITICAL above says what was wrong.
-                        $l[] = 'if (obj == nullptr) {';
-                        $l[] = '  zend_throw_error(nullptr, "%s(): GTK refused to create the object (see the "';
-                        $l[] = '                   "CRITICAL above)",';
-                        $l[] = '                   ZSTR_VAL(EX(func)->common.function_name));';
-                        $l[] = '  RETURN_THROWS();';
-                        $l[] = '}';
+                        // leave a dead handle behind.
+                        array_push($l, ...$refused('obj == nullptr', 'object'));
                     }
                     $l[] = $isRoot
                         ? '// GtkRoot: GTK\'s toplevel list owns the initial reference (see docs/DESIGN.md).'
@@ -1302,9 +1302,14 @@ final class TypeMap
             // other constructors are static factories returning the class (or null where GIR says
             // the factory can fail without a GError: GtkShortcutTrigger::parse_string())
             $php = ($f->retNullable && !$f->throws ? '?' : '') . phpClass($n);
-            return ['phpType' => $php, 'lines' => function (string $call) use ($f, $throwCheck, $full) {
+            return ['phpType' => $php, 'lines' => function (string $call) use (
+                $throwCheck,
+                $factoryRefused,
+                $full
+            ) {
                 $l = ["GObject *obj = G_OBJECT($call);"];
                 array_push($l, ...$throwCheck('obj == nullptr'));
+                array_push($l, ...$factoryRefused('obj == nullptr', 'object'));
                 // ours: a factory's floating result is sunk, not left to nobody (core/object.h)
                 $l[] = 'wrap_new(obj, return_value);';
                 if ($full) {

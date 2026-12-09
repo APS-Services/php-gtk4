@@ -48,8 +48,7 @@ ZEND_METHOD(Gtk4_GtkPaperSize, __construct) {
   if (name != nullptr && !phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   gpointer obj = gtk_paper_size_new(name != nullptr ? ZSTR_VAL(name) : nullptr);
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), GTK_TYPE_PAPER_SIZE, obj);
@@ -85,12 +84,16 @@ ZEND_METHOD(Gtk4_GtkPaperSize, new_custom) {
   }
   gpointer phpgtk_ret = gtk_paper_size_new_custom(ZSTR_VAL(name), ZSTR_VAL(display_name), width,
                                                   height, static_cast<GtkUnit>(unit_v));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GTK_TYPE_PAPER_SIZE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GTK_TYPE_PAPER_SIZE, phpgtk_ret);
 }
 
 /**
- * static Gtk4\GtkPaperSize::new_from_gvariant(mixed $variant = null): GtkPaperSize
+ * static Gtk4\GtkPaperSize::new_from_gvariant(mixed $variant = null): ?GtkPaperSize
  *
  * Deserialize a paper size from a `GVariant`.
  */
@@ -129,6 +132,10 @@ ZEND_METHOD(Gtk4_GtkPaperSize, new_from_ipp) {
   ZEND_PARSE_PARAMETERS_END();
   if (!phpgtk::check_utf8(ipp_name, 1)) RETURN_THROWS();
   gpointer phpgtk_ret = gtk_paper_size_new_from_ipp(ZSTR_VAL(ipp_name), width, height);
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GTK_TYPE_PAPER_SIZE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GTK_TYPE_PAPER_SIZE, phpgtk_ret);
 }
@@ -183,6 +190,10 @@ ZEND_METHOD(Gtk4_GtkPaperSize, new_from_ppd) {
   if (!phpgtk::check_utf8(ppd_display_name, 2)) RETURN_THROWS();
   gpointer phpgtk_ret =
       gtk_paper_size_new_from_ppd(ZSTR_VAL(ppd_name), ZSTR_VAL(ppd_display_name), width, height);
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GTK_TYPE_PAPER_SIZE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GTK_TYPE_PAPER_SIZE, phpgtk_ret);
 }

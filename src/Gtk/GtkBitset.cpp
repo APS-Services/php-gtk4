@@ -46,6 +46,10 @@ ZEND_METHOD(Gtk4_GtkBitset, __construct) {
 ZEND_METHOD(Gtk4_GtkBitset, new_empty) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer phpgtk_ret = gtk_bitset_new_empty();
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GTK_TYPE_BITSET, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GTK_TYPE_BITSET, phpgtk_ret);
 }
@@ -66,6 +70,10 @@ ZEND_METHOD(Gtk4_GtkBitset, new_range) {
   if (!phpgtk::check_range<guint>(n_items, 2)) RETURN_THROWS();
   gpointer phpgtk_ret =
       gtk_bitset_new_range(static_cast<guint>(start), static_cast<guint>(n_items));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GTK_TYPE_BITSET, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GTK_TYPE_BITSET, phpgtk_ret);
 }

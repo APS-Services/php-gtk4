@@ -34,7 +34,7 @@ return Demo::page(
             'version' => PHP_VERSION,
             'gtk4' => \Gtk4\VERSION,
             'people' => array_map(static fn(array $p): string => $p['name'], Demo::people()),
-        ], JSON_THROW_ON_ERROR)));
+        ], JSON_THROW_ON_ERROR)) ?? throw new \LogicException('json_encode() made JSON JavaScript cannot parse'));
 
         $out = Demo::label();
         $out->set_size_request(440, -1);

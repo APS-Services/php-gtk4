@@ -43,8 +43,7 @@ ZEND_METHOD(Gtk4_GskPathMeasure, __construct) {
   if (path_b == nullptr) RETURN_THROWS();
   gpointer obj = gsk_path_measure_new(static_cast<GskPath *>(path_b));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), GSK_TYPE_PATH_MEASURE, obj);
@@ -66,6 +65,10 @@ ZEND_METHOD(Gtk4_GskPathMeasure, new_with_tolerance) {
   if (path_b == nullptr) RETURN_THROWS();
   gpointer phpgtk_ret = gsk_path_measure_new_with_tolerance(static_cast<GskPath *>(path_b),
                                                             static_cast<float>(tolerance));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GSK_TYPE_PATH_MEASURE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GSK_TYPE_PATH_MEASURE, phpgtk_ret);
 }

@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 954387fbdaefa458645bd1965f81ebd2abe97f03 */
+ * Stub hash: fb89f61d0f03458de6ecb48934ca5296ae66f69f */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -4690,7 +4690,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkPaperSize_new_custo
 	ZEND_ARG_OBJ_INFO(0, unit, Gtk4\\GtkUnit, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkPaperSize_new_from_gvariant, 0, 0, Gtk4\\GtkPaperSize, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkPaperSize_new_from_gvariant, 0, 0, Gtk4\\GtkPaperSize, 1)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, variant, IS_MIXED, 0, "null")
 ZEND_END_ARG_INFO()
 

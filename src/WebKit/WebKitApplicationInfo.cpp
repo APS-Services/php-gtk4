@@ -39,8 +39,7 @@ ZEND_METHOD(Gtk4_WebKitApplicationInfo, __construct) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer obj = webkit_application_info_new();
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), WEBKIT_TYPE_APPLICATION_INFO, obj);

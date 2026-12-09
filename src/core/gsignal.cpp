@@ -205,18 +205,29 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
 }
 
 // Arguments a class handler trusts its emitter with, where GTK's own emitters only ever pass
-// what fits: an iterator of the buffer the signal is on (GtkTextBuffer's handlers edit through
-// it: another buffer's iterator was a SIGSEGV), a page of the notebook (switch-page looked the
-// child up and used the miss), a step GtkFlowBox::move-cursor handles (any other is an abort), a
-// sequence the gesture tracks (GtkGesture's begin/update/end/cancel/sequence-state-changed:
-// GtkGestureLongPress::update read the point of an untracked one uninitialised).
-// False with a ValueError pending, numbered as emit()'s argument.
+// what fits: a current iterator of the buffer the signal is on (GtkTextBuffer's handlers edit
+// through it: another buffer's iterator was a SIGSEGV, a stale one a GTK warning), a page of the
+// notebook (switch-page looked the child up and used the miss), a step GtkFlowBox::move-cursor
+// handles (any other is an abort), a sequence the gesture tracks (GtkGesture's
+// begin/update/end/cancel/sequence-state-changed: GtkGestureLongPress::update read the point of an
+// untracked one uninitialised). False with a ValueError pending, numbered as emit()'s argument.
 bool arguments_fit_handler(GObject *obj, const GSignalQuery &query, const GValue *params) {
   const bool text_buffer = g_type_is_a(G_OBJECT_TYPE(obj), GTK_TYPE_TEXT_BUFFER) != FALSE;
   for (guint i = 0; i < query.n_params && text_buffer; i++) {
     if (G_VALUE_TYPE(&params[i]) != GTK_TYPE_TEXT_ITER) continue;
     const auto *iter = static_cast<const GtkTextIter *>(g_value_get_boxed(&params[i]));
-    if (iter == nullptr || gtk_text_iter_get_buffer(iter) != GTK_TEXT_BUFFER(obj)) {
+    GtkTextBuffer *owner = nullptr;
+    if (iter != nullptr) {
+      const QuietProbe quiet;  // a stale iterator: GTK warns and answers NULL, refused below
+      owner = gtk_text_iter_get_buffer(iter);
+    }
+    if (iter != nullptr && owner == nullptr) {
+      zend_argument_value_error(i + 2,
+                                "must be an iterator made since the buffer's last change "
+                                "(a change makes every iterator stale)");
+      return false;
+    }
+    if (owner != GTK_TEXT_BUFFER(obj)) {
       zend_argument_value_error(i + 2, "must be an iterator of this GtkTextBuffer");
       return false;
     }

@@ -42,6 +42,10 @@ ZEND_METHOD(Gtk4_GtkPopoverMenuBar, new_from_model) {
   }
   GObject *obj = G_OBJECT(
       gtk_popover_menu_bar_new_from_model(model_o != nullptr ? G_MENU_MODEL(model_o) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

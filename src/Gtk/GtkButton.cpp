@@ -21,10 +21,7 @@ ZEND_METHOD(Gtk4_GtkButton, __construct) {
     obj = G_OBJECT(gtk_button_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -43,6 +40,10 @@ ZEND_METHOD(Gtk4_GtkButton, new_from_icon_name) {
   if (!check_display("GtkButton::new_from_icon_name()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(icon_name, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_button_new_from_icon_name(ZSTR_VAL(icon_name)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -59,6 +60,10 @@ ZEND_METHOD(Gtk4_GtkButton, new_with_label) {
   if (!check_display("GtkButton::new_with_label()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_button_new_with_label(ZSTR_VAL(label)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -75,6 +80,10 @@ ZEND_METHOD(Gtk4_GtkButton, new_with_mnemonic) {
   if (!check_display("GtkButton::new_with_mnemonic()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_button_new_with_mnemonic(ZSTR_VAL(label)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

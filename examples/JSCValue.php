@@ -60,7 +60,8 @@ return Demo::page(
                 );
             },
             'an object from JSON' => static function (JSCContext $ctx): string {
-                $v = JSCValue::new_from_json($ctx, '{"born": 1906, "name": "Grace"}');
+                $v = JSCValue::new_from_json($ctx, '{"born": 1906, "name": "Grace"}')
+                    ?? throw new \LogicException('the JSON literal does not parse');
                 $v->object_set_property('language', JSCValue::new_string($ctx, 'COBOL'));
                 return sprintf(
                     'new_from_json() + object_set_property(): %s; properties: %s',

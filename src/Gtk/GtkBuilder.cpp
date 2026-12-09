@@ -431,10 +431,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, __construct) {
     obj = G_OBJECT(gtk_builder_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   install_php_scope(GTK_BUILDER(obj), nullptr);
@@ -470,7 +467,8 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_string) {
  * public function add_objects_from_string(string $buffer, array $object_ids): bool
  * Parse $buffer, merging only the objects $object_ids names (and whatever they need).
  *
- * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}.
+ * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}. An empty
+ * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
  */
 ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_string) {
   zend_string *buffer;
@@ -482,6 +480,10 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_string) {
   if (!check_display("GtkBuilder::add_objects_from_string()")) RETURN_THROWS();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   if (!check_utf8(buffer, 1)) RETURN_THROWS();
+  if (zend_hash_num_elements(Z_ARRVAL_P(object_ids)) == 0) {
+    zend_argument_value_error(2, "must name at least one object");
+    RETURN_THROWS();
+  }
   char **ids = strv_from_php(object_ids);
   if (ids == nullptr) RETURN_THROWS();
   GError *error = nullptr;

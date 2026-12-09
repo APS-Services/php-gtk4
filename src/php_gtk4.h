@@ -326,6 +326,11 @@ inline bool check_flags(GType type, zend_long bits, uint32_t arg) {
   }
   return false;
 }
+// A constructor or factory that got NULL without a GError (usually a g_return_val_if_fail()
+// inside GTK): an Error naming the method and `what` it could not create. GTK's own diagnostic,
+// when it gave one, takes its own way (core/diagnostics); defined in core/gerror.cpp.
+void throw_refused(const char *what);
+
 }  // namespace phpgtk
 
 // `const char *` that may be NULL (transfer none) -> ?string.

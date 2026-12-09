@@ -3,7 +3,8 @@
 namespace {
 
 // A GApplication only owns its actions once it is registered (from `startup` on). Every query
-// below it - g_application_query_action() and g_application_change_action_state() - is a
+// below it - g_application_query_action(), g_application_change_action_state() and
+// g_application_activate_action() - is a
 // g_return_if_fail() until then, so GLib CRITICALs and answers a default that reads like "no such
 // action" rather than "ask me later". Refuse the call instead: the handle is in the wrong state,
 // which is a LogicException by the vocabulary in CLAUDE.md. Every other action group answers at

@@ -81,10 +81,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, __construct) {
                                   static_cast<int>(height)));
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -157,6 +154,10 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_bytes) {
                                 static_cast<int>(height), static_cast<int>(rowstride));
   g_bytes_unref(data_b);
   GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
@@ -417,7 +418,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream_finish) {
 }
 
 /**
- * static Gtk4\GdkPixbuf::new_from_xpm_data(array $data): GdkPixbuf
+ * static Gtk4\GdkPixbuf::new_from_xpm_data(array $data): ?GdkPixbuf
  *
  * Creates a new pixbuf by parsing XPM data in memory.
  */

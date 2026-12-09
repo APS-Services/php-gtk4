@@ -54,8 +54,7 @@ ZEND_METHOD(Gtk4_WebKitCredential, __construct) {
   gpointer obj = webkit_credential_new(ZSTR_VAL(username), ZSTR_VAL(password),
                                        static_cast<WebKitCredentialPersistence>(persistence_v));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), WEBKIT_TYPE_CREDENTIAL, obj);
@@ -85,6 +84,10 @@ ZEND_METHOD(Gtk4_WebKitCredential, new_for_certificate) {
   gpointer phpgtk_ret = webkit_credential_new_for_certificate(
       certificate_o != nullptr ? G_TLS_CERTIFICATE(certificate_o) : nullptr,
       static_cast<WebKitCredentialPersistence>(persistence_v));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_CREDENTIAL, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_CREDENTIAL, phpgtk_ret);
 }
@@ -108,6 +111,10 @@ ZEND_METHOD(Gtk4_WebKitCredential, new_for_certificate_pin) {
     RETURN_THROWS();
   gpointer phpgtk_ret = webkit_credential_new_for_certificate_pin(
       ZSTR_VAL(pin), static_cast<WebKitCredentialPersistence>(persistence_v));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_CREDENTIAL, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_CREDENTIAL, phpgtk_ret);
 }

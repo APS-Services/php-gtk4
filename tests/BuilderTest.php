@@ -198,6 +198,14 @@ final class BuilderTest extends GtkTestCase
         self::assertNull($builder->get_object('btn'), 'btn was not asked for');
     }
 
+    /** GTK refuses an empty id list with a CRITICAL and builds nothing: a ValueError first. */
+    public function testAddObjectsFromStringNeedsAnId(): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #2 ($object_ids) must name at least one object');
+        new GtkBuilder()->add_objects_from_string(self::plainUi(), []);
+    }
+
     public function testTranslationDomainRoundTrips(): void
     {
         $builder = new GtkBuilder();

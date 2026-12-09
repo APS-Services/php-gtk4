@@ -1,5 +1,7 @@
 #include "gerror.h"
 
+#include <string>
+
 namespace phpgtk {
 
 zend_class_entry *ce_GError = nullptr;
@@ -39,14 +41,35 @@ GError *gerror_from_php(zval *exception, uint32_t arg) {
   return error;
 }
 
+namespace {
+// The method PHP is in, as "Class::method" (or "method" for a function), for an Error's text.
+std::string current_method() {
+  const zend_execute_data *ex = EG(current_execute_data);
+  if (ex == nullptr || ex->func == nullptr || ex->func->common.function_name == nullptr) return "";
+  std::string name;
+  if (ex->func->common.scope != nullptr) {
+    name.append(ZSTR_VAL(ex->func->common.scope->name)).append("::");
+  }
+  return name.append(ZSTR_VAL(ex->func->common.function_name));
+}
+}  // namespace
+
+// NULL without a GError from a constructor or factory (php_gtk4.h).
+void throw_refused(const char *what) {
+  zend_throw_error(nullptr,
+                   "%s(): GTK refused to create the %s (GTK's own diagnostic, if it gave one, "
+                   "says why)",
+                   current_method().c_str(), what);
+}
+
 // Throw a GError as Gtk4\GError and free it. A NULL result *without* a GError is a failed
-// GTK precondition (g_return_val_if_fail): the Gtk-CRITICAL said what, throw an Error here
-// instead of dereferencing nothing.
+// GTK precondition (g_return_val_if_fail): an Error here instead of dereferencing nothing.
 void throw_gerror(GError *error) {
   if (error == nullptr) {
-    zend_throw_error(
-        nullptr,
-        "GTK returned no result and no error (a precondition failed, see the CRITICAL above)");
+    zend_throw_error(nullptr,
+                     "%s(): GTK returned no result and no error (GTK's own diagnostic, if it gave "
+                     "one, says why)",
+                     current_method().c_str());
     return;
   }
   zval ex;

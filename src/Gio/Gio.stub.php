@@ -107,7 +107,8 @@ interface GActionGroup
     /**
      * Activate an action by name. $parameter is converted to the action's declared parameter type
      * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
-     * value does not fit the type).
+     * value does not fit the type). On an application that is not registered yet it is a
+     * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
      */
     public function activate_action(string $action_name, mixed $parameter = null): void;
 

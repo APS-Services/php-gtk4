@@ -30,6 +30,10 @@ ZEND_METHOD(Gtk4_GdkSurface, new_popup) {
   GObject *parent_o = unwrap(parent, GDK_TYPE_SURFACE);
   if (parent_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gdk_surface_new_popup(GDK_SURFACE(parent_o), autohide));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
@@ -47,6 +51,10 @@ ZEND_METHOD(Gtk4_GdkSurface, new_toplevel) {
   GObject *display_o = unwrap(display, GDK_TYPE_DISPLAY);
   if (display_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gdk_surface_new_toplevel(GDK_DISPLAY(display_o)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

@@ -45,8 +45,7 @@ ZEND_METHOD(Gtk4_PangoTabArray, __construct) {
   if (!phpgtk::check_range<gint>(initial_size, 1)) RETURN_THROWS();
   gpointer obj = pango_tab_array_new(static_cast<gint>(initial_size), positions_in_pixels);
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), PANGO_TYPE_TAB_ARRAY, obj);

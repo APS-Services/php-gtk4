@@ -30,6 +30,10 @@ ZEND_METHOD(Gtk4_GMemoryOutputStream, __construct) {
 ZEND_METHOD(Gtk4_GMemoryOutputStream, new_resizable) {
   ZEND_PARSE_PARAMETERS_NONE();
   GObject *obj = G_OBJECT(g_memory_output_stream_new_resizable());
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

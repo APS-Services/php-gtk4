@@ -393,6 +393,7 @@ final class ActionTest extends GtkTestCase
         yield 'get_action_state_hint' => ['get_action_state_hint', ['quit']];
         yield 'get_action_state_type' => ['get_action_state_type', ['quit']];
         yield 'list_actions' => ['list_actions', []];
+        yield 'activate_action' => ['activate_action', ['quit']];
         yield 'change_action_state' => ['change_action_state', ['quit', 1]];
     }
 

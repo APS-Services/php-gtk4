@@ -31,8 +31,7 @@ ZEND_METHOD(Gtk4_GdkContentFormats, __construct) {
   gpointer obj = gdk_content_formats_new(types.empty() ? nullptr : types.data(),
                                          static_cast<guint>(types.size()));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), GDK_TYPE_CONTENT_FORMATS, obj);

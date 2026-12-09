@@ -21,10 +21,7 @@ ZEND_METHOD(Gtk4_GtkNotebook, __construct) {
     obj = G_OBJECT(gtk_notebook_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);

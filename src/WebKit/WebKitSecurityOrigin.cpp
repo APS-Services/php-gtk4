@@ -50,8 +50,7 @@ ZEND_METHOD(Gtk4_WebKitSecurityOrigin, __construct) {
   gpointer obj =
       webkit_security_origin_new(ZSTR_VAL(protocol), ZSTR_VAL(host), static_cast<guint16>(port));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), WEBKIT_TYPE_SECURITY_ORIGIN, obj);
@@ -69,6 +68,10 @@ ZEND_METHOD(Gtk4_WebKitSecurityOrigin, new_for_uri) {
   ZEND_PARSE_PARAMETERS_END();
   if (!phpgtk::check_utf8(uri, 1)) RETURN_THROWS();
   gpointer phpgtk_ret = webkit_security_origin_new_for_uri(ZSTR_VAL(uri));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_SECURITY_ORIGIN, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_SECURITY_ORIGIN, phpgtk_ret);
 }

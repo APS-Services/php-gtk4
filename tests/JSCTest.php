@@ -53,6 +53,7 @@ final class JSCTest extends GtkTestCase
         self::assertSame('b', $list->object_get_property_at_index(1)->to_string());
 
         $object = JSCValue::new_from_json($ctx, '{"x": 1, "y": [2, 3]}');
+        self::assertNotNull($object);
         self::assertTrue($object->is_object());
         self::assertSame(1, $object->object_get_property('x')->to_int32());
         self::assertTrue($object->object_has_property('y'));
@@ -119,6 +120,14 @@ final class JSCTest extends GtkTestCase
 
         $own = new JSCException($ctx, 'boom');
         self::assertSame('boom', $own->get_message());
+    }
+
+    /** JSON that does not parse is a null answer, without a GTK complaint: the reason is the context's exception. */
+    public function testJsonThatDoesNotParseIsNullWithTheReasonInTheContext(): void
+    {
+        $ctx = new JSCContext();
+        self::assertNull(JSCValue::new_from_json($ctx, '{bad'));
+        self::assertSame('SyntaxError', $ctx->get_exception()?->get_name());
     }
 
     public function testContextsOnOneVirtualMachineAreIndependent(): void

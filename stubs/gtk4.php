@@ -6515,7 +6515,7 @@ class GdkPixbuf extends GObject implements GIcon
         return null;
     }
     /** Creates a new pixbuf by parsing XPM data in memory. */
-    public static function new_from_xpm_data(array $data): GdkPixbuf
+    public static function new_from_xpm_data(array $data): ?GdkPixbuf
     {
         unset($data);
         return null;
@@ -7264,7 +7264,8 @@ interface GActionGroup
     /**
      * Activate an action by name. $parameter is converted to the action's declared parameter type
      * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
-     * value does not fit the type).
+     * value does not fit the type). On an application that is not registered yet it is a
+     * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
      */
     public function activate_action(string $action_name, mixed $parameter = null): void;
     /**
@@ -15902,7 +15903,8 @@ class GtkBuilder extends GObject
     /**
      * Parse $buffer, merging only the objects $object_ids names (and whatever they need).
      *
-     * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}.
+     * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}. An empty
+     * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
      */
     public function add_objects_from_string(string $buffer, array $object_ids): bool
     {
@@ -24770,7 +24772,7 @@ final class GtkPaperSize
         return null;
     }
     /** Deserialize a paper size from a `GVariant`. */
-    public static function new_from_gvariant(mixed $variant = null): GtkPaperSize
+    public static function new_from_gvariant(mixed $variant = null): ?GtkPaperSize
     {
         unset($variant);
         return null;
@@ -35134,7 +35136,7 @@ final class JSCValue extends GObject
         return null;
     }
     /** Create a new #JSCValue referencing a new value created by parsing $json. */
-    public static function new_from_json(JSCContext $context, string $json): JSCValue
+    public static function new_from_json(JSCContext $context, string $json): ?JSCValue
     {
         unset($context);
         unset($json);

@@ -144,7 +144,7 @@ final class JSCValue extends GObject
     public static function new_boolean(JSCContext $context, bool $value): JSCValue {}
 
     /** Create a new #JSCValue referencing a new value created by parsing $json. */
-    public static function new_from_json(JSCContext $context, string $json): JSCValue {}
+    public static function new_from_json(JSCContext $context, string $json): ?JSCValue {}
 
     /** Create a new #JSCValue referencing <function>null</function> in $context. */
     public static function new_null(JSCContext $context): JSCValue {}

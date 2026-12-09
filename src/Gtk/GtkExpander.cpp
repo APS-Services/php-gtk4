@@ -26,10 +26,7 @@ ZEND_METHOD(Gtk4_GtkExpander, __construct) {
     obj = G_OBJECT(gtk_expander_new(label != nullptr ? ZSTR_VAL(label) : nullptr));
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -50,6 +47,10 @@ ZEND_METHOD(Gtk4_GtkExpander, new_with_mnemonic) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_expander_new_with_mnemonic(label != nullptr ? ZSTR_VAL(label) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

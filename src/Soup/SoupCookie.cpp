@@ -58,8 +58,7 @@ ZEND_METHOD(Gtk4_SoupCookie, __construct) {
   gpointer obj = soup_cookie_new(ZSTR_VAL(name), ZSTR_VAL(value), ZSTR_VAL(domain), ZSTR_VAL(path),
                                  static_cast<int>(max_age));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), SOUP_TYPE_COOKIE, obj);

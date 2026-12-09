@@ -21,10 +21,7 @@ ZEND_METHOD(Gtk4_GtkPicture, __construct) {
     obj = G_OBJECT(gtk_picture_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -46,6 +43,10 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_file) {
   GtkWidget *call_result = gtk_picture_new_for_file(file_f);
   if (file_f != nullptr) g_object_unref(file_f);
   GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -70,6 +71,10 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_filename) {
       gtk_picture_new_for_filename(filename_abs != nullptr ? ZSTR_VAL(filename_abs) : nullptr);
   if (filename_abs != nullptr) zend_string_release(filename_abs);
   GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -92,6 +97,10 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_paintable) {
   }
   GObject *obj = G_OBJECT(
       gtk_picture_new_for_paintable(paintable_o != nullptr ? GDK_PAINTABLE(paintable_o) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -110,6 +119,10 @@ ZEND_METHOD(Gtk4_GtkPicture, new_for_resource) {
   if (resource_path != nullptr && !phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(
       gtk_picture_new_for_resource(resource_path != nullptr ? ZSTR_VAL(resource_path) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

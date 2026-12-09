@@ -23,10 +23,7 @@ ZEND_METHOD(Gtk4_GtkEntry, __construct) {
     obj = G_OBJECT(gtk_entry_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -46,6 +43,10 @@ ZEND_METHOD(Gtk4_GtkEntry, new_with_buffer) {
   GObject *buffer_o = unwrap(buffer, GTK_TYPE_ENTRY_BUFFER);
   if (buffer_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_entry_new_with_buffer(GTK_ENTRY_BUFFER(buffer_o)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

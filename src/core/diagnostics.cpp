@@ -2,6 +2,7 @@
 
 #include "globals.h"
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstring>
 #include <string>
@@ -18,6 +19,8 @@ namespace {
 // is initialised, when mainloop.cpp does not know the GUI thread yet. Per thread, so a second
 // ZTS request does not take the first one's thread away from it.
 thread_local bool request_thread = false;
+// A QuietProbe is alive on this thread.
+thread_local bool quiet = false;
 
 // The zend_interrupt_function we displaced (another extension's, or none).
 void (*previous_interrupt)(zend_execute_data *) = nullptr;
@@ -48,6 +51,11 @@ GLogWriterOutput writer(GLogLevelFlags level, const GLogField *fields, gsize n_f
   const unsigned reportable = static_cast<unsigned>(G_LOG_LEVEL_CRITICAL) |
                               static_cast<unsigned>(G_LOG_LEVEL_WARNING) |
                               static_cast<unsigned>(G_LOG_LEVEL_MESSAGE);
+  // A QuietProbe on this thread: its caller reports the problem itself. Not a fatal message,
+  // whose text is all that says why GLib is about to abort.
+  const unsigned fatal =
+      static_cast<unsigned>(G_LOG_FLAG_FATAL) | static_cast<unsigned>(G_LOG_LEVEL_ERROR);
+  if (quiet && (bits & fatal) == 0U) return G_LOG_WRITER_HANDLED;
   // Not our thread (no request to report into), or a level below advice: INFO and DEBUG stay
   // with GLib's own writer, which already honours G_MESSAGES_DEBUG.
   if (!ours() || (bits & reportable) == 0U) {
@@ -58,6 +66,9 @@ GLogWriterOutput writer(GLogLevelFlags level, const GLogField *fields, gsize n_f
     return g_log_writer_default(level, fields, n_fields, nullptr);
   }
   if (mode == DiagnosticsMode::Off) return G_LOG_WRITER_HANDLED;
+  // Raised while one is being reported, i.e. by the error handler it is reported to: queued, it
+  // would go back to that handler, which may raise it again on every call - a loop with no end.
+  if (GTK4_G(reporting_diagnostic)) return g_log_writer_default(level, fields, n_fields, nullptr);
 
   const char *domain = nullptr;
   const char *message = nullptr;
@@ -153,9 +164,14 @@ void diagnostics_request_init() {
 // warning rather than losing it - a fatal here would only replace the shutdown that is
 // already happening.
 void diagnostics_request_shutdown() {
+  GTK4_G(reporting_diagnostic) = false;  // a fatal report's longjmp skipped its reset
   for (Diagnostic &entry : GTK4_G(diagnostics)) entry.type = E_WARNING;
-  diagnostics_flush();
-  GTK4_G(diagnostics).clear();
+  while (!GTK4_G(diagnostics).empty()) {
+    // Nothing can catch what a throwing error handler raises now, and while it is pending the
+    // next report would run no handler: drop it, so every entry still gets its report.
+    if (EG(exception) != nullptr) zend_clear_exception();
+    diagnostics_flush();
+  }
   request_thread = false;
 }
 
@@ -165,7 +181,10 @@ void diagnostic(const char *format, ...) {
   va_start(args, format);
   char *text = g_strdup_vprintf(format, args);
   va_end(args);
-  const DiagnosticsMode mode = ours() ? GTK4_G(diagnostics_mode) : DiagnosticsMode::Stderr;
+  DiagnosticsMode mode = ours() ? GTK4_G(diagnostics_mode) : DiagnosticsMode::Stderr;
+  // raised by the error handler a report is being handed to: GLib's writer, as writer() does
+  if (mode != DiagnosticsMode::Off && ours() && GTK4_G(reporting_diagnostic))
+    mode = DiagnosticsMode::Stderr;
   switch (mode) {
     case DiagnosticsMode::Off:
       break;
@@ -180,27 +199,48 @@ void diagnostic(const char *format, ...) {
   g_free(text);
 }
 
-// Hand the recorded messages to the engine. Re-entrant by construction: reporting one runs
-// a user error handler, which may call back into GTK and record another - that nested call
-// returns immediately and the new message is reported by the next safe point.
+// Hand the recorded messages to the engine, one at a time off the front of the queue. Reporting
+// one runs a user error handler, which may call back into GTK: what GLib says meanwhile goes to
+// its own writer (writer()), so the queue only shrinks and a nested flush returns at once. While
+// an exception is in flight zend_error() runs no user handler (the call is refused, the report
+// lost), so only a fatal one goes then - E_ERROR runs none and ends the request - and the rest
+// wait for the safe point after the catch: a handler that throws stops the loop the same way. An
+// E_ERROR does not come back (zend_error() bails out by longjmp): what it leaves queued is
+// reported in RSHUTDOWN, which also resets the flag the longjmp skipped.
 void diagnostics_flush() {
-  if (GTK4_G(diagnostics).empty() || GTK4_G(reporting_diagnostic)) return;
+  if (GTK4_G(reporting_diagnostic)) return;
   GTK4_G(reporting_diagnostic) = true;
-  std::vector<Diagnostic> batch;
-  batch.swap(GTK4_G(diagnostics));
-  for (const Diagnostic &entry : batch) {
+  std::vector<Diagnostic> &queue = GTK4_G(diagnostics);
+  while (!queue.empty()) {
+    auto next = queue.begin();
+    if (EG(exception) != nullptr) {
+      next = std::ranges::find_if(queue,
+                                  [](const Diagnostic &entry) { return entry.type == E_ERROR; });
+      if (next == queue.end()) break;
+    }
+    const Diagnostic entry = std::move(*next);
+    queue.erase(next);
     if (entry.filename.empty()) {
       zend_error(entry.type, "%s", entry.message.c_str());
       continue;
     }
     zend_string *file = zend_string_init(entry.filename.c_str(), entry.filename.size(), false);
-    // An E_ERROR does not come back: zend_error() bails out by longjmp, so the release
-    // below and the flag reset are skipped. Both die with the request that is ending -
-    // the zend_string is request memory and the batch is freed with the arena.
     zend_error_at(entry.type, file, entry.lineno, "%s", entry.message.c_str());
     zend_string_release(file);
   }
+  // what waits: the next safe point asks again, until the exception is caught
+  if (!queue.empty()) zend_atomic_bool_store_ex(&EG(vm_interrupt), true);
   GTK4_G(reporting_diagnostic) = false;
+}
+
+// QuietProbe: GLib's messages dropped for its lifetime (diagnostics.h).
+QuietProbe::QuietProbe() : outer(quiet) {
+  quiet = true;
+}
+
+// QuietProbe: the previous state back.
+QuietProbe::~QuietProbe() {
+  quiet = outer;
 }
 
 }  // namespace phpgtk

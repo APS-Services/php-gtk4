@@ -38,8 +38,7 @@ ZEND_METHOD(Gtk4_GskInsetShadowNode, __construct) {
                                            static_cast<float>(dy), static_cast<float>(spread),
                                            static_cast<float>(blur_radius));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the instance (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("instance");
     RETURN_THROWS();
   }
   fundamental_adopt(fundamental_from_zval(ZEND_THIS), GSK_TYPE_INSET_SHADOW_NODE, obj);

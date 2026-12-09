@@ -24,10 +24,7 @@ ZEND_METHOD(Gtk4_PangoLayout, __construct) {
   if (context_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(pango_layout_new(PANGO_CONTEXT(context_o)));
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);

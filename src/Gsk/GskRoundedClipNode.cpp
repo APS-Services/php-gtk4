@@ -27,8 +27,7 @@ ZEND_METHOD(Gtk4_GskRoundedClipNode, __construct) {
   gpointer obj = gsk_rounded_clip_node_new(static_cast<GskRenderNode *>(child_f),
                                            static_cast<GskRoundedRect *>(clip_b));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the instance (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("instance");
     RETURN_THROWS();
   }
   fundamental_adopt(fundamental_from_zval(ZEND_THIS), GSK_TYPE_ROUNDED_CLIP_NODE, obj);

@@ -15,7 +15,8 @@ using namespace phpgtk;
 namespace {
 
 // A GApplication only owns its actions once it is registered (from `startup` on). Every query
-// below it - g_application_query_action() and g_application_change_action_state() - is a
+// below it - g_application_query_action(), g_application_change_action_state() and
+// g_application_activate_action() - is a
 // g_return_if_fail() until then, so GLib CRITICALs and answers a default that reads like "no such
 // action" rather than "ask me later". Refuse the call instead: the handle is in the wrong state,
 // which is a LogicException by the vocabulary in CLAUDE.md. Every other action group answers at
@@ -110,7 +111,8 @@ ZEND_METHOD(Gtk4_GActionGroup, action_state_changed) {
  * public function activate_action(string $action_name, mixed $parameter = null): void
  * Activate an action by name. $parameter is converted to the action's declared parameter type
  * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
- * value does not fit the type).
+ * value does not fit the type). On an application that is not registered yet it is a
+ * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
  */
 ZEND_METHOD(Gtk4_GActionGroup, activate_action) {
   zend_string *name;
@@ -121,6 +123,7 @@ ZEND_METHOD(Gtk4_GActionGroup, activate_action) {
   Z_PARAM_ZVAL(param)
   ZEND_PARSE_PARAMETERS_END();
   GActionGroup *group = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!action_group_is_queryable(group, "activate_action")) RETURN_THROWS();
   if (!g_action_group_has_action(group, ZSTR_VAL(name))) {
     zend_argument_value_error(1, "no action '%s' on this %s", ZSTR_VAL(name),
                               G_OBJECT_TYPE_NAME(group));

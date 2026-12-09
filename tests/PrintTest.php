@@ -54,6 +54,9 @@ final class PrintTest extends GtkTestCase
         self::assertTrue($a4->is_equal(new GtkPaperSize('iso_a4')));
         self::assertFalse($a4->is_equal(new GtkPaperSize('na_letter')));
 
+        // GTK answers NULL, without a complaint, for a dictionary that lacks the size: an answer
+        self::assertNull(GtkPaperSize::new_from_gvariant(['Name' => 'iso_a4']));
+
         $custom = GtkPaperSize::new_custom('ticket', 'Ticket', 80.0, 200.0, GtkUnit::Mm);
         self::assertTrue($custom->is_custom());
         self::assertEqualsWithDelta(80.0, $custom->get_width(GtkUnit::Mm), 0.01);

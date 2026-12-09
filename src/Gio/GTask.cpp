@@ -90,10 +90,7 @@ ZEND_METHOD(Gtk4_GTask, __construct) {
                           cancellable_o != nullptr ? G_CANCELLABLE(cancellable_o) : nullptr,
                           cb_callback != nullptr ? cb_new_callback : nullptr, cb_callback));
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);

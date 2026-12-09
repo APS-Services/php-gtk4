@@ -96,10 +96,7 @@ ZEND_METHOD(Gtk4_GtkScale, __construct) {
                                  adjustment_o != nullptr ? GTK_ADJUSTMENT(adjustment_o) : nullptr));
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -132,6 +129,10 @@ ZEND_METHOD(Gtk4_GtkScale, new_with_range) {
   }
   GObject *obj = G_OBJECT(
       gtk_scale_new_with_range(static_cast<GtkOrientation>(orientation_v), min, max, step));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

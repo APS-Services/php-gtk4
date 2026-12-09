@@ -34,8 +34,7 @@ ZEND_METHOD(Gtk4_GskTextureScaleNode, __construct) {
       gsk_texture_scale_node_new(GDK_TEXTURE(texture_o), static_cast<graphene_rect_t *>(bounds_b),
                                  static_cast<GskScalingFilter>(filter_v));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the instance (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("instance");
     RETURN_THROWS();
   }
   fundamental_adopt(fundamental_from_zval(ZEND_THIS), GSK_TYPE_TEXTURE_SCALE_NODE, obj);

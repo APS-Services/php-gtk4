@@ -13,10 +13,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, __construct) {
     obj = G_OBJECT(gtk_builder_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   install_php_scope(GTK_BUILDER(obj), nullptr);

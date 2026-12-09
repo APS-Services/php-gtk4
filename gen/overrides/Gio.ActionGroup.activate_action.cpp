@@ -2,7 +2,8 @@
  * public function activate_action(string $action_name, mixed $parameter = null): void
  * Activate an action by name. $parameter is converted to the action's declared parameter type
  * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
- * value does not fit the type).
+ * value does not fit the type). On an application that is not registered yet it is a
+ * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
  */
 ZEND_METHOD(Gtk4_GActionGroup, activate_action) {
   zend_string *name;
@@ -13,6 +14,7 @@ ZEND_METHOD(Gtk4_GActionGroup, activate_action) {
   Z_PARAM_ZVAL(param)
   ZEND_PARSE_PARAMETERS_END();
   GActionGroup *group = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!action_group_is_queryable(group, "activate_action")) RETURN_THROWS();
   if (!g_action_group_has_action(group, ZSTR_VAL(name))) {
     zend_argument_value_error(1, "no action '%s' on this %s", ZSTR_VAL(name), G_OBJECT_TYPE_NAME(group));
     RETURN_THROWS();

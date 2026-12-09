@@ -29,10 +29,7 @@ ZEND_METHOD(Gtk4_GMenuItem, __construct) {
       G_OBJECT(g_menu_item_new(label != nullptr ? ZSTR_VAL(label) : nullptr,
                                detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr));
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -55,6 +52,10 @@ ZEND_METHOD(Gtk4_GMenuItem, new_from_model) {
   if (!phpgtk::check_range<gint>(item_index, 2)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(g_menu_item_new_from_model(G_MENU_MODEL(model_o), static_cast<gint>(item_index)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
@@ -76,6 +77,10 @@ ZEND_METHOD(Gtk4_GMenuItem, new_section) {
   if (section_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(g_menu_item_new_section(label != nullptr ? ZSTR_VAL(label) : nullptr,
                                                   G_MENU_MODEL(section_o)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }
@@ -97,6 +102,10 @@ ZEND_METHOD(Gtk4_GMenuItem, new_submenu) {
   if (submenu_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(g_menu_item_new_submenu(label != nullptr ? ZSTR_VAL(label) : nullptr,
                                                   G_MENU_MODEL(submenu_o)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

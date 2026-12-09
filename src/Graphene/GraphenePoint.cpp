@@ -71,6 +71,10 @@ ZEND_METHOD(Gtk4_GraphenePoint, __construct) {
 ZEND_METHOD(Gtk4_GraphenePoint, alloc) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer phpgtk_ret = graphene_point_alloc();
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(GRAPHENE_TYPE_POINT, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GRAPHENE_TYPE_POINT, phpgtk_ret);
 }

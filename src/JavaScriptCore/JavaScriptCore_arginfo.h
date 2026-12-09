@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: d0aca5337151ffd3e8cb24c8755a0eb9295c1f1b */
+ * Stub hash: 8121b1e24ace8b60408ad700eba92f967ea03367 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_JSCContext___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -101,7 +101,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_JSCValue_new_boolean, 
 	ZEND_ARG_TYPE_INFO(0, value, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_JSCValue_new_from_json, 0, 2, Gtk4\\JSCValue, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_JSCValue_new_from_json, 0, 2, Gtk4\\JSCValue, 1)
 	ZEND_ARG_OBJ_INFO(0, context, Gtk4\\JSCContext, 0)
 	ZEND_ARG_TYPE_INFO(0, json, IS_STRING, 0)
 ZEND_END_ARG_INFO()

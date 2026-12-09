@@ -34,10 +34,7 @@ ZEND_METHOD(Gtk4_GSimpleAction, __construct) {
   if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
   GObject *obj = G_OBJECT(call_result);
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -84,6 +81,10 @@ ZEND_METHOD(Gtk4_GSimpleAction, new_stateful) {
   if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
   if (state_v != nullptr) g_variant_unref(state_v);
   GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

@@ -44,8 +44,7 @@ ZEND_METHOD(Gtk4_GdkTextureDownloader, __construct) {
   if (texture_o == nullptr) RETURN_THROWS();
   gpointer obj = gdk_texture_downloader_new(GDK_TEXTURE(texture_o));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), GDK_TYPE_TEXTURE_DOWNLOADER, obj);

@@ -77,6 +77,10 @@ ZEND_METHOD(Gtk4_GdkCursor, new_from_texture) {
   GObject *obj = G_OBJECT(gdk_cursor_new_from_texture(
       GDK_TEXTURE(texture_o), static_cast<int>(hotspot_x), static_cast<int>(hotspot_y),
       fallback_o != nullptr ? GDK_CURSOR(fallback_o) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
   if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

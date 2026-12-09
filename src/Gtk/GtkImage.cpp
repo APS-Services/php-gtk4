@@ -21,10 +21,7 @@ ZEND_METHOD(Gtk4_GtkImage, __construct) {
     obj = G_OBJECT(gtk_image_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -46,6 +43,10 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_file) {
   GtkWidget *call_result = gtk_image_new_from_file(ZSTR_VAL(filename_abs));
   if (filename_abs != nullptr) zend_string_release(filename_abs);
   GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -63,6 +64,10 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_gicon) {
   GObject *icon_o = unwrap(icon, G_TYPE_ICON);
   if (icon_o == nullptr) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_image_new_from_gicon(G_ICON(icon_o)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -81,6 +86,10 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_icon_name) {
   if (icon_name != nullptr && !phpgtk::check_utf8(icon_name, 1)) RETURN_THROWS();
   GObject *obj =
       G_OBJECT(gtk_image_new_from_icon_name(icon_name != nullptr ? ZSTR_VAL(icon_name) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -103,6 +112,10 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_paintable) {
   }
   GObject *obj = G_OBJECT(
       gtk_image_new_from_paintable(paintable_o != nullptr ? GDK_PAINTABLE(paintable_o) : nullptr));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 
@@ -119,6 +132,10 @@ ZEND_METHOD(Gtk4_GtkImage, new_from_resource) {
   if (!check_display("GtkImage::new_from_resource()")) RETURN_THROWS();
   if (!phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   GObject *obj = G_OBJECT(gtk_image_new_from_resource(ZSTR_VAL(resource_path)));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

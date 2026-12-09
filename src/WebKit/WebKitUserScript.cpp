@@ -82,8 +82,7 @@ ZEND_METHOD(Gtk4_WebKitUserScript, __construct) {
   if (allow_list_v != nullptr) g_strfreev(allow_list_v);
   if (block_list_v != nullptr) g_strfreev(block_list_v);
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), WEBKIT_TYPE_USER_SCRIPT, obj);
@@ -141,6 +140,10 @@ ZEND_METHOD(Gtk4_WebKitUserScript, new_for_world) {
       const_cast<const char **>(allow_list_v), const_cast<const char **>(block_list_v));
   if (allow_list_v != nullptr) g_strfreev(allow_list_v);
   if (block_list_v != nullptr) g_strfreev(block_list_v);
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_USER_SCRIPT, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_USER_SCRIPT, phpgtk_ret);
 }

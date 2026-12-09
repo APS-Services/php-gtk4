@@ -66,6 +66,10 @@ ZEND_METHOD(Gtk4_GTimeZone, new_identifier) {
 ZEND_METHOD(Gtk4_GTimeZone, new_local) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer phpgtk_ret = g_time_zone_new_local();
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(G_TYPE_TIME_ZONE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(G_TYPE_TIME_ZONE, phpgtk_ret);
 }
@@ -82,6 +86,10 @@ ZEND_METHOD(Gtk4_GTimeZone, new_offset) {
   ZEND_PARSE_PARAMETERS_END();
   if (!phpgtk::check_range<gint32>(seconds, 1)) RETURN_THROWS();
   gpointer phpgtk_ret = g_time_zone_new_offset(static_cast<gint32>(seconds));
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(G_TYPE_TIME_ZONE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(G_TYPE_TIME_ZONE, phpgtk_ret);
 }
@@ -94,6 +102,10 @@ ZEND_METHOD(Gtk4_GTimeZone, new_offset) {
 ZEND_METHOD(Gtk4_GTimeZone, new_utc) {
   ZEND_PARSE_PARAMETERS_NONE();
   gpointer phpgtk_ret = g_time_zone_new_utc();
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
   wrap_boxed(G_TYPE_TIME_ZONE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(G_TYPE_TIME_ZONE, phpgtk_ret);
 }

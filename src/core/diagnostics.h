@@ -19,6 +19,11 @@
 // Each message also carries the file/line PHP was executing when it arrived, so one
 // recorded with no PHP on the stack (GTK's main loop between callbacks) still names
 // something useful whenever it is finally reported.
+//
+// While an exception is in flight zend_error() runs no user error handler (set_error_handler(),
+// PHPUnit's): a report then would be lost. It waits for the next safe point without one - after
+// the catch, or where PHP reports the uncaught exception - except a fatal one, which runs no
+// handler anyway and goes at once (diagnostics_flush()).
 #pragma once
 #include "php_gtk4.h"
 
@@ -56,6 +61,22 @@ bool on_request_thread();
 // Say on stderr, through GLib's own writer (safe from any thread), that `type`::`what` (type may
 // be null) was called off the request thread and that its PHP code did not run.
 void refuse_foreign_thread(const char *type, const char *what);
+
+// While one is alive, GLib's messages on this thread are dropped. Only for a probe GTK answers
+// by complaining - gtk_text_iter_get_buffer() on a stale iterator warns and returns NULL - whose
+// answer the caller turns into a PHP error of its own, so the warning would only say it twice.
+class QuietProbe {
+ public:
+  QuietProbe();
+  ~QuietProbe();
+  QuietProbe(const QuietProbe &) = delete;
+  QuietProbe &operator=(const QuietProbe &) = delete;
+  QuietProbe(QuietProbe &&) = delete;
+  QuietProbe &operator=(QuietProbe &&) = delete;
+
+ private:
+  bool outer;
+};
 
 // php-gtk4's own diagnostics. Always an E_WARNING, never fatal: ExceptionMode::Log
 // promises GTK keeps running, and its report must not be what stops it.

@@ -23,10 +23,7 @@ ZEND_METHOD(Gtk4_GtkWindow, __construct) {
     obj = G_OBJECT(gtk_window_new());
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   // GtkRoot: GTK's toplevel list owns the initial reference (see docs/DESIGN.md).

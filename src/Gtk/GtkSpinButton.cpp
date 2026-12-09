@@ -38,10 +38,7 @@ ZEND_METHOD(Gtk4_GtkSpinButton, __construct) {
                             climb_rate, static_cast<guint>(digits)));
   }
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
@@ -68,6 +65,10 @@ ZEND_METHOD(Gtk4_GtkSpinButton, new_with_range) {
     RETURN_THROWS();
   }
   GObject *obj = G_OBJECT(gtk_spin_button_new_with_range(min, max, step));
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
   wrap_new(obj, return_value);
 }
 

@@ -26,8 +26,7 @@ ZEND_METHOD(Gtk4_GskTextureNode, __construct) {
   gpointer obj =
       gsk_texture_node_new(GDK_TEXTURE(texture_o), static_cast<graphene_rect_t *>(bounds_b));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the instance (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("instance");
     RETURN_THROWS();
   }
   fundamental_adopt(fundamental_from_zval(ZEND_THIS), GSK_TYPE_TEXTURE_NODE, obj);

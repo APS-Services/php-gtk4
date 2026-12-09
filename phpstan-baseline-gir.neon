@@ -229,12 +229,6 @@ parameters:
 			path: gen/gir/loader.php
 
 		-
-			message: '#^Anonymous function has an unused use \$f\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
 			message: '#^Binary operation "\." between '' \= '' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1

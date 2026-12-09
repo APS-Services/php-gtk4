@@ -1504,7 +1504,8 @@ class GtkBuilder extends GObject
     /**
      * Parse $buffer, merging only the objects $object_ids names (and whatever they need).
      *
-     * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}.
+     * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}. An empty
+     * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
      */
     public function add_objects_from_string(string $buffer, array $object_ids): bool {}
 
@@ -7666,7 +7667,7 @@ final class GtkPaperSize
     public static function new_custom(string $name, string $display_name, float $width, float $height, GtkUnit $unit): GtkPaperSize {}
 
     /** Deserialize a paper size from a `GVariant`. */
-    public static function new_from_gvariant(mixed $variant = null): GtkPaperSize {}
+    public static function new_from_gvariant(mixed $variant = null): ?GtkPaperSize {}
 
     /** Creates a new `GtkPaperSize` object by using IPP information. */
     public static function new_from_ipp(string $ipp_name, float $width, float $height): GtkPaperSize {}

@@ -77,7 +77,7 @@ class GdkPixbuf extends GObject implements GIcon
     public static function new_from_stream_finish(GAsyncResult $async_result): GdkPixbuf {}
 
     /** Creates a new pixbuf by parsing XPM data in memory. */
-    public static function new_from_xpm_data(array $data): GdkPixbuf {}
+    public static function new_from_xpm_data(array $data): ?GdkPixbuf {}
 
     /** Calculates the rowstride that an image created with those values would have. */
     public static function calculate_rowstride(GdkColorspace $colorspace, bool $has_alpha, int $bits_per_sample, int $width, int $height): int {}

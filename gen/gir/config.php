@@ -139,6 +139,11 @@ const NULLABLE_RETURNS = [
     // Windows job proved it: without an IANA database g_time_zone_new_identifier('Europe/Berlin')
     // is NULL, and the non-nullable declaration made that a fatal on a value GLib documents.
     'g_time_zone_new_identifier' => 'NULL for an identifier the platform cannot resolve',
+    // Factories whose NULL is an answer, not a refused precondition (no CRITICAL comes with it):
+    // they stay nullable rather than throw the refusal Error the other factories do.
+    'jsc_value_new_from_json' => 'NULL for JSON that does not parse (the reason is the context\'s exception)',
+    'gtk_paper_size_new_from_gvariant' => 'NULL for a dictionary without the size keys',
+    'gdk_pixbuf_new_from_xpm_data' => 'NULL for malformed XPM data, or without the XPM loader',
     // A context carries a language only once one is set on it; a fresh one answers NULL, which
     // TypeDeclarationTest caught the moment PangoLanguage was bound.
     'pango_context_get_language' => 'NULL until set_language()',

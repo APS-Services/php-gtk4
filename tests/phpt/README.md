@@ -41,6 +41,9 @@ What is here, by the rule above:
 | `init-no-display`, `widget-no-display`, `widget-display-from-application`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--`, on no display at all, or on who opens it |
 | `debug-info-boxed` | `var_dump()` output of a handle |
 | `diagnostics-fatal` | `gtk4.diagnostics=fatal` raises an `E_ERROR`, which ends the process mid-script |
+| `diagnostics-fatal-throw` | the same `E_ERROR` from a call that then throws: it ends the process at once, before any catch block runs |
+| `diagnostics-handler-reentry` | a `CRITICAL` raised inside the error handler it is reported to goes to GLib's own writer, so the expected output is the process' stderr |
+| `diagnostics-uncaught-throw` | a `CRITICAL` from a call that throws uncaught is reported before PHP's own uncaught fatal, an order only the whole process' output shows |
 | `diagnostics-modes`, `diagnostics-stderr` | the mode an `--INI--` picks before the first line runs, and `gtk4.diagnostics=stderr`, whose whole output *is* the process' stderr |
 | `diagnostics-off-ini` | `gtk4.diagnostics=off` in an `--INI--`, which PHP's ini scanner turns into the empty string long before the extension sees it |
 | `vfunc-unbound-warning` | a warning emitted once per GType, at the registration only a fresh process still has ahead of it |

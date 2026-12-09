@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GdkCursor;
+use Gtk4\GdkTexture;
 use Gtk4\GtkEntry;
 use Gtk4\GtkWindow;
 
@@ -58,6 +60,76 @@ final class DiagnosticsTest extends GtkTestCase
             self::assertSame(__FILE__, $file);
             self::assertSame($expectedLine, $line);
         });
+    }
+
+    /**
+     * A call that records GTK's complaint and then throws: the complaint is reported once the
+     * exception is caught, still at the line that made the call. zend_error() runs no handler
+     * while an exception is in flight, so reporting it there lost it.
+     */
+    public function testACriticalBeforeAThrowIsReportedAfterTheCatch(): void
+    {
+        $texture = GdkTexture::new_from_bytes((string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ));
+        $this->collect(function () use ($texture): void {
+            $expectedLine = __LINE__ + 2;
+            try {
+                GdkCursor::new_from_texture($texture, 1000, 1000, null);
+                self::fail('a cursor whose hotspot lies outside its texture');
+            } catch (\Error $e) {
+                // an internal call: the first safe point after the catch, where the report lands
+                self::assertStringContainsString(
+                    'Gtk4\\GdkCursor::new_from_texture(): GTK refused to create the object',
+                    $e->getMessage(),
+                );
+            }
+            self::assertCount(1, $this->seen);
+            [$message, $file, $line] = $this->seen[0];
+            self::assertStringContainsString('gdk_cursor_new_from_texture', $message);
+            self::assertSame(__FILE__, $file);
+            self::assertSame($expectedLine, $line);
+        });
+    }
+
+    /**
+     * An error handler that throws on the first of two waiting reports (a framework's
+     * ErrorException) leaves the second for the safe point after its catch: with an exception in
+     * flight the engine runs no handler, and the report was lost.
+     */
+    public function testAHandlerThatThrowsDoesNotLoseTheNextReport(): void
+    {
+        $texture = GdkTexture::new_from_bytes((string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ));
+        $seen = [];
+        set_error_handler(function (int $severity, string $message) use (&$seen): bool {
+            $seen[] = $message;
+            throw new \ErrorException($message, 0, $severity);
+        }, E_WARNING);
+        try {
+            try {
+                // two refusals, both caught: their CRITICALs wait in one queue
+                try {
+                    GdkCursor::new_from_texture($texture, 1000, 1000, null);
+                } catch (\Error) {
+                }
+                try {
+                    GdkCursor::new_from_texture($texture, 2000, 2000, null);
+                } catch (\Error) {
+                }
+                $point = strlen('a safe point: the first report, and the handler throws');
+                self::fail('the handler did not throw');
+            } catch (\ErrorException $e) {
+                self::assertStringContainsString('gdk_cursor_new_from_texture', $e->getMessage());
+            }
+            $point = strlen('the next safe point: the second report');
+        } catch (\ErrorException) {
+            // the second one throws as well, from here
+        } finally {
+            restore_error_handler();
+        }
+        self::assertCount(2, $seen);
     }
 
     /** The domain GLib logged under is kept, so the message says who complained. */

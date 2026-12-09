@@ -47,8 +47,7 @@ ZEND_METHOD(Gtk4_SoupMessageHeaders, __construct) {
   if (!enum_from_php(type, SOUP_TYPE_MESSAGE_HEADERS_TYPE, &type_v)) RETURN_THROWS();
   gpointer obj = soup_message_headers_new(static_cast<SoupMessageHeadersType>(type_v));
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), SOUP_TYPE_MESSAGE_HEADERS, obj);

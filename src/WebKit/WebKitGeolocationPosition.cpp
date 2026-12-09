@@ -46,8 +46,7 @@ ZEND_METHOD(Gtk4_WebKitGeolocationPosition, __construct) {
   ZEND_PARSE_PARAMETERS_END();
   gpointer obj = webkit_geolocation_position_new(latitude, longitude, accuracy);
   if (obj == nullptr) {
-    zend_throw_error(nullptr, "%s(): GTK refused to create the value (see the CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("value");
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), WEBKIT_TYPE_GEOLOCATION_POSITION, obj);

@@ -24,10 +24,7 @@ ZEND_METHOD(Gtk4_WebKitURISchemeResponse, __construct) {
   GObject *obj = G_OBJECT(webkit_uri_scheme_response_new(G_INPUT_STREAM(input_stream_o),
                                                          static_cast<gint64>(stream_length)));
   if (obj == nullptr) {
-    zend_throw_error(nullptr,
-                     "%s(): GTK refused to create the object (see the "
-                     "CRITICAL above)",
-                     ZSTR_VAL(EX(func)->common.function_name));
+    throw_refused("object");
     RETURN_THROWS();
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
