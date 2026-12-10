@@ -365,6 +365,20 @@ final class ShortcutControllerTest extends GtkTestCase
         self::assertSame($action, $withArguments->get_action());
     }
 
+    /**
+     * GTK parses a string without a key as an accelerator with keyval 0, a trigger no key press
+     * matches: it is null like the other strings that name no trigger (issue 105).
+     */
+    public function testParseStringAnswersNullForAStringWithoutAKey(): void
+    {
+        self::assertNull(GtkShortcutTrigger::parse_string(''));
+        self::assertNull(GtkShortcutTrigger::parse_string('<Control>'));
+        self::assertNull(GtkShortcutTrigger::parse_string('<Control><Shift>'));
+        self::assertNull(GtkShortcutTrigger::parse_string(' '));
+        // 'never' is a trigger that says so, not a key that is missing
+        self::assertNotNull(GtkShortcutTrigger::parse_string('never'));
+    }
+
     public function testParseStringAnswersTheConcreteClassOrNull(): void
     {
         $trigger = GtkShortcutTrigger::parse_string('<Control>a');
