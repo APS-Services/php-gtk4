@@ -3,9 +3,10 @@ name: Release
 # ./VERSION is the gate (docs/RELEASING.md):
 #   0.2.0-dev  -> publish the dev build v0.2.0-rc.<run> as a pre-release
 #   0.2.0      -> publish the real release v0.2.0 (once; later merges are a no-op)
-# Both attach the .so (Linux) and php_gtk4.dll (Windows) built here for every
-# supported PHP, plus a source tarball and SHA256SUMS, with build provenance instead of a signed tag. Pre-releases are
-# immutable; the newest 5 are kept and older ones are deleted after each publish.
+# Both attach the .so (Linux) built here for every supported PHP - the very file the suite ran
+# against - plus a source tarball and SHA256SUMS; a real release also the Windows zips. Build provenance
+# for all of them instead of a signed tag. Pre-releases are immutable; the newest 5 are kept and older
+# ones are deleted after each publish.
 # Both also push stubs/ to the Composer package repository (STUBS_REPO) and tag it
 # with the same version, so `composer require --dev php-gtk4/stubs` tracks the
 # extension release for release - and `php-gtk4/stubs:X.Y.Z-rc.<run>` describes
@@ -130,9 +131,15 @@ jobs:
       # workflow and the local defaults use, so the release gate cannot pass or fail
       # on findings that differ between clang versions.
       - name: Install build deps and clang 20
+        env:
+          # apt.llvm.org's signing key (fingerprint 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421), hashed when
+          # it was pinned; a new key fails here until someone checks it and pins it anew. cpp-lint.yml too.
+          LLVM_KEY_SHA256: '8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d'
         run: |
-          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /usr/share/keyrings/apt.llvm.org.asc >/dev/null
-          echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.asc] http://apt.llvm.org/noble/ llvm-toolchain-noble-20 main" | sudo tee /etc/apt/sources.list.d/llvm-20.list
+          curl -fsSLo /tmp/apt.llvm.org.asc https://apt.llvm.org/llvm-snapshot.gpg.key
+          echo "$LLVM_KEY_SHA256  /tmp/apt.llvm.org.asc" | sha256sum -c -
+          sudo install -m 644 /tmp/apt.llvm.org.asc /usr/share/keyrings/apt.llvm.org.asc
+          echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main" | sudo tee /etc/apt/sources.list.d/llvm-20.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libgtk-4-dev gir1.2-gtk-4.0 libwebkitgtk-6.0-dev glib-networking xvfb libxtst6 dbus build-essential \
@@ -154,15 +161,18 @@ jobs:
           CLANG_FORMAT: clang-format-20
         run: ./ci.sh --skip=cpp-lint
 
-  # One .so per supported PHP. Named with the whole ABI identity: a gtk4.so is
-  # bound to ZEND_MODULE_API, NTS/ZTS, the C++ ABI, glibc and the GTK soname,
-  # so an unlabelled asset only produces bug reports from mismatched installs.
+  # One .so per supported PHP, built once and tested as built: the suite and phpt run against
+  # exactly the gtk4.so that is uploaded, not a sibling build. verify builds the widest module (WebKit
+  # too, its headers are installed there); this is the one that ships - NTS without WebKit, what the
+  # NTS cells of tests.yml test on every PR. WebKit and ZTS are source-only (docs/RELEASING.md).
+  # Named with the whole ABI identity: a gtk4.so is bound to ZEND_MODULE_API, NTS/ZTS, the C++ ABI,
+  # glibc and the GTK soname, so an unlabelled asset only produces bug reports from mismatched installs.
   build:
-    name: Build .so (PHP ${{ matrix.php }})
-    needs: [plan, verify]
+    name: Build and test .so (PHP ${{ matrix.php }})
+    needs: plan
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -175,15 +185,32 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
+          extensions: dom, mbstring, tokenizer, xml, xmlwriter
+          tools: composer
           coverage: none
 
       - name: Install build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libgtk-4-dev build-essential
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libgtk-4-dev glib-networking xvfb libxtst6 dbus build-essential
 
+      # Empty, not unset: no WebKit even if a runner image ever brings its headers (ci.sh).
+      # Built and hashed before composer runs anything: the dev dependencies the suite needs are
+      # third-party code, and the hash is what the upload below has to match.
       - name: Build extension
-        run: ./ci.sh --only=build
+        id: built
+        env:
+          GTK4_CONFIGURE_ARGS: ''
+        run: |
+          ./ci.sh --only=build
+          echo "sha256=$(sha256sum gtk4.so | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Install PHPUnit
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Load, test and phpt that build
+        run: ./ci.sh --only=load,test,phpt
 
       - name: Name and verify the artifact
         run: |
@@ -193,6 +220,9 @@ jobs:
           arch=$(gcc -dumpmachine)                      # x86_64-linux-gnu
           name="gtk4-$relver-php${{ matrix.php }}-nts-$arch-$DIST.so"
           mkdir -p dist && cp gtk4.so "dist/$name"
+          sha=$(sha256sum "dist/$name" | cut -d' ' -f1)
+          [[ "$sha" == "${{ steps.built.outputs.sha256 }}" ]] \
+            || { echo "::error::$name ($sha) is not the build the suite ran against"; exit 1; }
           # Last line of defence: the file we are about to publish must report the
           # version in ./VERSION. On a dev build the filename says -rc.<run> where the
           # binary says -dev - two dev builds are different files and must not
@@ -200,7 +230,9 @@ jobs:
           # identifies the exact commit from inside the module.
           got=$(php -n -dextension="$PWD/dist/$name" -r 'echo phpversion("gtk4");')
           [[ "$got" == "$version" ]] || { echo "::error::$name reports $got, expected $version"; exit 1; }
-          echo "$name -> $got" >> "$GITHUB_STEP_SUMMARY"
+          features=$(php -n -dextension="$PWD/dist/$name" -r 'echo Gtk4\FEATURES;')
+          [[ "$features" == *webkit=no* ]] || { echo "::error::$name has $features, the release says no WebKit"; exit 1; }
+          echo "$name -> $got ($features), sha256 $sha" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -244,16 +276,15 @@ jobs:
       publish-gtk: ${{ strategy.job-index == 0 }}
 
   # gcov on every merge: the floor (COVERAGE_MIN_LINES) is what matters, and once per merge is
-  # soon enough to act on while still being direct.
+  # soon enough to act on while still being direct. Read-only: this job runs composer's dev
+  # dependencies, so the token that may push the badge lives in coverage-badge, which runs none.
   coverage:
     name: C++ line coverage (gcov)
     needs: [plan, verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # The badge lives on an orphan `badges` branch: the ruleset protects the default branch only,
-    # so this can push there without a pull request, and README's shields.io endpoint reads it.
-    permissions:
-      contents: write
+    outputs:
+      lines: ${{ steps.lines.outputs.lines }}
     env:
       PHP: php
       PHP_CONFIG: php-config
@@ -280,14 +311,42 @@ jobs:
         id: coverage
         run: set -o pipefail; ./ci.sh --only=coverage 2>&1 | tee coverage-stage.log
 
+      # Only the number leaves this job; coverage-badge checks its shape before it writes anything.
+      - name: Line coverage for the badge
+        id: lines
+        if: always()
+        run: |
+          echo "lines=$(grep -oE '^lines: [0-9.]+%' coverage-stage.log | tail -1 | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: cpp-coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+  # The badge lives on an orphan `badges` branch: the ruleset protects the default branch only,
+  # so this can push there without a pull request, and README's shields.io endpoint reads it.
+  # Its token may write (publish's is the only other one), so it runs nothing but this script: no
+  # checkout, no PHP, no dependency - coverage's one output becomes coverage.json and is pushed.
+  # always(): a run that fails the floor still updates the badge, red.
+  coverage-badge:
+    name: Coverage badge
+    needs: coverage
+    if: always() && github.ref == 'refs/heads/main' && needs.coverage.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
       - name: Publish the coverage badge
-        if: always() && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          pct: ${{ needs.coverage.outputs.lines }}
         run: |
           set -euo pipefail
-          pct=$(grep -oE '^lines: [0-9.]+%' coverage-stage.log | tail -1 | tr -dc '0-9.') || true
-          [[ -n "$pct" ]] || { echo "::warning::no line coverage in the log, badge left alone"; exit 0; }
+          [[ "$pct" =~ ^[0-9]{1,3}(\.[0-9]+)?$ ]] \
+            || { echo "::warning::no line coverage from the coverage job ('$pct'), badge left alone"; exit 0; }
           floor=${COVERAGE_MIN_LINES:-80}
           # if/elif, not a && || chain: `a && b || c && d` runs `c` whenever `b`'s status lets
           # it, so 81.3% against a floor of 80 came out yellow instead of green.
@@ -308,12 +367,6 @@ jobs:
           git diff --cached --quiet && { echo "coverage unchanged at $pct%"; exit 0; }
           git commit -qm "coverage: $pct% ($GITHUB_SHA)"
           git push -q origin badges
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cpp-coverage
-          path: coverage/
-          if-no-files-found: ignore
 
   # What "Cutting a release" tells the maintainer to run locally before opening the release PR
   # (docs/RELEASING.md), run here instead so that forgetting it cannot ship anything. Real
@@ -425,6 +478,7 @@ jobs:
           subject-path: |
             dist/*.so
             dist/*.zip
+            dist/*.tar.gz
 
       - name: Release notes
         env:
@@ -496,7 +550,9 @@ jobs:
           The prebuilt `.so` files are a convenience and are **not portable**. Each is bound to the
           PHP version, NTS (ZTS builds from source), the C++ ABI, glibc and the GTK 4
           soname in its filename; built on Ubuntu 24.04 (GTK 4.14, the supported floor), so they run
-          on that and newer, not older. Anything else: build from source.
+          on that and newer, not older. They are the builds the test suite ran against, without the
+          WebKit classes (`Gtk4\FEATURES` says `webkit=no`). WebKit, ZTS or anything else: build from
+          source.
 
           The `php_gtk4-*.zip` files are the Windows builds - PHP version, thread model, compiler (vs17 for PHP 8.5, vs18 for 8.6) and
           x86_64 in the name, each holding the matching `.dll`. They are compiled against gvsbuild's
@@ -509,7 +565,7 @@ jobs:
           `bin\` in place of gvsbuild's.
 
           Verify with `sha256sum -c SHA256SUMS`, and `gh attestation verify <file> --repo OWNER/REPO`
-          for build provenance.
+          for build provenance (the source tarball, the `.so` files and the zips).
           EOF
           } > NOTES.md
 
