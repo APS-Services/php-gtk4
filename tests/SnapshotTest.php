@@ -7,14 +7,18 @@ namespace PhpGtk4\Tests;
 use Gtk4\GdkPaintable;
 use Gtk4\GdkRGBA;
 use Gtk4\GdkTexture;
+use Gtk4\GLib;
 use Gtk4\GraphenePoint;
 use Gtk4\GrapheneRect;
 use Gtk4\GrapheneSize;
+use Gtk4\GskBlendMode;
+use Gtk4\GskMaskMode;
 use Gtk4\GtkBox;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkSnapshot;
 use Gtk4\GtkWidget;
 use PhpGtk4\Tests\Subclass\PaintedWidget;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * What a widget paints. Every GTK 4 widget draws by filling a GtkSnapshot, so binding the type
@@ -123,6 +127,163 @@ final class SnapshotTest extends GtkTestCase
         $paintable = new GtkSnapshot()->to_paintable(null);
         self::assertInstanceOf(GdkPaintable::class, $paintable);
         self::assertSame(0, $paintable->get_intrinsic_width());
+    }
+
+    /**
+     * Each case either ended the process in GTK (an assertion on its emptied state stack, or on a
+     * blend of two empty images) or only made GTK warn (a pop() across a save(), a restore()
+     * across a push) - the binding refuses all of them. A child process per case, because the
+     * unfixed build aborts; the lines are the script's own report of what it caught and got, in
+     * order, each matched by its start (tests/scripts/snapshot-misuse.php).
+     *
+     * @return array<string, array{string, list<non-empty-string>}>
+     */
+    public static function misuses(): array
+    {
+        $noPush = 'LogicException: pop(): nothing PHP pushed is left to pop';
+        $finished = 'is finished - to_node()/to_paintable() took its nodes';
+        $callers = 'LogicException: to_node(): the snapshot belongs to the caller of this vfunc';
+        return [
+            'a pop without its push' => ['pop-without-push', [$noPush]],
+            'a pop too many' => ['pop-twice', [$noPush]],
+            'a restore without its save' => ['restore-without-save',
+                ['LogicException: restore(): nothing PHP saved is left to restore']],
+            'a pop across a save' => ['pop-across-save', ['LogicException: pop(): restore() the last save() first']],
+            'a restore across a push' => ['restore-across-push',
+                ['LogicException: restore(): pop() the last push_*() first']],
+            'a blend popped three times' => ['blend-popped-thrice', [$noPush]],
+            'a mask popped three times' => ['mask-popped-thrice', [$noPush]],
+            'a cross-fade popped three times' => ['cross-fade-popped-thrice', [$noPush]],
+            'to_node() twice' => ['to-node-twice', ["LogicException: to_node(): the snapshot $finished"]],
+            'a push after to_node()' => ['push-after-to-node',
+                ["LogicException: push_opacity(): the snapshot $finished"]],
+            'a save after to_paintable()' => ['save-after-to-paintable',
+                ["LogicException: save(): the snapshot $finished"]],
+            'drawing after to_node()' => ['draw-after-to-node',
+                ["LogicException: append_color(): the snapshot $finished"]],
+            'a finished snapshot for a child' => ['child-into-finished',
+                ["LogicException: Gtk4\\GtkWidget::snapshot_child(): Argument #2 (\$snapshot) $finished"]],
+            'a finished snapshot for a paintable' => ['finished-into-paintable',
+                ["LogicException: Gtk4\\GdkMemoryTexture::snapshot(): Argument #1 (\$snapshot) $finished"]],
+            'a PHP GdkSnapshot for a paintable' => ['gdk-snapshot-subclass',
+                ['TypeError: Gtk4\\GdkPaintableObject::snapshot(): Argument #1 ($snapshot) must be a GtkSnapshot, ']],
+            'a pop in vfunc_snapshot() below what PHP pushed' => ['pop-in-vfunc', [$noPush, 'to_node: ok']],
+            'a pop in vfunc_snapshot() of what its caller pushed' => ['pop-below-callers-push',
+                [$noPush, 'to_node: ok']],
+            'a restore in vfunc_snapshot() below what PHP saved' => ['restore-in-vfunc',
+                ['LogicException: restore(): nothing PHP saved is left to restore', 'to_node: ok']],
+            'to_node() of the snapshot a vfunc was lent' => ['to-node-in-vfunc', [$callers, 'to_node: ok']],
+            'to_node() in a paintable\'s snapshot()' => ['to-node-in-paintable', [$callers, 'to_node: ok']],
+            'a pop in a paintable\'s snapshot() of what its caller pushed' => ['pop-in-paintable-below-callers-push',
+                [$noPush, 'to_node: ok']],
+            'GTK\'s snapshot kept past its frame' => ['kept-after-frame',
+                ['LogicException: append_color(): the snapshot was lent to a vfunc that has returned']],
+            'a blend of two empty images' => ['empty-blend', ['node: Gtk4\\GskBlendNode']],
+            'a half-closed empty blend dropped' => ['empty-blend-disposed', ['node: disposed']],
+            'an empty blend a throwing vfunc left to GTK' => ['blend-left-open-in-vfunc',
+                ['handler: RuntimeException', 'to_node: ok']],
+        ];
+    }
+
+    /** @param list<non-empty-string> $expected */
+    #[DataProvider('misuses')]
+    public function testACallGtkWouldAbortOnIsRefusedOrSurvived(string $case, array $expected): void
+    {
+        // GTK4_SO (tests/run.sh) or GTK4_DLL (tests/run.cmd) name the module under test.
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        $out = [];
+        exec(sprintf(
+            '%s -n -dextension=%s %s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($so),
+            escapeshellarg(__DIR__ . '/scripts/snapshot-misuse.php'),
+            escapeshellarg($case),
+        ), $out, $rc);
+        $output = implode("\n", $out);
+        if ($rc === 77) {
+            self::markTestSkipped('no display');
+        }
+        self::assertSame(0, $rc, "exit code $rc:\n$output");
+        $lines = explode("\n", $output);
+        self::assertContains('survived', $lines, $output);
+        $report = '/^(\w+(Exception|Error)|to_node|node|handler): /';
+        $reported = array_values(array_filter($lines, static fn(string $l): bool => preg_match($report, $l) === 1));
+        self::assertCount(count($expected), $reported, $output);
+        foreach ($expected as $i => $start) {
+            self::assertStringStartsWith($start, $reported[$i] ?? '', $output);
+        }
+    }
+
+    public function testEveryValidOrderStaysAllowed(): void
+    {
+        // Two children each for a blend, a mask and a cross-fade, and saves and pushes nested
+        // in either order: none of it may be refused, and GTK may not complain either.
+        $snapshot = new GtkSnapshot();
+        $bounds = GrapheneRect::alloc()->init(0.0, 0.0, 4.0, 4.0);
+        $red = static fn() => $snapshot->append_color(new GdkRGBA('#ff0000'), $bounds);
+        $snapshot->push_blend(GskBlendMode::Multiply);
+        $red();
+        $snapshot->pop();
+        $red();
+        $snapshot->pop();
+        $snapshot->push_mask(GskMaskMode::Alpha);
+        $red();
+        $snapshot->pop();
+        $snapshot->pop();
+        $snapshot->push_cross_fade(0.5);
+        $snapshot->pop();
+        $red();
+        $snapshot->pop();
+        $snapshot->save();
+        $snapshot->push_clip($bounds);
+        $snapshot->save();
+        $red();
+        $snapshot->restore();
+        $snapshot->pop();
+        $snapshot->restore();
+
+        self::assertNotNull($snapshot->to_node());
+    }
+
+    public function testAVfuncDrawsWithWhatItPushesAndTheCallerFinishesTheSnapshot(): void
+    {
+        $widget = new PaintedWidget();
+        $widget->wrapInEffects = true;
+        $snapshot = $this->paint($widget);
+
+        self::assertSame(1, $widget->snapshots);
+        self::assertNotNull($snapshot->to_node(), 'the snapshot GTK lent the vfunc is the caller\'s again');
+    }
+
+    public function testAFrameLendsGtksSnapshotThroughEveryPhpLevel(): void
+    {
+        // A real frame: GTK makes the window's snapshot and lends it to a PHP container, which
+        // clips, has GTK draw its child - a PHP widget pushing and saving on the same snapshot -
+        // and pops its clip again. Every level pops only what it pushed, so nothing is refused.
+        $child = new PaintedWidget();
+        $child->wrapInEffects = true;
+        $box = new class (GtkOrientation::Vertical, 0) extends GtkBox {
+            public bool $popped = false;
+
+            public function vfunc_snapshot(GtkSnapshot $snapshot): void
+            {
+                $snapshot->push_clip(GrapheneRect::alloc()->init(0.0, 0.0, 50.0, 50.0));
+                parent::vfunc_snapshot($snapshot);
+                $snapshot->pop();
+                $this->popped = true;
+            }
+        };
+        $box->append($child);
+        $win = $this->window();
+        $win->set_child($box);
+        $win->present();
+        $deadline = microtime(true) + 10.0;
+        while (!$box->popped && microtime(true) < $deadline) {
+            GLib::main_context_iteration(false);
+        }
+
+        self::assertTrue($box->popped, 'the container popped its own clip after the child drew');
+        self::assertTrue($child->cairoDrawn, 'the child drew inside its own save() and push');
     }
 
     public function testRectangleGeometry(): void

@@ -222,6 +222,19 @@ for ($i = 0; $i < $rounds; $i++) {
         gc_collect_cycles();
     }
 
+    // a snapshot's booked stack (qdata, freed with the snapshot): a blend with its empty node, a
+    // refused pop, the snapshot finished and dropped
+    $snapshot = new \Gtk4\GtkSnapshot();
+    $snapshot->push_blend(\Gtk4\GskBlendMode::Multiply);
+    $snapshot->pop();
+    $snapshot->pop();
+    try {
+        $snapshot->pop();
+    } catch (\LogicException) {
+        $snapshot->to_node();
+    }
+    unset($snapshot);
+
     // identity + object property round trip
     $other = new GtkWindow();
     $w->set_property('transient-for', $other);

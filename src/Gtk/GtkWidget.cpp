@@ -8,6 +8,7 @@
 #include "core/boxed.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
 using namespace phpgtk;
@@ -2038,6 +2039,7 @@ ZEND_METHOD(Gtk4_GtkWidget, snapshot_child) {
   }
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 2)) RETURN_THROWS();
   gtk_widget_snapshot_child(self, GTK_WIDGET(child_o), GTK_SNAPSHOT(snapshot_o));
 }
 
@@ -2747,6 +2749,7 @@ void vfunc_thunk_snapshot(GtkWidget *self, GtkSnapshot *snapshot) {
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
+  const SnapshotLoan snapshot_loan(G_OBJECT(snapshot));
   std::array<zval, 1> args{};
   zval *argv = args.data();
   wrap(snapshot != nullptr ? G_OBJECT(snapshot) : nullptr, &argv[0]);
@@ -3401,6 +3404,7 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_snapshot) {
   auto *klass = GTK_WIDGET_CLASS(subtype_native_class(G_OBJECT(self)));
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 1)) RETURN_THROWS();
   if (klass->snapshot == nullptr) {
     return;
   }
