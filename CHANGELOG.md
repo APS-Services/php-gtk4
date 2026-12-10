@@ -101,6 +101,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
   process aborted over the question, and every ephemeral session of the application silently lost its
   cookies and storage.
+- A `GtkLabel` that held a selection (`select_region()`) gives the display's primary selection up when it
+  goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
+  the next thing to take the selection (another label, a web view copying text) crashed the process, at a
+  point far from the label.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

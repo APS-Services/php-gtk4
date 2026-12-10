@@ -46,10 +46,7 @@ final class GtkInstances
         \Gtk4\GdkEventSequence::class => 'identity of a touch sequence, only ever seen in an event',
         // A render node whose constructor takes what the binding does not speak.
         \Gtk4\GskSubsurfaceNode::class => 'needs a GdkSubsurface, a gpointer GDK keeps private',
-        // Printing hands these out while a print job runs and nowhere else. A job run mid-suite
-        // spins GTK's nested loop, where a task WebKit left behind crashes (issue 96).
-        \Gtk4\GtkPrintContext::class => 'only exists inside GtkPrintOperation\'s draw-page (PrintTest); a print '
-            . 'job mid-suite crashes the WebKit build: https://github.com/apss-pohl/php-gtk4/issues/96',
+        // Printing hands this one out after a dialog and nowhere else.
         \Gtk4\GtkPrintSetup::class => 'only GtkPrintDialog::setup_finish() makes one, after a dialog',
         // wrap() only falls back to an interface class when *no* class up the GType chain is
         // registered. Every widget descends from the registered GtkWidget, so the fallbacks
@@ -495,6 +492,7 @@ final class GtkInstances
             // and the handle is what keeps that owner alive (BOXED_OWNERS for the iter, a
             // plain reference for the page).
             \Gtk4\GtkTextIter::class => new \Gtk4\GtkTextBuffer()->get_start_iter(),
+            \Gtk4\GtkPrintContext::class => self::printContext(),
             \Gtk4\GtkStackPage::class => self::pin(new \Gtk4\GtkStack())->add_child(new \Gtk4\GtkButton()),
             \Gtk4\GdkDisplay::class => \Gtk4\GdkDisplay::get_default(),
             \Gtk4\GtkTreeListModel::class => self::treeListModel(),
@@ -1250,6 +1248,32 @@ final class GtkInstances
     private static function pangoContext(): \Gtk4\PangoContext
     {
         return self::pin(new \Gtk4\GtkLabel('x'))->get_pango_context();
+    }
+
+    /**
+     * The context a print job hands its draw-page handler: a one-page export to a PDF, which
+     * needs no printer and no dialog. The job's nested main loop is where a task WebKit had
+     * queued met a freed GtkLabel that still held the primary selection (issue 96).
+     */
+    private static function printContext(): \Gtk4\GtkPrintContext
+    {
+        $file = tempnam(sys_get_temp_dir(), 'php-gtk4-print-');
+        \assert($file !== false);
+        $operation = new \Gtk4\GtkPrintOperation();
+        $operation->set_n_pages(1);
+        $operation->set_export_filename($file);
+        $context = null;
+        $operation->connect('draw-page', static function (
+            \Gtk4\GtkPrintOperation $o,
+            \Gtk4\GtkPrintContext $c,
+        ) use (&$context): void {
+            $context = $c;
+        });
+        $operation->run(\Gtk4\GtkPrintOperationAction::Export, null);
+        unlink($file);
+        \assert($context instanceof \Gtk4\GtkPrintContext, 'an export draws its one page');
+        self::pin($operation);
+        return $context;
     }
 
     /** The font the backend loads for "Sans 12". */

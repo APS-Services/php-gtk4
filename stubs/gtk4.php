@@ -22206,12 +22206,6 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     {
         return 0.0;
     }
-    /** Selects a range of characters in the label, if the label is selectable. */
-    public function select_region(int $start_offset, int $end_offset): void
-    {
-        unset($start_offset);
-        unset($end_offset);
-    }
     /** Apply attributes to the label text. */
     public function set_attributes(?PangoAttrList $attrs): void
     {
@@ -22326,6 +22320,17 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     public function set_yalign(float $yalign): void
     {
         unset($yalign);
+    }
+    /**
+     * Selects a range of characters in the label, if the label is selectable.
+     *
+     * The selection is the display's primary selection while the label has it; the label gives it
+     * up when it goes, also one that was never shown.
+     */
+    public function select_region(int $start_offset, int $end_offset): void
+    {
+        unset($start_offset);
+        unset($end_offset);
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
