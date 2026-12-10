@@ -32,10 +32,15 @@ jobs:
     # and the slowest, webkit/webkit.h being what it is) took the old 30-minute budget past the
     # end. The cache below makes every warm run a fraction of this.
     timeout-minutes: 60
+    # The clang 20 tools for every step, the gen stage's clang-format included: unpinned, ci.sh takes
+    # the newest clang-*-N on the image, and the gen stage cannot reproduce the committed files with
+    # another clang-format (it fails in CI rather than skip, but the pin keeps it from getting there).
     env:
       PHP: php
       PHP_CONFIG: php-config
       PHPIZE: phpize
+      CLANG_TIDY: clang-tidy-20
+      CLANG_FORMAT: clang-format-20
 
     steps:
       - name: Checkout repository
@@ -115,8 +120,4 @@ jobs:
       # 30-minute budget above turned into a run that could never finish.
       - name: clang-tidy + clang-format
         timeout-minutes: 50
-        env:
-          PHP_CONFIG: php-config
-          CLANG_TIDY: clang-tidy-20
-          CLANG_FORMAT: clang-format-20
         run: ./ci.sh --only=cpp-lint
