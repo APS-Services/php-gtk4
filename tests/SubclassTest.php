@@ -190,10 +190,8 @@ final class SubclassTest extends GtkTestCase
 
     public function testManySubclassesAllWrapBackToThemselves(): void
     {
-        // The GType -> PHP class registry (core/subtype) is an append-only hash table read
-        // without a lock, so what a chain of several nodes in one bucket does is worth a test:
-        // register enough classes to fill every bucket a few times over and have GTK hand each
-        // one back through wrap().
+        // The GType -> PHP class registry (core/subtype) grows with every PHP class: register
+        // enough to rehash it several times, and each one must still wrap back to itself.
         $classes = [];
         for ($i = 0; $i < 600; $i++) {
             $short = 'Many_' . $i;

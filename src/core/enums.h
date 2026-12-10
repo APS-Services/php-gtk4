@@ -14,9 +14,11 @@ void register_enum(GType type, zend_class_entry *ce);
 // MINIT: bind a constant class to a GFlags GType (verified like enums: every
 // `const int` must be a flag value of the type, or 0).
 void register_flags(GType type, zend_class_entry *ce);
-// RINIT (once): every PHP case must exist in the GEnumClass with the same value
-// (nick is not checked); a mismatch is a fatal error - the stub drifted from the
-// GTK headers. Cannot run at MINIT: internal enum case objects do not exist yet.
+// MINIT, after the registrations: every PHP case must exist in the GEnumClass with
+// the same value (nick is not checked) and every flags constant in the GFlagsClass;
+// a mismatch is a fatal error - the stub drifted from the GTK headers. Reads the
+// cases' values from the backed-enum table, not from the case objects (which do
+// not exist before the first request) or the constant AST.
 void enums_verify();
 // MINIT of a dl()-loaded module: take the reference on every case name that the engine's
 // backed-enum table drops at unload but never took. zend_enum_add_case() assumes the name is
