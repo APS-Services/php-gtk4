@@ -73,18 +73,22 @@ final class Writer
         file_put_contents($path, $content);
     }
 
-    /** $source through clang-format, with $path only deciding which .clang-format applies. */
-    private static function clangFormatted(string $source, string $path): string
+    /**
+     * $source through clang-format, with $path only deciding which .clang-format applies.
+     *
+     * Without a clang-format this throws instead of handing the source back unformatted: the
+     * generated files are committed formatted, and unformatted output is a tree-wide diff that
+     * looks like a generator change.
+     */
+    public static function clangFormatted(string $source, string $path): string
     {
-        $binary = self::clangFormat();
-        if ($binary === null) {
-            return $source;
-        }
+        $binary = self::clangFormat()
+            ?? throw new \RuntimeException('no clang-format found (install clang-format 20 or set CLANG_FORMAT)');
         $cmd = escapeshellarg($binary) . ' --style=file --assume-filename=' . escapeshellarg($path);
         $pipes = [];
         $process = proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
         if (!is_resource($process)) {
-            return $source;
+            throw new \RuntimeException("cannot start $binary for $path");
         }
         fwrite($pipes[0], $source);
         fclose($pipes[0]);

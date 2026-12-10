@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property PhpGtk4\\Gen\\Generator\:\:\$writer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: gen/gir.php
-
-		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
@@ -39,12 +33,6 @@ parameters:
 		-
 			message: '#^Function PhpGtk4\\Gen\\readList\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Method PhpGtk4\\Gen\\Generator\:\:clangFormat\(\) should return string\|null but returns mixed\.$#'
-			identifier: return.type
 			count: 1
 			path: gen/gir.php
 
