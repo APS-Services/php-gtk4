@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/subtype.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -105,6 +106,9 @@ ZEND_METHOD(Gtk4_GtkSingleSelection, set_autoselect) {
   Z_PARAM_BOOL(autoselect)
   ZEND_PARSE_PARAMETERS_END();
   GtkSingleSelection *self = PHPGTK_SELF(GtkSingleSelection, GTK_TYPE_SINGLE_SELECTION);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_single_selection_set_autoselect(self, autoselect);
 }
 
@@ -119,6 +123,9 @@ ZEND_METHOD(Gtk4_GtkSingleSelection, set_can_unselect) {
   Z_PARAM_BOOL(can_unselect)
   ZEND_PARSE_PARAMETERS_END();
   GtkSingleSelection *self = PHPGTK_SELF(GtkSingleSelection, GTK_TYPE_SINGLE_SELECTION);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_single_selection_set_can_unselect(self, can_unselect);
 }
 
@@ -138,6 +145,9 @@ ZEND_METHOD(Gtk4_GtkSingleSelection, set_model) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_single_selection_set_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr);
 }
 
@@ -153,5 +163,8 @@ ZEND_METHOD(Gtk4_GtkSingleSelection, set_selected) {
   ZEND_PARSE_PARAMETERS_END();
   GtkSingleSelection *self = PHPGTK_SELF(GtkSingleSelection, GTK_TYPE_SINGLE_SELECTION);
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_single_selection_set_selected(self, static_cast<guint>(position));
 }

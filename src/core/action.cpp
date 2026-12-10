@@ -1,4 +1,5 @@
 #include "action.h"
+#include "callback.h"
 
 #include "variant.h"
 
@@ -157,6 +158,8 @@ bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *
       return false;
     }
   }
+  if (!callback_allows_change(obj, caller))
+    return false;  // a property write changes it like a setter
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_SHORTCUT() macro expansion
   if (!GTK_IS_SHORTCUT(obj)) return true;
   GtkShortcut *shortcut = GTK_SHORTCUT(obj);
