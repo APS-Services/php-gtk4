@@ -46,6 +46,30 @@ In scope:
   application never registered, a deserialised value escaping its type, an out-of-bounds read fed by an
   image or a clipboard payload.
 
+### Stylesheets, render node files and `.ui` files from untrusted sources
+
+GTK's CSS parser, which also reads serialized render nodes, recurses once per nested block. php-gtk4 checks
+the text it hands that parser itself - `GtkCssProvider::load_from_string()` and `load_from_bytes()`,
+`GskRenderNode::deserialize()` - and refuses nesting deeper than 256 levels with a `ValueError`, before
+GTK would run off the C stack, and text ending in a cut-off UTF-8 character, which GTK's tokenizer read
+past the end of. That bounds the nesting *in the text*, not what GTK builds from it:
+
+- From GTK 4.16, `var()` inserts a CSS variable's value where it is used, so variables that refer to each
+  other nest their values when GTK computes a style - a chain of 100 variables of 200 levels each, every
+  one well within the limit, still ran GTK off the stack. A variable may come from another stylesheet, so
+  no check of one text can bound this; it is GTK's to fix.
+- What GTK reads on its own is not checked, because php-gtk4 never sees it:
+  `GtkCssProvider::load_from_path()`, `load_from_file()`, `load_from_resource()` and `load_named()`, a
+  stylesheet's `@import` and its `url()` images, the textures and fonts a render node names by any URL but
+  `data:`, and the files a `.ui` document names (an image, a texture).
+
+That data can also make the process open any file the user may read, special files included, and with
+GVfs remote URIs: an `@import url("file:///dev/zero")`, a texture URL or a `.ui` property naming
+`/dev/zero` or a FIFO blocks the GUI thread for as long as the read goes on. This is GTK's behaviour and out
+of php-gtk4's reach, so an application should not load CSS or render node data from an untrusted source at
+all; `.ui` data from one should be read into a string by the application itself, cleared of what names
+other files, and never handed a path the application did not choose.
+
 Out of scope, and better filed as an ordinary issue or upstream:
 
 - bugs inside GTK, GLib or WebKitGTK themselves — report those to their projects; php-gtk4 guards or pins
