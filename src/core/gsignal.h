@@ -18,6 +18,9 @@ GClosure *php_closure_new(zval *callable, zend_string *origin);
 // RSHUTDOWN (core/teardown): drop the callable now, while Zend is up, of a closure someone else
 // (GTK, from a GtkBuilder scope) may still hold; the closure then never runs again.
 void php_closure_release(GClosure *closure);
+// The callable a php_closure_new() closure keeps, for the instance's handle to report to the
+// cycle collector (teardown_callables_of()). Valid while the closure is.
+zval *php_closure_callable(GClosure *closure);
 // Release the PHP half of this thread's closures that GLib finalized on a thread of its own (a
 // threaded type's last reference dropped on its worker). php_closure_new() and RSHUTDOWN call it.
 void closure_reap_orphans();
