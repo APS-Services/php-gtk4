@@ -120,6 +120,54 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         self::assertTrue($cleared);
     }
 
+    /**
+     * An ephemeral session keeps no ITP statistics, and asking for them once ITP was on aborted
+     * WebKit's network process (a release assertion in WebResourceLoadStatisticsStore): every
+     * ephemeral session lost its cookies and storage with it, some time after the call and with
+     * nothing reported - which is how WebKitCookieManagerTest lost a cookie on CI after the
+     * sweeps had made this call (issue 106). Both ways to ask are refused.
+     */
+    public function testAnEphemeralSessionRefusesTheItpSummary(): void
+    {
+        $this->session = WebKitNetworkSession::new_ephemeral();
+        $this->session->set_itp_enabled(true);
+
+        foreach ([$this->session, $this->session->get_website_data_manager()] as $asked) {
+            try {
+                $asked->get_itp_summary(null, null);
+                self::fail($asked::class . '::get_itp_summary() went through on an ephemeral session');
+            } catch (\LogicException $e) {
+                self::assertStringContainsString('ephemeral session keeps no ITP statistics', $e->getMessage());
+            }
+        }
+    }
+
+    /** A persistent session does keep them: the guard refuses the ephemeral one only. */
+    public function testAPersistentSessionAnswersTheItpSummary(): void
+    {
+        $profile = sys_get_temp_dir() . '/php-gtk4-itp-' . bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($profile, 0o700));
+        // the network process may still write there after the test; remove it at the very end
+        register_shutdown_function(static function () use ($profile): void {
+            exec('rm -rf ' . escapeshellarg($profile));
+        });
+        $this->session = new WebKitNetworkSession("$profile/data", "$profile/cache");
+        $this->session->set_itp_enabled(true);
+
+        $summary = null;
+        $this->session->get_website_data_manager()->get_itp_summary(null, static function (
+            WebKitWebsiteDataManager $m,
+            GAsyncResult $result,
+        ) use (&$summary): void {
+            $summary = $m->get_itp_summary_finish($result);
+        });
+        self::pump(static function () use (&$summary): bool {
+            return $summary !== null;
+        });
+
+        self::assertSame([], $summary, 'no third party was seen, and the question was answered');
+    }
+
     /** The session has to outlive its managers, so it is held for the length of a test. */
     private ?WebKitNetworkSession $session = null;
 
