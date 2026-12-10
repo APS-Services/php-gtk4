@@ -115,6 +115,42 @@ const VFUNC_NOTES = [
     'Gio.MenuModel.get_item_attribute_value' => MENU_MODEL_SLOT_NOTE,
 ];
 
+/** Where the web view settings below are explained together (SECURITY.md). */
+const WEB_SECURITY_SEE = 'See "Loading untrusted content in a web view" in php-gtk4\'s SECURITY.md.';
+
+/**
+ * Warnings appended to a generated method's docblock, so an IDE shows them where the call is
+ * written: "Ns.Type.method" -> the sentence. For calls that switch off a protection GIR's one-line
+ * summary does not mention. A method written in gen/overrides carries its warning in its own
+ * docblock instead.
+ */
+const METHOD_NOTES = [
+    'WebKit.Settings.set_disable_web_security' => 'Security: `true` turns off the same-origin policy, '
+        . 'so every page can read and script every other origin. For debugging only. ' . WEB_SECURITY_SEE,
+    'WebKit.Settings.set_allow_universal_access_from_file_urls' => 'Security: `true` lets a page loaded '
+        . 'from a `file://` URL read content from any origin. ' . WEB_SECURITY_SEE,
+    'WebKit.Settings.set_allow_file_access_from_file_urls' => 'Security: `true` lets a page loaded from a '
+        . '`file://` URL read other local files. ' . WEB_SECURITY_SEE,
+    'WebKit.Settings.set_enable_developer_extras' => 'Security: `true` gives whoever uses the application '
+        . 'the Web Inspector, which runs script in any loaded page and reads its cookies and storage. '
+        . 'For development only. ' . WEB_SECURITY_SEE,
+    'WebKit.NetworkSession.set_tls_errors_policy' => 'Security: `WebKitTLSErrorsPolicy::Ignore` loads '
+        . 'HTTPS pages whose certificate is invalid or forged, which leaves TLS without its point. Keep '
+        . '`Fail`, the default. ' . WEB_SECURITY_SEE,
+    'WebKit.NetworkSession.allow_tls_certificate_for_host' => 'Security: trusts $certificate for $host '
+        . 'whatever is wrong with it; pass only one the user accepted for that host. ' . WEB_SECURITY_SEE,
+    'WebKit.WebContext.set_automation_allowed' => 'Security: `true` lets a WebDriver automation session '
+        . 'control the web views of this context. For testing only. ' . WEB_SECURITY_SEE,
+    'WebKit.WebContext.add_path_to_sandbox' => 'Security: widens the web process sandbox, so web content '
+        . '(and an exploit in it) reaches $path; writable unless $read_only is `true`. ' . WEB_SECURITY_SEE,
+    'WebKit.Download.set_destination' => 'Security: the path is used as given; a file name taken from '
+        . 'the server (the `decide-destination` signal\'s suggestion) is untrusted input. ' . WEB_SECURITY_SEE,
+    'WebKit.Download.set_allow_overwrite' => 'Security: `true` lets the download replace an existing '
+        . 'file at its destination. ' . WEB_SECURITY_SEE,
+    'WebKit.UserContentManager.add_script' => 'Security: the script runs with the full rights of every '
+        . 'page it is injected into; never build its source from untrusted data. ' . WEB_SECURITY_SEE,
+];
+
 
 /**
  * Thunks returning a GVariant convert the PHP value against the type the object declares for

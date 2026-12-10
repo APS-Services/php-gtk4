@@ -47,7 +47,9 @@ ZEND_METHOD(Gtk4_WebKitUserContentManager, add_filter) {
 /**
  * Gtk4\WebKitUserContentManager::add_script(WebKitUserScript $script): void
  *
- * Adds a #WebKitUserScript to the given #WebKitUserContentManager.
+ * Adds a #WebKitUserScript to the given #WebKitUserContentManager. Security: the script runs with
+ * the full rights of every page it is injected into; never build its source from untrusted data.
+ * See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitUserContentManager, add_script) {
   zval *script;

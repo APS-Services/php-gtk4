@@ -509,6 +509,10 @@ final class WebKitCookieManager extends GObject
      *
      * A LogicException on the manager of an ephemeral session, which keeps its cookies in memory
      * and has no persistent storage to set.
+     *
+     * Security: the file keeps the cookies unencrypted, login sessions included; put it where
+     * only the user can read it. See "Loading untrusted content in a web view" in php-gtk4's
+     * SECURITY.md.
      */
     public function set_persistent_storage(string $filename, WebKitCookiePersistentStorage $storage): void {}
 }
@@ -622,10 +626,19 @@ final class WebKitDownload extends GObject
     /** Get the #WebKitWebView that initiated the download. */
     public function get_web_view(): WebKitWebView {}
 
-    /** Sets the #WebKitDownload:allow-overwrite property. */
+    /**
+     * Sets the #WebKitDownload:allow-overwrite property. Security: `true` lets the download
+     * replace an existing file at its destination. See "Loading untrusted content in a web view"
+     * in php-gtk4's SECURITY.md.
+     */
     public function set_allow_overwrite(bool $allowed): void {}
 
-    /** Sets the destination to which the downloaded file will be written. */
+    /**
+     * Sets the destination to which the downloaded file will be written. Security: the path is
+     * used as given; a file name taken from the server (the `decide-destination` signal's
+     * suggestion) is untrusted input. See "Loading untrusted content in a web view" in php-gtk4's
+     * SECURITY.md.
+     */
     public function set_destination(string $destination): void {}
 }
 
@@ -1470,7 +1483,11 @@ final class WebKitNetworkSession extends GObject
     /** Sets $settings as the #WebKitMemoryPressureSettings. */
     public static function set_memory_pressure_settings(WebKitMemoryPressureSettings $settings): void {}
 
-    /** Ignore further TLS errors on the $host for the certificate present in $info. */
+    /**
+     * Ignore further TLS errors on the $host for the certificate present in $info. Security:
+     * trusts $certificate for $host whatever is wrong with it; pass only one the user accepted for
+     * that host. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function allow_tls_certificate_for_host(GTlsCertificate $certificate, string $host): void {}
 
     /** Requests downloading of the specified URI string. */
@@ -1520,7 +1537,12 @@ final class WebKitNetworkSession extends GObject
     /** Set the network proxy settings to be used by connections started in $session session. */
     public function set_proxy_settings(WebKitNetworkProxyMode $proxy_mode, ?WebKitNetworkProxySettings $proxy_settings): void {}
 
-    /** Set the TLS errors policy of $session as $policy. */
+    /**
+     * Set the TLS errors policy of $session as $policy. Security: `WebKitTLSErrorsPolicy::Ignore`
+     * loads HTTPS pages whose certificate is invalid or forged, which leaves TLS without its
+     * point. Keep `Fail`, the default. See "Loading untrusted content in a web view" in php-gtk4's
+     * SECURITY.md.
+     */
     public function set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void {}
 
     /**
@@ -2225,7 +2247,11 @@ final class WebKitSettings extends GObject
     /** Get the #WebKitSettings:zoom-text-only property. */
     public function get_zoom_text_only(): bool {}
 
-    /** Set the #WebKitSettings:allow-file-access-from-file-urls property. */
+    /**
+     * Set the #WebKitSettings:allow-file-access-from-file-urls property. Security: `true` lets a
+     * page loaded from a `file://` URL read other local files. See "Loading untrusted content in a
+     * web view" in php-gtk4's SECURITY.md.
+     */
     public function set_allow_file_access_from_file_urls(bool $allowed): void {}
 
     /** Set the #WebKitSettings:allow-modal-dialogs property. */
@@ -2234,7 +2260,11 @@ final class WebKitSettings extends GObject
     /** Set the #WebKitSettings:allow-top-navigation-to-data-urls property. */
     public function set_allow_top_navigation_to_data_urls(bool $allowed): void {}
 
-    /** Set the #WebKitSettings:allow-universal-access-from-file-urls property. */
+    /**
+     * Set the #WebKitSettings:allow-universal-access-from-file-urls property. Security: `true`
+     * lets a page loaded from a `file://` URL read content from any origin. See "Loading untrusted
+     * content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function set_allow_universal_access_from_file_urls(bool $allowed): void {}
 
     /** Set the #WebKitSettings:auto-load-images property. */
@@ -2255,7 +2285,11 @@ final class WebKitSettings extends GObject
     /** Set the #WebKitSettings:default-monospace-font-size property. */
     public function set_default_monospace_font_size(int $font_size): void {}
 
-    /** Set the #WebKitSettings:disable-web-security property. */
+    /**
+     * Set the #WebKitSettings:disable-web-security property. Security: `true` turns off the
+     * same-origin policy, so every page can read and script every other origin. For debugging
+     * only. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function set_disable_web_security(bool $disabled): void {}
 
     /** Set the #WebKitSettings:draw-compositing-indicators property. */
@@ -2270,7 +2304,12 @@ final class WebKitSettings extends GObject
     /** Set the #WebKitSettings:enable-caret-browsing property. */
     public function set_enable_caret_browsing(bool $enabled): void {}
 
-    /** Set the #WebKitSettings:enable-developer-extras property. */
+    /**
+     * Set the #WebKitSettings:enable-developer-extras property. Security: `true` gives whoever
+     * uses the application the Web Inspector, which runs script in any loaded page and reads its
+     * cookies and storage. For development only. See "Loading untrusted content in a web view" in
+     * php-gtk4's SECURITY.md.
+     */
     public function set_enable_developer_extras(bool $enabled): void {}
 
     /** Set the #WebKitSettings:enable-encrypted-media property. */
@@ -2649,7 +2688,11 @@ final class WebKitUserContentManager extends GObject
     /** Adds a #WebKitUserContentFilter to the given #WebKitUserContentManager. */
     public function add_filter(WebKitUserContentFilter $filter): void {}
 
-    /** Adds a #WebKitUserScript to the given #WebKitUserContentManager. */
+    /**
+     * Adds a #WebKitUserScript to the given #WebKitUserContentManager. Security: the script runs
+     * with the full rights of every page it is injected into; never build its source from
+     * untrusted data. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function add_script(WebKitUserScript $script): void {}
 
     /** Adds a #WebKitUserStyleSheet to the given #WebKitUserContentManager. */
@@ -2794,7 +2837,11 @@ final class WebKitWebContext extends GObject
     /** Gets the default web context. */
     public static function get_default(): WebKitWebContext {}
 
-    /** Adds a path to be mounted in the sandbox. */
+    /**
+     * Adds a path to be mounted in the sandbox. Security: widens the web process sandbox, so web
+     * content (and an exploit in it) reaches $path; writable unless $read_only is `true`. See
+     * "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function add_path_to_sandbox(string $path, bool $read_only): void {}
 
     /** Returns the current cache model. */
@@ -2828,7 +2875,11 @@ final class WebKitWebContext extends GObject
     /** Send $message to all web process extensions associated to $context. */
     public function send_message_to_all_extensions(WebKitUserMessage $message): void {}
 
-    /** Set whether automation is allowed in $context. */
+    /**
+     * Set whether automation is allowed in $context. Security: `true` lets a WebDriver automation
+     * session control the web views of this context. For testing only. See "Loading untrusted
+     * content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function set_automation_allowed(bool $allowed): void {}
 
     /** Specifies a usage model for WebViews. */
@@ -2860,6 +2911,12 @@ final class WebKitWebContext extends GObject
      * registration of the same name, which is a `ValueError` here rather than a warning from
      * WebKit. Schemes WebKit reserves (http, https, file, ...) are refused by its network process
      * instead, and a handler that never finishes its request leaves the load hanging.
+     *
+     * Security: every page of the context, a remote one included, can request `$scheme://` URIs
+     * (an image, a link, a fetch) unless the scheme is registered with
+     * {@see WebKitSecurityManager::register_uri_scheme_as_local()}; check the request before the
+     * handler serves local files or private data. See "Loading untrusted content in a web view" in
+     * php-gtk4's SECURITY.md.
      */
     public function register_uri_scheme(string $scheme, callable $handler): void {}
 }
