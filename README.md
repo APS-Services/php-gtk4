@@ -97,6 +97,13 @@ identity preserved, a `Throwable` that never crosses a GLib frame, values rather
 the PHP boundary, a single GUI thread, and what is deliberately not bound and why — is in
 [docs/DESIGN.md](docs/DESIGN.md).
 
+## Security
+
+How to report a vulnerability and what counts as one is in [SECURITY.md](SECURITY.md). Two things to know
+before you rely on PHP's own limits: `open_basedir` and `disable_functions` do not restrict what GTK, GIO and
+WebKit do (file access, native modules, D-Bus), and a few WebKit settings switch off protections a web view
+needs for untrusted pages. SECURITY.md lists both.
+
 ## Contributing
 
 Setup, the git hooks, the definition of done for a new class (implementation + tests + stub +

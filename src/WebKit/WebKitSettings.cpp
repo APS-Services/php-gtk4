@@ -759,7 +759,9 @@ ZEND_METHOD(Gtk4_WebKitSettings, get_zoom_text_only) {
 /**
  * Gtk4\WebKitSettings::set_allow_file_access_from_file_urls(bool $allowed): void
  *
- * Set the #WebKitSettings:allow-file-access-from-file-urls property.
+ * Set the #WebKitSettings:allow-file-access-from-file-urls property. Security: `true` lets a page
+ * loaded from a `file://` URL read other local files. See "Loading untrusted content in a web
+ * view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitSettings, set_allow_file_access_from_file_urls) {
   bool allowed;
@@ -801,7 +803,9 @@ ZEND_METHOD(Gtk4_WebKitSettings, set_allow_top_navigation_to_data_urls) {
 /**
  * Gtk4\WebKitSettings::set_allow_universal_access_from_file_urls(bool $allowed): void
  *
- * Set the #WebKitSettings:allow-universal-access-from-file-urls property.
+ * Set the #WebKitSettings:allow-universal-access-from-file-urls property. Security: `true` lets a
+ * page loaded from a `file://` URL read content from any origin. See "Loading untrusted content in
+ * a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitSettings, set_allow_universal_access_from_file_urls) {
   bool allowed;
@@ -904,7 +908,9 @@ ZEND_METHOD(Gtk4_WebKitSettings, set_default_monospace_font_size) {
 /**
  * Gtk4\WebKitSettings::set_disable_web_security(bool $disabled): void
  *
- * Set the #WebKitSettings:disable-web-security property.
+ * Set the #WebKitSettings:disable-web-security property. Security: `true` turns off the
+ * same-origin policy, so every page can read and script every other origin. For debugging only.
+ * See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitSettings, set_disable_web_security) {
   bool disabled;
@@ -974,7 +980,10 @@ ZEND_METHOD(Gtk4_WebKitSettings, set_enable_caret_browsing) {
 /**
  * Gtk4\WebKitSettings::set_enable_developer_extras(bool $enabled): void
  *
- * Set the #WebKitSettings:enable-developer-extras property.
+ * Set the #WebKitSettings:enable-developer-extras property. Security: `true` gives whoever uses
+ * the application the Web Inspector, which runs script in any loaded page and reads its cookies
+ * and storage. For development only. See "Loading untrusted content in a web view" in php-gtk4's
+ * SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitSettings, set_enable_developer_extras) {
   bool enabled;

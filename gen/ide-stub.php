@@ -173,6 +173,11 @@ $header = <<<'PHP'
      *
      * Declarations only, never executed. Bodies contain a dummy `unset()` of
      * each parameter and a placeholder `return` so IDE analysers stay quiet.
+     *
+     * Licence: the declarations are MIT, like the rest of php-gtk4. The docblock text of the
+     * generated classes is derived from the API documentation of GTK, GLib and the other libraries
+     * bound here (their GIR data) and stays under those libraries' licences, LGPL-2.1-or-later for
+     * GTK and GLib, not MIT. THIRD-PARTY-NOTICES.md, which ships with this file, lists them per library.
      */
 
     PHP;
