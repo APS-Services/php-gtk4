@@ -256,7 +256,14 @@ fetched once per version). The Windows build
 stays on that GTK until the number is bumped. Dependabot only tracks package ecosystems and `uses:` lines,
 not an `env:` value, so Renovate (`.github/renovate.json5`, the Renovate GitHub App) opens that PR: it
 moves `GVSBUILD_VERSION` and `GVSBUILD_SHA256` together, the hash taken from the same zip of the new
-release, and the PR runs the Windows build before it is merged. It does the same for `PHP_SDK_REF`.
+release, and the PR runs the Windows build before it is merged. It does the same for `PHP_SDK_REF`, the
+commit of a php-sdk-binary-tools tag (the tag itself is the comment behind it: a tag can be moved).
+
+The PHP devel pack each minor and thread model builds against is pinned the same way, by version and
+SHA256, in `PHP_DEVEL_PACKS` next to them. PHP keeps the ABI within a minor, so a pinned pack keeps
+building for the newer patch releases setup-php installs, and moving it is a choice rather than a fix.
+Renovate has no datasource for windows.php.net: `./update-deps.sh --only=phpdevel` reports a newer pack
+with the hash windows.php.net lists for it, and the line is changed by hand.
 
 The archive is pinned twice: `GVSBUILD_VERSION` names it and `GVSBUILD_SHA256` says what it must
 contain. A GitHub release asset can be replaced by its owner and the workflow caches the unpacked

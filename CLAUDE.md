@@ -452,9 +452,10 @@ the concrete class was unbound — bind the class, never weaken the signature);
 checklist; Dependabot watches composer, actions and npm. **`./update-deps.sh`** is the local
 equivalent of those PRs plus what Dependabot cannot see: it updates `composer.lock` (`--major` also
 raises a constraint), the `package.json` pins and every `uses: owner/repo@v<N>` in the workflows, and
-*reports* the three pins that are bumped by hand — `GVSBUILD_VERSION`/`GVSBUILD_SHA256`
-(`--gvsbuild` writes them), the vendored `gen/gen_stub.php` against the installed php-src copy, and
-the runner images / clang pins. `--check` writes nothing and exits non-zero when anything is behind.
+*reports* the four pins that are bumped by hand — `GVSBUILD_VERSION`/`GVSBUILD_SHA256`
+(`--gvsbuild` writes them), the Windows devel packs in `PHP_DEVEL_PACKS` (`--only=phpdevel`), the vendored
+`gen/gen_stub.php` against the installed php-src copy, and the runner images / clang pins. `--check` writes
+nothing and exits non-zero when anything is behind.
 
 ## CI
 
@@ -494,10 +495,11 @@ package lists must mirror `config.m4`'s pkg-config modules (plus `gir1.2-gtk-4.0
 runs).
 (4) `windows.yml`: the 8.5/8.6 × NTS/ZTS matrix calling `windows-build.yml` — `windows-2022`
 with vs17 for 8.5, `windows-2025-vs2026` with vs18 for 8.6 (one table there, `PHP_SDK_VS`),
-setup-php + the matching devel pack from windows.php.net + php-sdk-binary-tools + the cached
-`GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
-`windows-build.yml` only — `WorkflowsTest` enforces that; Renovate proposes a new one with its hash, as
-it does the `PHP_SDK_REF` tag, `.github/renovate.json5`; docs/BUILD.md "The pinned GTK version"),
+setup-php + the devel pack from windows.php.net (`PHP_DEVEL_PACKS`: version and SHA256 per minor and thread
+model, reported by `./update-deps.sh --only=phpdevel`) + php-sdk-binary-tools (`PHP_SDK_REF`, a commit) + the
+cached `GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
+`windows-build.yml` only — `WorkflowsTest` enforces that and the content pins; Renovate proposes a new one with
+its hash, as it does the `PHP_SDK_REF` commit, `.github/renovate.json5`; docs/BUILD.md "The pinned GTK version"),
 `phpize && configure --with-gtk4 && nmake` with a warning gate over `src\`
 (`/W3`), load check, PHPUnit via `tests/run.cmd` on the runner's desktop (no phpt) — on the pull requests
 that touch what it depends on (`paths:`) and once a week, because Windows minutes bill at nearly twice the
@@ -520,10 +522,12 @@ too. A real release also runs
 `STUBS_DEPLOY_KEY`; skipped with a warning when the secret is absent). The body is the
 `CHANGELOG.md` section for the version (required, verbatim) followed by `bin/release-notes`,
 which groups the commits since the previous release by Conventional Commit type. Assets are one `.so` per
-supported PHP named with its whole ABI identity, one
+supported PHP named with its whole ABI identity (NTS, no WebKit: the `build` job builds it, runs the suite and
+phpt against that very file and uploads it; WebKit and ZTS are source-only), one
 `php_gtk4-<ver>-<X.Y>-<nts|ts>-<vs17|vs18>-x86_64.zip` per supported PHP and thread model (the
 `build-windows` job calling `windows-build.yml`, then zipped in `publish`), plus the source tarball
-and `SHA256SUMS`, with build provenance attestation instead of a signed tag.
+and `SHA256SUMS`, with build provenance attestation (`.so`, zips and tarball) instead of a signed tag.
+No job whose token can write runs composer's dependencies (`WorkflowsTest`).
 **Two packages ship from this repository**: the extension itself as a PIE package
 (`pie install php-gtk4/php-gtk4` — the root `composer.json` is `"type": "php-ext"` with a
 `php-ext` block, and doubles as the dev manifest) and `stubs/` as the Composer package
@@ -539,8 +543,9 @@ after they lost their push trigger, while the Release run on main was failing.
 `WorkflowsTest::testEveryMainBranchBadgeComesFromAWorkflowThatRunsOnMain()` enforces it, so the
 README carries `release.yml` (the whole gate on main) and `cpp-lint.yml`, and nothing else with a
 `?branch=main`. The **coverage badge** is a shields.io endpoint reading `coverage.json` from the
-orphan `badges` branch, which the `coverage` job rewrites on every push to main - including when
-it fails the floor, because a badge that only updates on success is the same lie.
+orphan `badges` branch, which the `coverage-badge` job rewrites from the read-only `coverage` job's number on
+every push to main - including when it fails the floor, because a badge that only updates on success is the
+same lie.
 
 `.github/copilot-instructions.md` is a one-liner pointing at this file — keep project-wide
 conventions here only. `.github/ISSUE_TEMPLATE/` holds two issue forms (bug, feature) with the
