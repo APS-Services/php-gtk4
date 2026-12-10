@@ -95,6 +95,27 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
+  another GTK or clang-format than the generated files were made with, and clang-tidy without the
+  WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without
+  clang-format skips instead of ending `ci.sh` without a message, the compiler warning gate builds in the C
+  locale (a localized gcc no longer slips past it), and `gen/gir.php` refuses to write unformatted C++ when
+  it finds no clang-format. `cpp-lint.yml` pins clang-format 20 for the generator gate too.
+- A signal handler or callback that captures the object it is installed on
+  (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
+  ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from
+  an owner (a web view's find controller, a session's cookie manager) and objects GLib's worker threads
+  release. A `destroy` handler of a widget collected this way does not run: it went with the widget.
+- `GtkShortcutTrigger::parse_string()` answers `null` for a string without a key (`''`, `'<Control>'`), as for
+  any other string that names no trigger. It answered a `GtkKeyvalTrigger` with keyval 0, which never fires.
+- `WebKitNetworkSession::get_itp_summary()` and `WebKitWebsiteDataManager::get_itp_summary()` throw a
+  `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
+  process aborted over the question, and every ephemeral session of the application silently lost its
+  cookies and storage.
+- A `GtkLabel` that held a selection (`select_region()`) gives the display's primary selection up when it
+  goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
+  the next thing to take the selection (another label, a web view copying text) crashed the process, at a
+  point far from the label.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

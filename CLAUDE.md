@@ -470,7 +470,10 @@ required status check must come from a workflow that always starts, so `cpp-lint
 filter (`windows.yml`, which is not required, does) — `WorkflowsTest` pins both. (1) static analysis —
 setup-php 8.5, GTK4/WebKitGTK headers, clang 20 from apt.llvm.org, `phpize && ./configure` (for
 `config.h`), then `./ci.sh --only=gen,stubs` (the only PR-time run of the generator gate) and
-`./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails);
+`./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails), with
+`CLANG_FORMAT`/`CLANG_TIDY` pinned to 20 for the whole job. A check `ci.sh` cannot run on its machine (the
+`gen` stage on another GTK or clang-format, clang-tidy of the WebKit namespaces without their headers) is a
+visible skip locally and a failure under `CI=true` (`skip_or_fail`, `CiGatesTest`);
 (2) `./ci.sh --only=php-qa` + `--only=md-lint`, plus a `commits` job that runs `bin/commit-lint`
 over the PR title (a squash merge makes it the commit) and `./ci.sh --only=commits` over the
 branch's commits (a rebase merge keeps them); (3) build the extension and run the

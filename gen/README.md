@@ -35,7 +35,8 @@
   registration block, parents first), `src/gen_prototypes.h` + `src/gen_arginfo.h`, an
   `examples/<Class>.php` skeleton for every class that has none yet (never overwritten) plus
   `examples/generated-sections.inc`, and `report.md` here (every skipped member with its reason).
-  `--out=gen/out` previews the same into a scratch directory. Output is clang-formatted. Inputs:
+  `--out=gen/out` previews the same into a scratch directory. Output is clang-formatted (`CLANG_FORMAT`,
+  else the newest installed; none is an error, never unformatted output). Inputs:
   - `allowlist.txt` — `Ns.Name` per line, the classes/enums of the wave;
   - `handwritten.txt` — types the generator must know as parents/parameter types but never
     emits (`GObject.Object`, the boxed and fundamental handles);
