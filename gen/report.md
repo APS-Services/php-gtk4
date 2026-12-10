@@ -1662,6 +1662,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.EntryBuffer`: __construct
 - `Gtk.FileFilter`: new_from_gvariant
 - `Gtk.FlowBox`: bind_model, set_filter_func, set_sort_func
+- `Gtk.Label`: select_region
 - `Gtk.LayoutManager`: get_layout_child
 - `Gtk.ListBox`: bind_model, set_filter_func, set_header_func, set_sort_func
 - `Gtk.MenuButton`: set_create_popup_func
