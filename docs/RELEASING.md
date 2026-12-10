@@ -27,7 +27,8 @@ messages do shape what a release *says* — see "What a release body says" below
 $EDITOR VERSION                      # 0.2.0-dev -> 0.2.0
 ./ci.sh --only=version,stubs --fix   # propagate into the header + stub, regenerate
 $EDITOR CHANGELOG.md                 # move Unreleased under '## [0.2.0] - YYYY-MM-DD'
-./update-deps.sh --only=gvsbuild     # Windows GTK pin: bump to gvsbuild's current release? (docs/BUILD.md)
+./update-deps.sh                     # Windows devel packs, vendored gen_stub.php behind?
+# Windows GTK pin: take Renovate's open gvsbuild PR, if there is one? (docs/BUILD.md)
 ./ci.sh --with=asan,coverage,valgrind   # fast feedback; release.yml runs these itself before publishing
 ```
 

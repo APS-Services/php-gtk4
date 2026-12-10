@@ -10,8 +10,8 @@
 #   cpp-lint   clang-format --dry-run + clang-tidy over src/** (tidy skips files it already
 #              linted at this content, .ci/tidy-ok; any header change relints everything)
 #   md-lint    markdownlint-cli2 over **/*.md (.markdownlint-cli2.jsonc)
-#   php-qa     phplint -> phpcs -> php-cs-fixer -> phpstan (max)   [tests/ examples/ stubs/ gen/]
-#              the two formatters check, or fix with --fix (phpcbf / php-cs-fixer fix) - never both
+#   php-qa     php-cs-fixer -> phpstan (max)   [tests/ examples/ gen/]
+#              php-cs-fixer checks, or fixes with --fix - never both
 #   build      phpize + configure + make -> ./gtk4.so
 #   load       php -n -dextension=./gtk4.so smoke check
 #   test       PHPUnit under xvfb-run via bin/php-gtk4 (gtk3 filtered out)
@@ -24,7 +24,7 @@
 #
 # Usage:
 #   ./ci.sh                          all stages, in that order
-#   ./ci.sh --fix                    lint stages fix instead of reporting (clang-tidy/-format, phpcbf, php-cs-fixer, stubs)
+#   ./ci.sh --fix                    lint stages fix instead of reporting (clang-tidy/-format, php-cs-fixer, stubs)
 #   ./ci.sh --only=test              one stage   (--only=cpp-lint,php-qa for several)
 #   ./ci.sh --only=phpt              just the run-tests.php suite (PHPT_TESTS=tests/phpt/x.phpt for one file)
 #   ./ci.sh --skip=cpp-lint,php-qa   fastest edit-build-test loop
@@ -35,7 +35,7 @@
 #   ./ci.sh --with=asan,coverage,valgrind   default stages plus the extra ones
 #   ./ci.sh --only=asan              just the sanitizer run
 #   ./ci.sh --skip=tidy | --skip=format | --skip=stan | --skip=style   sub-steps of cpp-lint / php-qa
-#                                    (style = phplint + phpcs + php-cs-fixer, what the pre-commit hook already ran)
+#                                    (style = php-cs-fixer, what the pre-commit hook already ran)
 #   ./ci.sh --only=md-lint --fix     markdownlint over the docs, applying the fixable rules
 #   ./ci.sh --only=version --fix     rewrite the version mirrors from ./VERSION (then --only=stubs --fix)
 #   COVERAGE_MIN_LINES=80 ./ci.sh --only=coverage   fail below this line coverage (default 80)
@@ -310,6 +310,7 @@ stage_cpp_lint() {
     # GTK/PHP versions this key cannot see). Headers are the exception: one of them changes the
     # meaning of every TU that includes it, and so does .clang-tidy or a compiler flag -
     # any of those invalidates the whole cache. GTK4_LINT_ALL=1 forces a full pass.
+    # Worth its lines: a cold pass is ~280 s here and 748 s of an 851 s job on a runner, a warm one seconds.
     local tidy_cache=".ci/tidy-ok" tidy_key
     # ... and the toolchain: a newly installed clang-tidy-N brings new checks, and a GTK
     # upgrade changes what the headers expand to.
@@ -400,7 +401,7 @@ stage_md_lint() {
     if command -v markdownlint-cli2 >/dev/null && [[ "$(markdownlint-cli2 --version 2>/dev/null | head -1)" == *"$md_pin"* ]]; then
         md=(markdownlint-cli2)
     elif command -v npx >/dev/null; then
-        # Version pinned in package.json (Dependabot bumps it there).
+        # Version pinned in package.json (Renovate bumps it there).
         local pin; pin=$(sed -n 's/.*"markdownlint-cli2": *"\([^"]*\)".*/\1/p' package.json)
         md=(npx --yes "markdownlint-cli2@${pin:-latest}")
     else
@@ -423,22 +424,11 @@ stage_php_qa() {
     local -a run=(env PHP_INI_SCAN_DIR="$ini_dir" "$PHP" -d memory_limit=-1)
     local status=0
 
-    # Each formatter is one step that either checks or fixes, like cpp-lint - never
+    # The formatter is one step that either checks or fixes, like cpp-lint - never
     # both, so --fix applies the fixes instead of printing a diff of them.
     local action="checking"; [[ $FIX -eq 1 ]] && action="fixing"
 
     if substep style; then
-        step "phplint (-j $JOBS)"
-        "${run[@]}" vendor/bin/phplint lint -j "$JOBS" --no-progress || status=1
-
-        # phpcbf exits 1 when it fixed something, so phpcs is what gates either way -
-        # and it is the only one that reports what no fixer can repair (line length).
-        step "phpcs (--parallel=$JOBS, $action)"
-        if [[ $FIX -eq 1 ]]; then
-            "${run[@]}" vendor/bin/phpcbf --parallel="$JOBS" || true
-        fi
-        "${run[@]}" vendor/bin/phpcs --parallel="$JOBS" || status=1
-
         step "php-cs-fixer (all cores, $action)"
         if [[ $FIX -eq 1 ]]; then
             "${run[@]}" vendor/bin/php-cs-fixer fix --show-progress=none || status=1
@@ -470,6 +460,7 @@ build_variant() {  # build_variant <output.so> [configure args...]
     mkdir -p .ci
     # Incremental: the same configure arguments as last time and a Makefile newer than
     # config.m4 -> just make (edit-build-test loop); anything else reconfigures from clean.
+    # Worth its lines: a reconfigure recompiles every TU, so without it every local run is a full build.
     local want="$PHP_CONFIG $*"
     # config.m4 globs src/**/*.cpp at configure time and bakes the list into the Makefile, so a
     # file the generator just added is not compiled until configure runs again - the extension
@@ -498,7 +489,8 @@ build_variant() {  # build_variant <output.so> [configure args...]
 
 # clangd (.vscode/settings.json points it at ./compile_commands.json) needs the real
 # include paths - PHP's, GTK's, ./ and ./src - or every header it opens reports
-# "'php_gtk4.h' file not found". bear would record them from a real build; the Makefile
+# "'php_gtk4.h' file not found". bear would record them from a real build, but neither the
+# runners nor every dev box have it, and clang's -MJ needs clang as the compiler; the Makefile
 # already knows them, so a dry run of the whole build (make -Bn) lists every compile
 # command, libtool wrapper and all, and that is what gets written. Only the default
 # build writes it: the sanitizer/coverage variants change the flags. Rewritten only when

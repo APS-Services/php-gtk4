@@ -64,7 +64,7 @@
     },
     {
       "label": "php-gtk4: ci --fix",
-      "detail": "apply every auto-fix: clang-format, phpcbf, php-cs-fixer, stubs, markdownlint",
+      "detail": "apply every auto-fix: clang-format, php-cs-fixer, stubs, markdownlint",
       "type": "shell",
       "command": "./ci.sh --fix",
       "problemMatcher": [],

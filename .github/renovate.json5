@@ -1,5 +1,7 @@
-// Renovate, for the two pins Dependabot cannot see (.github/dependabot.yml keeps composer, npm and the
-// actions): the gvsbuild GTK 4 every Windows binary is linked against, with its hash, and the commit of
+// Renovate, the one dependency updater here: the composer dev tools (composer.lock), the npm pin in
+// package.json, the GitHub Actions (SHA pins with their version comment), meson and ninja with their
+// hashes (bin/build-gtk-windows-requirements.txt), and the pins no package manager knows: the gvsbuild
+// GTK 4 every Windows binary is linked against, with its hash and its tag's commit, and the commit of
 // php-src's Windows SDK, with its tag. Both live as env: values in .github/workflows/windows-build.yml,
 // so a PR that moves one runs the Windows build (windows.yml) before anyone merges it. Also the
 // composer.phar of the Debian 13 job in .github/workflows/tests.yml, with its hash. Needs the Renovate
@@ -10,8 +12,8 @@
   extends: ["config:recommended"],
   timezone: "UTC",
   schedule: ["before 7am on monday"],
-  enabledManagers: ["custom.regex"],
-  // PR titles are commits here (bin/commit-lint): ci(deps), like Dependabot's action updates
+  enabledManagers: ["composer", "npm", "github-actions", "pip_requirements", "custom.regex"],
+  // PR titles are commits here (bin/commit-lint): build(deps) for the tools, ci(deps) for CI (CommitLintTest)
   semanticCommits: "enabled",
   semanticCommitScope: "deps",
   packageRules: [
@@ -21,13 +23,29 @@
       matchManagers: ["custom.regex"],
       semanticCommitType: "ci",
     },
+    // One PR per ecosystem and week, not one per package.
+    { matchManagers: ["composer"], groupName: "PHP dev tools", semanticCommitType: "build" },
+    { matchManagers: ["npm"], groupName: "npm tools", semanticCommitType: "build" },
+    { matchManagers: ["github-actions"], groupName: "GitHub Actions", semanticCommitType: "ci" },
+    // meson and ninja of bin/build-gtk-windows.ps1, with their hashes (the requirements file)
+    { matchManagers: ["pip_requirements"], groupName: "Windows GTK build tools", semanticCommitType: "ci" },
+    {
+      // runs-on labels are chosen, not updated: ubuntu-24.04 is the GTK 4.14 floor (CLAUDE.md), the Windows
+      // images are the Visual Studio each PHP minor needs (windows-build.yml)
+      matchDatasources: ["github-runners"],
+      enabled: false,
+    },
     {
       // GTK 4.24.1 crashes the Windows test suite (.github/workflows/windows-build.yml, above GVSBUILD_VERSION)
+      // and one PR for GVSBUILD_VERSION/_SHA256 and GVSBUILD_REF, which come from two datasources
       matchPackageNames: ["wingtk/gvsbuild"],
+      groupName: "gvsbuild",
       allowedVersions: "!/^2026\\.10\\.0$/",
     },
   ],
   minimumReleaseAge: "3 days",
+  // Named on top of the manager's default file pattern, so the file stays covered if it is renamed
+  pip_requirements: { managerFilePatterns: ["/^bin/build-gtk-windows-requirements\\.txt$/"] },
   customManagers: [
     {
       // GVSBUILD_VERSION and GVSBUILD_SHA256, moved together: the datasource finds the release file
@@ -37,6 +55,15 @@
       matchStrings: ["GVSBUILD_VERSION: '(?<currentValue>[0-9.]+)'[\\s\\S]*?GVSBUILD_SHA256: '(?<currentDigest>[0-9a-f]{64})'"],
       depNameTemplate: "wingtk/gvsbuild",
       datasourceTemplate: "github-release-attachments",
+      versioningTemplate: "loose",
+    },
+    {
+      // GVSBUILD_REF, the commit of the same tag: the gvsbuild group puts it into the same PR
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/windows-build\\.yml$/"],
+      matchStrings: ["GVSBUILD_REF: '(?<currentDigest>[0-9a-f]{40})' # (?<currentValue>[0-9.]+)"],
+      depNameTemplate: "wingtk/gvsbuild",
+      datasourceTemplate: "github-tags",
       versioningTemplate: "loose",
     },
     {

@@ -8,7 +8,7 @@ programmer, but it is the same set of rules).
 
 ```sh
 git clone https://github.com/apss-pohl/php-gtk4 && cd php-gtk4
-composer install                            # PHPUnit, phpstan, php-cs-fixer, phpcs
+composer install                            # PHPUnit, phpstan, php-cs-fixer
 git config core.hooksPath .githooks         # pre-commit = fast QA, pre-push = full ./ci.sh
 ./ci.sh --only=build                        # see docs/BUILD.md for requirements
 ./ci.sh                                     # everything green before you start
@@ -18,7 +18,7 @@ Besides the build requirements (`php8.6-dev`, the PHP the scripts default to, an
 docs/BUILD.md; `PHP=php8.5 PHP_CONFIG=/usr/bin/php-config8.5` points them at the 8.5 floor), the
 checks need `gir1.2-gtk-4.0` (the `gen` stage regenerates from the installed GIR files, and the
 pre-commit hook runs it), `glib-networking` (without a TLS backend `GTlsCertificateTest` fails with
-"TLS support is not available"), Node.js with `npx` (`md-lint`) and `jq` (`update-deps.sh`).
+"TLS support is not available") and Node.js with `npx` (`md-lint`).
 
 The hooks are the local gate: `commit-msg` checks the commit message (see below), `pre-commit` runs
 version/stub checks, PHP style (without phpstan),
@@ -223,9 +223,9 @@ so a bug that reproduces in a `tests/` case is the most useful shape of all.
 - The PR title is a Conventional Commit too — a squash merge makes it the commit on `main`.
 - Add a line under `## [Unreleased]` in `CHANGELOG.md` for anything user-visible.
 - Don't bump `VERSION` in a feature PR — that is the release trigger (`docs/RELEASING.md`).
-- Dependabot handles composer, actions and npm updates; don't bundle those. To do the same round
-  locally in one commit — including the pins Dependabot cannot see — run `./update-deps.sh`
-  (`--check` only reports, `--help` lists the sections).
+- Renovate (`.github/renovate.json5`) handles composer, npm, actions, pip and the hash-pinned downloads;
+  don't bundle those. `./update-deps.sh` reports what it cannot see (the Windows
+  devel packs in `PHP_DEVEL_PACKS`, the vendored `gen/gen_stub.php`).
 - Windows: the build is `config.w32` (PHP SDK + gvsbuild GTK, see the Windows section of
   `docs/BUILD.md`). Nothing under `src/` may become platform-specific except `pin_gtk_library()`;
   anything that touches `config.m4` (sources, defines, features) needs the same change in `config.w32`.
