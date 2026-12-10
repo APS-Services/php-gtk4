@@ -860,6 +860,11 @@ class GskRenderNode
      * GIR takes an error callback next to the bytes; the first error it reports (line, column,
      * message) is what the ValueError says, so nothing has to be wired up to find out why a
      * `.node` file did not load.
+     *
+     * Text that nests blocks (`{`, `(`, `[`) more than 256 deep is a ValueError before GSK reads it:
+     * its parser recurses once per level and deep enough nesting ran it off the C stack. So is text
+     * ending in an incomplete UTF-8 character, which the parser read past the end over. A texture or
+     * font the text names by any URL but `data:` is read by GSK itself, with no such check.
      */
     public static function deserialize(string $bytes): GskRenderNode {}
 }
