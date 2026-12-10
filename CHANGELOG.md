@@ -71,6 +71,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
+  and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
+  The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds
+  are made from a PHP devel pack and PHP SDK pinned by content.
+
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.
