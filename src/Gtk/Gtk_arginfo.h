@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 5218ced559a730eb128d4db91c7e76f7ec33736c */
+ * Stub hash: 6a8456c68d247a7c429b2c2772a0fcce3d195862 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -6209,10 +6209,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkShortcutTrigger___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, 0, 1, Gtk4\\GtkShortcutTrigger, 1)
-	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_compare, 0, 1, IS_LONG, 0)
 	ZEND_ARG_OBJ_INFO(0, trigger2, Gtk4\\GtkShortcutTrigger, 0)
 ZEND_END_ARG_INFO()
@@ -6232,6 +6228,10 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_trigger, 0, 2, Gtk4\\GdkKeyMatch, 0)
 	ZEND_ARG_OBJ_INFO(0, event, Gtk4\\GdkEvent, 0)
 	ZEND_ARG_TYPE_INFO(0, enable_mnemonics, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, 0, 1, Gtk4\\GtkShortcutTrigger, 1)
+	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkSignalListItemFactory___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -10564,13 +10564,13 @@ ZEND_METHOD(Gtk4_GtkShortcutController, remove_shortcut);
 ZEND_METHOD(Gtk4_GtkShortcutController, set_mnemonics_modifiers);
 ZEND_METHOD(Gtk4_GtkShortcutController, set_scope);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, __construct);
-ZEND_METHOD(Gtk4_GtkShortcutTrigger, parse_string);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, compare);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, equal);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, hash);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, to_label);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, to_string);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, trigger);
+ZEND_METHOD(Gtk4_GtkShortcutTrigger, parse_string);
 ZEND_METHOD(Gtk4_GtkSignalListItemFactory, __construct);
 ZEND_METHOD(Gtk4_GtkSingleSelection, __construct);
 ZEND_METHOD(Gtk4_GtkSingleSelection, get_autoselect);
@@ -14231,13 +14231,13 @@ static const zend_function_entry class_Gtk4_GtkShortcutController_methods[] = {
 
 static const zend_function_entry class_Gtk4_GtkShortcutTrigger_methods[] = {
 	ZEND_ME(Gtk4_GtkShortcutTrigger, __construct, arginfo_class_Gtk4_GtkShortcutTrigger___construct, ZEND_ACC_PRIVATE)
-	ZEND_ME(Gtk4_GtkShortcutTrigger, parse_string, arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, compare, arginfo_class_Gtk4_GtkShortcutTrigger_compare, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, equal, arginfo_class_Gtk4_GtkShortcutTrigger_equal, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, hash, arginfo_class_Gtk4_GtkShortcutTrigger_hash, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, to_label, arginfo_class_Gtk4_GtkShortcutTrigger_to_label, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, to_string, arginfo_class_Gtk4_GtkShortcutTrigger_to_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, trigger, arginfo_class_Gtk4_GtkShortcutTrigger_trigger, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkShortcutTrigger, parse_string, arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_FE_END
 };
 

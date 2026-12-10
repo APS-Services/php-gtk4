@@ -229,6 +229,8 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   A `vfunc_*()` or interface getter declared `function &()` answers GTK with its value: an interface
   property read through it was `null`. A finite float beyond the C `float` range still becomes ±INF where a
   parameter or property is a `float`, as it always did.
+- `GtkShortcutTrigger::parse_string()` answers `null` for a string without a key (`''`, `'<Control>'`), as for
+  any other string that names no trigger. It answered a `GtkKeyvalTrigger` with keyval 0, which never fires.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an
