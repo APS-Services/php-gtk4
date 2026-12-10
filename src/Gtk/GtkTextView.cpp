@@ -7,6 +7,7 @@
 #include "core/fundamental.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
 using namespace phpgtk;
@@ -1602,6 +1603,7 @@ void vfunc_thunk_snapshot_layer(GtkTextView *self, GtkTextViewLayer layer, GtkSn
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
+  const SnapshotLoan snapshot_loan(G_OBJECT(snapshot));
   std::array<zval, 2> args{};
   zval *argv = args.data();
   ZVAL_LONG(&argv[0], static_cast<zend_long>(layer));
@@ -1989,6 +1991,7 @@ ZEND_METHOD(Gtk4_GtkTextView, vfunc_snapshot_layer) {
   if (!phpgtk::check_enum_member(GTK_TYPE_TEXT_VIEW_LAYER, layer, 1)) RETURN_THROWS();
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 2)) RETURN_THROWS();
   if (klass->snapshot_layer == nullptr) {
     return;
   }

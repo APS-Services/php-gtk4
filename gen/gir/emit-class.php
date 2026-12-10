@@ -427,6 +427,8 @@ trait EmitsClasses
                 'callback_new' => '"core/callback.h"', 'CAIRO_GOBJECT_TYPE' => '<cairo-gobject.h>',
                 'PHPGTK_TYPE_GSK_ROUNDED_RECT' => '"Gsk/GskRoundedRectType.h"',
                 'PHPGTK_TYPE_PANGO_RECTANGLE' => '"Pango/PangoRectangleType.h"',
+                'snapshot_step' => '"Gtk/GtkSnapshotStack.h"', 'snapshot_arg_usable' => '"Gtk/GtkSnapshotStack.h"',
+                'SnapshotLoan' => '"Gtk/GtkSnapshotStack.h"',
                 'std::array' => '<array>'] as $needle => $inc
         ) {
             if (
@@ -781,6 +783,13 @@ trait EmitsClasses
             array_push($lines, ...$released);
             $lines[] = '    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): ' . $wording . '",';
             $lines[] = '                            ZSTR_VAL(EX(func)->common.function_name));';
+            $lines[] = '    RETURN_THROWS();';
+            $lines[] = '  }';
+        }
+        $selfHook = STATEFUL_HANDLES[$n->qname()]['self'] ?? null;
+        if ($f->kind === 'method' && $selfHook !== null) {
+            $lines[] = "  if (!$selfHook(self, \"$phpName\")) {";
+            array_push($lines, ...$released);
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }

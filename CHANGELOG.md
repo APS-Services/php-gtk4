@@ -123,6 +123,15 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
   the next thing to take the selection (another label, a web view copying text) crashed the process, at a
   point far from the label.
+- `GtkSnapshot` calls in an order GTK ends the process over throw a `LogicException` instead: a `pop()` or
+- `GtkSnapshot` calls in an order that made GTK end the process now throw a `LogicException`: a `pop()` or
+  `restore()` without its `push_*()` or `save()` (a blend, mask or cross-fade takes two `pop()`s), and any
+  call after `to_node()`/`to_paintable()`. A `pop()` across an unrestored `save()`, and the other way round,
+  which GTK only warned about, is refused the same way. In `vfunc_snapshot()` (and a paintable's
+  `snapshot()`) PHP may pop only what it pushed there and may not finish the snapshot; GTK's own snapshot
+  kept past its frame refuses every call. A finished snapshot passed to `snapshot_child()` or
+  `GdkPaintable::snapshot()` is a `LogicException` too, a PHP subclass of `GdkSnapshot` a `TypeError`.
+  A blend whose two images are both empty, which GTK also ended the process over, now gives a blend node.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

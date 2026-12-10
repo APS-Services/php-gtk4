@@ -1006,6 +1006,11 @@ final class TypeMap
                     "  if ({$name}_o == nullptr) RETURN_THROWS();", '}']
                 : ["GObject *{$name}_o = unwrap($name, $typeMacro);", "if ({$name}_o == nullptr) RETURN_THROWS();"];
             array_push($pre, ...$this->childCheck($cid, $name, $argNum));
+            $argHook = STATEFUL_HANDLES[$t->name]['arg'] ?? null;
+            if ($argHook !== null) {
+                $pre[] = 'if (' . ($nullable ? "{$name}_o != nullptr && " : '')
+                    . "!$argHook({$name}_o, $argNum)) RETURN_THROWS();";
+            }
             return array_merge($r, [
                 // The callee takes this reference (GIR transfer full); the handle keeps its own.
                 // Taken right before the call ('own'), so no check after it has to give it back.

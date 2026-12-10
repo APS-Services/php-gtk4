@@ -193,11 +193,16 @@ trait EmitsVfuncs
         $cParams = ["{$n->ctype} *self"];
         $passArgs = ['self'];
         $conv = [];
+        $loans = [];
         $argIndex = 0;
         foreach ($v->params as $p) {
             $ct = $p->type->ctype;
             if ($ct === null) {
                 return null;
+            }
+            $loan = STATEFUL_HANDLES[$p->type->name]['loan'] ?? null;
+            if ($loan !== null) {
+                $loans[] = "  const $loan {$p->name}_loan(G_OBJECT({$p->name}));";
             }
             $cParams[] = preg_replace('/\*$/', ' *', $ct) . (str_ends_with($ct, '*') ? '' : ' ') . $p->name;
             $passArgs[] = $p->name;
@@ -251,6 +256,7 @@ trait EmitsVfuncs
         $l[] = '  // PHP cannot run with an exception pending, and the default is no answer to';
         $l[] = '  // give GTK: park it for the call, as Zend does around a __destruct().';
         $l[] = '  const SetAsideException set_aside = set_aside_exception();';
+        array_push($l, ...$loans);
         if ($argc > 0) {
             $l[] = "  std::array<zval, $argc> args{};";
             $l[] = '  zval *argv = args.data();';

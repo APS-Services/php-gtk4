@@ -426,6 +426,21 @@ const SELF_PRECONDITIONS = [
 ];
 
 /**
+ * Handles whose GObject is in a state GTK asserts on and cannot be asked about, so the binding
+ * books it itself, as `<Ns>.<Type>` -> hand-written hooks: `self` runs before the C call of every
+ * method of the class (`self` and the method's PHP name; false with an exception pending), `arg`
+ * checks a parameter of the type wherever one is taken (`<name>_o` and its position), and `loan` is
+ * an RAII class a vfunc thunk holds around the PHP call for a parameter of the type. An override of
+ * a method of the class calls `self`'s hook itself. GtkSnapshot: a pop()/restore() without its
+ * push_*()/save(), or any call after to_node()/to_paintable(), empties GTK's state stack and GTK
+ * aborts on it (src/Gtk/GtkSnapshotStack.h).
+ */
+const STATEFUL_HANDLES = [
+    'Gtk.Snapshot' => ['self' => 'snapshot_step', 'arg' => 'snapshot_arg_usable', 'loan' => 'SnapshotLoan'],
+    'Gdk.Snapshot' => ['arg' => 'snapshot_arg_usable', 'loan' => 'SnapshotLoan'],
+];
+
+/**
  * The static factory a generated smoke test builds its subject with instead of `new`, as
  * `<Ns>.<Type>` -> method: where the constructor's default instance writes into the user's real
  * data (a persistent network session on the default WebKit profile, whose ITP round trip wrote

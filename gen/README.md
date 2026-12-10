@@ -78,6 +78,10 @@
 - `CHILD_PARAMS` / `SELF_UNPARENTED_OR` — widget parameters GTK requires in a place (a child of
   `$this`, a page of the notebook, a child of another parameter; `$this` unparented or under the
   given parent): a `LogicException` naming the argument, where GTK would CRITICAL and do nothing.
+- `STATEFUL_HANDLES` — a type whose object is in a state GTK asserts on but cannot be asked about
+  (`GtkSnapshot`'s push/pop stack): hand-written hooks the generator calls before every method of
+  the class, for every parameter of the type, and around every vfunc that is handed one
+  (`src/Gtk/GtkSnapshotStack.h`); a `LogicException` where GTK would abort.
 - `PARAM_DOMAINS` — `<C identifier>.<param>` -> `[min, max]` (`null` for an open end, a float
     bound for a float check), for parameters whose function accepts less than their type
     (`gtk_calendar_set_month()`: 0..11). GTK states these as `g_return_if_fail()` — a CRITICAL and
