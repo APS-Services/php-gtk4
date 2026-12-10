@@ -108,13 +108,34 @@ final class WebKitCookieManagerTest extends GtkTestCase
             $c->get_expires()?->format_iso8601() ?? 'never',
         ), $all ?? []);
         return sprintf(
-            'Accept policy: %s. All cookies: %s. Now: %s. Added again: %s. In a new session: %s.',
+            'Network process: %s when the session first answered, %s now. '
+                . 'Accept policy: %s. All cookies: %s. Now: %s. Added again: %s. In a new session: %s.',
+            self::$networkProcessesAtStart,
+            self::networkProcesses(),
             $policy->name ?? 'no answer',
             $all === null ? 'no answer' : ($held === [] ? 'none' : implode(', ', $held)),
             gmdate('Y-m-d\TH:i:s\Z'),
             self::sticks($manager),
             self::sticks(WebKitNetworkSession::new_ephemeral()->get_cookie_manager()),
         );
+    }
+
+    /** What networkProcesses() said when manager()'s session had answered its first read. */
+    private static string $networkProcessesAtStart = 'not recorded';
+
+    /**
+     * The PIDs of the WebKit network processes running now, or 'none'. An ephemeral session keeps
+     * its cookies in that process only, and WebKit answers a write as done when the process is not
+     * there or goes away under it, and starts a new one, with an empty store, on a later call. A
+     * PID that changed between manager() and a failure says that is how a cookie was lost: issue
+     * 106 was a network process that aborted (WebKitWebsiteDataManagerTest has the test of why).
+     */
+    private static function networkProcesses(): string
+    {
+        // pgrep matches the 15 characters the kernel keeps of "WebKitNetworkProcess"; reading /proc here
+        // would warn about a process that just went, and GtkTestCase fails a test on any warning
+        $pids = trim((string) shell_exec('pgrep -d, WebKitNetworkPr'));
+        return $pids === '' ? 'none' : $pids;
     }
 
     /**
@@ -153,6 +174,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         // missing on CI twice and here once, with add_cookie_finish() cheerfully returning true.
         // A round trip that comes back empty is proof the store is up and talking.
         self::assertSame([], self::cookiesOf($manager), 'the ephemeral store starts empty');
+        self::$networkProcessesAtStart = self::networkProcesses();
         return $manager;
     }
 

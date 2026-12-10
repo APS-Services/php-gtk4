@@ -415,6 +415,14 @@ const SELF_PRECONDITIONS = [
     'webkit_script_dialog_prompt_get_default_text' => [
         'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT',
         'only a prompt() dialog has a default text'],
+    // An ephemeral session keeps no ITP statistics, and WebKit's network process asserts that in
+    // release builds too (WebResourceLoadStatisticsStore::postTask(), RELEASE_ASSERT(!isEphemeral()))
+    // once ITP is enabled: it aborts, and every ephemeral session of the application loses its
+    // cookies and storage with it, with nothing reported to PHP (issue 106).
+    'webkit_network_session_get_itp_summary' => ['webkit_network_session_is_ephemeral(self) == FALSE',
+        'an ephemeral session keeps no ITP statistics'],
+    'webkit_website_data_manager_get_itp_summary' => ['webkit_website_data_manager_is_ephemeral(self) == FALSE',
+        'the data manager of an ephemeral session keeps no ITP statistics'],
 ];
 
 /**
