@@ -799,10 +799,13 @@ final class TypeMap
                     : ["zend_string *{$name}_abs = phpgtk::absolute_filename($name, $argNum);",
                         "if ({$name}_abs == nullptr) RETURN_THROWS();"]);
             }
-            // GLib's own predicate for the value (PARAM_VALIDATORS): a ValueError naming the
-            // argument, where GLib would g_return_if_fail() and do nothing. A filename is
-            // checked as the absolute path GTK will see.
+            // GLib's own predicate for the value (PARAM_VALIDATORS, else the first matching
+            // PARAM_VALIDATOR_RULES glob): a ValueError naming the argument, where GLib would
+            // g_return_if_fail() and do nothing. A filename is checked as the absolute path GTK will see.
             $validator = PARAM_VALIDATORS[$cid . '.' . $name] ?? null;
+            foreach (PARAM_VALIDATOR_RULES as $glob => $rule) {
+                $validator ??= fnmatch($glob, "$cid.$name") ? $rule : null;
+            }
             if ($validator !== null) {
                 [$predicate, $wording] = $validator;
                 $test = sprintf($predicate, "ZSTR_VAL($value)");

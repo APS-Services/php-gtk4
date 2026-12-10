@@ -731,7 +731,12 @@ trait EmitsClasses
             }
             $lines[] = '  ZEND_PARSE_PARAMETERS_END();';
         }
-        if (($f->kind === 'constructor' && $this->isWidget($n)) || in_array($f->cid, NEEDS_DISPLAY, true)) {
+        // GTK's dialog objects (GtkFileDialog, GtkAlertDialog, ...) build their window, or a portal
+        // request for one, in every method that takes the parent window
+        $opensDialog = $n->ns === 'Gtk' && str_ends_with($n->name, 'Dialog')
+            && array_filter($visible, fn($p) => $p['phpName'] === 'parent') !== [];
+        if (($f->kind === 'constructor' && $this->isWidget($n)) || $opensDialog
+            || in_array($f->cid, NEEDS_DISPLAY, true)) {
             $lines[] = "  if (!check_display(\"$php::$phpName()\")) RETURN_THROWS();";
         }
         $callArgs = [];
@@ -765,7 +770,15 @@ trait EmitsClasses
             }
             array_push($released, ...$own);
         }
-        foreach (ARG_PRECONDITIONS[$f->cid] ?? [] as $i => [$argNum, $predicate, $wording]) {
+        $preconditions = ARG_PRECONDITIONS[$f->cid] ?? [];
+        // GtkUnit::None is no unit to convert a length with: GTK warns "Unsupported unit" and goes
+        // on in points. A print operation's set_unit() is no conversion, and None its default.
+        foreach ($visible as $i => ['phpType' => $type, 'phpName' => $name]) {
+            if ($type === 'GtkUnit' && is_string($name) && $f->cid !== 'gtk_print_operation_set_unit') {
+                $preconditions[] = [$i + 1, "{$name}_v != GTK_UNIT_NONE", 'must not be GtkUnit::None'];
+            }
+        }
+        foreach ($preconditions as $i => [$argNum, $predicate, $wording]) {
             // a named bool rather than `if (!(a || b))`: clang-tidy would rewrite the latter
             $lines[] = "  const bool precondition_$i = $predicate;";
             $lines[] = "  if (!precondition_$i) {";

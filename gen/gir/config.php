@@ -304,68 +304,48 @@ const CHILD_PARAMS = [
 ];
 
 /**
- * String parameters GLib validates with a predicate of its own, as `<C identifier>.<param>` ->
- * [the C predicate over `%s` (the `const char *`), the ValueError's wording]. GLib asserts them
- * with g_return_if_fail() - a CRITICAL and nothing done - so the generator emits the predicate
- * after check_utf8(). Every line retired an entry from tests/robustness-criticals.txt.
+ * Predicates several string parameters share, each [the C predicate over `%s` (the `const char *`),
+ * the ValueError's wording], for PARAM_VALIDATOR_RULES and PARAM_VALIDATORS.
+ */
+const VALIDATE_DETAILED_ACTION = ['phpgtk::is_detailed_action(%s)',
+    'must be a detailed action: name, name::target or name(value)'];
+const VALIDATE_MENU_ATTRIBUTE_NAME = ['phpgtk::valid_menu_attribute_name(%s)',
+    'must be a letter followed by letters, digits and dashes'];
+
+/**
+ * String parameters GLib validates with a predicate of its own, by rule: `<C identifier>.<param>`
+ * glob (fnmatch()) -> predicate, for a parameter that means the same in every function it appears
+ * in. GLib asserts them with g_return_if_fail() - a CRITICAL and nothing done - so the generator
+ * emits the predicate after check_utf8(). PARAM_VALIDATORS holds the one-off parameters and wins
+ * over a rule.
+ */
+const PARAM_VALIDATOR_RULES = [
+    // D-Bus: GLib g_return_if_fail()s on a malformed object path or interface name wherever it
+    // takes one, and on a malformed bus name in a proxy's constructors (the same predicates guard
+    // the hand-written GDBusConnection calls, gen/overrides)
+    'g_dbus_*.object_path' => ['g_variant_is_object_path(%s)', 'must be a D-Bus object path'],
+    'g_dbus_*.interface_name' => ['g_dbus_is_interface_name(%s)', 'must be a D-Bus interface name'],
+    'g_dbus_proxy_new*.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
+    // g_action_parse_detailed_name() refusing it is a g_error() there, the end of the process; the
+    // accel map CRITICALs and GNotification warns on one, and neither keeps it
+    '*.detailed_action' => VALIDATE_DETAILED_ACTION,
+    '*.detailed_action_name' => VALIDATE_DETAILED_ACTION,
+];
+
+/**
+ * String parameters GLib validates with a predicate of its own that no rule covers, as
+ * `<C identifier>.<param>` -> [the C predicate over `%s`, the ValueError's wording] (see
+ * PARAM_VALIDATOR_RULES). Every line retired an entry from tests/robustness-criticals.txt.
  */
 const PARAM_VALIDATORS = [
-    // D-Bus: GLib g_return_if_fail()s on a malformed bus name, object path, interface or member
-    // name (the same predicates guard the hand-written GDBusConnection calls, gen/overrides).
-    'g_dbus_proxy_new.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new_sync.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new_for_bus.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new_for_bus_sync.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new.object_path' => ['g_variant_is_object_path(%s)', 'must be a D-Bus object path'],
-    'g_dbus_proxy_new_sync.object_path' => ['g_variant_is_object_path(%s)', 'must be a D-Bus object path'],
-    'g_dbus_proxy_new_for_bus.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
-    'g_dbus_proxy_new_for_bus_sync.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
-    'g_dbus_proxy_new.interface_name' => ['g_dbus_is_interface_name(%s)', 'must be a D-Bus interface name'],
-    'g_dbus_proxy_new_sync.interface_name' => ['g_dbus_is_interface_name(%s)',
-        'must be a D-Bus interface name'],
-    'g_dbus_proxy_new_for_bus.interface_name' => ['g_dbus_is_interface_name(%s)',
-        'must be a D-Bus interface name'],
-    'g_dbus_proxy_new_for_bus_sync.interface_name' => ['g_dbus_is_interface_name(%s)',
-        'must be a D-Bus interface name'],
-    'g_dbus_connection_export_action_group.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
-    'g_dbus_connection_export_menu_model.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
     // WebKit: "Path ... must be created before adding it to the sandbox" / an invalid proxy URI
     'webkit_web_context_add_path_to_sandbox.path' => ['g_file_test(%s, G_FILE_TEST_EXISTS)',
         'must be an existing path'],
     'webkit_network_proxy_settings_add_proxy_for_scheme.proxy_uri' => ['g_uri_is_valid(%s, G_URI_FLAGS_NONE, nullptr)',
         'must be a valid URI'],
-    'g_menu_item_get_link.link' => ['phpgtk::valid_menu_attribute_name(%s)',
-        'must be a letter followed by letters, digits and dashes'],
-    'g_menu_item_set_link.link' => ['phpgtk::valid_menu_attribute_name(%s)',
-        'must be a letter followed by letters, digits and dashes'],
-    'g_menu_item_set_attribute_value.attribute' => ['phpgtk::valid_menu_attribute_name(%s)',
-        'must be a letter followed by letters, digits and dashes'],
-    // g_action_parse_detailed_name() refusing it is a g_error() there, the end of the process
-    'gtk_actionable_set_detailed_action_name.detailed_action_name' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_item_new.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_item_set_detailed_action.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_append.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_insert.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_prepend.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    // the accel map CRITICALs and GNotification warns on one, and neither keeps it
-    'g_notification_add_button.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_notification_set_default_action.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'gtk_application_get_accels_for_action.detailed_action_name' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'gtk_application_set_accels_for_action.detailed_action_name' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
+    'g_menu_item_get_link.link' => VALIDATE_MENU_ATTRIBUTE_NAME,
+    'g_menu_item_set_link.link' => VALIDATE_MENU_ATTRIBUTE_NAME,
+    'g_menu_item_set_attribute_value.attribute' => VALIDATE_MENU_ATTRIBUTE_NAME,
     'gtk_application_get_actions_for_accel.accel' => ['gtk_accelerator_parse(%s, nullptr, nullptr)',
         'must be a valid accelerator string (like <Control>q)'],
     'g_application_set_application_id.application_id' => ['g_application_id_is_valid(%s)',
@@ -437,11 +417,12 @@ const SMOKE_FACTORIES = [
 
 /**
  * Functions that need GTK's default display without being a constructor of a GtkWidget
- * descendant (which gets the check anyway), `<C identifier>`s: they build widgets, or ask GDK
- * whether to go through a portal, and without a display GTK dereferences a NULL GtkSettings or
- * aborts. The generator starts them with check_display() (src/php_gtk4.h), right after argument
- * parsing. Hand-written ones call it themselves: GtkBuilder::add_from_string() /
- * add_objects_from_string(), GtkPrintOperation::run() (but for an export). Found by calling every
+ * descendant or a method of a GTK dialog object that takes its parent window (both get the check
+ * anyway, emit-class.php), `<C identifier>`s: they build widgets, or ask GDK whether to go through
+ * a portal, and without a display GTK dereferences a NULL GtkSettings or aborts. The generator
+ * starts them with check_display() (src/php_gtk4.h), right after argument parsing. Hand-written
+ * ones call it themselves: GtkBuilder::add_from_string() / add_objects_from_string(),
+ * GtkPrintOperation::run() (but for an export). Found by calling every
  * method of every non-widget class with no display.
  */
 const NEEDS_DISPLAY = [
@@ -452,22 +433,6 @@ const NEEDS_DISPLAY = [
     'gtk_builder_add_from_resource',
     'gtk_builder_add_objects_from_file',
     'gtk_builder_add_objects_from_resource',
-    // the dialogs build their window (or a portal request for one) right away
-    'gtk_alert_dialog_choose',
-    'gtk_alert_dialog_show',
-    'gtk_color_dialog_choose_rgba',
-    'gtk_file_dialog_open',
-    'gtk_file_dialog_open_multiple',
-    'gtk_file_dialog_save',
-    'gtk_file_dialog_select_folder',
-    'gtk_file_dialog_select_multiple_folders',
-    'gtk_font_dialog_choose_face',
-    'gtk_font_dialog_choose_family',
-    'gtk_font_dialog_choose_font',
-    'gtk_font_dialog_choose_font_and_features',
-    'gtk_print_dialog_print',
-    'gtk_print_dialog_print_file',
-    'gtk_print_dialog_setup',
     // gdk_display_should_use_portal() asserts a display
     'gtk_uri_launcher_launch',
     'gdk_content_formats_union_serialize_gtypes',
@@ -628,16 +593,6 @@ const ARG_PRECONDITIONS = [
         [1, 'src_x + width <= gdk_pixbuf_get_width(self)', 'plus the width must not pass the right edge'],
         [2, 'src_y + height <= gdk_pixbuf_get_height(self)', 'plus the height must not pass the bottom edge'],
     ],
-    // GtkUnit::None is "no unit" for GTK's converters: a g_warning("Unsupported unit") and 0
-    'gtk_page_setup_set_top_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_page_setup_set_bottom_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_page_setup_set_left_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_page_setup_set_right_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_get_length' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_set_length' => [[3, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_set_paper_height' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_set_paper_width' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_paper_size_new_custom' => [[5, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
     'g_list_store_insert' => [[1, 'position <= g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must not be past the end of the store']],
     'g_list_store_remove' => [[1, 'position < g_list_model_get_n_items(G_LIST_MODEL(self))',

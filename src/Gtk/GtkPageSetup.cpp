@@ -136,6 +136,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_bottom_margin) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_bottom_margin(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -152,6 +157,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_left_margin) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_left_margin(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -179,6 +189,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_page_height) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_page_height(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -195,6 +210,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_page_width) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_page_width(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -211,6 +231,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_paper_height) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_paper_height(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -239,6 +264,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_paper_width) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_paper_width(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -255,6 +285,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_right_margin) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_right_margin(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -271,6 +306,11 @@ ZEND_METHOD(Gtk4_GtkPageSetup, get_top_margin) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_page_setup_get_top_margin(self, static_cast<GtkUnit>(unit_v)));
 }
 

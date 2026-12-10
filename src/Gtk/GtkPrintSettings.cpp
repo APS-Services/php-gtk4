@@ -439,6 +439,11 @@ ZEND_METHOD(Gtk4_GtkPrintSettings, get_paper_height) {
   GtkPrintSettings *self = PHPGTK_SELF(GtkPrintSettings, GTK_TYPE_PRINT_SETTINGS);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_print_settings_get_paper_height(self, static_cast<GtkUnit>(unit_v)));
 }
 
@@ -468,6 +473,11 @@ ZEND_METHOD(Gtk4_GtkPrintSettings, get_paper_width) {
   GtkPrintSettings *self = PHPGTK_SELF(GtkPrintSettings, GTK_TYPE_PRINT_SETTINGS);
   gint unit_v = 0;
   if (!enum_from_php(unit, GTK_TYPE_UNIT, &unit_v)) RETURN_THROWS();
+  const bool precondition_0 = unit_v != GTK_UNIT_NONE;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be GtkUnit::None");
+    RETURN_THROWS();
+  }
   RETURN_DOUBLE(gtk_print_settings_get_paper_width(self, static_cast<GtkUnit>(unit_v)));
 }
 
