@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Full gate before anything leaves the machine: what CI runs (minus sanitizers).
 # The steps pre-commit already ran on this exact tree (version, stubs, clang-format,
-# markdownlint, phplint/phpcs/php-cs-fixer) are skipped when its stamp matches HEAD;
+# markdownlint, php-cs-fixer) are skipped when its stamp matches HEAD;
 # a --no-verify commit or a dirty tree gets the whole thing.
 #
 # It is fast because the two expensive stages only do work that is actually needed:
