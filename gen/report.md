@@ -1670,6 +1670,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.PrintSettings`: get_page_ranges, set_page_ranges
 - `Gtk.Scale`: set_format_value_func
 - `Gtk.ShortcutAction`: activate
+- `Gtk.ShortcutTrigger`: parse_string
 - `Gtk.Snapshot`: append_border, push_blend
 - `Gtk.TextBuffer`: insert, insert_at_cursor, insert_markup, set_text
 - `Gtk.TreeListModel`: __construct
@@ -1704,7 +1705,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.SelectionModel`: selection_changed (pre)
 - `Gtk.Shortcut`: set_action (pre), set_arguments (pre)
 - `Gtk.ShortcutAction`: parse_string (pre)
-- `Gtk.ShortcutTrigger`: parse_string (pre)
 - `Gtk.Text`: grab_focus_without_selecting (pre)
 - `Gtk.TextBuffer`: insert_interactive (pre), insert_interactive_at_cursor (pre)
 - `Gtk.TextIter`: set_line_index (pre), set_line_offset (pre)
