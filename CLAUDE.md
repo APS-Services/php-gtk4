@@ -438,8 +438,9 @@ drops `build,load,test,phpt` (CI still runs them on the PR). The build and the C
 incremental, so the full gate on a push that changed no C++ is seconds, not minutes — measure before
 weakening it.
 ZTS builds are supported: all per-request state is in the module globals (`src/core/globals.h`,
-`GTK4_G(x)`), never in a plain static — GType/class registries filled once in MINIT are the only
-process-wide statics allowed. GTK itself stays single-threaded (`assert_gui_thread()`); CI builds
+`GTK4_G(x)`), never in a plain static — GType/class registries filled once in MINIT, and the PHP
+subclass GType registry (`core/subtype`, filled at a class's first `new` under its own mutex), are the
+only process-wide statics allowed. GTK itself stays single-threaded (`assert_gui_thread()`); CI builds
 and tests NTS and ZTS on both platforms. Coverage has a floor
 (`COVERAGE_MIN_LINES`, default 80). `RobustnessTest` calls every method with garbage arguments;
 `TypeDeclarationTest` calls every arg-less getter and asserts the value matches the declared
@@ -637,8 +638,8 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `GTK4_G(fundamental_handles)`), `enums` (GEnum ↔ int-backed PHP
   enum via a GType
   registry; cases declared literally in the stub
-  and verified against the `GEnumClass` at RINIT — a mismatch is fatal; GFlags stay ints with
-  constant classes (values literal in the stub, verified against the `GFlagsClass` at RINIT);
+  and verified against the `GEnumClass` at MINIT — a mismatch is fatal; GFlags stay ints with
+  constant classes (values literal in the stub, verified against the `GFlagsClass` at MINIT);
   unregistered enum types stay ints), `callback` (non-signal
   callables; `callback_free()` only parks the callable, `callback_drain()` releases it at a safe
   point because destroy notifies run inside GTK frames), `teardown` (RSHUTDOWN disconnects every

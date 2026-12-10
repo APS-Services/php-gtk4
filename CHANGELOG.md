@@ -71,6 +71,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- The check that every enum case and flags constant matches GTK's runs once when the module loads instead
+  of at the first request, and reads the values through the engine's enum table rather than the layout of
+  a constant's syntax tree, which PHP 8.6 had already changed once. A mismatch now stops PHP at startup.
+
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
   The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds
@@ -101,6 +105,9 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
 
 ### Fixed
+
+- `connect()` with a handler only `__call` answers (`[$object, 'anything']`) no longer leaks memory with every
+  connection.
 
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the

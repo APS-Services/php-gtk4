@@ -78,6 +78,31 @@ A decision leaves this file when it stops being true, not when it stops being ne
   results over with `GLib::idle_add()`. Serving GUI windows from several request threads at once is
   not possible with GTK in any language binding
   ([docs/BUILD.md § Threads](BUILD.md#threads-and-zts)).
+- **Three places lean on the engine beyond its API; re-check them on every PHP minor.** No public
+  call covers them on every supported minor (8.6 removed `zend_exception_save()`/`_restore()`; the
+  enum table's accessor is public, what it holds is not documented), and 8.6 already broke the enum
+  check once:
+  - `set_aside_exception()`/`put_back_exception()` (`src/core/error.cpp`) take a pending Throwable
+    out of the engine around a vfunc call by repeating what `zend_objects_destroy_object()` does
+    around a `__destruct()`, the frame's `opline` and `EG(opline_before_exception)` included.
+    `RethrowModeTest` (a vfunc that throws with one parked keeps it as previous) and `VfuncTest`
+    assert it: the slot runs while a throw is on its way out, and a list view's dispose that asks
+    a PHP model for its size while an internal call's arguments are torn down - the throw still
+    inside its `DO_ICALL`, the one case where the frame's `opline` matters - lands in the right
+    `catch`. Without the frame half of `set_aside_exception()` those two fail; the restore in
+    `put_back_exception()` is not observable from PHP (the engine rethrows into the frame after
+    it anyway), so read that one against `zend_objects_destroy_object()`.
+  - The signal call cache (`php_closure_new()`, `src/core/gsignal.cpp`) borrows instead of
+    `zend_fcc_addref()`: it relies on the `zend_fcall_info_cache` that `zend_fcall_info_init()`
+    fills pointing only at what the callable it keeps holds (a closure, its object, a class),
+    and resolves a `__call` trampoline per call (the one `connect()` resolved is released at
+    once: it leaked 256 bytes per connection). `SignalTest` fails if the connection holds the
+    handler's object beyond its callable; ASan catches a cache that points past it.
+  - The enum check at startup (`enums_verify()`, `src/core/enums.cpp`) reads the cases' values
+    from the backed-enum table (`zend_class_backed_enum_table()`, value -> case name). It read
+    them from each case constant's AST until 8.6 inserted the case id there and shifted the
+    value; an unknown shape now stops the module from loading ("unknown enum layout" or "unknown
+    flags layout") instead of verifying nothing.
 - **WebKitGTK is an optional feature, generated like the rest.** `--enable-gtk4-webkit` compiles
   the `WebKit*` classes (the web view, its settings, session, user content, policy decisions,
   permission requests) and JavaScriptCore's `JSCContext`/`JSCValue` - `evaluate_javascript()`
