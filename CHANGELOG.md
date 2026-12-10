@@ -76,6 +76,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - The check that every enum case and flags constant matches GTK's runs once when the module loads instead
   of at the first request, and reads the values through the engine's enum table rather than the layout of
   a constant's syntax tree, which PHP 8.6 had already changed once. A mismatch now stops PHP at startup.
+- Freeing a handle, and the cycle collector visiting one, no longer walks every handle that holds its owner
+  (a stack's pages, a widget's child from `get_first_child()`): an application that kept many of them made
+  `gc_collect_cycles()` quadratic. Owners keep their dependents in an index now.
 
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
