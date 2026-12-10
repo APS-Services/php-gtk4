@@ -136,7 +136,7 @@ final class RethrowModeTest extends GtkTestCase
                 $secondRan = true;
                 return false;
             });
-            usleep(2000);   // both timeouts are due in the same iteration
+            // a 0 ms timeout is due when it is added: both are ready in the same iteration
             try {
                 for ($i = 0; $i < 50 && $caught === null; $i++) {
                     GLib::main_context_iteration(true);
@@ -166,7 +166,6 @@ final class RethrowModeTest extends GtkTestCase
             GLib::timeout_add(0, static function (): bool {
                 throw new \RangeException('x');
             });
-            usleep(2000);
             try {
                 GLib::main_context_iteration(true);
             } catch (\RangeException) {
@@ -195,7 +194,6 @@ final class RethrowModeTest extends GtkTestCase
                 $secondRan = true;
                 return false;
             });
-            usleep(2000);
             Gtk::testing_iterate_nested(3);   // parks the first, chains the second
             $afterNested = true;   // C returned into PHP with nothing pending
             return false;
@@ -217,7 +215,6 @@ final class RethrowModeTest extends GtkTestCase
         GLib::timeout_add(0, static function (): bool {
             throw new \LengthException('top level');
         });
-        usleep(2000);
         $this->expectException(\LengthException::class);
         Gtk::testing_iterate_nested(5);   // no registered loop: pending, propagates from here
     }

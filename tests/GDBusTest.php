@@ -105,9 +105,9 @@ final class GDBusTest extends GtkTestCase
      * @return list<mixed>|GError
      * @phpstan-impure
      */
-    private function reply(int $ms = 5000): array|GError
+    private function reply(): array|GError
     {
-        self::pumpUntil(fn(): bool => $this->outcome !== null, $ms);
+        self::pumpUntil(fn(): bool => $this->outcome !== null);
         self::assertNotNull($this->outcome, 'the D-Bus round trip did not complete in time');
         $outcome = $this->outcome;
         $this->outcome = null;
@@ -251,23 +251,6 @@ final class GDBusTest extends GtkTestCase
         self::assertSame([], $conn->call_sync($dbus, '/org/freedesktop/DBus', 'org.freedesktop.DBus.Peer', 'Ping'));
     }
 
-    /**
-     * Pump the main context until $done says so or $ms pass. Never a blocking iteration: one that
-     * nothing wakes would sit past the deadline, and a lost reply would hang the suite instead of
-     * failing the test.
-     *
-     * @param callable(): bool $done
-     */
-    private static function pumpUntil(callable $done, int $ms = 5000): void
-    {
-        $deadline = microtime(true) + $ms / 1000;
-        while (!$done() && microtime(true) < $deadline) {
-            if (!GLib::main_context_iteration(false)) {
-                usleep(1000);
-            }
-        }
-    }
-
     /** The suite's bus address, for a connection of a test's own; skips without one. */
     private static function address(): string
     {
@@ -300,7 +283,7 @@ final class GDBusTest extends GtkTestCase
         self::assertContains(self::me(), $names, 'one bus, two connections');
 
         $own->close_sync(null);
-        self::pumpUntil(fn(): bool => $own->is_closed(), 2000);   // GDBus's worker sets the flag just after
+        self::pumpUntil(fn(): bool => $own->is_closed());   // GDBus's worker sets the flag just after
         self::assertTrue($own->is_closed());
         self::assertFalse(self::connection()->is_closed(), 'the singleton is untouched');
     }

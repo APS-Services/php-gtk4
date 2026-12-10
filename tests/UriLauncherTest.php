@@ -6,7 +6,6 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GAsyncResult;
 use Gtk4\GError;
-use Gtk4\GLib;
 use Gtk4\GtkUriLauncher;
 
 /**
@@ -59,11 +58,9 @@ final class UriLauncherTest extends GtkTestCase
             }
         });
 
-        $deadline = microtime(true) + 5.0;
-        while ($outcome === null && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
+        self::pumpUntil(static function () use (&$outcome): bool {
+            return $outcome !== null;
+        });
 
         self::assertInstanceOf(GError::class, $outcome, 'no URI is an error, not a launch');
     }

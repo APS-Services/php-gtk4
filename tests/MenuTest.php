@@ -6,7 +6,6 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GApplicationFlags;
 use Gtk4\GdkRectangle;
-use Gtk4\GLib;
 use Gtk4\GMenu;
 use Gtk4\GMenuItem;
 use Gtk4\GMenuModel;
@@ -195,7 +194,7 @@ final class MenuTest extends GtkTestCase
         $win->set_default_size(640, 400);
         $win->set_child($box);
         $win->present();
-        self::pump(static fn(): bool => $win->get_mapped());
+        self::pumpUntil(static fn(): bool => $win->get_mapped());
         self::assertTrue($win->get_mapped(), 'the window maps');
 
         $popover = new GtkPopover();
@@ -204,22 +203,12 @@ final class MenuTest extends GtkTestCase
         // gtk_widget_is_ancestor() in gtk_popover_focus() (a CRITICAL until GTK's main checks it)
         $popover->set_child(GtkButton::new_with_label('inside'));
         $popover->popup();
-        self::pump(static fn(): bool => $popover->get_mapped());
+        self::pumpUntil(static fn(): bool => $popover->get_mapped());
         self::assertTrue($popover->get_mapped(), 'the popover maps');
 
         $popover->popdown();
         self::assertFalse($popover->get_visible());
         $popover->unparent();
-    }
-
-    /** Pump the main loop until $until() holds, at most $seconds. */
-    private static function pump(callable $until, float $seconds = 5.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$until() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
     }
 
     public function testMenuButtonShowsAModelOrAPopover(): void
