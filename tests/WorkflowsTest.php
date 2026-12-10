@@ -10,8 +10,8 @@ use PHPUnit\Framework\TestCase;
  * What the workflows must keep agreeing on with the rest of the repository.
  *
  * The Windows CI and the Windows release job build with one recipe, windows-build.yml
- * (workflow_call), which is where the gvsbuild GTK pin GVSBUILD_VERSION lives. Nothing bumps
- * that pin automatically (docs/BUILD.md "The pinned GTK version"); this guarantees the pin
+ * (workflow_call), which is where the gvsbuild GTK pin GVSBUILD_VERSION lives. Renovate bumps
+ * it there (docs/BUILD.md "The pinned GTK version"); this guarantees the pin
  * exists exactly once and both callers really use the shared recipe, so CI tests the GTK the
  * release ships.
  */

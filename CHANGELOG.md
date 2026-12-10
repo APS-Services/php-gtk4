@@ -76,6 +76,13 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds
   are made from a PHP devel pack and PHP SDK pinned by content.
 
+- Contributor tooling has one tool per job. `php-qa` runs php-cs-fixer and phpstan: phpcs, which
+  disagreed with the fixer about the same code, and phplint, whose syntax check both already do, are gone
+  (the check is now `PHP QA (php-cs-fixer, phpstan, markdownlint)`). Renovate is the one dependency updater
+  (composer, npm, GitHub Actions, the Windows build tools and the hash-pinned downloads); the Dependabot
+  config is gone and `./update-deps.sh` only reports what Renovate cannot see, the Windows PHP devel
+  packs and the vendored `gen/gen_stub.php`. The Windows GTK rebuild reads gvsbuild's recipe at a pinned
+  commit and installs meson and ninja with pip's hash checking.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.
