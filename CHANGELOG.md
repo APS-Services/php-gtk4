@@ -90,6 +90,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- A signal handler or callback that captures the object it is installed on
+  (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
+  ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from
+  an owner (a web view's find controller, a session's cookie manager) and objects GLib's worker threads
+  release. A `destroy` handler of a widget collected this way does not run: it went with the widget.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

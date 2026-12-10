@@ -446,6 +446,11 @@ void closure_reap_orphans() {
   }
 }
 
+// The callable `closure` (one of php_closure_new()'s) keeps.
+zval *php_closure_callable(GClosure *closure) {
+  return &reinterpret_cast<PhpClosure *>(closure)->callable;
+}
+
 // RSHUTDOWN: the callable goes now, the GClosure shell whenever its last holder drops it.
 void php_closure_release(GClosure *closure) {
   auto *pc = reinterpret_cast<PhpClosure *>(closure);

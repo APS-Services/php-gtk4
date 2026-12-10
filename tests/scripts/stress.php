@@ -401,6 +401,32 @@ for ($i = 0; $i < $rounds; $i++) {
     $row = $name = null;
 }
 
+// callables that capture their own owner: a cycle through C the collector frees (the handle's
+// get_gc reports them) - half of them collected here, half left for request shutdown
+for ($i = 0; $i < $rounds; $i++) {
+    $button = new GtkButton();
+    $button->connect('clicked', function () use ($button): void {
+        $button->set_label('clicked');
+    });
+    $area = new Gtk4\GtkDrawingArea();
+    $area->set_draw_func(function () use ($area, $button): void {
+        $button->set_label((string) $area->get_content_width());
+    });
+    $filter = null;
+    $filter = new Gtk4\GtkCustomFilter(function () use (&$filter): bool {
+        return $filter !== null;
+    });
+    // dispose emits `destroy`: not for a pair the collector frees, whose handler goes first
+    $button->connect('destroy', function () use ($button, &$keep): void {
+        $keep[] = $button;
+    });
+    $button->emit('clicked');
+    unset($button, $area, $filter);
+    if ($i % 2 === 0) {
+        gc_collect_cycles();
+    }
+}
+
 Gtk::set_exception_mode(ExceptionMode::Log);
 $app = new GtkApplication(null, 1 << 5);
 $app->connect('activate', function (GtkApplication $a): void {
