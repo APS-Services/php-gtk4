@@ -19,6 +19,8 @@ use Gtk4\GtkDrawingArea;
 use Gtk4\GtkFilter;
 use Gtk4\GtkFilterListModel;
 use Gtk4\GtkFilterMatch;
+use Gtk4\GtkListView;
+use Gtk4\GtkNoSelection;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkSorter;
 use Gtk4\GtkSortListModel;
@@ -28,6 +30,7 @@ use Gtk4\GtkWidget;
 use Gtk4\GtkWindow;
 use Gtk4\PhpValue;
 use PhpGtk4\Tests\Subclass\RecordingTextBuffer;
+use PhpGtk4\Tests\Subclass\SizeModel;
 
 /**
  * Every generated vfunc thunk and native vfunc_*() method (src/core/subtype, gen/gir.php): a
@@ -334,8 +337,7 @@ final class VfuncTest extends GtkTestCase
         // Zend refuses to run PHP while an exception is pending, so a thunk used to answer GTK
         // with the slot's default instead - and a GListModel that says "0 items" because PHP
         // happens to be unwinding leaves GtkListView's item manager holding rows GTK believes
-        // gone (an assertion in a GTK built with them, a silent leak in one without). The
-        // throw below unwinds through the dispose of the window, the list view and the model.
+        // gone (an assertion in a GTK built with them, a silent leak in one without).
         $buffer = new RecordingTextBuffer();
         $buffer->connect('insert-text', static function (): void {
             throw new \RuntimeException('from the handler');
@@ -353,6 +355,62 @@ final class VfuncTest extends GtkTestCase
         }
 
         self::assertContains('insert_text', $buffer->calls, 'the slot ran with the throwable pending');
+    }
+
+    /**
+     * An internal function threw, and releasing its argument disposes a list view whose dispose
+     * asks the PHP model for its size: the slot runs inside the calling user frame while that
+     * throw is not rethrown into it yet (core/error set_aside_exception(), what Zend does around a
+     * __destruct(); docs/DESIGN.md "Three places lean on the engine"). An earlier throw caught in
+     * the same frame and one the slot catches itself move the engine's notion of where the frame
+     * threw; the frame must still land in the right catch, once, with the right exception.
+     */
+    public function testASlotRunWhileACallIsTornDownLeavesTheThrowWhereItWas(): void
+    {
+        $model = new SizeModel();
+        $earlier = 0;
+        $reached = false;
+        try {
+            try {
+                throw new \DomainException('earlier, and caught');
+            } catch (\Throwable) {
+                $earlier++;
+            }
+            array_map(static function (): never {
+                throw new \LogicException('from the callback');
+            }, [new GtkListView(new GtkNoSelection($model), null)]);
+            $reached = true;
+        } catch (\LogicException $e) {
+            self::assertSame('from the callback', $e->getMessage());
+        }
+        self::assertFalse($reached, 'the statement after the throwing call did not run');
+        self::assertSame(1, $earlier, 'the earlier catch ran once, for its own throw');
+        self::assertGreaterThan(0, $model->asked, 'the slot ran while the call was torn down');
+    }
+
+    /** As above, but the slot throws too: its Throwable arrives, the callback's as its previous. */
+    public function testASlotThatThrowsWhileACallIsTornDownChainsTheThrowItInterrupted(): void
+    {
+        $model = new SizeModel();
+        $armedView = static function () use ($model): GtkListView {
+            $view = new GtkListView(new GtkNoSelection($model), null);
+            $model->fail = true;  // armed for the dispose, not for the construction
+
+            return $view;
+        };
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            array_map(static function (): never {
+                throw new \LogicException('from the callback');
+            }, [$armedView()]);
+            self::fail('array_map() was supposed to throw');
+        } catch (\UnexpectedValueException $e) {
+            self::assertSame('from the slot', $e->getMessage());
+            self::assertInstanceOf(\LogicException::class, $e->getPrevious());
+            self::assertSame('from the callback', $e->getPrevious()->getMessage());
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+        }
     }
 
     public function testApplications(): void

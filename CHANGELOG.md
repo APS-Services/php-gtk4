@@ -73,6 +73,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - The test suite waits for what it expects instead of for a fixed time: `GtkTestCase::pumpUntil()` runs the
   main loop until the condition holds, in place of sleeps, fixed pauses and iteration counts that were too
   short on a loaded runner, and of the dozen private copies of that loop the test classes had.
+- The check that every enum case and flags constant matches GTK's runs once when the module loads instead
+  of at the first request, and reads the values through the engine's enum table rather than the layout of
+  a constant's syntax tree, which PHP 8.6 had already changed once. A mismatch now stops PHP at startup.
 
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
@@ -148,6 +151,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   or tree callback runs (or the callback of a box bound to a model), a list model something listens to or
   wraps is off limits, also through a property write; models, filters and sorters the callback constructs
   itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before.
+- `connect()` with a handler only `__call` answers (`[$object, 'anything']`) no longer leaks memory with every
+  connection.
+
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

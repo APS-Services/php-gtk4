@@ -1,6 +1,5 @@
 #include "enums.h"
 
-#include <atomic>
 #include <unordered_map>
 
 namespace phpgtk {
@@ -36,12 +35,8 @@ void register_flags(GType type, zend_class_entry *ce) {
   flags_registry()[type] = ce;
 }
 
-// RINIT, once: compare every PHP case / constant value with the C enum / flags (see enums.h).
+// MINIT: compare every PHP case / constant value with the C enum / flags (see enums.h).
 void enums_verify() {
-  // Process-wide: internal class entries are shared by every ZTS thread, so one check serves
-  // all of them; atomic so two RINITs racing do not both run it.
-  static std::atomic<bool> done = false;
-  if (done.exchange(true)) return;
   for (const auto &[type, ce] : flags_registry()) {
     auto *klass = static_cast<GFlagsClass *>(g_type_class_ref(type));
     zend_string *key;
@@ -49,11 +44,16 @@ void enums_verify() {
     // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
     ZEND_HASH_FOREACH_STR_KEY_VAL(CE_CONSTANTS_TABLE(ce), key, const_zv) {
       auto *c = static_cast<zend_class_constant *>(Z_PTR_P(const_zv));
-      if (Z_TYPE(c->value) != IS_LONG) continue;
+      if (Z_TYPE(c->value) != IS_LONG) {
+        php_error_docref(nullptr, E_CORE_ERROR,
+                         "php-gtk4: %s::%s is not an int constant - unknown flags layout",
+                         ZSTR_VAL(ce->name), ZSTR_VAL(key));
+        continue;
+      }
       const zend_long v = Z_LVAL(c->value);
       if (v != 0 && g_flags_get_first_value(klass, static_cast<guint>(v)) == nullptr) {
         php_error_docref(
-            nullptr, E_ERROR, "php-gtk4: %s::%s = %ld is not a value of the C flags %s",
+            nullptr, E_CORE_ERROR, "php-gtk4: %s::%s = %ld is not a value of the C flags %s",
             ZSTR_VAL(ce->name), ZSTR_VAL(key), static_cast<long>(v), g_type_name(type));
       }
     }
@@ -62,40 +62,33 @@ void enums_verify() {
   }
   for (const auto &[type, ce] : registry()) {
     auto *klass = static_cast<GEnumClass *>(g_type_class_ref(type));
-    zend_string *key;
-    zval *case_zv;
+    // The backed-enum table (value -> case name) that zend_enum_add_case() fills: the values
+    // without a case object and without the constant AST, whose layout changes between PHP
+    // minors (8.6 added the case id). Every bound enum is int-backed; anything else is a layout
+    // this code does not know: stop rather than verify nothing.
+    HashTable *values = zend_class_backed_enum_table(ce);
+    if (values == nullptr || zend_hash_num_elements(values) == 0) {
+      php_error_docref(nullptr, E_CORE_ERROR,
+                       "php-gtk4: %s has no int-backed cases - unknown enum layout",
+                       ZSTR_VAL(ce->name));
+      continue;
+    }
+    zend_ulong v = 0;
+    zend_string *key = nullptr;
+    zval *name = nullptr;
     // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
-    ZEND_HASH_FOREACH_STR_KEY_VAL(CE_CONSTANTS_TABLE(ce), key, case_zv) {
-      auto *c = static_cast<zend_class_constant *>(Z_PTR_P(case_zv));
-      if (!(ZEND_CLASS_CONST_FLAGS(c) & ZEND_CLASS_CONST_IS_CASE)) continue;
-      // Read the backing value from the constant AST instead of materialising the
-      // case object (which would consume object handles before user code runs).
-      zval *value = nullptr;
-      if (Z_TYPE(c->value) == IS_CONSTANT_AST) {
-        // The backing value is the last child: [class, name, value] up to PHP 8.5, [class,
-        // case id, name, value] from 8.6. The node kind carries its child count.
-        constexpr int value_child = (ZEND_AST_CONST_ENUM_INIT >> ZEND_AST_NUM_CHILDREN_SHIFT) - 1;
-        zend_ast *ast = Z_ASTVAL(c->value);
-        if (ast->kind == ZEND_AST_CONST_ENUM_INIT && ast->child[value_child] != nullptr) {
-          value = zend_ast_get_zval(ast->child[value_child]);
-        }
-      } else if (Z_TYPE(c->value) == IS_OBJECT) {
-        value = zend_enum_fetch_case_value(Z_OBJ(c->value));
-      }
-      // Every bound enum is int-backed. Anything else is an engine layout this code does not
-      // know (8.6 moved the value, and the old index read the case name's pointer as a number):
-      // stop rather than verify nothing.
-      if (value == nullptr || Z_TYPE_P(value) != IS_LONG) {
-        php_error_docref(nullptr, E_ERROR,
-                         "php-gtk4: cannot read the value of %s::%s - unknown enum case layout",
-                         ZSTR_VAL(ce->name), ZSTR_VAL(key));
+    ZEND_HASH_FOREACH_KEY_VAL(values, v, key, name) {
+      if (key != nullptr || Z_TYPE_P(name) != IS_STRING) {
+        php_error_docref(nullptr, E_CORE_ERROR,
+                         "php-gtk4: %s has a case that is not int-backed - unknown enum layout",
+                         ZSTR_VAL(ce->name));
         continue;
       }
-      const zend_long v = Z_LVAL_P(value);
-      if (g_enum_get_value(klass, static_cast<gint>(v)) == nullptr) {
-        php_error_docref(nullptr, E_ERROR, "php-gtk4: %s::%s = %ld does not exist in the C enum %s",
-                         ZSTR_VAL(ce->name), ZSTR_VAL(key), static_cast<long>(v),
-                         g_type_name(type));
+      const auto value = static_cast<zend_long>(v);
+      if (g_enum_get_value(klass, static_cast<gint>(value)) == nullptr) {
+        php_error_docref(
+            nullptr, E_CORE_ERROR, "php-gtk4: %s::%s = %ld does not exist in the C enum %s",
+            ZSTR_VAL(ce->name), Z_STRVAL_P(name), static_cast<long>(value), g_type_name(type));
       }
     }
     ZEND_HASH_FOREACH_END();
