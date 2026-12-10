@@ -1001,4 +1001,72 @@ final class ArgumentGuardTest extends GtkTestCase
         $this->expectException(\ValueError::class);
         $tabs->get_tab(-1);
     }
+
+    /**
+     * A wrapping list model whose source is itself, or a model built on it, hung GTK
+     * (SequenceSweepTest proves the hang in a child process); an ordinary pipeline still connects.
+     */
+    public function testAListModelCannotBeItsOwnSource(): void
+    {
+        $store = new \Gtk4\GtkStringList(['a', 'b']);
+        $sort = new \Gtk4\GtkSortListModel(null, null);
+        $filter = new \Gtk4\GtkFilterListModel($sort, null);
+        $selection = new \Gtk4\GtkMultiSelection($filter);
+        $sort->set_model($store);
+        $selection->model = $filter;
+        self::assertSame(2, $selection->get_n_items(), 'selection(filter(sort(store))) is a pipeline');
+
+        foreach ([$sort, $filter, $selection] as $wrapping) {
+            try {
+                $sort->set_model($wrapping);
+                self::fail('set_model() took ' . $wrapping::class . ', which is built on the model itself');
+            } catch (\ValueError $e) {
+                self::assertStringContainsString('must not be this model or a model built on it', $e->getMessage());
+            }
+            try {
+                $sort->model = $wrapping;
+                self::fail('the model property took ' . $wrapping::class . ', which is built on the model itself');
+            } catch (\Throwable $e) {   // a property write: no @throws for PHPStan to see
+                self::assertInstanceOf(\ValueError::class, $e, $e->getMessage());
+                self::assertStringContainsString('must not be this', $e->getMessage());
+            }
+        }
+        self::assertSame($store, $sort->get_model(), 'a refused model changes nothing');
+    }
+
+    /** The same for an accessible parent: the object itself or one of its descendants is a cycle. */
+    public function testAnAccessibleParentIsNoDescendant(): void
+    {
+        $box = new GtkBox(GtkOrientation::Vertical, 0);
+        $button = new GtkButton();
+        $box->append($button);
+        $other = new GtkButton();
+        $other->set_accessible_parent($box, null);   // an ordinary parent is taken
+
+        foreach ([$box, $button] as $descendant) {
+            try {
+                $box->set_accessible_parent($descendant, null);
+                self::fail('set_accessible_parent() took the object itself or its descendant');
+            } catch (\ValueError $e) {
+                self::assertStringContainsString(
+                    'must not be this object or one of its accessible descendants',
+                    $e->getMessage(),
+                );
+            }
+        }
+    }
+
+    /** GLib asserts that the dbus-daemon it spawns started: where there is none, up() refuses. */
+    public function testATestBusNeedsADaemonToStart(): void
+    {
+        $bus = new \Gtk4\GTestDBus(\Gtk4\GTestDBusFlags::NONE);
+        putenv('G_TEST_DBUS_DAEMON=/nonexistent/dbus-daemon');
+        try {
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage('there is no dbus-daemon to start');
+            $bus->up();
+        } finally {
+            putenv('G_TEST_DBUS_DAEMON');
+        }
+    }
 }
