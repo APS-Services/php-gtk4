@@ -34,6 +34,22 @@ void drop_weak(Handler &h) {
 std::unordered_map<gpointer, Notified> &notified() {
   return GTK4_G(notified);
 }
+// teardown_callables_of()'s index: every reported callable under the GObject that keeps it.
+std::unordered_map<GObject *, std::vector<zval *>> &owned() {
+  return GTK4_G(owned_callables);
+}
+// `owner` keeps `callable` from now on.
+void own(GObject *owner, zval *callable) {
+  if (callable != nullptr) owned()[owner].push_back(callable);
+}
+// ... and no longer does (the closure or Callback is going, or teardown took it).
+void disown(GObject *owner, zval *callable) {
+  if (callable == nullptr) return;
+  const auto it = owned().find(owner);
+  if (it == owned().end()) return;
+  std::erase(it->second, callable);
+  if (it->second.empty()) owned().erase(it);
+}
 }  // namespace
 
 // Called by connect(): remember a closure until its finalize notifier untracks it.
@@ -45,7 +61,12 @@ void teardown_track_closure(GClosure *closure, GObject *instance, gulong handler
   }
   Handler &h = closures()[closure];  // an orphan's stale entry at this address: its weak ref goes
   drop_weak(h);
-  h = {.instance = instance, .id = handler_id, .weak = weak};
+  disown(h.instance, h.callable);
+  // Not for a threaded instance (its closure may be finalized on GLib's worker thread) nor for
+  // GtkBuilder's closures, which have no instance to report them.
+  zval *callable = weak == nullptr && instance != nullptr ? php_closure_callable(closure) : nullptr;
+  h = {.instance = instance, .id = handler_id, .weak = weak, .callable = callable};
+  own(instance, callable);
 }
 
 // Called by the closure finalize notifier.
@@ -53,6 +74,7 @@ void teardown_untrack_closure(GClosure *closure) {
   const auto it = closures().find(closure);
   if (it == closures().end()) return;
   drop_weak(it->second);
+  disown(it->second.instance, it->second.callable);
   closures().erase(it);
 }
 
@@ -62,6 +84,7 @@ void teardown_untrack_closure(GClosure *closure, gulong handler_id) {
   const auto it = closures().find(closure);
   if (it == closures().end() || it->second.id != handler_id) return;
   drop_weak(it->second);
+  disown(it->second.instance, it->second.callable);
   closures().erase(it);
 }
 
@@ -82,18 +105,57 @@ bool teardown_tracks_source(guint source_id) {
 
 // Called by the installing method (set_draw_func, set_filter_func, ...).
 void teardown_track_notified(gpointer key, GObject *owner, void (*clear)(GObject *)) {
-  notified()[key] = {.owner = owner, .clear = clear, .clear_keyed = nullptr};
+  notified()[key] = {.owner = owner, .clear = clear, .clear_keyed = nullptr, .callable = nullptr};
+}
+
+// The same for a Callback, whose callable the owner's handle reports to the collector.
+void teardown_track_notified(Callback *cb, GObject *owner, void (*clear)(GObject *)) {
+  notified()[cb] = {
+      .owner = owner, .clear = clear, .clear_keyed = nullptr, .callable = &cb->callable};
+  own(owner, &cb->callable);
 }
 
 // As teardown_track_notified() for an owner with several callables (see teardown.h).
 void teardown_track_notified_keyed(gpointer key, GObject *owner,
                                    void (*clear)(GObject *, gpointer)) {
-  notified()[key] = {.owner = owner, .clear = nullptr, .clear_keyed = clear};
+  notified()[key] = {.owner = owner, .clear = nullptr, .clear_keyed = clear, .callable = nullptr};
 }
 
 // Called by the callable's destroy notify.
 void teardown_untrack_notified(gpointer key) {
-  notified().erase(key);
+  const auto it = notified().find(key);
+  if (it == notified().end()) return;
+  disown(it->second.owner, it->second.callable);
+  notified().erase(it);
+}
+
+// Asked by the owner handle's get_gc (core/object).
+const std::vector<zval *> *teardown_callables_of(GObject *owner) {
+  const auto it = owned().find(owner);
+  return it == owned().end() ? nullptr : &it->second;
+}
+
+// Called by the handle's free_obj when the collector frees it (core/object). The entries are
+// collected first: a disconnect or clear runs the finalize/destroy notify, which untracks.
+void teardown_drop_callables_of(GObject *owner) {
+  if (!owned().contains(owner)) return;
+  // shortcut: scans both registries, once per collected handle that reported callables; index
+  // handler ids and keys by owner if a profile ever shows this scan.
+  std::vector<gulong> handlers;
+  for (const auto &[closure, h] : closures()) {
+    if (h.instance == owner && h.callable != nullptr) handlers.push_back(h.id);
+  }
+  for (const gulong id : handlers) {
+    if (g_signal_handler_is_connected(owner, id)) g_signal_handler_disconnect(owner, id);
+  }
+  std::vector<gpointer> keys;
+  for (const auto &[key, n] : notified()) {
+    if (n.owner == owner && n.callable != nullptr) keys.push_back(key);
+  }
+  for (const gpointer key : keys) {
+    const auto it = notified().find(key);  // an earlier clear may have taken this one along
+    if (it != notified().end()) it->second.clear(owner);
+  }
 }
 
 // RSHUTDOWN: disconnect every live handler, destroy every armed source, clear every
@@ -106,6 +168,7 @@ void teardown_request() {
   while (!closures().empty()) {
     auto [closure, h] = *closures().begin();
     closures().erase(closure);  // in case the disconnect does not finalize it right away
+    disown(h.instance, h.callable);
     if (h.weak != nullptr) {
       // a threaded instance: GLib's worker may have finalized it already, or be about to
       auto *alive = static_cast<GObject *>(g_weak_ref_get(h.weak));
@@ -135,6 +198,7 @@ void teardown_request() {
   while (!notified().empty()) {
     const auto [key, n] = *notified().begin();
     notified().erase(key);
+    disown(n.owner, n.callable);
     if (n.clear_keyed != nullptr) {
       n.clear_keyed(n.owner, key);  // runs (or defers) the destroy notify
     } else {
