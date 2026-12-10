@@ -79,6 +79,10 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - Freeing a handle, and the cycle collector visiting one, no longer walks every handle that holds its owner
   (a stack's pages, a widget's child from `get_first_child()`): an application that kept many of them made
   `gc_collect_cycles()` quadratic. Owners keep their dependents in an index now.
+- Contributor tooling: the signals `emit()` refuses, and the arguments it checks for a class handler, are a
+  table in `gen/gir/config.php` (`EMIT_GUARDS`) the generator turns into `src/gen_emit_guards.h`, instead of
+  rules written into `src/core/gsignal.cpp`. A rule naming a signal or argument GIR does not have stops the
+  generator. What `emit()` refuses is unchanged.
 
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
