@@ -180,7 +180,7 @@ final class RobustnessTest extends GtkTestCase
      * Only those two forms are understood, and anything else is a typo rather than a licence to
      * ignore the line - so it fails loudly.
      */
-    private static function conditionHolds(string $condition): bool
+    public static function conditionHolds(string $condition): bool
     {
         if (preg_match('/^gtk>=(\d+)\.(\d+)$/', $condition, $m) !== 1) {
             self::fail(sprintf(
@@ -978,7 +978,8 @@ final class RobustnessTest extends GtkTestCase
         $this->addToAssertionCount(1);  // survived every hostile value
     }
 
-    private static function validValueFor(\ReflectionParameter $p): mixed
+    /** A value of $p's type that the method takes: SequenceSweepTest fills the other positions with it too. */
+    public static function validValueFor(\ReflectionParameter $p): mixed
     {
         $t = $p->getType();
         $name = $t instanceof ReflectionNamedType ? $t->getName() : 'mixed';

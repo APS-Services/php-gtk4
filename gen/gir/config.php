@@ -382,6 +382,15 @@ const PARAM_VALIDATORS = [
  * in the wrong state for the call (CLAUDE.md's vocabulary).
  */
 const SELF_PRECONDITIONS = [
+    // On a destroyed X11 surface both reach the server with its gone window: GDK's X error handler
+    // then ended the process (SequenceSweepTest, `GdkSurface::request_layout#after-destroy` and
+    // `GdkToplevelObject::lower#after-destroy`). Every other GdkSurface/GdkToplevel method survives it.
+    'gdk_surface_request_layout' => ['gdk_surface_is_destroyed(self) == FALSE', 'the surface is destroyed'],
+    'gdk_toplevel_lower' => ['gdk_surface_is_destroyed(GDK_SURFACE(self)) == FALSE', 'the surface is destroyed'],
+    // GLib asserts that the dbus-daemon it spawns started (SequenceSweepTest, `GTestDBus::up#twice`
+    // on Windows, which has none)
+    'g_test_dbus_up' => ['phpgtk::test_dbus_daemon_found()',
+        'there is no dbus-daemon to start - put one on PATH or name it in G_TEST_DBUS_DAEMON'],
     // the stream has to be closed before its buffer can be taken away from it
     'g_memory_output_stream_steal_as_bytes' => ['g_output_stream_is_closed(G_OUTPUT_STREAM(self)) == TRUE',
         'the stream is still open - close() it before taking its bytes'],
@@ -483,6 +492,15 @@ const NEEDS_DISPLAY = [
 ];
 
 /**
+ * The ARG_PRECONDITIONS entry of a wrapping list model's set_model(): its own source, directly or
+ * through the models it wraps, is a cycle GTK follows without a check - it hung
+ * (SequenceSweepTest, `<class>::set_model#self`). The `model` property write is refused the same
+ * way (core/action, property_write_allowed()).
+ */
+const MODEL_WITHOUT_CYCLE = [[1, 'model_o == nullptr || !phpgtk::model_reaches(model_o, G_OBJECT(self))',
+    'must not be this model or a model built on it']];
+
+/**
  * Preconditions over the *arguments* GLib asserts with g_return_if_fail() after the type check -
  * a position past the end, a minimum above the maximum, a name nothing answers to - as
  * `<C identifier>` -> a list of [argument number, the C predicate that has to hold, the
@@ -494,8 +512,14 @@ const NEEDS_DISPLAY = [
 const ARG_PRECONDITIONS = [
     // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
     // parent is a CRITICAL and sets nothing.
-    'gtk_accessible_set_accessible_parent' => [[2, 'next_sibling_o == nullptr || parent_o != nullptr',
-        'must be null when argument #1 ($parent) is null']],
+    // An accessible parent that is the object itself hung GTK, which walks the parents without a
+    // cycle check (SequenceSweepTest, `GtkStackPage::set_accessible_parent#self`); one of its
+    // accessible descendants closes the same cycle a step later.
+    'gtk_accessible_set_accessible_parent' => [
+        [1, 'parent_o == nullptr || !phpgtk::accessible_reaches(GTK_ACCESSIBLE(parent_o), self)',
+            'must not be this object or one of its accessible descendants'],
+        [2, 'next_sibling_o == nullptr || parent_o != nullptr', 'must be null when argument #1 ($parent) is null'],
+    ],
     // gtk_named_action_constructed() asserts a non-empty name with g_assert(): a Gtk-ERROR that
     // ends the process, not a CRITICAL.
     'gtk_named_action_new' => [[1, 'ZSTR_LEN(name) > 0', 'must not be empty']],
@@ -662,6 +686,12 @@ const ARG_PRECONDITIONS = [
     'gtk_list_view_scroll_to' => [[1, 'gtk_list_view_get_model(self) != nullptr && '
         . 'pos < g_list_model_get_n_items(G_LIST_MODEL(gtk_list_view_get_model(self)))',
         'must be the position of an item']],
+    // A wrapping list model as its own source, directly or through the models it wraps.
+    'gtk_filter_list_model_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_sort_list_model_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_single_selection_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_multi_selection_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_no_selection_set_model' => MODEL_WITHOUT_CYCLE,
     'gtk_string_list_remove' => [[1, 'position < g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must be the position of a string']],
     'gtk_string_list_splice' => [[2, 'position + n_removals <= g_list_model_get_n_items(G_LIST_MODEL(self))',

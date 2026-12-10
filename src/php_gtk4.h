@@ -306,6 +306,50 @@ inline bool has_boolean_property(GObject *object, const char *property) {
   return spec != nullptr && spec->value_type == G_TYPE_BOOLEAN;
 }
 
+// Whether `model` is `self` or wraps it, through the `model` of the list models that wrap
+// another (a filter, sort or selection model): as `self`'s own model, GTK followed the cycle
+// forever.
+inline bool model_reaches(GObject *model, GObject *self) {
+  GObject *at = model != nullptr ? G_OBJECT(g_object_ref(model)) : nullptr;
+  while (at != nullptr && at != self) {
+    GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(at), "model");
+    GObject *inner = nullptr;
+    if (spec != nullptr && (spec->flags & G_PARAM_READABLE) != 0 &&
+        g_type_is_a(spec->value_type, G_TYPE_LIST_MODEL) == TRUE) {
+      g_object_get(at, "model", &inner, nullptr);  // transfer full
+    }
+    g_object_unref(at);
+    at = inner;
+  }
+  if (at == nullptr) return false;
+  g_object_unref(at);
+  return true;
+}
+
+// Whether g_test_dbus_up() finds the dbus-daemon it spawns (G_TEST_DBUS_DAEMON, else the one on
+// PATH): it asserts the spawn worked and ended the process where there is none (Windows).
+inline bool test_dbus_daemon_found() {
+  const char *daemon = g_getenv("G_TEST_DBUS_DAEMON");
+  gchar *path = g_find_program_in_path(daemon != nullptr ? daemon : "dbus-daemon");
+  const bool found = path != nullptr;
+  g_free(path);
+  return found;
+}
+
+// Whether `accessible` is `self` or has it as an accessible ancestor: as `self`'s accessible
+// parent, GTK walked the cycle forever.
+inline bool accessible_reaches(GtkAccessible *accessible, GtkAccessible *self) {
+  GtkAccessible *at = accessible != nullptr ? GTK_ACCESSIBLE(g_object_ref(accessible)) : nullptr;
+  while (at != nullptr && at != self) {
+    GtkAccessible *parent = gtk_accessible_get_accessible_parent(at);  // transfer full
+    g_object_unref(at);
+    at = parent;
+  }
+  if (at == nullptr) return false;
+  g_object_unref(at);
+  return true;
+}
+
 // A flags value must be a combination of the type's own bits: GLib otherwise rejects the
 // whole assignment with a CRITICAL and carries on with the default, telling PHP nothing.
 inline bool check_flags(GType type, zend_long bits, uint32_t arg) {

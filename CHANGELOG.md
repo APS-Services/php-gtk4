@@ -123,6 +123,16 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
   the next thing to take the selection (another label, a web view copying text) crashed the process, at a
   point far from the label.
+- Calls that hung or ended the process are refused instead. `set_model()` on a `GtkFilterListModel`,
+  `GtkSortListModel`, `GtkSingleSelection`, `GtkMultiSelection` or `GtkNoSelection` with the model itself or a
+  model built on it, and the same `model` property write, are a `ValueError`, and so is
+  `set_accessible_parent()` with the object itself or one of its accessible descendants (GTK followed the
+  cycle forever). `GdkSurface::request_layout()` and `GdkToplevel::lower()` on a destroyed surface are a
+  `LogicException` (GDK ended the process on the X error), and so is `GTestDBus::up()` where there is no
+  `dbus-daemon` to start (GLib ended the process, on Windows always). A new test, `SequenceSweepTest`, found
+  them: it calls every method with the object itself and with an object holding it, every argument-less method
+  twice and after a finishing call, and every parser with deeply nested input.
+
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

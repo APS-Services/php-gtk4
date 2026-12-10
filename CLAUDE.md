@@ -258,7 +258,9 @@ only as true as the code behind it, and every new element is checked against the
 - **A value PHP can build must not end the process.** Unbounded recursion, a state precondition
   GLib enforces with an abort — guard it (`gen/overrides`) or refuse the member
   (`gen/skip.txt`), with the reason. `RobustnessTest` sweeps every method with hostile values of
-  the right type and `ArgumentGuardTest` pins the individual cases.
+  the right type, `SequenceSweepTest` with the object itself or one holding it, twice in a row, after a
+  finishing call and with deeply nested parser input (in child processes; what an open fix covers is
+  pinned in `tests/sequence-crashes.txt`), and `ArgumentGuardTest` pins the individual cases.
 
 ## Tests
 

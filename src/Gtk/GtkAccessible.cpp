@@ -346,8 +346,14 @@ ZEND_METHOD(Gtk4_GtkAccessible, set_accessible_parent) {
     next_sibling_o = unwrap(next_sibling, GTK_TYPE_ACCESSIBLE);
     if (next_sibling_o == nullptr) RETURN_THROWS();
   }
-  const bool precondition_0 = next_sibling_o == nullptr || parent_o != nullptr;
+  const bool precondition_0 =
+      parent_o == nullptr || !phpgtk::accessible_reaches(GTK_ACCESSIBLE(parent_o), self);
   if (!precondition_0) {
+    zend_argument_value_error(1, "must not be this object or one of its accessible descendants");
+    RETURN_THROWS();
+  }
+  const bool precondition_1 = next_sibling_o == nullptr || parent_o != nullptr;
+  if (!precondition_1) {
     zend_argument_value_error(2, "must be null when argument #1 ($parent) is null");
     RETURN_THROWS();
   }
