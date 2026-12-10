@@ -25,7 +25,7 @@ final class GtkInstancesTest extends GtkTestCase
      * them, so a gap cannot open without this number going up in the same diff, with its reason
      * next to it; a gap closed brings it down.
      */
-    private const SKIP_BUDGET = 41;
+    private const SKIP_BUDGET = 40;
 
     public function testTheSweepsSkipNoMoreThanTheirBudget(): void
     {
