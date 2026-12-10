@@ -102,6 +102,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- `parent::vfunc_get_item_link()` and `parent::vfunc_get_item_attribute_value()` from a `GMenu` subclass, and
+  `parent::vfunc_insert_text()` from a `GtkEntryBuffer` subclass, throw a `ValueError` for an item index
+  outside the menu or a position past the end of the text. They read past the menu's items or the text
+  and ended the process; the public methods check the index (`GMenuModel`) or clamp the position
+  (`GtkEntryBuffer`).
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

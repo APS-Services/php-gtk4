@@ -361,6 +361,13 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attribute_value) {
     }
     expected_type_t = g_variant_type_new(ZSTR_VAL(expected_type));
   }
+  const bool precondition_0 =
+      item_index >= 0 && klass->get_n_items != nullptr && item_index < klass->get_n_items(self);
+  if (!precondition_0) {
+    if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+    zend_argument_value_error(1, "must be the index of an item of the menu");
+    RETURN_THROWS();
+  }
   if (klass->get_item_attribute_value == nullptr) {
     if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
     RETURN_NULL();
@@ -401,6 +408,12 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_link) {
   auto *klass = G_MENU_MODEL_CLASS(subtype_native_class(G_OBJECT(self)));
   if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(link, 2)) RETURN_THROWS();
+  const bool precondition_0 =
+      item_index >= 0 && klass->get_n_items != nullptr && item_index < klass->get_n_items(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must be the index of an item of the menu");
+    RETURN_THROWS();
+  }
   if (klass->get_item_link == nullptr) {
     RETURN_NULL();
   }

@@ -37,6 +37,7 @@ What is here, by the rule above:
 | `error-rethrow-fatal`, `error-rethrow-mainloop` | a Throwable that escapes, and the exit code it leaves |
 | `shutdown-teardown`, `shutdown-subtype`, `shutdown-io-watch`, `shutdown-borrowed-owner` | what request shutdown does with closures, a live PHP subclass, an armed I/O watch and a handle that holds its owner |
 | `variant-recursion-guard` | two inputs that used to be a SIGSEGV |
+| `vfunc-native-index-bounds` | native `vfunc_*()` calls with an index outside the menu or text, which used to be a SIGSEGV or an abort |
 | `application-run-argv-tostring` | a GLib warning raised while an exception is pending, which Zend never hands to a PHP error handler |
 | `init-no-display`, `widget-no-display`, `widget-display-from-application`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--`, on no display at all, or on who opens it |
 | `debug-info-boxed` | `var_dump()` output of a handle |

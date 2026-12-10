@@ -510,6 +510,11 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, vfunc_insert_text) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(chars, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(n_chars, 3)) RETURN_THROWS();
+  const bool precondition_0 = klass->get_length != nullptr && position <= klass->get_length(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must be a position in the text, from 0 to its length");
+    RETURN_THROWS();
+  }
   if (klass->insert_text == nullptr) {
     RETURN_LONG(0);
   }

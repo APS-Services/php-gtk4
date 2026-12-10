@@ -488,8 +488,11 @@ const NEEDS_DISPLAY = [
  * `<C identifier>` -> a list of [argument number, the C predicate that has to hold, the
  * ValueError's wording]. The predicate sees every parsed parameter by its name (a `zend_long`,
  * a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`) and `self`.
- * Every line retired an entry from tests/robustness-criticals.txt; GTK's own assertion, which the
- * pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors.
+ * Every C function's line retired an entry from tests/robustness-criticals.txt; GTK's own
+ * assertion, which the pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors. A
+ * native `vfunc_<slot>()` (what `parent::` chains to) is keyed `<Ns>.<Type>.vfunc_<slot>` and also
+ * sees `klass`, the native class struct: it calls the slot directly, past the bounds the public
+ * method's C function checks or clamps, so its line guards an unchecked read, not an assertion.
  */
 const ARG_PRECONDITIONS = [
     // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
@@ -700,6 +703,20 @@ const ARG_PRECONDITIONS = [
         'is not the name of a mark in this buffer']],
     'gtk_text_view_set_gutter' => [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',
         'must be one of the four border windows (Left, Right, Top, Bottom)']],
+    // GMenu's slots index its item array unchecked: past the end the link query read beyond it
+    // (SIGSEGV) and the attribute query reached g_assert_not_reached() (an abort). The public
+    // methods check the index (gen/overrides/Gio.MenuModel.cpp); the native slots did not.
+    'Gio.MenuModel.vfunc_get_item_link' => [[1,
+        'item_index >= 0 && klass->get_n_items != nullptr && item_index < klass->get_n_items(self)',
+        'must be the index of an item of the menu']],
+    'Gio.MenuModel.vfunc_get_item_attribute_value' => [[1,
+        'item_index >= 0 && klass->get_n_items != nullptr && item_index < klass->get_n_items(self)',
+        'must be the index of an item of the menu']],
+    // gtk_entry_buffer_insert_text() clamps the position to the length; the native slot inserted
+    // at a position past the end of its text (SIGSEGV)
+    'Gtk.EntryBuffer.vfunc_insert_text' => [[1,
+        'klass->get_length != nullptr && position <= klass->get_length(self)',
+        'must be a position in the text, from 0 to its length']],
 ];
 
 /**
