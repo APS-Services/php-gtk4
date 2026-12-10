@@ -161,6 +161,8 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   `get_width()`, `get_paper_width()`, ...) and `GtkPaperSize::set_size()` refuse `GtkUnit::None` with a
   `ValueError`, as the other length setters already did: GTK has no unit to convert with, warned and took
   the length as points.
+- `parent::vfunc_insert_text()` from a `GtkEntryBuffer` subclass throws a `ValueError` for a position past the
+  end of the text. It inserted past the text and ended the process; the public method clamps the position.
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

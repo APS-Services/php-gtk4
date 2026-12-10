@@ -582,8 +582,9 @@ const NEEDS_DISPLAY = [
  * Preconditions over the *arguments* GLib asserts with g_return_if_fail() after the type check -
  * a position past the end, a minimum above the maximum, a name nothing answers to - as
  * `<C identifier>` (or `klass-><slot>` for the native `vfunc_<slot>()` of a class-struct slot, which
- * every class struct with that slot gets) -> a list of [argument number, the C predicate that has
- * to hold, the ValueError's wording]. The predicate sees every parsed parameter by its name (a
+ * every class struct with that slot gets, or `<Ns>.<Type>.vfunc_<slot>` for one class's alone, which
+ * wins: GtkTextBuffer and GtkEntryBuffer both have an `insert_text` slot) -> a list of [argument
+ * number, the C predicate that has to hold, the ValueError's wording]. The predicate sees every parsed parameter by its name (a
  * `zend_long`, a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`)
  * and `self`, in a native vfunc also `klass` (the native class struct). Most lines retired an entry
  * from tests/robustness-criticals.txt and mirror GTK's own assertion, which the pin report
@@ -863,6 +864,11 @@ const ARG_PRECONDITIONS = [
         'is not the name of a mark in this buffer']],
     'gtk_text_view_set_gutter' => [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',
         'must be one of the four border windows (Left, Right, Top, Bottom)']],
+    // gtk_entry_buffer_insert_text() clamps the position to the length; the native slot inserted
+    // at a position past the end of its text (SIGSEGV)
+    'Gtk.EntryBuffer.vfunc_insert_text' => [[1,
+        'klass->get_length != nullptr && position <= klass->get_length(self)',
+        'must be a position in the text, from 0 to its length']],
 ];
 
 /**

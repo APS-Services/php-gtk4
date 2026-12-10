@@ -797,7 +797,12 @@ trait EmitsClasses
             }
             array_push($released, ...$own);
         }
-        $preconditions = ARG_PRECONDITIONS[$f->cid] ?? [];
+        // a native vfunc_<slot>()'s cid (klass-><slot>) is the same in every class with that slot:
+        // `<Ns>.<Type>.vfunc_<slot>` names one class's
+        $typeKey = $n->qname() . '.' . $f->name;
+        $preconditionKey = str_starts_with($f->cid, 'klass->') && isset(ARG_PRECONDITIONS[$typeKey])
+            ? $typeKey : $f->cid;
+        $preconditions = ARG_PRECONDITIONS[$preconditionKey] ?? [];
         // GtkUnit::None is no unit to convert a length with: GTK warns "Unsupported unit" and goes
         // on in points. A print operation's set_unit() is no conversion, and None its default.
         foreach ($visible as $i => ['phpType' => $type, 'phpName' => $name]) {
