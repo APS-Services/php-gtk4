@@ -5,13 +5,19 @@
  * GIR takes an error callback next to the bytes; the first error it reports (line, column,
  * message) is what the ValueError says, so nothing has to be wired up to find out why a
  * `.node` file did not load.
+ *
+ * Text that nests blocks (`{`, `(`, `[`) more than 256 deep is a ValueError before GSK reads it:
+ * its parser recurses once per level and deep enough nesting ran it off the C stack. So is text
+ * ending in an incomplete UTF-8 character, which the parser read past the end over. A texture or
+ * font the text names by any URL but `data:` is read by GSK itself, with no such check.
  */
 ZEND_METHOD(Gtk4_GskRenderNode, deserialize) {
   zend_string *text;
   ZEND_PARSE_PARAMETERS_START(1, 1)
   Z_PARAM_STR(text)
   ZEND_PARSE_PARAMETERS_END();
-  GBytes *bytes = g_bytes_new(ZSTR_VAL(text), ZSTR_LEN(text));
+  GBytes *bytes = css_bytes(text, 1);
+  if (bytes == nullptr) RETURN_THROWS();
   std::string first;
   GskRenderNode *node = gsk_render_node_deserialize(bytes, parse_error, &first);
   g_bytes_unref(bytes);

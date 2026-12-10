@@ -272,6 +272,28 @@ inline bool is_detailed_action(const char *name) {
   return ok;
 }
 
+// The deepest nesting of blocks - `(`, a function's `name(`, `[`, `{` - that CSS-syntax text may
+// have before GTK parses it: a stylesheet (GtkCssProvider) or a serialized render node
+// (GskRenderNode::deserialize()). GTK's parser recurses once per level and has no limit of its own,
+// so text nested deeply enough ran it off the C stack. Measured with GTK 4.18 on Linux: calc()
+// crashed between 10 000 and 20 000 levels on the main thread's 8 MB stack and between 2 000 and
+// 5 000 inside a Fiber's default 2 MB one (`fiber.stack_size`; a smaller one crashes sooner),
+// nested render nodes between 20 000 and 40 000, and 5 000 and 10 000. Stylesheets nest a handful
+// of levels and a window's node tree, by estimate, well under a hundred, so 256 should refuse no
+// real input and leaves at least an eightfold margin inside a default Fiber. The ValueError's
+// wording repeats the number (gen/gir/config.php ARG_PRECONDITIONS; CssTest pins it).
+inline constexpr std::size_t max_css_nesting = 256;
+
+// `text` as the bytes GTK's CSS parser (a stylesheet, a render node) is handed, or nullptr with a
+// ValueError naming argument `arg` (core/css.cpp). Refused: text nested deeper than
+// max_css_nesting, read the way GTK's tokenizer reads it (a bracket inside a string, a comment, an
+// escape or an unquoted url() is none), and text ending in a cut-off UTF-8 sequence, which GTK's
+// tokenizer steps past the end of its buffer over and then never finds the end again. A NUL
+// follows the bytes in memory: the tokenizer peeks at the byte after the last in three places.
+// GdkRGBA::parse() and GskTransform::parse() use the same parser but did not crash on text nested
+// 100 000 deep (bare brackets and calc(), GTK 4.18), so they are not checked.
+GBytes *css_bytes(const zend_string *text, uint32_t arg);
+
 // A widget needs GTK's default display: GTK computes its initial style from the default
 // GtkSettings, which is NULL without one - a SIGSEGV, not a CRITICAL. There is none before
 // Gtk::init(), nor after one that returned false (gtk_is_initialized() is true even then);

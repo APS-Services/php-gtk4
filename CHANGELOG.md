@@ -108,6 +108,14 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   clang-format skips instead of ending `ci.sh` without a message, the compiler warning gate builds in the C
   locale (a localized gcc no longer slips past it), and `gen/gir.php` refuses to write unformatted C++ when
   it finds no clang-format. `cpp-lint.yml` pins clang-format 20 for the generator gate too.
+- CSS nested more than 256 levels deep (`calc(calc(...))`, blocks inside blocks) is a `ValueError` from
+  `GtkCssProvider::load_from_string()` and `load_from_bytes()`, and so is a render node file nested that
+  deep from `GskRenderNode::deserialize()`: GTK's parser recursed once per level and deep enough text ended
+  the process. Brackets inside strings, comments and `url()` do not count. `load_from_bytes()` and
+  `deserialize()` also refuse data ending in an incomplete UTF-8 character, which made GTK read past the
+  end and never return. Stylesheets GTK reads itself (`load_from_path()`, `@import`) and nesting GTK builds
+  from CSS variables are not covered; `SECURITY.md` says what that means for untrusted stylesheets.
+
 - A signal handler or callback that captures the object it is installed on
   (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
   ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from

@@ -13188,6 +13188,11 @@ class GskRenderNode
      * GIR takes an error callback next to the bytes; the first error it reports (line, column,
      * message) is what the ValueError says, so nothing has to be wired up to find out why a
      * `.node` file did not load.
+     *
+     * Text that nests blocks (`{`, `(`, `[`) more than 256 deep is a ValueError before GSK reads it:
+     * its parser recurses once per level and deep enough nesting ran it off the C stack. So is text
+     * ending in an incomplete UTF-8 character, which the parser read past the end over. A texture or
+     * font the text names by any URL but `data:` is read by GSK itself, with no such check.
      */
     public static function deserialize(string $bytes): GskRenderNode
     {
@@ -17456,11 +17461,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     public function __construct()
     {
     }
-    /** Loads $data into $css_provider. */
-    public function load_from_bytes(string $data): void
-    {
-        unset($data);
-    }
     /** Loads the data contained in $file into $css_provider. */
     public function load_from_file(string $file): void
     {
@@ -17476,11 +17476,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     {
         unset($resource_path);
     }
-    /** Loads $string into $css_provider. */
-    public function load_from_string(string $string): void
-    {
-        unset($string);
-    }
     /** Loads a theme from the usual theme paths. */
     public function load_named(string $name, ?string $variant): void
     {
@@ -17491,6 +17486,27 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     public function to_string(): string
     {
         return '';
+    }
+    /**
+     * Loads $data into $css_provider.
+     *
+     * Checked like load_from_string(): CSS nested more than 256 blocks deep is a ValueError, and so
+     * is data ending in an incomplete UTF-8 character, which GTK's tokenizer read past the end over.
+     */
+    public function load_from_bytes(string $data): void
+    {
+        unset($data);
+    }
+    /**
+     * Loads $string into $css_provider.
+     *
+     * CSS nested more than 256 blocks deep (`(`, `name(`, `[`, `{`; not counting those in strings,
+     * comments or `url()`) is a ValueError: GTK's parser recurses once per level and deep enough text
+     * ran it off the stack. What GTK reads itself is not checked - load_from_path(), an `@import`.
+     */
+    public function load_from_string(string $string): void
+    {
+        unset($string);
     }
 }
 /**

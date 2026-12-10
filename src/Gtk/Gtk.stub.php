@@ -2601,9 +2601,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     /** Returns a newly created `GtkCssProvider`. */
     public function __construct() {}
 
-    /** Loads $data into $css_provider. */
-    public function load_from_bytes(string $data): void {}
-
     /** Loads the data contained in $file into $css_provider. */
     public function load_from_file(string $file): void {}
 
@@ -2613,14 +2610,28 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     /** Loads the data contained in the resource at $resource_path into the $css_provider. */
     public function load_from_resource(string $resource_path): void {}
 
-    /** Loads $string into $css_provider. */
-    public function load_from_string(string $string): void {}
-
     /** Loads a theme from the usual theme paths. */
     public function load_named(string $name, ?string $variant): void {}
 
     /** Converts the $provider into a string representation in CSS format. */
     public function to_string(): string {}
+
+    /**
+     * Loads $data into $css_provider.
+     *
+     * Checked like load_from_string(): CSS nested more than 256 blocks deep is a ValueError, and so
+     * is data ending in an incomplete UTF-8 character, which GTK's tokenizer read past the end over.
+     */
+    public function load_from_bytes(string $data): void {}
+
+    /**
+     * Loads $string into $css_provider.
+     *
+     * CSS nested more than 256 blocks deep (`(`, `name(`, `[`, `{`; not counting those in strings,
+     * comments or `url()`) is a ValueError: GTK's parser recurses once per level and deep enough text
+     * ran it off the stack. What GTK reads itself is not checked - load_from_path(), an `@import`.
+     */
+    public function load_from_string(string $string): void {}
 }
 
 /**
