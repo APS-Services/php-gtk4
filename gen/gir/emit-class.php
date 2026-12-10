@@ -683,7 +683,7 @@ trait EmitsClasses
         }
         $static = $f->kind !== 'method' && $phpName !== '__construct';
         $retType = $phpName === '__construct' ? '' : ': ' . $retMap['phpType'];
-        $doc = docSummary($f->doc);
+        $doc = trim(docSummary($f->doc) . ' ' . (METHOD_NOTES[$n->qname() . '.' . $f->name] ?? ''));
         $docTags = [];
         if (isset($retMap['docType'])) {
             $docTags[] = '@return ' . $retMap['docType'];
