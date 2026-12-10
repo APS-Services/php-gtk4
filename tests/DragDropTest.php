@@ -11,7 +11,6 @@ use Gtk4\GdkContentProvider;
 use Gtk4\GdkDragAction;
 use Gtk4\GdkTexture;
 use Gtk4\GError;
-use Gtk4\GLib;
 use Gtk4\GtkDragSource;
 use Gtk4\GtkDropTarget;
 use Gtk4\GtkDropTargetAsync;
@@ -304,7 +303,7 @@ final class DragDropTest extends GtkTestCase
                 $outcome = $e;
             }
         });
-        self::pump(static function () use (&$outcome): bool {
+        self::pumpUntil(static function () use (&$outcome): bool {
             return $outcome !== null;
         });
         self::assertNotNull($outcome, 'the async callback ran');
@@ -349,22 +348,6 @@ final class DragDropTest extends GtkTestCase
         $provider = GdkContentProvider::new_for_value('x');
         $this->expectException(\LogicException::class);
         $provider->vfunc_content_changed();
-    }
-
-    /**
-     * Pump the main context until $done() or the deadline (the async pair needs a loop).
-     *
-     * A budget in time, not in iterations: main_context_iteration(false) returns at once when
-     * nothing is ready, so a round count is a busy loop that can run out in microseconds. That
-     * is how the clipboard-manager round trip failed on one Windows run and passed on the next.
-     */
-    private static function pump(callable $done, float $seconds = 5.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$done() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
     }
 
     public function testTheClipboardIsAContentProviderRoundTrip(): void

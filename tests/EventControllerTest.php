@@ -14,7 +14,6 @@ use Gtk4\GdkModifierType;
 use Gtk4\GdkRectangle;
 use Gtk4\GdkScrollDirection;
 use Gtk4\GdkScrollEvent;
-use Gtk4\GLib;
 use Gtk4\GtkBox;
 use Gtk4\GtkButton;
 use Gtk4\GtkEventController;
@@ -84,21 +83,7 @@ final class EventControllerTest extends GtkTestCase
         $box->append($this->other);
         $this->win->set_child($box);
         $this->win->present();
-        self::pump(0.25);
-        self::assertTrue($this->win->get_mapped());
-    }
-
-    /** Iterate the main context for $seconds (or until $until() says so). */
-    private static function pump(float $seconds, ?callable $until = null): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            if ($until !== null && $until()) {
-                return;
-            }
-            usleep(2000);
-        }
+        self::assertTrue(self::pumpUntil(fn(): bool => $this->win->get_mapped() && $this->area->get_width() > 0));
     }
 
     public function testKeyControllerAndKeyEvent(): void
@@ -127,7 +112,7 @@ final class EventControllerTest extends GtkTestCase
         );
 
         XInput::key(self::KEY_A);
-        self::pump(2.0, static function () use (&$seen): bool {
+        self::pumpUntil(static function () use (&$seen): bool {
             return $seen !== [];
         });
         self::assertCount(1, $seen, 'one key press arrived');
@@ -151,7 +136,7 @@ final class EventControllerTest extends GtkTestCase
         self::assertSame([self::KEY_A, 0], $event->get_match());
         self::assertSame(GdkKeyMatch::Exact, $event->matches(self::KEY_A, 0));
         self::assertSame(GdkKeyMatch::None, $event->matches(self::KEY_ESCAPE, 0));
-        self::pump(0.5, fn(): bool => $this->latched());
+        self::pumpUntil(fn(): bool => $this->latched());
         self::assertTrue($this->latched(), 'and its release');
         // The handle keeps the event alive after the dispatch (it owns a reference).
         self::assertSame(self::KEY_A, $event->get_keyval());
@@ -170,7 +155,7 @@ final class EventControllerTest extends GtkTestCase
         XInput::move(100, 100);
         XInput::click(3);
         $isButton = static fn(GdkEvent $e): bool => $e instanceof GdkButtonEvent;
-        self::pump(2.0, static function () use (&$events, $isButton): bool {
+        self::pumpUntil(static function () use (&$events, $isButton): bool {
             return count(array_filter($events, $isButton)) >= 2;
         });
         $buttons = [];
@@ -235,7 +220,7 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($click);
         XInput::move(60, 40);
         XInput::click(1);
-        self::pump(2.0, fn(): bool => $this->latched());
+        self::pumpUntil(fn(): bool => $this->latched());
         self::assertCount(1, $presses);
         [$n, $x, $y, $button, $active, $box] = $presses[0];
         self::assertSame(1, $n);
@@ -269,11 +254,11 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($drag);
         XInput::move(40, 30);
         XInput::press(1);
-        self::pump(2.0, static function () use (&$seen): bool {
+        self::pumpUntil(static function () use (&$seen): bool {
             return $seen !== null;
         });
         XInput::release(1);
-        self::pump(0.3);
+        self::assertTrue(self::pumpUntil(static fn(): bool => !$drag->is_active()), 'the release ended the drag');
         self::assertNotNull($seen);
         [$current, $sequences, $point, $last, $handles, $updated, $event] = $seen;
         self::assertNull($current, 'a mouse has no sequence');
@@ -306,11 +291,15 @@ final class EventControllerTest extends GtkTestCase
         self::assertNull($drag->get_start_point(), 'no drag yet');
         XInput::move(20, 20);
         XInput::press(1);
-        self::pump(0.3);
+        self::pumpUntil(static function () use (&$log): bool {
+            return $log !== [];
+        });
         XInput::move(50, 60);
-        self::pump(0.3);
+        self::pumpUntil(static function () use (&$log): bool {
+            return in_array('update', array_column($log, 0), true);
+        });
         XInput::release(1);
-        self::pump(2.0, static function () use (&$log): bool {
+        self::pumpUntil(static function () use (&$log): bool {
             return $log !== [] && $log[array_key_last($log)][0] === 'end';
         });
         self::assertSame('begin', $log[0][0]);
@@ -336,10 +325,21 @@ final class EventControllerTest extends GtkTestCase
             $moves[] = ['motion', $x, $y, $c->is_pointer()];
         });
         $this->area->add_controller($motion);
+        // Out of the area first (y=150 is on the buttons below it), and wait until GTK has seen
+        // that move (the probe on the window): GDK merges the motions queued within one frame,
+        // and the area would get no enter.
+        $probe = new GtkEventControllerMotion();
+        $probeX = null;
+        $probe->connect('motion', static function (GtkEventControllerMotion $c, float $x) use (&$probeX): void {
+            $probeX = $x;
+        });
+        $this->win->add_controller($probe);
         XInput::move(150, 150);
-        self::pump(0.4);
+        self::assertTrue(self::pumpUntil(static function () use (&$probeX): bool {
+            return $probeX === 150.0;
+        }), 'GTK saw the pointer leave the area');
         XInput::move(30, 70);
-        self::pump(2.0, static function () use (&$moves): bool {
+        self::pumpUntil(static function () use (&$moves): bool {
             return $moves !== [] && $moves[array_key_last($moves)][1] === 30.0;
         });
         self::assertSame('enter', $moves[0][0]);
@@ -359,14 +359,10 @@ final class EventControllerTest extends GtkTestCase
             $seen[] = ['leave', $c->contains_focus(), $c->is_focus()];
         });
         $this->other->grab_focus();  // presenting focused the first button; start elsewhere
-        self::pump(0.2);
         $this->button->add_controller($focus);
         $this->button->grab_focus();  // enter
-        self::pump(0.2);
         $this->other->grab_focus();  // leave
-        self::pump(0.2);
         $this->button->grab_focus();  // enter again
-        self::pump(0.3);
         self::assertSame(['enter', 'leave', 'enter'], array_column($seen, 0));
         self::assertSame([true, true], [$seen[0][1], $seen[0][2]], 'contains_focus() and is_focus() inside enter');
         self::assertTrue($focus->contains_focus());
@@ -386,7 +382,7 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($scroll);
         XInput::move(100, 100);
         XInput::click(5);  // wheel down
-        self::pump(2.0, static function () use (&$scrolls): bool {
+        self::pumpUntil(static function () use (&$scrolls): bool {
             return $scrolls !== [];
         });
         self::assertCount(1, $scrolls);
@@ -414,11 +410,11 @@ final class EventControllerTest extends GtkTestCase
         $this->area->add_controller($long);
         XInput::move(80, 80);
         XInput::press(1);
-        self::pump(2.5, static function () use (&$pressed): bool {
+        self::pumpUntil(static function () use (&$pressed): bool {
             return $pressed !== [];
         });
         XInput::release(1);
-        self::pump(0.3);
+        self::pumpUntil(static fn(): bool => !$long->is_active());
         self::assertSame([[80.0, 80.0]], $pressed, 'held long enough');
         self::assertFalse($this->latched());
     }

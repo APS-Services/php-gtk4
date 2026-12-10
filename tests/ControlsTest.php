@@ -38,6 +38,7 @@ use Gtk4\GtkStringFilterMatchMode;
 use Gtk4\GtkStringList;
 use Gtk4\GtkStringObject;
 use Gtk4\GtkToggleButton;
+use Gtk4\GtkWidget;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -232,11 +233,10 @@ final class ControlsTest extends GtkTestCase
         $win = $this->window();
         $win->set_child($scale);
         $win->present();
-        self::settle();
+        self::settle($scale);
         self::assertContains(42.0, $seen, 'the format func ran for the drawn value');
         $scale->set_format_value_func(null);
         $scale->set_value(7.0);
-        self::settle();
         self::assertNotContains(7.0, $seen, 'null removed the callable');
 
         $scale->set_range(0.0, 10.0);
@@ -264,7 +264,7 @@ final class ControlsTest extends GtkTestCase
             });
             $scale->set_value(0.5);
             $win->present();
-            self::settle();
+            self::settle($scale);
         });
         self::assertNotNull($seen, 'the Throwable went through the boundary');
         self::assertSame(['format boom', 'GtkScale::set_format_value_func'], [$seen[0], $seen[1]]);
@@ -424,12 +424,10 @@ final class ControlsTest extends GtkTestCase
         );
     }
 
-    /** Pump the main context so GTK draws what was just presented. */
-    private static function settle(): void
+    /** Run the main loop until GTK has allocated $widget (presented just before). */
+    private static function settle(GtkWidget $widget): void
     {
-        for ($i = 0; $i < 30; $i++) {
-            \Gtk4\GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static fn(): bool => $widget->get_width() > 0);
     }
 
     public function testAFormatResultWhoseStringConversionThrowsIsReported(): void
@@ -448,7 +446,7 @@ final class ControlsTest extends GtkTestCase
             $this->weakly('$s->set_format_value_func(static fn() => $o);', ['s' => $scale, 'o' => $thrower]);
             $scale->set_value(0.5);
             $win->present();
-            self::settle();
+            self::settle($scale);
         });
         self::assertNotNull($seen, 'the conversion\'s Throwable went through the boundary');
         self::assertSame(['no string today', 'GtkScale::set_format_value_func'], [$seen[0], $seen[1]]);
@@ -495,7 +493,7 @@ final class ControlsTest extends GtkTestCase
             }
             $scale->set_value(0.5);
             $win->present();
-            self::settle();
+            self::settle($scale);
         });
         self::assertNotNull($seen);
         self::assertSame(['removed myself', 'GtkScale::set_format_value_func'], [$seen[0], $seen[1]]);

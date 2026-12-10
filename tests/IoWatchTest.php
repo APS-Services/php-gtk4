@@ -35,16 +35,6 @@ final class IoWatchTest extends GtkTestCase
         return [$accepted, $client];
     }
 
-    /** Pump until $until() holds, at most $seconds. */
-    private static function pump(callable $until, float $seconds = 2.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$until() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
-    }
-
     public function testReadableFiresWithTheStreamAndCondition(): void
     {
         [$a, $b] = self::pair();
@@ -64,13 +54,13 @@ final class IoWatchTest extends GtkTestCase
         self::assertSame([], $seen);
 
         fwrite($b, 'ping');
-        self::pump(static fn(): bool => $recorded() !== []);
+        self::pumpUntil(static fn(): bool => $recorded() !== []);
         self::assertCount(1, $recorded());
         self::assertSame(GIOCondition::IN, $recorded()[0][0] & GIOCondition::IN);
         self::assertSame('ping', $recorded()[0][1]);
 
         fwrite($b, 'pong');
-        self::pump(static fn(): bool => count($recorded()) === 2);
+        self::pumpUntil(static fn(): bool => count($recorded()) === 2);
         self::assertSame('pong', $recorded()[1][1], 'returning true kept the watch');
 
         self::assertTrue(GLib::source_remove($id));
@@ -94,7 +84,7 @@ final class IoWatchTest extends GtkTestCase
             return false;
         });
         fwrite($b, 'once');
-        self::pump(static function () use (&$calls): bool {
+        self::pumpUntil(static function () use (&$calls): bool {
             return $calls === 1;
         });
         self::assertSame(1, $calls);
@@ -119,7 +109,7 @@ final class IoWatchTest extends GtkTestCase
         };
         GLib::io_add_watch($a, GIOCondition::IN | GIOCondition::HUP, $onEvent);
         fclose($b);
-        self::pump(static function () use (&$events): bool {
+        self::pumpUntil(static function () use (&$events): bool {
             return $events !== [];
         });
         self::assertNotEmpty($events);
@@ -139,7 +129,7 @@ final class IoWatchTest extends GtkTestCase
             $fired();
             return false;
         });
-        self::pump(fn(): bool => $this->latched());
+        self::pumpUntil(fn(): bool => $this->latched());
         self::assertTrue($this->latched(), 'an idle socket is writable at once');
         fclose($a);
         fclose($b);
@@ -187,16 +177,16 @@ final class IoWatchTest extends GtkTestCase
     public function testExceptionInTheCallbackGoesThroughTheBoundary(): void
     {
         [$a, $b] = self::pair();
-        GLib::io_add_watch($a, GIOCondition::IN, static function (): bool {
+        $fired = false;
+        GLib::io_add_watch($a, GIOCondition::IN, static function () use (&$fired): bool {
+            $fired = true;
             throw new \RuntimeException('watch boom');
         });
         fwrite($b, 'x');
-        $seen = $this->captureHandlerException(static function (): void {
-            $deadline = microtime(true) + 2;
-            while (microtime(true) < $deadline) {
-                GLib::main_context_iteration(false);
-                usleep(1000);
-            }
+        $seen = $this->captureHandlerException(static function () use (&$fired): void {
+            self::pumpUntil(static function () use (&$fired): bool {
+                return $fired;
+            });
         });
         self::assertNotNull($seen);
         self::assertSame(['watch boom', 'GLib::io_add_watch'], [$seen[0], $seen[1]]);
@@ -223,7 +213,7 @@ final class IoWatchTest extends GtkTestCase
             return false;
         });
         socket_write($sb, 'from ext-sockets');
-        self::pump(static function () use (&$got): bool {
+        self::pumpUntil(static function () use (&$got): bool {
             return $got !== null;
         });
         self::assertSame('from ext-sockets', $got);

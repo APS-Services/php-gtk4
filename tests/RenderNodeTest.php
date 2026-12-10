@@ -6,7 +6,6 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GdkRGBA;
 use Gtk4\GdkTexture;
-use Gtk4\GLib;
 use Gtk4\GrapheneMatrix;
 use Gtk4\GraphenePoint;
 use Gtk4\GrapheneRect;
@@ -222,9 +221,7 @@ final class RenderNodeTest extends GtkTestCase
         }
         $window = $this->window();
         $window->present();
-        for ($i = 0; $i < 50 && $window->get_renderer() === null; $i++) {
-            GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static fn(): bool => $window->get_renderer() !== null);
         $renderer = $window->get_renderer();
         self::assertInstanceOf(GskRenderer::class, $renderer);
         self::assertTrue($renderer->is_realized());
