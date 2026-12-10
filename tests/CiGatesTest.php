@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpGtk4\Tests;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A gate that cannot run on a machine must not pass there in CI. ci.sh's `gen` stage reported
+ * "skipped" and passed wherever GTK or clang-format differed from the reference toolchain, so a
+ * runner image with a newer clang turned the only pull-request run of the generator gate off;
+ * clang-tidy left the WebKit namespaces out without their headers; the warning gate grepped an
+ * English "warning:" out of whatever language gcc spoke; and the generator wrote unformatted C++
+ * when it found no clang-format. Locally a skip stays a visible skip.
+ */
+final class CiGatesTest extends TestCase
+{
+    private const string ROOT = __DIR__ . '/..';
+
+    protected function setUp(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('ci.sh is a bash script; the Linux legs cover it');
+        }
+    }
+
+    /** @return array{int, string} exit code and combined output of ./ci.sh with $env prepended */
+    private function ciSh(string $env, string $args): array
+    {
+        // GTK4_GEN_STRICT would run the gen stage instead of skipping it
+        $cmd = sprintf('cd %s && env -u GTK4_GEN_STRICT %s ./ci.sh %s 2>&1', escapeshellarg(self::ROOT), $env, $args);
+        exec($cmd, $out, $code);
+        return [$code, implode("\n", $out)];
+    }
+
+    public function testTheGenStageFailsInCiOnAnotherClangFormat(): void
+    {
+        // what a runner image with a newer clang would have picked; it formats nothing, should the
+        // stage ever run with it
+        $found = preg_match('/^GEN_REF_CLANG=(\d+)$/m', (string) file_get_contents(self::ROOT . '/ci.sh'), $m);
+        self::assertSame(1, $found, 'ci.sh names no reference clang-format');
+        $newer = (int) $m[1] + 1;
+        // in the checkout's own (gitignored) .ci/, not the system temp dir, which may be mounted noexec
+        $dir = self::ROOT . '/.ci';
+        is_dir($dir) || mkdir($dir, 0o777, true);
+        $fake = tempnam($dir, 'fake-clang-format-');
+        self::assertIsString($fake);
+        $script = "#!/bin/sh\n[ \"\$1\" = --version ] || exit 1\necho 'Ubuntu clang-format version $newer.1.8'\n";
+        file_put_contents($fake, $script);
+        chmod($fake, 0o755);
+        try {
+            [$code, $out] = $this->ciSh('CI=true CLANG_FORMAT=' . escapeshellarg($fake), '--only=gen');
+        } finally {
+            unlink($fake);
+        }
+        self::assertSame(1, $code, $out);
+        self::assertStringContainsString("clang-format $newer here", $out);
+        self::assertStringContainsString('CI must not skip this check', $out);
+    }
+
+    public function testTheGenStageStaysAVisibleSkipLocallyEvenWithoutAClangFormat(): void
+    {
+        // `false --version` fails and prints nothing: the probe used to end ci.sh without a word
+        [$code, $out] = $this->ciSh('-u CI CLANG_FORMAT=false', '--only=gen');
+        self::assertSame(0, $code, $out);
+        self::assertStringContainsString('skipped: GTK', $out);
+    }
+
+    public function testClangTidyFailsInCiWithoutTheWebKitHeaders(): void
+    {
+        // an empty pkg-config search path: no webkitgtk-6.0 (the check comes before configure); the
+        // tools are `false`, so a check that slipped behind the lint fails at once instead of linting
+        $env = 'CI=true PKG_CONFIG_LIBDIR=/nonexistent PKG_CONFIG_PATH= CLANG_TIDY=false CLANG_FORMAT=false';
+        [$code, $out] = $this->ciSh($env, '--only=cpp-lint');
+        self::assertSame(1, $code, $out);
+        self::assertStringContainsString('src/WebKit', $out);
+        self::assertStringContainsString('CI must not skip this check', $out);
+    }
+
+    /**
+     * Structural: the gate greps gcc's "warning:", which only the C locale guarantees, and a build
+     * on a localized machine is not something the suite can stage.
+     */
+    public function testTheBuildWhoseLogIsGreppedRunsInTheCLocale(): void
+    {
+        $ci = (string) file_get_contents(self::ROOT . '/ci.sh');
+        self::assertMatchesRegularExpression('/^\s*LC_ALL=C make -j"\$JOBS" > \.ci\/make\.log/m', $ci);
+        self::assertStringContainsString("warning:' .ci/make.log", $ci, 'the gate this pins is gone');
+    }
+
+    public function testTheGeneratorRefusesToWriteUnformattedCpp(): void
+    {
+        // env -i unsets CLANG_FORMAT; the empty PATH leaves the lookup's shell (ls over /usr/bin, then
+        // command -v) without a hit. A lookup that globs /usr/bin from PHP needs this test reworked.
+        $empty = sys_get_temp_dir() . '/gtk4-no-clang-format-' . bin2hex(random_bytes(4));
+        mkdir($empty);
+        $code = 'require ' . var_export(self::ROOT . '/gen/gir/writer.php', true) . ';'
+            . ' echo \PhpGtk4\Gen\Writer::clangFormatted("int  x;\n", "x.cpp");';
+        exec(sprintf(
+            'env -i PATH=%s %s -n -r %s 2>&1',
+            escapeshellarg($empty),
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($code),
+        ), $out, $status);
+        rmdir($empty);
+        $out = implode("\n", $out);
+        self::assertNotSame(0, $status, "unformatted output came back: $out");
+        self::assertStringContainsString('no clang-format found', $out);
+    }
+}

@@ -75,7 +75,6 @@ final class Generator
         private ?string $bootstrap = null,
         private ?string $testsDir = null,
     ) {
-        $this->writer = new Writer($out);
         $this->types = new TypeSet($gir);
         $this->typeMap = new TypeMap($gir, $this->types, $this->skip(...));
     }
@@ -328,7 +327,7 @@ final class Generator
         if (str_ends_with($rel, '.cpp')) {
             // Same style the cpp-lint stage enforces (.clang-format); the generator is not a
             // formatter. Through a pipe, not `-i`, so an unchanged file is never touched.
-            $content = self::clangFormatted($content, $path);
+            $content = Writer::clangFormatted($content, $path);
         }
         self::putIfChanged($path, $content);
         $this->files[$rel] = $path;
@@ -348,45 +347,6 @@ final class Generator
             return;
         }
         file_put_contents($path, $content);
-    }
-
-    /** $source through clang-format, with $path only deciding which .clang-format applies. */
-    private static function clangFormatted(string $source, string $path): string
-    {
-        $binary = self::clangFormat();
-        if ($binary === null) {
-            return $source;
-        }
-        $cmd = escapeshellarg($binary) . ' --style=file --assume-filename=' . escapeshellarg($path);
-        $pipes = [];
-        $process = proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
-        if (!is_resource($process)) {
-            return $source;
-        }
-        fwrite($pipes[0], $source);
-        fclose($pipes[0]);
-        $formatted = (string) stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
-        $errors = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[2]);
-        if (proc_close($process) !== 0 || $formatted === '') {
-            throw new \RuntimeException("clang-format failed for $path: $errors");
-        }
-        return $formatted;
-    }
-
-    private static function clangFormat(): ?string
-    {
-        static $bin = false;
-        if ($bin === false) {
-            $bin = getenv('CLANG_FORMAT') ?: null;
-            if ($bin === null) {
-                $newest = 'ls /usr/bin/clang-format-[0-9]* 2>/dev/null | sort -t- -k2 -V | tail -1';
-                $found = trim((string) shell_exec($newest));
-                $bin = $found !== '' ? $found : (trim((string) shell_exec('command -v clang-format')) ?: null);
-            }
-        }
-        return $bin;
     }
 
     private function stubHeader(string $ns): string
