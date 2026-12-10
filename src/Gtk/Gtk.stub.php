@@ -5904,9 +5904,6 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     /** Gets the `yalign` of the label. */
     public function get_yalign(): float {}
 
-    /** Selects a range of characters in the label, if the label is selectable. */
-    public function select_region(int $start_offset, int $end_offset): void {}
-
     /** Apply attributes to the label text. */
     public function set_attributes(?PangoAttrList $attrs): void {}
 
@@ -5975,6 +5972,14 @@ class GtkLabel extends GtkWidget implements GtkAccessible
 
     /** Sets the `yalign` of the label. */
     public function set_yalign(float $yalign): void {}
+
+    /**
+     * Selects a range of characters in the label, if the label is selectable.
+     *
+     * The selection is the display's primary selection while the label has it; the label gives it
+     * up when it goes, also one that was never shown.
+     */
+    public function select_region(int $start_offset, int $end_offset): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
