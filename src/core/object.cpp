@@ -3,6 +3,7 @@
 #include "callback.h"
 #include "error.h"
 #include "globals.h"
+#include "teardown.h"
 #include "diagnostics.h"
 #include "marshal.h"
 #include "subtype.h"
@@ -305,6 +306,12 @@ void free_obj(zend_object *o) {
     std::unordered_set<const zend_object *> seen;
     detach_dependents(o, seen);
   }
+  // Freed by the collector, with the callables get_gc reported: they go before the GObject
+  // does, so its dispose (a widget's `destroy`) finds no handler that is garbage itself.
+  // (the collector marks an object it frees: its type is IS_NULL when free_obj runs)
+  if (GC_TYPE(o) == IS_NULL && self->obj != nullptr && self->toggled) {
+    teardown_drop_callables_of(self->obj);
+  }
   detach(self);
   if (Z_TYPE(self->owner) == IS_OBJECT) GTK4_G(owner_holders).erase(self);
   zval_ptr_dtor(&self->owner);  // the owner outlives us by exactly this reference
@@ -518,12 +525,25 @@ bool holds_dependent(const Object *self, const Object *dep) {
 // held dependents it is responsible for (holds_dependent). A parent handle whose child handle
 // holds it as owner is a cycle through C - parent handle -> parent GObject -> child GObject ->
 // child handle -> owner - that was uncollectable until RSHUTDOWN without that second edge.
+// The same for a signal handler or callback that captures the object it is installed on: the
+// GObject keeps the callable, so the handle reports it (teardown_callables_of()). That edge is
+// the handle's to claim only while it holds the toggle reference: a handle the collector frees
+// is then not held, so its GObject goes with it and releases the callable. A handle with a plain
+// reference (a threaded type, object_borrow_from_owner()) can go while its GObject and the
+// handler live on, so it reports none and such a cycle stays until request shutdown.
 HashTable *get_gc(zend_object *o, zval **table, int *n) {
   Object *self = object_from_zend(o);
   const bool has_owner = Z_TYPE(self->owner) == IS_OBJECT;
-  if (!has_owner && GTK4_G(owner_holders).empty()) return zend_std_get_gc(o, table, n);
+  const std::vector<zval *> *callables =
+      self->obj != nullptr && self->toggled ? teardown_callables_of(self->obj) : nullptr;
+  if (!has_owner && callables == nullptr && GTK4_G(owner_holders).empty()) {
+    return zend_std_get_gc(o, table, n);
+  }
   zend_get_gc_buffer *buffer = zend_get_gc_buffer_create();
   if (has_owner) zend_get_gc_buffer_add_zval(buffer, &self->owner);
+  if (callables != nullptr) {
+    for (zval *callable : *callables) zend_get_gc_buffer_add_zval(buffer, callable);
+  }
   for (Object *dep : GTK4_G(owner_holders)) {
     if (Z_OBJ(dep->owner) == o && holds_dependent(self, dep)) {
       zend_get_gc_buffer_add_obj(buffer, &dep->std);
