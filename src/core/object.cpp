@@ -285,11 +285,11 @@ zend_object *create_object(zend_class_entry *ce) {
 // in turn name each other: `seen` stops the walk where it comes round.
 void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen) {
   seen.insert(o);
-  std::vector<Object *> dependents;
-  for (Object *dep : GTK4_G(owner_holders)) {
-    if (Z_OBJ(dep->owner) == o && dep->obj != nullptr && !seen.contains(&dep->std)) {
-      dependents.push_back(dep);
-    }
+  const auto it = GTK4_G(dependents).find(o);
+  if (it == GTK4_G(dependents).end()) return;
+  std::vector<Object *> dependents;  // a copy: detach() runs GTK code that may change it
+  for (Object *dep : it->second) {
+    if (dep->obj != nullptr && !seen.contains(&dep->std)) dependents.push_back(dep);
   }
   for (Object *dep : dependents) {
     if (seen.contains(&dep->std)) continue;  // reached through an earlier sibling meanwhile
@@ -298,15 +298,27 @@ void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &
   }
 }
 
+// Take `self` out of its owner's entry in GTK4_G(dependents) (it goes, or names another owner).
+void forget_owner(Object *self) {
+  if (Z_TYPE(self->owner) != IS_OBJECT) return;
+  const auto it = GTK4_G(dependents).find(Z_OBJ(self->owner));
+  if (it == GTK4_G(dependents).end()) return;  // the owner went first (a collected cycle, shutdown)
+  it->second.erase(self);
+  if (it->second.empty()) GTK4_G(dependents).erase(it);
+}
+
 // free_obj handler: release the C object, then the standard zend_object parts.
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
-  if (!GTK4_G(owner_holders).empty()) {
+  if (GTK4_G(dependents).contains(o)) {
     std::unordered_set<const zend_object *> seen;
     detach_dependents(o, seen);
+    // Dependents that outlive this free (later in the same collection, or at shutdown) must not
+    // find an entry under an address a new object may take.
+    GTK4_G(dependents).erase(o);
   }
   detach(self);
-  if (Z_TYPE(self->owner) == IS_OBJECT) GTK4_G(owner_holders).erase(self);
+  forget_owner(self);
   zval_ptr_dtor(&self->owner);  // the owner outlives us by exactly this reference
   callback_drain();             // the unref may have run destroy notifies
   zend_object_std_dtor(o);
@@ -521,12 +533,14 @@ bool holds_dependent(const Object *self, const Object *dep) {
 HashTable *get_gc(zend_object *o, zval **table, int *n) {
   Object *self = object_from_zend(o);
   const bool has_owner = Z_TYPE(self->owner) == IS_OBJECT;
-  if (!has_owner && GTK4_G(owner_holders).empty()) return zend_std_get_gc(o, table, n);
+  const auto it = GTK4_G(dependents).find(o);
+  const bool has_dependents = it != GTK4_G(dependents).end();
+  if (!has_owner && !has_dependents) return zend_std_get_gc(o, table, n);
   zend_get_gc_buffer *buffer = zend_get_gc_buffer_create();
   if (has_owner) zend_get_gc_buffer_add_zval(buffer, &self->owner);
-  for (Object *dep : GTK4_G(owner_holders)) {
-    if (Z_OBJ(dep->owner) == o && holds_dependent(self, dep)) {
-      zend_get_gc_buffer_add_obj(buffer, &dep->std);
+  if (has_dependents) {
+    for (Object *dep : it->second) {
+      if (holds_dependent(self, dep)) zend_get_gc_buffer_add_obj(buffer, &dep->std);
     }
   }
   zend_get_gc_buffer_use(buffer, table, n);
@@ -567,13 +581,14 @@ void object_hold_owner(zval *handle, zval *owner) {
   if (Z_OBJ_P(handle) == Z_OBJ_P(owner)) return;  // a getter that answered with itself
   Object *self = object_from_zval(handle);
   if (Z_TYPE(self->owner) == IS_OBJECT && Z_OBJ(self->owner) == Z_OBJ_P(owner)) return;
-  // reparented: the new owner is the one that matters now. Swapped in before the old one is
-  // released, whose free_obj would otherwise still find this handle among its dependents.
+  // reparented: the new owner is the one that matters now. Out of the old owner's entry first
+  // (forget_owner() reads self->owner), so its free_obj no longer finds this handle.
+  forget_owner(self);
   zval old_owner;
   ZVAL_COPY_VALUE(&old_owner, &self->owner);
   ZVAL_COPY(&self->owner, owner);
+  GTK4_G(dependents)[Z_OBJ_P(owner)].insert(self);  // for the owner's get_gc and free_obj
   zval_ptr_dtor(&old_owner);
-  GTK4_G(owner_holders).insert(self);  // for the owner's get_gc
 }
 
 // object_hold_owner(), and the handle trades its toggle reference for a plain one: see the header.

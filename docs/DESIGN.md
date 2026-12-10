@@ -50,6 +50,21 @@ A decision leaves this file when it stops being true, not when it stops being ne
   reference to the handle, which finalized the row when the handle went (issue #58). Boxed structs are value
   handles (cloneable, compared by value, in-place C operations bound as copies); refcounted non-GObject
   types (`GdkEvent`, cairo, `GskRenderNode`) are handles on a registry with the type's ref/unref pair.
+- **An owner link lives between handles, not GObjects.** What GTK hands out with a bare pointer
+  back into the object it came from (a stack's pages, a composite widget's private child, a web
+  view's find controller, a text iter) keeps its owner's *handle* alive, as a zval the cycle
+  collector sees; a widget owner also reports the held children it is the parent of. A reference
+  from the dependent's GObject to the owner's was weighed for each of these and refused: between
+  a widget and its child, and between a web view and its find controller, it is a cycle in C; for
+  a stack's pages it makes the stack's GObject hold the stack's handle, so a `GtkStack` subclass
+  storing its pages would never be collected (`WrapTest`), and a text iter holding its buffer's
+  GObject did the same to a `GtkTextBuffer` subclass storing an iter (`OwnerCycleTest`).
+  A signal handler or callback that captures its way back to the object it is connected to is a
+  cycle through C as well (handle, GObject, closure, handle), and no `get_gc` reports it, so it
+  stays until the request ends. Only a handle with a toggle reference could ever report it: one
+  with a plain reference (the D-Bus classes, the find controller, a session's cookie manager)
+  can go while its GObject and the handler live on. Take the instance from the handler's first
+  argument instead of capturing it.
 - **PHP subclasses are real GTypes.** `class MyWidget extends GtkWidget` registers a GType at its
   first `new`; `vfunc_<name>()` methods override class-struct slots through generated thunks and
   `parent::vfunc_<name>()` chains down to GTK; `implements GListModel` adds the GTK interface to the

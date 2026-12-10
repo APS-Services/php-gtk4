@@ -71,6 +71,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- Freeing a handle, and the cycle collector visiting one, no longer walks every handle that holds its owner
+  (a stack's pages, a widget's child from `get_first_child()`): an application that kept many of them made
+  `gc_collect_cycles()` quadratic. Owners keep their dependents in an index now.
+
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
   The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds
