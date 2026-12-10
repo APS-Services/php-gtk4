@@ -49,16 +49,6 @@ final class WebKitWebViewTest extends GtkTestCase
         Features::requires('webkit');
     }
 
-    /** Pump the main loop until $until() holds, at most $seconds (a web process has to start). */
-    private static function pump(callable $until, float $seconds = 20.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$until() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
-    }
-
     /**
      * A web view, in a presented window, with $html loaded and finished. Without $session it runs
      * on a fresh ephemeral one, so what a page stores stays out of the user's profile.
@@ -89,7 +79,7 @@ final class WebKitWebViewTest extends GtkTestCase
             }
         });
         $view->load_html($html, $base);
-        self::pump(static function () use (&$finished): bool {
+        self::pumpUntil(static function () use (&$finished): bool {
             return $finished;
         });
         self::assertTrue($finished, 'the page never finished loading');
@@ -110,7 +100,7 @@ final class WebKitWebViewTest extends GtkTestCase
                 $answer = $e;
             }
         });
-        self::pump(static function () use (&$answer): bool {
+        self::pumpUntil(static function () use (&$answer): bool {
             return $answer !== null;
         });
         self::assertNotNull($answer, 'evaluate_javascript() never answered');
@@ -121,7 +111,7 @@ final class WebKitWebViewTest extends GtkTestCase
     {
         $view = $this->loaded();
         // The title is a property notification of its own, a moment after the load finished.
-        self::pump(static fn(): bool => $view->get_title() !== '');
+        self::pumpUntil(static fn(): bool => $view->get_title() !== '');
         self::assertSame('Hello', $view->get_title());
         self::assertSame('file:///php-gtk4/', $view->get_uri());
         self::assertFalse($view->is_loading());
@@ -179,7 +169,7 @@ final class WebKitWebViewTest extends GtkTestCase
         });
         $posted = self::evaluate($view, 'window.webkit.messageHandlers.php.postMessage({hello: "php"}); "sent"');
         self::assertInstanceOf(JSCValue::class, $posted);
-        self::pump(static function () use (&$received): bool {
+        self::pumpUntil(static function () use (&$received): bool {
             return $received !== [];
         });
         self::assertSame(['{"hello":"php"}'], $received);
@@ -253,7 +243,7 @@ final class WebKitWebViewTest extends GtkTestCase
             $counted = $count;
         });
         $controller->count_matches('needle', WebKitFindOptions::CASE_INSENSITIVE, 100);
-        self::pump(static function () use (&$counted): bool {
+        self::pumpUntil(static function () use (&$counted): bool {
             return $counted !== null;
         });
         self::assertSame(2, $counted);
@@ -295,7 +285,7 @@ final class WebKitWebViewTest extends GtkTestCase
                 }
             },
         );
-        self::pump(static function () use (&$texture): bool {
+        self::pumpUntil(static function () use (&$texture): bool {
             return $texture !== null;
         });
         if ($texture instanceof GError) {
@@ -334,9 +324,9 @@ final class WebKitWebViewTest extends GtkTestCase
                 });
             },
         );
-        self::pump(static function () use ($view): bool {
+        self::pumpUntil(static function () use ($view): bool {
             return $view->get_title() !== '';
-        }, 5.0);
+        });
         self::assertSame([[WebKitScriptDialogType::Confirm, 'sure?']], $seen);
         self::assertSame('yes', $view->get_title());
     }
@@ -363,9 +353,9 @@ final class WebKitWebViewTest extends GtkTestCase
                 });
             },
         );
-        self::pump(static function () use ($view): bool {
+        self::pumpUntil(static function () use ($view): bool {
             return $view->get_title() !== '';
-        }, 5.0);
+        });
         self::assertSame('yes', $view->get_title());
     }
 
@@ -387,9 +377,9 @@ final class WebKitWebViewTest extends GtkTestCase
                 });
             },
         );
-        self::pump(static function () use ($view): bool {
+        self::pumpUntil(static function () use ($view): bool {
             return $view->get_title() !== '';
-        }, 5.0);
+        });
         self::assertSame('suggested', $default);
         self::assertSame('answer', $view->get_title());
     }
@@ -469,7 +459,7 @@ final class WebKitWebViewTest extends GtkTestCase
         $resource->get_data(null, static function (mixed $r, GAsyncResult $result) use (&$source, $resource): void {
             $source = $resource->get_data_finish($result);
         });
-        self::pump(static function () use (&$source): bool {
+        self::pumpUntil(static function () use (&$source): bool {
             return $source !== null;
         });
         self::assertIsString($source);
@@ -591,7 +581,7 @@ final class WebKitWebViewTest extends GtkTestCase
         $win = $this->window();
         $win->set_child($view);
         $view->load_html('<title>sub</title>', 'file:///sub/');
-        self::pump(static function () use (&$loads): bool {
+        self::pumpUntil(static function () use (&$loads): bool {
             return $loads > 0;
         });
         self::assertSame(1, $loads);

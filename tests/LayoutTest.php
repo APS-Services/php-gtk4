@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
-use Gtk4\GLib;
 use Gtk4\GListModel;
 use Gtk4\GtkAdjustment;
 use Gtk4\GtkBaselinePosition;
@@ -38,6 +37,7 @@ use Gtk4\GtkStackSidebar;
 use Gtk4\GtkStackSwitcher;
 use Gtk4\GtkStackTransitionType;
 use Gtk4\GtkViewport;
+use Gtk4\GtkWidget;
 
 /**
  * Wave 1 (layout containers): what the generated smoke tests cannot see - children going in
@@ -222,7 +222,7 @@ final class LayoutTest extends GtkTestCase
         $win = $this->window();
         $win->set_child($fixed);
         $win->present();
-        self::settle();
+        self::settle($fixed);
         self::assertSame([30.5, 5.0], $fixed->get_child_position($dot), 'get_child_position() -> [x, y]');
         $fixed->remove($dot);
         self::assertNull($dot->get_parent());
@@ -444,11 +444,9 @@ final class LayoutTest extends GtkTestCase
         self::assertSame(GtkRevealerTransitionType::SlideUp, $revealer->get_transition_type());
     }
 
-    /** Pump the main context so GTK allocates what was just presented. */
-    private static function settle(): void
+    /** Run the main loop until GTK has allocated $widget (presented just before). */
+    private static function settle(GtkWidget $widget): void
     {
-        for ($i = 0; $i < 20; $i++) {
-            GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static fn(): bool => $widget->get_width() > 0);
     }
 }
