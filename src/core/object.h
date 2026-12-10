@@ -48,20 +48,24 @@ inline Object *object_from_zval(const zval *zv) {
 // keeps a bare GtkStack pointer, a composite widget's internal child measures through its
 // parent's private struct - so `new GtkStack()->get_pages()` leaves a live handle onto freed
 // memory. The object analogue of BOXED_OWNERS (gen/gir/config.php), and deliberately held
-// between the *handles* rather than between the GObjects: a parent already owns its child, so a
-// GObject-level back-reference would be an uncollectable cycle, while this one is an ordinary
-// zval the cycle collector can see (get_gc). The other half of that cycle runs through C - the
-// parent GObject holds the child GObject, which holds the child handle (`held`) - so the owner's
-// get_gc reports every held dependent whose GTK reference is the owner's own (the child of a
-// parent widget), the one edge Zend cannot see by itself. Emitted by the generator for the
-// members listed in RETURNS_HOLD_SELF; a second call with the same owner is a no-op.
+// between the *handles* rather than between the GObjects (a reference in the dependent's
+// qdata): a parent already owns its child, so a GObject-level back-reference would be an
+// uncollectable cycle, and where the owner does not own the dependent (a stack and its pages)
+// the owner's GObject would hold the owner's handle, so a GtkStack subclass storing its own
+// pages would live until request shutdown. This one is an ordinary zval the cycle collector can
+// see (get_gc). The other half of the widget cycle runs through C - the parent GObject holds
+// the child GObject, which holds the child handle (`held`) - so the owner's get_gc reports
+// every held dependent whose GTK reference is the owner's own (the child of a parent widget),
+// the one edge Zend cannot see by itself. Emitted by the generator for the members listed in
+// RETURNS_HOLD_SELF; a second call with the same owner is a no-op.
 void object_hold_owner(zval *handle, zval *owner);
 // object_hold_owner() for an object its owner holds a reference on and that keeps only a bare
 // pointer back - a WebKitNetworkSession's cookie manager, a web view's find controller, whose
 // dispose reads the owner. The handle holds a PLAIN reference from then on, like a threaded
 // type's: with the toggle reference the owner's GObject would hold the handle (`held`) and the
 // handle the owner's, a cycle through C that get_gc can only break for widgets, so every
-// session whose manager PHP ever asked for lived until request shutdown. The object remembers
+// session whose manager PHP ever asked for lived until request shutdown (and a reference from
+// the dependent's GObject to the owner's would be a cycle in C alone). The object remembers
 // its owner (a GWeakRef in qdata), so a handle wrap() makes for it later - the instance a signal
 // or an async callback hands over - borrows the same way. Only for final classes, which have no
 // PHP state the hold would have to keep. Emitted for RETURNS_OWNED_BY_SELF.
