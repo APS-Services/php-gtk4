@@ -111,9 +111,9 @@ final class CairoSurfaceTest extends GtkTestCase
         $win = $this->window();
         $win->set_child($area);
         $win->present();
-        for ($i = 0; $i < 200 && !$painted; $i++) {
-            \Gtk4\GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static function () use (&$painted): bool {
+            return $painted;
+        });
         self::assertTrue($painted, 'the draw func ran and set_source_surface() did not abort');
     }
 
@@ -141,9 +141,9 @@ final class CairoSurfaceTest extends GtkTestCase
         $win = $this->window();
         $win->set_child($area);
         $win->present();
-        for ($i = 0; $i < 200 && $caught === null; $i++) {
-            \Gtk4\GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static function () use (&$caught): bool {
+            return $caught !== null;
+        });
         self::assertInstanceOf(\TypeError::class, $caught);
     }
 

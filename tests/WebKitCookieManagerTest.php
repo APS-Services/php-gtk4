@@ -7,7 +7,6 @@ namespace PhpGtk4\Tests;
 use Gtk4\GAsyncResult;
 use Gtk4\GCancellable;
 use Gtk4\GError;
-use Gtk4\GLib;
 use Gtk4\SoupCookie;
 use Gtk4\WebKitCookieAcceptPolicy;
 use Gtk4\WebKitCookieManager;
@@ -31,16 +30,6 @@ final class WebKitCookieManagerTest extends GtkTestCase
     {
         parent::setUp();
         Features::requires('webkit');
-    }
-
-    /** Pump the main loop until $until() holds, at most $seconds. */
-    private static function pump(callable $until, float $seconds = 20.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$until() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
     }
 
     /**
@@ -97,7 +86,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         ) use (&$all): void {
             $all = $m->get_all_cookies_finish($result);
         });
-        self::pump(static function () use (&$policy, &$all): bool {
+        self::pumpUntil(static function () use (&$policy, &$all): bool {
             return $policy !== null && $all !== null;
         });
         $held = array_map(static fn(SoupCookie $c): string => sprintf(
@@ -193,7 +182,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         ) use (&$cookies): void {
             $cookies = $m->get_cookies_finish($result);
         });
-        self::pump(static function () use (&$cookies): bool {
+        self::pumpUntil(static function () use (&$cookies): bool {
             return $cookies !== null;
         });
         self::assertIsArray($cookies, 'get_cookies() never answered');
@@ -209,7 +198,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         ) use (&$added): void {
             $added = $m->add_cookie_finish($result);
         });
-        self::pump(static function () use (&$added): bool {
+        self::pumpUntil(static function () use (&$added): bool {
             return $added !== null;
         });
         self::assertTrue($added, 'add_cookie() never reported back');
@@ -241,7 +230,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         ) use (&$deleted): void {
             $deleted = $m->delete_cookie_finish($result);
         });
-        self::pump(static function () use (&$deleted): bool {
+        self::pumpUntil(static function () use (&$deleted): bool {
             return $deleted !== null;
         });
 
@@ -263,7 +252,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
         ) use (&$all): void {
             $all = $m->get_all_cookies_finish($result);
         });
-        self::pump(static function () use (&$all): bool {
+        self::pumpUntil(static function () use (&$all): bool {
             return $all !== null;
         });
 
@@ -305,7 +294,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
                 $outcome = $e;
             }
         });
-        self::pump(static function () use (&$outcome): bool {
+        self::pumpUntil(static function () use (&$outcome): bool {
             return $outcome !== null;
         });
 
@@ -390,7 +379,7 @@ final class WebKitCookieManagerTest extends GtkTestCase
             $m->add_cookie_finish($result);
             $kept = $m;
         });
-        self::pump(static function () use (&$kept): bool {
+        self::pumpUntil(static function () use (&$kept): bool {
             return $kept !== null;
         });
         self::assertInstanceOf(WebKitCookieManager::class, $kept);

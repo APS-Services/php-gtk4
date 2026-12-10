@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GLib;
 use Gtk4\Gtk;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkWidget;
@@ -35,6 +36,43 @@ abstract class GtkTestCase extends TestCase
     protected function latched(): bool
     {
         return $this->latched;
+    }
+
+    /**
+     * Run the default main context until $until() holds or $seconds have passed; whether it
+     * held. The deadline is generous on purpose: it only costs time when the test fails anyway.
+     * The loop blocks in the context instead of sleeping, so an event is handled the moment it
+     * arrives. A 10 ms tick wakes it, to look at state that changes outside the loop (a GDBus
+     * worker thread) and to keep the deadline: a blocking iteration nothing wakes never returns.
+     * A fixed sleep or a count of iterations instead is what is too short on a loaded runner.
+     */
+    public static function pumpUntil(callable $until, float $seconds = 20.0): bool
+    {
+        $deadline = microtime(true) + $seconds;
+        $tick = null;   // only once there is something to wait for
+        try {
+            while (!$until()) {
+                if (microtime(true) >= $deadline) {
+                    return false;
+                }
+                $tick ??= GLib::timeout_add(10, static fn(): bool => true);
+                GLib::main_context_iteration(true);
+            }
+            return true;
+        } finally {
+            if ($tick !== null) {
+                GLib::source_remove($tick);
+            }
+        }
+    }
+
+    /**
+     * Run the default main context for $seconds: only for a wait that is about time itself (no
+     * event to come, pacing input); a wait for something to happen is {@see pumpUntil()}.
+     */
+    public static function pumpFor(float $seconds): void
+    {
+        self::pumpUntil(static fn(): bool => false, $seconds);
     }
 
     /**

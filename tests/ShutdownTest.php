@@ -74,7 +74,7 @@ final class ShutdownTest extends TestCase
             $deadline = microtime(true) + 30.0;
             while (!str_contains($out, 'exiting') && !feof($pipes[1]) && microtime(true) < $deadline) {
                 $out .= (string) fread($pipes[1], 8192);
-                usleep(20_000);
+                usleep(20_000);   // poll: proc_get_status() has nothing to block on
             }
             self::assertStringContainsString($expected, $out, 'the script did not reach its last line');
             self::assertNull(self::exitCode($child, 0.5), 'exited while fontconfig was still loading');

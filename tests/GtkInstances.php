@@ -1112,23 +1112,14 @@ final class GtkInstances
         $to->add_controller($target);
 
         $window->present();
-        $pause = static function (float $seconds): void {
-            $deadline = microtime(true) + $seconds;
-            while (microtime(true) < $deadline) {
-                \Gtk4\GLib::main_context_iteration(false);
-                usleep(2000);
-            }
-        };
         // Each step is input and the class it should hand out, tried until that class came: a
         // fixed pause after present() was sometimes too short for the window to be mapped.
         $step = static function (callable $input, string $class) use (&$got): void {
             for ($try = 0; $try < 3 && !isset($got[$class]); $try++) {
                 $input();
-                $deadline = microtime(true) + 1.0;
-                while (!isset($got[$class]) && microtime(true) < $deadline) {
-                    \Gtk4\GLib::main_context_iteration(false);
-                    usleep(2000);
-                }
+                GtkTestCase::pumpUntil(static function () use (&$got, $class): bool {
+                    return isset($got[$class]);
+                }, 1.0);
             }
         };
         $step(static fn(): bool => true, \Gtk4\GdkFocusEvent::class);   // the window taking the focus
@@ -1137,12 +1128,12 @@ final class GtkInstances
         $step(static fn() => XInput::click(4), \Gtk4\GdkScrollEvent::class);   // X's wheel-up button
         $step(static fn() => XInput::key(0x61), \Gtk4\GdkKeyEvent::class);   // GDK_KEY_a
         // drag from the left half to the right one
-        $step(static function () use ($pause): void {
+        $step(static function (): void {
             XInput::move(50, 60);
             XInput::press(1);
             foreach ([60, 80, 120, 160, 200, 220] as $x) {
                 XInput::move($x, 60);
-                $pause(0.1);
+                GtkTestCase::pumpFor(0.1);   // paced: GDK merges the motions queued within one frame
             }
             XInput::release(1);
         }, \Gtk4\GdkDrop::class);
@@ -1151,19 +1142,14 @@ final class GtkInstances
     }
 
     /**
-     * Pump the main loop until $until() holds, at most 20 s (a web process has to start); a wait
-     * that runs out is recorded in {@see captureProblems()} as waiting for $what.
+     * Pump the main loop until $until() holds (GtkTestCase::pumpUntil(), whose deadline leaves a
+     * web process time to start); a wait that runs out is recorded in {@see captureProblems()} as
+     * waiting for $what.
      */
     private static function pumpUntil(string $what, callable $until): void
     {
-        $deadline = microtime(true) + 20.0;
-        while (!$until()) {
-            if (microtime(true) >= $deadline) {
-                self::$captureProblems[] = "timed out waiting for $what";
-                return;
-            }
-            \Gtk4\GLib::main_context_iteration(false);
-            usleep(1000);
+        if (!GtkTestCase::pumpUntil($until)) {
+            self::$captureProblems[] = "timed out waiting for $what";
         }
     }
 

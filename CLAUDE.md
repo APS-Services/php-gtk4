@@ -303,7 +303,11 @@ display, and calls `Gtk::init()` once.
   — `$this->window()` gives a `GtkWindow` destroyed in
   `tearDown()` (`ownWindow($w)` does the same for a window subclass the test builds itself),
   `captureHandlerException()` installs a temporary `Gtk::set_exception_handler`,
-  `latch()`/`latched()` for flags set from GTK callbacks, `opaque()` to pass deliberately wrong
+  `latch()`/`latched()` for flags set from GTK callbacks, `pumpUntil()` to run the main loop until
+  a condition holds (every wait for something to happen - a reply, input, a window mapped or
+  allocated; never a `sleep`, a fixed pause or a count of iterations, which is too short on a loaded
+  runner), `pumpFor()` only for a wait about time itself (pacing input, giving a wrong event the
+  chance to show up), and `opaque()` to pass deliberately wrong
   arguments past static analysis. **A test that leaves a toplevel behind fails**: GTK keeps a toplevel until
   it is destroyed, whoever drops the handle, and one left in whatever state a test put it in crashed a later
   test when GTK walked every toplevel (a sweep had opened GTK's inspector).
@@ -355,9 +359,13 @@ display, and calls `Gtk::init()` once.
   Add a case when the marshaller learns a type - `GBytes`, `GType` and the narrow integers have
   no carrier PHP can reach and are the arms still untested.
 - `tests/scripts/stress.php` (not PHPUnit) churns handles/signals/exceptions/lifetimes N rounds and
-  exits normally; used by the `asan` (with LSan), `coverage` and `valgrind` stages. Extend it when
-  adding runtime paths. `tests/lsan.supp` and `tests/valgrind.supp` may only contain third-party
-  symbols.
+  exits normally; used by the `asan` (with LSan), `coverage` and `valgrind` stages. **It is the only
+  leak check**: the suite runs under ASan with `detect_leaks=0`, because the PHPUnit process loads the
+  system ini's extensions, whose shutdown leaks LSan cannot tell from ours. So a change to a lifetime
+  mechanism in `src/core/` (refs and holds, owner references, closures, callbacks, sources, teardown)
+  extends `stress.php` in the same change, with a round that walks the new path; a review
+  that sees one without the other asks for it. `tests/lsan.supp` and `tests/valgrind.supp` may only
+  contain third-party symbols.
 - `tests/run.sh` **forces `GDK_BACKEND=x11`** and unsets `WAYLAND_DISPLAY` (forced, not defaulted;
   `GSK_RENDERER=cairo` and the GL switch (`GDK_DEBUG=gl-disable`, `GDK_DISABLE=gl` from GTK 4.16)
   stay overridable; **`GTK4_TEST_GL=1`** turns both around - `GSK_RENDERER=ngl`, forced, on Mesa's

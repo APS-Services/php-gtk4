@@ -60,7 +60,7 @@ final class ExitTest extends TestCase
         self::assertIsResource($child);
         $deadline = microtime(true) + 30.0;
         do {
-            usleep(20_000);
+            usleep(20_000);   // poll: proc_get_status() has nothing to block on
             $status = proc_get_status($child);
         } while ($status['running'] && microtime(true) < $deadline);
         if ($status['running']) {
