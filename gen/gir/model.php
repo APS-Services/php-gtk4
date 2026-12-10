@@ -93,6 +93,8 @@ final class Node
      *      members, or - on the namespace's `constants` node - its `<constant>`s (bool for gboolean)
      */
     public array $members = [];
+    /** @var array<string, int> the signals this type defines => their parameter count (EMIT_GUARDS) */
+    public array $signals = [];
     /** @var list<string> qualified names */
     public array $implements = [];
     /** @var list<string> qualified names an interface requires (`interface X extends Y` when Y is one) */

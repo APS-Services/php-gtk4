@@ -82,6 +82,11 @@ class QuietProbe {
   bool outer;
 };
 
+// The buffer of the boxed GtkTextIter the GValue `iter` holds, nullptr when it holds none or a
+// stale one - the probe QuietProbe exists for (emit()'s iterator rules, EMIT_GUARDS in
+// gen/gir/config.php).
+GtkTextBuffer *text_iter_buffer(const GValue *iter);
+
 // php-gtk4's own diagnostics. An E_WARNING in every mode but stderr (`off` included), never
 // fatal: ExceptionMode::Log
 // promises GTK keeps running, and its report must not be what stops it.
