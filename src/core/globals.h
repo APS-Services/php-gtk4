@@ -58,6 +58,14 @@ struct TrackedNotified {
 };
 // diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
 // file/line that was executing when it arrived.
+// callback_invoke(): an object whose sort, filter or create callback is running.
+struct BusyEntry {
+  GObject *obj;        // not a ref: only compared
+  const char *origin;  // the installing method, for the refusal's message
+  bool models;         // GTK iterates list models for it (not a box without a bound model)
+  guint id;            // this run of the callback: what callback_mark_fresh() stamps
+};
+
 struct Diagnostic {
   int type = E_WARNING;  // or E_ERROR
   std::string message;
@@ -76,6 +84,9 @@ zval parked_exception;   // Rethrow mode, nested unregistered loop: waiting for 
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
 std::vector<zval> callback_graveyard;                 // callback_free() deferred releases
+std::vector<phpgtk::BusyEntry>
+    busy_objects;  // callback_invoke(): whose callback runs, innermost last
+guint busy_runs;   // numbers the BusyEntry ids
 std::unordered_map<GClosure *, phpgtk::TrackedHandler> closures;
 std::unordered_set<guint> sources;
 std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;

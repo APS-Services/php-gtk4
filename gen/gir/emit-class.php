@@ -111,6 +111,13 @@ trait EmitsClasses
         }
         foreach ($overrides as $phpName => $o) {
             $seenNames[$phpName] = true;
+            if (
+                self::changesIterated($n, $phpName) && !str_contains($o['stub'], 'static function')
+                && !str_contains($o['cpp'], 'callback_allows_change(')
+            ) {
+                throw new \RuntimeException("override {$n->qname()}.$phpName changes an object of"
+                    . ' ITERATED_BY_CALLBACKS and must call callback_allows_change() itself');
+            }
             // an interface declares, it does not implement: `;` instead of `{}` in the stub
             if ($declares($phpName)) {
                 $stubMethods[] = $n->kind === 'interface' ? preg_replace('/ \{\}\n$/', ";\n", $o['stub']) : $o['stub'];
@@ -424,7 +431,8 @@ trait EmitsClasses
                 'wrap_cairo' => '"Cairo/CairoContext.h"', 'wrap_param_spec' => '"core/paramspec.h"',
                 'subtype_' => '"core/subtype.h"', 'report_pending_exception' => '"core/error.h"',
                 'assert_gui_thread' => '"core/mainloop.h"', 'RunningLoop' => '"core/mainloop.h"',
-                'callback_new' => '"core/callback.h"', 'CAIRO_GOBJECT_TYPE' => '<cairo-gobject.h>',
+                'callback_new' => '"core/callback.h"', 'callback_allows_change' => '"core/callback.h"',
+                'CAIRO_GOBJECT_TYPE' => '<cairo-gobject.h>',
                 'PHPGTK_TYPE_GSK_ROUNDED_RECT' => '"Gsk/GskRoundedRectType.h"',
                 'PHPGTK_TYPE_PANGO_RECTANGLE' => '"Pango/PangoRectangleType.h"',
                 'snapshot_step' => '"Gtk/GtkSnapshotStack.h"', 'snapshot_arg_usable' => '"Gtk/GtkSnapshotStack.h"',
@@ -564,6 +572,13 @@ trait EmitsClasses
         $minit[] = "  phpgtk::register_{$php}(ce_$php);";
         $protos[] = "namespace phpgtk {\nvoid register_{$php}(zend_class_entry *ce);\n}  // namespace phpgtk";
         return [$stub, $cpp];
+    }
+
+    /** A method that may change an object GTK iterates while one of its callbacks runs (ITERATED_BY_CALLBACKS). */
+    private static function changesIterated(Node $n, string $phpName): bool
+    {
+        return in_array($n->qname(), ITERATED_BY_CALLBACKS, true) && $phpName !== '__construct'
+            && preg_match(ITERATION_READERS, $phpName) !== 1;
     }
 
     private function implementsQ(Node $n, string $q): bool
@@ -799,6 +814,12 @@ trait EmitsClasses
         $selfHook = STATEFUL_HANDLES[$n->qname()]['self'] ?? null;
         if ($f->kind === 'method' && $selfHook !== null) {
             $lines[] = "  if (!$selfHook(self, \"$phpName\")) {";
+            array_push($lines, ...$released);
+            $lines[] = '    RETURN_THROWS();';
+            $lines[] = '  }';
+        }
+        if ($f->kind === 'method' && self::changesIterated($n, $phpName)) {
+            $lines[] = '  if (!callback_allows_change(G_OBJECT(self))) {';
             array_push($lines, ...$released);
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';

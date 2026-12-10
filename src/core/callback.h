@@ -11,10 +11,32 @@ struct Callback {
   zval callable;
   const char *origin;  // string literal: "GLib::timeout_add" etc.
   guint source_id;     // for GLib sources (0 otherwise)
+  GObject *busy;       // busy while the callable runs (see callback_new()); not a ref
 };
 
-// Takes an ADDREF'd copy of `callable` (already validated by Z_PARAM_FUNC).
-Callback *callback_new(zval *callable, const char *origin);
+// qdata a box's bind_model() override sets (the model, or nullptr once unbound): GTK iterates that
+// model for the box's callbacks too.
+inline constexpr const char *BOUND_MODEL_KEY = "php-gtk4-bound-model";
+
+// Takes an ADDREF'd copy of `callable` (already validated by Z_PARAM_FUNC). `busy` is for a sort,
+// filter, create or foreach callback: the object GTK iterates for it (the GtkListBox, the
+// GtkCustomSorter, a tree's root), which counts as busy for as long as the callable runs.
+Callback *callback_new(zval *callable, const char *origin, GObject *busy = nullptr);
+// Whether `obj` may be changed now; false with a LogicException pending when not. While such a
+// callback runs, GTK is in the middle of iterating its object and the list models below it, and a
+// change to either corrupts that iteration (a SIGSEGV, or GTK aborting on its own assertion).
+// Refused then: a busy object itself and, while GTK iterates list models for one (a filter, a
+// sorter, a tree, a box with a bound model), anything that may feed that iteration - a list model
+// something listens to (`items-changed`) or one that wraps another (`model`), a filter or sorter
+// something listens to (`changed`), a GtkTreeListRow (expanding it changes its tree). A filter
+// cannot name the models it filters, so that is any such object, except one a still running
+// callback constructed itself (callback_mark_fresh()). Asked by the generated methods of
+// ITERATED_BY_CALLBACKS (gen/gir/config.php), by every property write and by emit() of a change
+// signal; `what` names the change in the message (default: the PHP method).
+bool callback_allows_change(GObject *obj, const char *what = nullptr);
+// Mark an object PHP constructs (attach_new()) while such a callback runs as the callback's own:
+// GTK iterates nothing it builds, so callback_allows_change() lets it be filled and wired up.
+void callback_mark_fresh(GObject *obj);
 // GDestroyNotify-compatible. Frees the struct now but DEFERS releasing the
 // callable to callback_drain(): destroy notifies run inside GLib/GTK frames
 // (a widget's dispose, a filter's finalize, set_draw_func() itself), and

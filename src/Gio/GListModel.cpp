@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 #include <array>
 
 using namespace phpgtk;
@@ -81,6 +82,9 @@ ZEND_METHOD(Gtk4_GListModel, items_changed) {
     zend_argument_value_error(2,
                               "must equal $added: this model announces its own changes, only an "
                               "unchanged range can be re-announced");
+    RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
   g_list_model_items_changed(self, static_cast<guint>(position), static_cast<guint>(removed),
