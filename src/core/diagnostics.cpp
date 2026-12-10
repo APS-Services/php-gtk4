@@ -243,4 +243,12 @@ QuietProbe::~QuietProbe() {
   quiet = outer;
 }
 
+// The buffer of the boxed GtkTextIter in `iter`, nullptr for none or a stale one (see the header).
+GtkTextBuffer *text_iter_buffer(const GValue *iter) {
+  const auto *it = static_cast<const GtkTextIter *>(g_value_get_boxed(iter));
+  if (it == nullptr) return nullptr;
+  const QuietProbe quiet;  // a stale iterator: GTK warns and answers NULL
+  return gtk_text_iter_get_buffer(it);
+}
+
 }  // namespace phpgtk

@@ -71,6 +71,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- Contributor tooling: the signals `emit()` refuses, and the arguments it checks for a class handler, are a
+  table in `gen/gir/config.php` (`EMIT_GUARDS`) the generator turns into `src/gen_emit_guards.h`, instead of
+  rules written into `src/core/gsignal.cpp`. A rule naming a signal or argument GIR does not have stops the
+  generator. What `emit()` refuses is unchanged.
+
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
   The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds

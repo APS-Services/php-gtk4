@@ -9,6 +9,7 @@ use Gtk4\GObject;
 use Gtk4\GtkApplication;
 use Gtk4\GtkButton;
 use Gtk4\GtkDirectionType;
+use Gtk4\GtkEventSequenceState;
 use Gtk4\GtkFlowBox;
 use Gtk4\GtkGestureLongPress;
 use Gtk4\GtkLabel;
@@ -16,8 +17,11 @@ use Gtk4\GtkNotebook;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkPaned;
 use Gtk4\GtkPopover;
+use Gtk4\GtkSnapshot;
 use Gtk4\GtkText;
 use Gtk4\GtkTextBuffer;
+use Gtk4\GtkTextChildAnchor;
+use Gtk4\GtkTextMark;
 use Gtk4\GtkTextTag;
 use Gtk4\GtkTextView;
 use Gtk4\GtkWidget;
@@ -332,6 +336,56 @@ final class SignalTest extends GtkTestCase
     }
 
     /**
+     * Every iterator argument of every GtkTextBuffer signal, as GTK lists them, refuses another
+     * buffer's iterator and a stale one: a dropped guard, or a signal a newer GTK adds, fails here
+     * instead of reaching a handler that edits through it.
+     */
+    public function testEveryIteratorOfATextBufferSignalMustBeACurrentOneOfThisBuffer(): void
+    {
+        $buffer = new GtkTextBuffer();
+        $buffer->set_text('hello');
+        $tag = new GtkTextTag('t');
+        $buffer->get_tag_table()->add($tag);
+        $foreign = new GtkTextBuffer();
+        $checked = 0;
+        foreach ($buffer->list_signals() as $signal => $info) {
+            foreach ($info['params'] as $i => $gtype) {
+                if ($gtype !== 'GtkTextIter') {
+                    continue;
+                }
+                $stale = $buffer->get_start_iter();
+                $buffer->set_text('hello');   // every iterator made before is stale now
+                $cases = [
+                    [$foreign->get_start_iter(), 'must be an iterator of this GtkTextBuffer'],
+                    [$stale, "must be an iterator made since the buffer's last change"],
+                ];
+                foreach ($cases as [$bad, $message]) {
+                    $args = array_map(fn(string $t): mixed => match ($t) {
+                        'GtkTextIter' => $buffer->get_start_iter(),
+                        'gchararray' => 'x',
+                        'gint' => 1,
+                        'GtkTextTag' => $tag,
+                        'GtkTextMark' => new GtkTextMark(null, false),
+                        'GtkTextChildAnchor' => new GtkTextChildAnchor(),
+                        'GdkPaintable' => new GtkSnapshot()->to_paintable(null),
+                        default => self::fail("$signal takes a $t this test cannot build"),
+                    }, $info['params']);
+                    $args[$i] = $bad;
+                    try {
+                        $buffer->emit($signal, ...$args);
+                        self::fail("$signal accepted argument #" . ($i + 2) . ": $message");
+                    } catch (\ValueError $e) {
+                        self::assertStringContainsString('Argument #' . ($i + 2) . " $message", $e->getMessage());
+                    }
+                }
+                $checked++;
+            }
+        }
+        // GTK keeps its signals: 4.14 has ten iterators on them, a later GTK may add one (checked above too)
+        self::assertGreaterThanOrEqual(10, $checked, 'list_signals() no longer names the GtkTextIter parameters');
+    }
+
+    /**
      * GTK emits a gesture's sequence signals only for a sequence it tracks, and its handlers rely
      * on that: GtkGestureLongPress::update read the point of an untracked one uninitialised and
      * measured the drag threshold with it. No sequence is tracked without real input.
@@ -340,6 +394,7 @@ final class SignalTest extends GtkTestCase
     #[TestWith(['update'])]
     #[TestWith(['end'])]
     #[TestWith(['cancel'])]
+    #[TestWith(['sequence-state-changed'])]
     public function testAGestureSignalNeedsASequenceTheGestureTracks(string $signal): void
     {
         $gesture = new GtkGestureLongPress();
@@ -348,7 +403,8 @@ final class SignalTest extends GtkTestCase
 
         $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('Argument #2 must be a sequence this GtkGestureLongPress tracks');
-        $gesture->emit($signal, null);
+        $state = $signal === 'sequence-state-changed' ? [GtkEventSequenceState::Claimed] : [];
+        $gesture->emit($signal, null, ...$state);
     }
 
     private function shownChild(GtkWidget $child): GtkWidget

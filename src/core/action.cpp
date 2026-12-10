@@ -80,8 +80,8 @@ Resolved resolve(GtkWidget *widget, const char *name) {
 }
 
 // GtkText's and GtkTextView's `misc.insert-emoji` opens the emoji chooser on a native the widget
-// does not have until it is realized - a SIGSEGV, as their `insert-emoji` signal is (emit_rules
-// in core/gsignal). Only that class action: a nearer group of the same name is not GTK's.
+// does not have until it is realized - a SIGSEGV, as their `insert-emoji` signal is (EMIT_GUARDS
+// in gen/gir/config.php). Only that class action: a nearer group of the same name is not GTK's.
 bool class_action_allowed(const Resolved &found, const char *name, const char *caller) {
   if (found.widget == nullptr || std::strcmp(name, "misc.insert-emoji") != 0) return true;
   if (found.owner != GTK_TYPE_TEXT && found.owner != GTK_TYPE_TEXT_VIEW) return true;
