@@ -6,18 +6,19 @@
 #   npm        the exact devDependencies pins in package.json (markdownlint-cli2 for ./ci.sh --only=md-lint)
 #   actions    uses: owner/repo@<ref> in .github/workflows/*.yml, to the newest release of each action
 #   gvsbuild   GVSBUILD_VERSION/GVSBUILD_SHA256 in windows-build.yml - reported; applied only with --gvsbuild
+#   phpdevel   PHP_DEVEL_PACKS in windows-build.yml (Windows devel pack per PHP minor) - reported, bumped by hand
 #   genstub    gen/gen_stub.php against the php-src copy of the installed PHP - reported, re-vendored by hand
 #   runners    runs-on images and the clang-N pins - reported, never rewritten
 #
 # The first three are what Dependabot already opens PRs for (.github/dependabot.yml); this script is
 # the local equivalent, for when you want them all current in one commit instead of five PRs. The
-# last three Dependabot cannot see: an env: value, a vendored file and a runner label. Renovate
-# (.github/renovate.json5) proposes the gvsbuild pin, with its hash, and the PHP_SDK_REF tag.
+# last four Dependabot cannot see: env: values, a vendored file and a runner label. Renovate
+# (.github/renovate.json5) proposes the gvsbuild pin, with its hash, and the PHP_SDK_REF commit.
 #
 # Usage:
 #   ./update-deps.sh                 update composer, npm and the action pins; report the rest
 #   ./update-deps.sh --check         change nothing, only report what is behind (exit 1 if anything is)
-#   ./update-deps.sh --only=actions  one section (composer,npm,actions,gvsbuild,genstub,runners)
+#   ./update-deps.sh --only=actions  one section (composer,npm,actions,gvsbuild,phpdevel,genstub,runners)
 #   ./update-deps.sh --skip=composer everything but that section
 #   ./update-deps.sh --major         composer: also raise a ^N constraint in composer.json to the new major
 #   ./update-deps.sh --gvsbuild      also write the new Windows GTK pin (a deliberate act - docs/BUILD.md)
@@ -37,7 +38,7 @@ PHP_CONFIG=${PHP_CONFIG:-/usr/bin/php-config8.6}
 COMPOSER=${COMPOSER:-/usr/local/bin/composer}
 WORKFLOWS=${WORKFLOWS:-.github/workflows}   # absolute path = dry run against a copy
 
-ALL_SECTIONS="composer npm actions gvsbuild genstub runners"
+ALL_SECTIONS="composer npm actions gvsbuild phpdevel genstub runners"
 ONLY=""; SKIP=""; CHECK=0; MAJOR=0; GVSBUILD=0
 usage() { sed -n '2,/^set -/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 for arg in "$@"; do
@@ -253,6 +254,42 @@ if enabled gvsbuild; then
             note "GTK4 asset sha256: $new_sha"
             todo "./update-deps.sh --only=gvsbuild --gvsbuild   # take gvsbuild $new_ver, then push and watch windows.yml"
         fi
+    fi
+fi
+
+# ---------------------------------------------------------------- PHP devel packs (Windows)
+# PHP_DEVEL_PACKS pins the devel pack every php_gtk4.dll is built against by version and content. PHP keeps
+# the ABI within a minor, so an older pack keeps working and a newer one is a choice, not a fix: reported
+# with the hash windows.php.net lists for it (releases.json), to be copied into the table by hand.
+if enabled phpdevel; then
+    step "PHP devel packs (Windows, report only)"
+    releases=$(curl -fsSL https://downloads.php.net/~windows/releases/releases.json || true)
+    pins=$(sed -n '/^[[:space:]]*PHP_DEVEL_PACKS:/,/^[[:space:]]*[A-Z_0-9]*:/s/^[[:space:]]*\([0-9][0-9.]*\) \(n\{0,1\}ts\) \([0-9.]*\) \([0-9a-f]\{64\}\)$/\1 \2 \3 \4/p' \
+        "$WORKFLOWS/windows-build.yml")
+    [[ -n "$pins" ]] || fail "$WORKFLOWS/windows-build.yml: no PHP_DEVEL_PACKS lines"
+    if [[ -z "$releases" ]]; then
+        note "could not reach windows.php.net; the devel pack pins stay as they are"
+    elif ! jq -e 'type == "object"' <<<"$releases" >/dev/null 2>&1; then
+        behind
+        note "windows.php.net's releases.json is not JSON - the devel pack pins were NOT checked"
+    else
+        while read -r minor ts ver sha; do
+            new=$(jq -r --arg m "$minor" --arg ts "$ts" '[.[$m] // {} | .version as $v | to_entries[]
+                | select(.key | test("^" + $ts + "-vs[0-9]+-x64$"))
+                | select(.value.devel_pack.sha256 | type == "string" and test("^[0-9a-f]{64}$"))
+                | "\($v) \(.value.devel_pack.sha256)"] | first // empty' <<<"$releases") ||
+                fail "jq could not read windows.php.net's releases.json (PHP $minor $ts)"
+            if [[ -z "$new" ]]; then
+                behind
+                note "PHP $minor $ts: no x64 devel pack with a hash in windows.php.net's releases.json (pin: $ver)"
+            elif [[ "$new" == "$ver $sha" ]]; then
+                ok "PHP $minor $ts $ver (newest)"
+            else
+                behind
+                printf '  PHP %s %s: %s %s -> %s\n' "$minor" "$ts" "$ver" "$sha" "$new"
+                todo "PHP_DEVEL_PACKS in windows-build.yml: $minor $ts $new   # then push and let windows.yml prove it"
+            fi
+        done <<<"$pins"
     fi
 fi
 
