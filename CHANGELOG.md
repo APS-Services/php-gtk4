@@ -92,6 +92,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 - `GtkShortcutTrigger::parse_string()` answers `null` for a string without a key (`''`, `'<Control>'`), as for
   any other string that names no trigger. It answered a `GtkKeyvalTrigger` with keyval 0, which never fires.
+- `WebKitNetworkSession::get_itp_summary()` and `WebKitWebsiteDataManager::get_itp_summary()` throw a
+  `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
+  process aborted over the question, and every ephemeral session of the application silently lost its
+  cookies and storage.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an
