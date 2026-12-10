@@ -641,7 +641,11 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   constant classes (values literal in the stub, verified against the `GFlagsClass` at RINIT);
   unregistered enum types stay ints), `callback` (non-signal
   callables; `callback_free()` only parks the callable, `callback_drain()` releases it at a safe
-  point because destroy notifies run inside GTK frames), `teardown` (RSHUTDOWN disconnects every
+  point because destroy notifies run inside GTK frames; a sort, filter, create or foreach callback
+  marks its object busy while it runs, and `callback_allows_change()` refuses a change to it, or to a
+  list model, filter or sorter GTK may be iterating for it, with a `LogicException` -
+  `ITERATED_BY_CALLBACKS` in `gen/gir/config.php`, property writes in `core/action`),
+  `teardown` (RSHUTDOWN disconnects every
   tracked closure/source and clears every notified-scope callable so nothing finalizes
   after Zend is gone — `tests/scripts/shutdown.php` guards it), `mainloop` (running-loop registry
   for `ExceptionMode::Rethrow`), `action` (widget actions activated from PHP: `activate_action()`

@@ -170,6 +170,8 @@ final class TypeMap
         $tramp = 'cb_' . ($phpName === '__construct' ? $f->name : $phpName) . "_{$name}";
         $cbVar = "cb_$name";
         $origin = "$php::$phpName";
+        // a callback of an object GTK iterates while it runs marks that object busy (core/callback)
+        $busy = $f->kind === 'method' && in_array($n->qname(), ITERATED_BY_CALLBACKS, true) ? ', G_OBJECT(self)' : '';
         // --- the trampoline
         $cParams = [];
         $conv = [];
@@ -227,8 +229,8 @@ final class TypeMap
             'zpp' => 'Z_PARAM_FUNC' . ($nullable ? '_OR_NULL' : '') . "(fci_$name, fcc_$name)",
             'pre' => $nullable
                 ? ["Callback *$cbVar = ZEND_FCI_INITIALIZED(fci_$name)"
-                    . " ? callback_new(&fci_$name.function_name, \"$origin\") : nullptr;"]
-                : ["Callback *$cbVar = callback_new(&fci_$name.function_name, \"$origin\");"],
+                    . " ? callback_new(&fci_$name.function_name, \"$origin\"$busy) : nullptr;"]
+                : ["Callback *$cbVar = callback_new(&fci_$name.function_name, \"$origin\"$busy);"],
             'carg' => $nullable ? "$cbVar != nullptr ? $tramp : nullptr" : $tramp,
             'post' => $p->scope === 'call'
                 ? ["if ($cbVar != nullptr) {", "  callback_free($cbVar);", '  callback_drain();', '}']

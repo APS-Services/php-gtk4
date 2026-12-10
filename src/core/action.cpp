@@ -1,4 +1,5 @@
 #include "action.h"
+#include "callback.h"
 
 #include "variant.h"
 
@@ -146,6 +147,8 @@ bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, c
 // The same for a property write: a GtkShortcut's `action` or `arguments`.
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller) {
+  if (!callback_allows_change(obj, caller))
+    return false;  // a property write changes it like a setter
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_SHORTCUT() macro expansion
   if (!GTK_IS_SHORTCUT(obj)) return true;
   GtkShortcut *shortcut = GTK_SHORTCUT(obj);

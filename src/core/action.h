@@ -36,8 +36,9 @@ inline bool shortcut_action_unnamed(std::string_view text) {
   return text == "action()" || text == "signal()";
 }
 
-// write_property (core/object): the rule above for a GtkShortcut's `action`/`arguments` write of
-// `value`; true for every other property.
+// write_property (core/object) and GObject::set_property(): the rule above for a GtkShortcut's
+// `action`/`arguments` write of `value`, and no change to what a running sort, filter or create
+// callback iterates (callback_allows_change()); true otherwise. False with an exception pending.
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller);
 

@@ -9,10 +9,11 @@ ZEND_METHOD(Gtk4_GtkListBox, set_sort_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_list_box_set_sort_func(self, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_sort_func");
+    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_sort_func", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), list_box_sort_func_clear);
     gtk_list_box_set_sort_func(self, list_box_sort_func, cb, list_box_sort_func_free);
   }

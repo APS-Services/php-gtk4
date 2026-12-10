@@ -9,5 +9,6 @@ ZEND_METHOD(Gtk4_GtkCustomSorter, set_sort_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkCustomSorter *sorter = PHPGTK_SELF(GtkCustomSorter, GTK_TYPE_CUSTOM_SORTER);
+  if (!callback_allows_change(G_OBJECT(sorter))) RETURN_THROWS();
   install_compare_func(sorter, &fci, "GtkCustomSorter::set_sort_func");
 }

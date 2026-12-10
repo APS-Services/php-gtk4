@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "diagnostics.h"
 
+#include <algorithm>
 #include <vector>
 
 namespace {
@@ -11,17 +12,47 @@ namespace {
 std::vector<zval> &graveyard() {
   return GTK4_G(callback_graveyard);
 }
+
+// qdata: the id of the callback run an object was constructed in (callback_mark_fresh()).
+constexpr const char *FRESH_KEY = "php-gtk4-busy-epoch";
+
+// Whether a signal of `obj` has a handler: something reacts when it changes.
+bool listened(GObject *obj, const char *signal) {
+  return g_signal_has_handler_pending(obj, g_signal_lookup(signal, G_OBJECT_TYPE(obj)), 0, FALSE) !=
+         FALSE;
+}
+
+// What may feed an iteration GTK runs for a callback: a list model something listens to or that
+// wraps another, a filter or sorter something listens to, a tree's row (expanding it changes the
+// tree, which has no getter to ask instead).
+bool feeds_iteration(GObject *obj) {
+  if (GTK_IS_TREE_LIST_ROW(obj)) return true;
+  if (GTK_IS_FILTER(obj) || GTK_IS_SORTER(obj)) return listened(obj, "changed");
+  if (!G_IS_LIST_MODEL(obj)) return false;
+  if (listened(obj, "items-changed")) return true;
+  GParamSpec *pspec = g_object_class_find_property(G_OBJECT_GET_CLASS(obj), "model");
+  if (pspec == nullptr || (pspec->flags & G_PARAM_READABLE) == 0 ||
+      g_type_is_a(pspec->value_type, G_TYPE_LIST_MODEL) == FALSE) {
+    return false;
+  }
+  GListModel *model = nullptr;
+  g_object_get(obj, "model", &model, nullptr);
+  if (model == nullptr) return false;
+  g_object_unref(model);
+  return true;
+}
 }  // namespace
 
 namespace phpgtk {
 
 // Allocate a Callback holding an ADDREF'd copy of the (already validated) callable.
-Callback *callback_new(zval *callable, const char *origin) {
+Callback *callback_new(zval *callable, const char *origin, GObject *busy) {
   // NOLINTNEXTLINE(bugprone-implicit-widening-of-multiplication-result) Zend emalloc macro
   auto *cb = static_cast<Callback *>(emalloc(sizeof(Callback)));
   ZVAL_COPY(&cb->callable, callable);
   cb->origin = origin;
   cb->source_id = 0;
+  cb->busy = busy;
   return cb;
 }
 
@@ -68,10 +99,17 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
     return false;
   }
   const char *origin = cb->origin;  // the call may free cb: a callable that removes itself
+  GObject *busy = cb->busy;
   fci.retval = retval;
   fci.params = args;
   fci.param_count = argc;
+  if (busy != nullptr) {
+    // a box iterates only its own rows, unless it is bound to a model
+    const bool models = !GTK_IS_WIDGET(busy) || g_object_get_data(busy, BOUND_MODEL_KEY) != nullptr;
+    GTK4_G(busy_objects).push_back({busy, origin, models, ++GTK4_G(busy_runs)});
+  }
   zend_call_function(&fci, &fcc);
+  if (busy != nullptr) GTK4_G(busy_objects).pop_back();
   if (Z_ISREF_P(retval)) zend_unwrap_reference(retval);  // a function &() returns a reference
   const bool ok = EG(exception) == nullptr;
   if (!ok) {
@@ -81,6 +119,36 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   }
   callback_drain();  // the call may have replaced/removed callbacks
   return ok;
+}
+
+// Refuse a change to `obj` while a sort/filter/create callback iterates it (callback.h).
+bool callback_allows_change(GObject *obj, const char *what) {
+  const std::vector<BusyEntry> &busy = GTK4_G(busy_objects);
+  if (busy.empty()) return true;
+  const auto own = std::ranges::find(busy, obj, &BusyEntry::obj);
+  const BusyEntry *refusing = own != busy.end() ? &*own : nullptr;
+  // fresh: built by a callback run still on the stack, so GTK has not taken it over yet
+  const guint built_in = GPOINTER_TO_UINT(g_object_get_data(obj, FRESH_KEY));
+  if (refusing == nullptr && std::ranges::find(busy, built_in, &BusyEntry::id) == busy.end()) {
+    const auto iterating = std::ranges::find(busy.rbegin(), busy.rend(), true, &BusyEntry::models);
+    if (iterating != busy.rend() && feeds_iteration(obj)) refusing = &*iterating;
+  }
+  if (refusing == nullptr) return true;
+  zend_throw_exception_ex(spl_ce_LogicException, 0,
+                          "%s%s: GTK %s iterating this %s for the callback of %s, which is still "
+                          "running - change it after the callback returns",
+                          what != nullptr ? what : get_active_function_name(),
+                          what != nullptr ? "" : "()", refusing->obj == obj ? "is" : "may be",
+                          G_OBJECT_TYPE_NAME(obj), refusing->origin);
+  return false;
+}
+
+// Stamp an object constructed while a callback runs with the innermost run's id.
+void callback_mark_fresh(GObject *obj) {
+  if (!GTK4_G(busy_objects).empty()) {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) GLib's GUINT_TO_POINTER() macro expansion
+    g_object_set_data(obj, FRESH_KEY, GUINT_TO_POINTER(GTK4_G(busy_objects).back().id));
+  }
 }
 
 }  // namespace phpgtk

@@ -33,7 +33,7 @@ void install_match_func(GtkCustomFilter *filter, zend_fcall_info *fci, const cha
   if (!ZEND_FCI_INITIALIZED(*fci)) {
     gtk_custom_filter_set_filter_func(filter, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci->function_name, origin);
+    Callback *cb = callback_new(&fci->function_name, origin, G_OBJECT(filter));
     teardown_track_notified(cb, G_OBJECT(filter), match_func_clear);
     gtk_custom_filter_set_filter_func(filter, match_func, cb, match_func_free);
   }

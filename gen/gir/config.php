@@ -426,6 +426,30 @@ const SELF_PRECONDITIONS = [
 ];
 
 /**
+ * The objects GTK iterates while a sort, filter, create or foreach callback runs - the object the
+ * callback belongs to (a GtkListBox, a GtkCustomSorter) and the list models under it - as
+ * `<Ns>.<Type>`. Every method the class declares that may change it (all but the readers,
+ * ITERATION_READERS) first asks callback_allows_change() (src/core/callback.cpp), a
+ * LogicException while such a callback runs: changing them from inside it ended the process
+ * (a SIGSEGV, GTK's timsort aborting on its own assertion). A property write asks the same in
+ * core/action. A callback a method of the class takes marks `$this` busy while it runs. An
+ * override of a changing method asks itself (the generator fails when it does not) and passes
+ * the object to callback_new() for an iterating callback.
+ */
+const ITERATED_BY_CALLBACKS = [
+    // the callbacks' own objects
+    'Gtk.ListBox', 'Gtk.FlowBox', 'Gtk.Filter', 'Gtk.CustomFilter', 'Gtk.Sorter', 'Gtk.CustomSorter',
+    // the list models they iterate (GListModel::items_changed() is how a PHP model changes)
+    'Gio.ListModel', 'Gio.ListStore', 'Gtk.StringList', 'Gtk.FilterListModel', 'Gtk.SortListModel',
+    'Gtk.TreeListModel', 'Gtk.SingleSelection', 'Gtk.MultiSelection', 'Gtk.NoSelection',
+    // expanding or collapsing a row adds or removes its tree's items
+    'Gtk.TreeListRow',
+];
+
+/** The methods of ITERATED_BY_CALLBACKS that only read: getters, lookups, a filter's or sorter's own question. */
+const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc)(_|$)/';
+
+/**
  * The static factory a generated smoke test builds its subject with instead of `new`, as
  * `<Ns>.<Type>` -> method: where the constructor's default instance writes into the user's real
  * data (a persistent network session on the default WebKit profile, whose ITP round trip wrote

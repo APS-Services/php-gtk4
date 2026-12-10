@@ -146,6 +146,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, append) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_append(self, GTK_WIDGET(child_o));
 }
 
@@ -290,6 +293,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, insert) {
   GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
   if (widget_o == nullptr) RETURN_THROWS();
   if (!phpgtk::check_range<int>(position, 2)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_insert(self, GTK_WIDGET(widget_o), static_cast<int>(position));
 }
 
@@ -301,6 +307,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, insert) {
 ZEND_METHOD(Gtk4_GtkFlowBox, invalidate_filter) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_invalidate_filter(self);
 }
 
@@ -312,6 +321,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, invalidate_filter) {
 ZEND_METHOD(Gtk4_GtkFlowBox, invalidate_sort) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_invalidate_sort(self);
 }
 
@@ -328,6 +340,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, prepend) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_prepend(self, GTK_WIDGET(child_o));
 }
 
@@ -344,6 +359,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, remove) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
   if (widget_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_remove(self, GTK_WIDGET(widget_o));
 }
 
@@ -355,6 +373,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, remove) {
 ZEND_METHOD(Gtk4_GtkFlowBox, remove_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_remove_all(self);
 }
 
@@ -366,6 +387,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, remove_all) {
 ZEND_METHOD(Gtk4_GtkFlowBox, select_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_select_all(self);
 }
 
@@ -382,6 +406,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, select_child) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_FLOW_BOX_CHILD);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_select_child(self, GTK_FLOW_BOX_CHILD(child_o));
 }
 
@@ -413,7 +440,11 @@ ZEND_METHOD(Gtk4_GtkFlowBox, selected_foreach) {
   Z_PARAM_FUNC(fci_func, fcc_func)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
-  Callback *cb_func = callback_new(&fci_func.function_name, "GtkFlowBox::selected_foreach");
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
+  Callback *cb_func =
+      callback_new(&fci_func.function_name, "GtkFlowBox::selected_foreach", G_OBJECT(self));
   gtk_flow_box_selected_foreach(self, cb_selected_foreach_func, cb_func);
   if (cb_func != nullptr) {
     callback_free(cb_func);
@@ -433,6 +464,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_activate_on_single_click) {
   Z_PARAM_BOOL(single)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_activate_on_single_click(self, single);
 }
 
@@ -448,6 +482,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_column_spacing) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   if (!phpgtk::check_range<guint>(spacing, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_column_spacing(self, static_cast<guint>(spacing));
 }
 
@@ -464,6 +501,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_hadjustment) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *adjustment_o = unwrap(adjustment, GTK_TYPE_ADJUSTMENT);
   if (adjustment_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_hadjustment(self, GTK_ADJUSTMENT(adjustment_o));
 }
 
@@ -478,6 +518,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_homogeneous) {
   Z_PARAM_BOOL(homogeneous)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_homogeneous(self, homogeneous);
 }
 
@@ -493,6 +536,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_max_children_per_line) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   if (!phpgtk::check_range<guint>(n_children, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_max_children_per_line(self, static_cast<guint>(n_children));
 }
 
@@ -508,6 +554,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_min_children_per_line) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   if (!phpgtk::check_range<guint>(n_children, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_min_children_per_line(self, static_cast<guint>(n_children));
 }
 
@@ -523,6 +572,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_row_spacing) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   if (!phpgtk::check_range<guint>(spacing, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_row_spacing(self, static_cast<guint>(spacing));
 }
 
@@ -539,6 +591,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_selection_mode) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   gint mode_v = 0;
   if (!enum_from_php(mode, GTK_TYPE_SELECTION_MODE, &mode_v)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_selection_mode(self, static_cast<GtkSelectionMode>(mode_v));
 }
 
@@ -555,6 +610,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_vadjustment) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *adjustment_o = unwrap(adjustment, GTK_TYPE_ADJUSTMENT);
   if (adjustment_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_set_vadjustment(self, GTK_ADJUSTMENT(adjustment_o));
 }
 
@@ -566,6 +624,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_vadjustment) {
 ZEND_METHOD(Gtk4_GtkFlowBox, unselect_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_unselect_all(self);
 }
 
@@ -582,6 +643,9 @@ ZEND_METHOD(Gtk4_GtkFlowBox, unselect_child) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_FLOW_BOX_CHILD);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_flow_box_unselect_child(self, GTK_FLOW_BOX_CHILD(child_o));
 }
 
@@ -600,6 +664,7 @@ ZEND_METHOD(Gtk4_GtkFlowBox, bind_model) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   GObject *model_o = nullptr;
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
@@ -616,10 +681,13 @@ ZEND_METHOD(Gtk4_GtkFlowBox, bind_model) {
     zend_argument_value_error(2, "must be null when no model is given");
     RETURN_THROWS();
   }
+  // GTK iterates the model for the box's callbacks from now on, the create func's first rows
+  // inside bind_model() itself included (callback_invoke())
+  g_object_set_data(G_OBJECT(self), BOUND_MODEL_KEY, model_o);
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_flow_box_bind_model(self, nullptr, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::bind_model");
+    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::bind_model", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), flow_box_create_widget_func_clear);
     gtk_flow_box_bind_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
                             flow_box_create_widget_func, cb, flow_box_create_widget_func_free);
@@ -639,10 +707,11 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_filter_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_flow_box_set_filter_func(self, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::set_filter_func");
+    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::set_filter_func", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), flow_box_filter_func_clear);
     gtk_flow_box_set_filter_func(self, flow_box_filter_func, cb, flow_box_filter_func_free);
   }
@@ -661,10 +730,11 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_sort_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_flow_box_set_sort_func(self, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::set_sort_func");
+    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::set_sort_func", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), flow_box_sort_func_clear);
     gtk_flow_box_set_sort_func(self, flow_box_sort_func, cb, flow_box_sort_func_free);
   }

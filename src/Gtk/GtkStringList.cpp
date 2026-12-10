@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/collections.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -44,6 +45,9 @@ ZEND_METHOD(Gtk4_GtkStringList, append) {
   ZEND_PARSE_PARAMETERS_END();
   GtkStringList *self = PHPGTK_SELF(GtkStringList, GTK_TYPE_STRING_LIST);
   if (!phpgtk::check_utf8(string, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_string_list_append(self, ZSTR_VAL(string));
 }
 
@@ -79,6 +83,9 @@ ZEND_METHOD(Gtk4_GtkStringList, remove) {
     zend_argument_value_error(1, "must be the position of a string");
     RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_string_list_remove(self, static_cast<guint>(position));
 }
 
@@ -110,6 +117,10 @@ ZEND_METHOD(Gtk4_GtkStringList, splice) {
     zend_argument_value_error(2, "must not remove past the end of the list");
     RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    if (additions_v != nullptr) g_strfreev(additions_v);
+    RETURN_THROWS();
+  }
   gtk_string_list_splice(self, static_cast<guint>(position), static_cast<guint>(n_removals),
                          const_cast<const char **>(additions_v));
   if (additions_v != nullptr) g_strfreev(additions_v);
@@ -127,5 +138,8 @@ ZEND_METHOD(Gtk4_GtkStringList, take) {
   ZEND_PARSE_PARAMETERS_END();
   GtkStringList *self = PHPGTK_SELF(GtkStringList, GTK_TYPE_STRING_LIST);
   if (!phpgtk::check_utf8(string, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_string_list_take(self, g_strdup(ZSTR_VAL(string)));
 }

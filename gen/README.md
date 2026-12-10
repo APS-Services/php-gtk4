@@ -70,6 +70,12 @@
 - `PARAM_VALIDATORS` / `SELF_PRECONDITIONS` — a string parameter GLib validates with a predicate of
   its own (an application id, an absolute resource path): a `ValueError` naming the argument; a
   method whose object must be in a state (registered): a `LogicException`.
+- `ITERATED_BY_CALLBACKS` — the objects GTK iterates while a sort, filter, create or foreach callback
+  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them): every method the class
+  declares that is not a reader (`ITERATION_READERS`) asks `callback_allows_change()`
+  (`src/core/callback.cpp`) first, a `LogicException` while such a callback runs, and a callback one of
+  their methods takes marks `$this` busy (`callback_new(..., G_OBJECT(self))`). An override of such a
+  method asks itself; the generator fails when it does not. Property writes ask in `core/action`.
 - `NEEDS_DISPLAY` — functions that need GTK's default display without being a widget's constructor
   (`GtkBuilder`'s `add_*()`, the dialogs, what asks GDK about a portal). They and every constructor of a
   `GtkWidget` descendant call `check_display()` (`src/php_gtk4.h`) right after argument parsing: an
