@@ -2,6 +2,7 @@
 // Gtk4\GListStore
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -34,6 +35,9 @@ ZEND_METHOD(Gtk4_GListStore, append) {
   GListStore *self = PHPGTK_SELF(GListStore, G_TYPE_LIST_STORE);
   GObject *item_o = unwrap(item, G_TYPE_OBJECT);
   if (item_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_list_store_append(self, G_OBJECT(item_o));
 }
 
@@ -79,6 +83,9 @@ ZEND_METHOD(Gtk4_GListStore, insert) {
     zend_argument_value_error(1, "must not be past the end of the store");
     RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_list_store_insert(self, static_cast<guint>(position), G_OBJECT(item_o));
 }
 
@@ -100,6 +107,9 @@ ZEND_METHOD(Gtk4_GListStore, remove) {
     zend_argument_value_error(1, "must be the position of an item");
     RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_list_store_remove(self, static_cast<guint>(position));
 }
 
@@ -111,6 +121,9 @@ ZEND_METHOD(Gtk4_GListStore, remove) {
 ZEND_METHOD(Gtk4_GListStore, remove_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GListStore *self = PHPGTK_SELF(GListStore, G_TYPE_LIST_STORE);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_list_store_remove_all(self);
 }
 

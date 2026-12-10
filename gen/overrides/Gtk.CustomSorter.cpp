@@ -42,7 +42,7 @@ void install_compare_func(GtkCustomSorter *sorter, zend_fcall_info *fci, const c
   if (!ZEND_FCI_INITIALIZED(*fci)) {
     gtk_custom_sorter_set_sort_func(sorter, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci->function_name, origin);
+    Callback *cb = callback_new(&fci->function_name, origin, G_OBJECT(sorter));
     teardown_track_notified(cb, G_OBJECT(sorter), compare_func_clear);
     gtk_custom_sorter_set_sort_func(sorter, compare_func, cb, compare_func_free);
   }

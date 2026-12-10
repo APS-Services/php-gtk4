@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/subtype.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -115,6 +116,9 @@ ZEND_METHOD(Gtk4_GtkSortListModel, set_incremental) {
   Z_PARAM_BOOL(incremental)
   ZEND_PARSE_PARAMETERS_END();
   GtkSortListModel *self = PHPGTK_SELF(GtkSortListModel, GTK_TYPE_SORT_LIST_MODEL);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_sort_list_model_set_incremental(self, incremental);
 }
 
@@ -133,6 +137,9 @@ ZEND_METHOD(Gtk4_GtkSortListModel, set_model) {
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
   }
   gtk_sort_list_model_set_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr);
 }
@@ -153,6 +160,9 @@ ZEND_METHOD(Gtk4_GtkSortListModel, set_section_sorter) {
     sorter_o = unwrap(sorter, GTK_TYPE_SORTER);
     if (sorter_o == nullptr) RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_sort_list_model_set_section_sorter(self,
                                          sorter_o != nullptr ? GTK_SORTER(sorter_o) : nullptr);
 }
@@ -172,6 +182,9 @@ ZEND_METHOD(Gtk4_GtkSortListModel, set_sorter) {
   if (sorter != nullptr) {
     sorter_o = unwrap(sorter, GTK_TYPE_SORTER);
     if (sorter_o == nullptr) RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
   }
   gtk_sort_list_model_set_sorter(self, sorter_o != nullptr ? GTK_SORTER(sorter_o) : nullptr);
 }

@@ -184,6 +184,21 @@ for ($i = 0; $i < $rounds; $i++) {
     if ($i % 2 === 0) {
         $keep[] = $tree;     // outlives the loop: its create func is released at shutdown
     }
+    // A create func changing the root GTK is iterating for it: refused (core/callback's busy mark).
+    $refused = 0;
+    $before = $strings->get_n_items();
+    new GtkTreeListModel($strings, false, true, function (GObject $item) use ($strings, &$refused): null {
+        try {
+            $strings->remove(0);
+        } catch (LogicException) {
+            $refused++;
+        }
+        return null;
+    });
+    if ($refused === 0 || $strings->get_n_items() !== $before) {
+        fwrite(STDERR, "a change to the iterated root was not refused\n");
+        exit(1);
+    }
     // A shortcut's PHP callable: activated with arguments, throwing every third round, owned by a
     // controller on a widget; every other one outlives the loop and is released at shutdown.
     $shortcutTarget = new GtkButton();

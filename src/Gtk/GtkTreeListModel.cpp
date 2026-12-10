@@ -144,6 +144,9 @@ ZEND_METHOD(Gtk4_GtkTreeListModel, set_autoexpand) {
   Z_PARAM_BOOL(autoexpand)
   ZEND_PARSE_PARAMETERS_END();
   GtkTreeListModel *self = PHPGTK_SELF(GtkTreeListModel, GTK_TYPE_TREE_LIST_MODEL);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_tree_list_model_set_autoexpand(self, autoexpand);
 }
 
@@ -168,7 +171,9 @@ ZEND_METHOD(Gtk4_GtkTreeListModel, __construct) {
   GObject *root_o = unwrap(root, G_TYPE_LIST_MODEL);
   if (root_o == nullptr) RETURN_THROWS();
   g_object_ref(root_o);  // transfer full
-  Callback *cb = callback_new(&fci.function_name, "GtkTreeListModel::__construct");
+  // busy while it runs: the root, the one model GTK may iterate for it before the tree exists
+  // (autoexpand); the tree and the child models are refused because they feed it
+  Callback *cb = callback_new(&fci.function_name, "GtkTreeListModel::__construct", root_o);
   GtkTreeListModel *model = gtk_tree_list_model_new(
       G_LIST_MODEL(root_o), passthrough ? TRUE : FALSE, autoexpand ? TRUE : FALSE,
       create_model_func, cb, create_model_func_free);
