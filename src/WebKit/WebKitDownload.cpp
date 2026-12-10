@@ -123,7 +123,9 @@ ZEND_METHOD(Gtk4_WebKitDownload, get_web_view) {
 /**
  * Gtk4\WebKitDownload::set_allow_overwrite(bool $allowed): void
  *
- * Sets the #WebKitDownload:allow-overwrite property.
+ * Sets the #WebKitDownload:allow-overwrite property. Security: `true` lets the download replace an
+ * existing file at its destination. See "Loading untrusted content in a web view" in php-gtk4's
+ * SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitDownload, set_allow_overwrite) {
   bool allowed;
@@ -137,7 +139,9 @@ ZEND_METHOD(Gtk4_WebKitDownload, set_allow_overwrite) {
 /**
  * Gtk4\WebKitDownload::set_destination(string $destination): void
  *
- * Sets the destination to which the downloaded file will be written.
+ * Sets the destination to which the downloaded file will be written. Security: the path is used as
+ * given; a file name taken from the server (the `decide-destination` signal's suggestion) is
+ * untrusted input. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitDownload, set_destination) {
   zend_string *destination;

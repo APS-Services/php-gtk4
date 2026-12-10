@@ -100,7 +100,9 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_memory_pressure_settings) {
  * Gtk4\WebKitNetworkSession::allow_tls_certificate_for_host(GTlsCertificate $certificate, string
  * $host): void
  *
- * Ignore further TLS errors on the $host for the certificate present in $info.
+ * Ignore further TLS errors on the $host for the certificate present in $info. Security: trusts
+ * $certificate for $host whatever is wrong with it; pass only one the user accepted for that host.
+ * See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitNetworkSession, allow_tls_certificate_for_host) {
   zval *certificate;
@@ -343,7 +345,10 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_proxy_settings) {
 /**
  * Gtk4\WebKitNetworkSession::set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void
  *
- * Set the TLS errors policy of $session as $policy.
+ * Set the TLS errors policy of $session as $policy. Security: `WebKitTLSErrorsPolicy::Ignore`
+ * loads HTTPS pages whose certificate is invalid or forged, which leaves TLS without its point.
+ * Keep `Fail`, the default. See "Loading untrusted content in a web view" in php-gtk4's
+ * SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_tls_errors_policy) {
   zval *policy;

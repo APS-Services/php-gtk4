@@ -87,6 +87,12 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   built-in web server) the module loads inactive, with a startup warning and no classes or constants,
   instead of putting GLib's log writer and GTK into a server process. It does not fail to load, which would
   stop a server that has the extension enabled for every SAPI from starting.
+- The docblocks of the WebKit calls that switch off a protection (`WebKitSettings::set_disable_web_security()`,
+  the TLS errors policy, developer extras, user scripts, URI schemes, ...) now carry a `Security:` warning
+  your IDE shows, and `SECURITY.md` explains them in "Loading untrusted content in a web view". It also says
+  that PHP's `open_basedir` and `disable_functions` do not restrict what GTK, GIO and WebKit do. The header
+  of `stubs/gtk4.php` states that its docblock text comes from the libraries' documentation under their
+  licences (LGPL-2.1-or-later for GTK and GLib), as `THIRD-PARTY-NOTICES.md` details.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.

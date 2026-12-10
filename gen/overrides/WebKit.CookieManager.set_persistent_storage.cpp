@@ -4,6 +4,10 @@
  *
  * A LogicException on the manager of an ephemeral session, which keeps its cookies in memory
  * and has no persistent storage to set.
+ *
+ * Security: the file keeps the cookies unencrypted, login sessions included; put it where
+ * only the user can read it. See "Loading untrusted content in a web view" in php-gtk4's
+ * SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitCookieManager, set_persistent_storage) {
   zend_string *filename;
