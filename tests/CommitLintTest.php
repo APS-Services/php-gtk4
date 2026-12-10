@@ -164,23 +164,25 @@ final class CommitLintTest extends TestCase
     }
 
     /**
-     * Dependabot opens its own PRs, and CI checks their titles like any other. Without a
-     * commit-message prefix it writes "Bump x from a to b", which the gate rejects - so
-     * every ecosystem in .github/dependabot.yml has to carry one.
+     * Renovate opens its own PRs, and CI checks their titles like any other. Without semantic
+     * commits it writes "Update dependency x to v2", which the gate rejects - so the config has
+     * to turn them on, and every type the config sets must be one the linter accepts. It is the
+     * only updater: a second one (Dependabot was) would open the same PRs twice.
      */
-    public function testDependabotWritesConventionalCommits(): void
+    public function testRenovateWritesConventionalCommits(): void
     {
-        $yml = (string) file_get_contents(self::ROOT . '/.github/dependabot.yml');
-        $ecosystems = substr_count($yml, '- package-ecosystem:');
-        self::assertGreaterThan(0, $ecosystems);
-        self::assertSame(
-            $ecosystems,
-            substr_count($yml, 'commit-message:'),
-            'every Dependabot ecosystem needs a commit-message prefix, or its PRs cannot merge',
-        );
-        foreach (['build', 'ci'] as $prefix) {
-            [$code] = self::lint('--text', "$prefix(deps): bump something from 1.0 to 1.1");
-            self::assertSame(0, $code, "the prefix '$prefix' Dependabot is configured with must pass");
+        self::assertFileDoesNotExist(self::ROOT . '/.github/dependabot.yml', 'Renovate is the one updater');
+        $config = (string) file_get_contents(self::ROOT . '/.github/renovate.json5');
+        self::assertStringContainsString('semanticCommits: "enabled"', $config);
+        self::assertStringContainsString('semanticCommitScope: "deps"', $config);
+        $managers = preg_match('/enabledManagers:\s*\[([^\]]*)\]/', $config, $m) === 1 ? $m[1] : '';
+        foreach (['composer', 'npm', 'github-actions', 'pip_requirements', 'custom.regex'] as $manager) {
+            self::assertStringContainsString("\"$manager\"", $managers, "Renovate does not update $manager");
+        }
+        self::assertGreaterThan(0, preg_match_all('/semanticCommitType: "([a-z]+)"/', $config, $types));
+        foreach (array_unique($types[1]) as $type) {
+            [$code] = self::lint('--text', "$type(deps): update dependency something to v1.1");
+            self::assertSame(0, $code, "the type '$type' Renovate is configured with must pass");
         }
     }
 

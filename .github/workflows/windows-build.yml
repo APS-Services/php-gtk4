@@ -47,6 +47,10 @@ on:
         default: false
 
 env:
+  # The commit of GVSBUILD_VERSION's tag (below), where bin/build-gtk-windows.ps1 reads gvsbuild's GTK
+  # recipe: a tag can be moved, a commit cannot. Renovate moves it with GVSBUILD_VERSION (outside the
+  # VERSION..SHA256 span its other pattern matches, so the two replacements never overlap).
+  GVSBUILD_REF: '0362fd8b198f535b8ae7b6d59a86834ca7069b34' # 2026.8.0
   # https://github.com/wingtk/gvsbuild/releases - prebuilt GTK4_Gvsbuild_<ver>_x64.zip.
   # Bump here (the cache key follows); the asset is ~300 MB so it is cached per version.
   # Not 2026.10.0: its GTK 4.24.1 leaves the Windows IME message filter registered when a focused text
@@ -57,7 +61,8 @@ env:
   GVSBUILD_VERSION: '2026.8.0'
   # The archive every Windows binary is linked against, pinned by content: a release asset is
   # mutable by its owner, and this one is cached, so without the hash a replaced upload would be
-  # picked up once and reused for every later build. Renovate bumps both together; by hand (docs/BUILD.md):
+  # picked up once and reused for every later build. Renovate bumps all three GVSBUILD_* together; by
+  # hand (docs/BUILD.md):
   #   curl -s https://api.github.com/repos/wingtk/gvsbuild/releases/tags/<ver> \
   #     | jq -r '.assets[] | select(.name | test("GTK4")) | .digest'
   GVSBUILD_SHA256: '1f95a92d037f5292da05e6ab1037032ff21ddb7b20d4ac8e83e3674c864c07b0'
@@ -205,14 +210,14 @@ jobs:
           path: C:\gtk-patched
           # Per Visual Studio series: a DLL from a newer MSVC needs a newer Visual C++ runtime than
           # the PHP of a vs17 cell brings, so the cells of one series never take the other's
-          key: gtk-patched-${{ env.PHP_SDK_VS }}-${{ env.GVSBUILD_VERSION }}-${{ env.GVSBUILD_SHA256 }}-${{ hashFiles('.github/gtk-patches/*.patch', 'bin/build-gtk-windows.ps1') }}
+          key: gtk-patched-${{ env.PHP_SDK_VS }}-${{ env.GVSBUILD_VERSION }}-${{ env.GVSBUILD_SHA256 }}-${{ env.GVSBUILD_REF }}-${{ hashFiles('.github/gtk-patches/*.patch', 'bin/build-gtk-windows*') }}
 
       - name: Build the patched GTK
         if: steps.gtk-patched.outputs.cache-hit != 'true'
         run: |
           $vs = @{ vs17 = '[17.0,18.0)'; vs18 = '[18.0,19.0)' }[$env:PHP_SDK_VS]
           if (-not $vs) { throw "no Visual Studio range for $env:PHP_SDK_VS" }
-          bin\build-gtk-windows.ps1 -GtkRoot $env:GTK4_ROOT -GvsbuildVersion $env:GVSBUILD_VERSION -VsVersion $vs -Out C:\gtk-patched\gtk-4-1.dll
+          bin\build-gtk-windows.ps1 -GtkRoot $env:GTK4_ROOT -GvsbuildVersion $env:GVSBUILD_VERSION -GvsbuildCommit $env:GVSBUILD_REF -VsVersion $vs -Out C:\gtk-patched\gtk-4-1.dll
 
       - name: Save the patched GTK to the cache
         if: ${{ !inputs.publish-gtk && steps.gtk-patched.outputs.cache-hit != 'true' }}

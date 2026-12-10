@@ -53,9 +53,6 @@ if ($text === false) {
  * anchors on was rewrapped or reworded - used to leave the document silently unchanged, which is
  * how the class list below stayed frozen while the stubs grew past it; the --check gate saw
  * nothing, because the "new" text was the old text.
- *
- * A closure, not a function: this file is a script, and phpcs' PSR1 rule refuses a file that both
- * declares symbols and does work.
  */
 $replaceOnce = static function (string $pattern, string $replacement, string $subject, string $what): string {
     $out = preg_replace_callback($pattern, static fn(): string => $replacement, $subject, 1, $done);
