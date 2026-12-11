@@ -40,6 +40,12 @@ ZEND_METHOD(Gtk4_GtkStack, add_child) {
   GtkStack *self = PHPGTK_SELF(GtkStack, GTK_TYPE_STACK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GtkStackPage *phpgtk_ret = gtk_stack_add_child(self, GTK_WIDGET(child_o));
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -59,6 +65,12 @@ ZEND_METHOD(Gtk4_GtkStack, add_named) {
   GtkStack *self = PHPGTK_SELF(GtkStack, GTK_TYPE_STACK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (name != nullptr && !phpgtk::check_utf8(name, 2)) RETURN_THROWS();
   GtkStackPage *phpgtk_ret =
       gtk_stack_add_named(self, GTK_WIDGET(child_o), name != nullptr ? ZSTR_VAL(name) : nullptr);
@@ -82,6 +94,12 @@ ZEND_METHOD(Gtk4_GtkStack, add_titled) {
   GtkStack *self = PHPGTK_SELF(GtkStack, GTK_TYPE_STACK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (name != nullptr && !phpgtk::check_utf8(name, 2)) RETURN_THROWS();
   if (!phpgtk::check_utf8(title, 3)) RETURN_THROWS();
   const bool precondition_0 =
@@ -246,6 +264,12 @@ ZEND_METHOD(Gtk4_GtkStack, remove) {
   GtkStack *self = PHPGTK_SELF(GtkStack, GTK_TYPE_STACK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_stack_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -335,6 +359,12 @@ ZEND_METHOD(Gtk4_GtkStack, set_visible_child) {
   GtkStack *self = PHPGTK_SELF(GtkStack, GTK_TYPE_STACK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_stack_set_visible_child(self, GTK_WIDGET(child_o));
 }
 
