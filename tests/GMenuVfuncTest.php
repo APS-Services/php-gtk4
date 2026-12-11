@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GMenu;
+use Gtk4\GMenuModel;
 use PhpGtk4\Tests\Subclass\RecordingMenu;
 
 /**
@@ -50,11 +51,17 @@ final class GMenuVfuncTest extends GtkTestCase
             ): mixed {
                 return $attribute === 'label' ? "item $item_index" : null;
             }
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                return $link === 'section' ? $this : null;
+            }
         };
 
         self::assertSame(42, $menu->get_n_items());
         self::assertSame('item 7', $menu->get_item_attribute_value(7, 'label', null));
         self::assertNull($menu->get_item_attribute_value(7, 'icon', null));
+        self::assertSame($menu, $menu->get_item_link(7, 'section'));  // the claimed count bounds its own answers
     }
 
     /** Calling the native slot on a plain GMenu is chaining from nowhere: refused, not a crash. */
