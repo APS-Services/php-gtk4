@@ -427,8 +427,19 @@ for ($i = 0; $i < $rounds; $i++) {
     $child?->connect('destroy', function () use ($child, &$keep): void {
         $keep[] = $child;
     });
+    // and for one GTK does not hold (a stack's pages): dropping its handlers releases the handle
+    $stack = new Gtk4\GtkStack();
+    $stack->add_child(new Gtk4\GtkLabel('page'));
+    $pages = $stack->get_pages();
+    assert($pages instanceof GObject);
+    $pages->connect('items-changed', function () use ($pages, &$keep): void {
+        $keep[] = $pages;
+    });
+    $pages->connect('notify', function () use ($pages, &$keep): void {
+        $keep[] = $pages;
+    });
     $button->emit('clicked');
-    unset($button, $area, $filter, $box, $child);
+    unset($button, $area, $filter, $box, $child, $stack, $pages);
     if ($i % 2 === 0) {
         gc_collect_cycles();
     }
