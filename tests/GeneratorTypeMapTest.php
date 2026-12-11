@@ -34,6 +34,7 @@ final class GeneratorTypeMapTest extends TestCase
         require_once $gen . '/config.php';
         require_once $gen . '/model.php';
         require_once $gen . '/loader.php';
+        require_once $gen . '/plan.php';
         require_once $gen . '/type-map.php';
     }
 
@@ -50,15 +51,9 @@ final class GeneratorTypeMapTest extends TestCase
             }
             $types = new TypeSet($gir);
             $types->handwritten['cairo.Context'] = true;
-            self::$map = new TypeMap($gir, $types, self::ignoreSkips(...));
+            self::$map = new TypeMap($gir, $types);
         }
         return self::$map;
-    }
-
-    /** The generator records unmappable members in gen/report.md; here they are just answers. */
-    private static function ignoreSkips(): void
-    {
-        // The generator turns these into gen/report.md lines; here the answer alone is the point.
     }
 
     /** @return iterable<string, array{string, bool, ?string}> GIR type, nullable, expected PHP type */

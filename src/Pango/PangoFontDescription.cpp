@@ -5,7 +5,6 @@
 #include "core/object.h"
 #include <cstring>
 #include "core/enums.h"
-#include "core/variant.h"
 
 using namespace phpgtk;
 

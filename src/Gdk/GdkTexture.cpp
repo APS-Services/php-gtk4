@@ -4,7 +4,6 @@
 #include "core/object.h"
 #include "core/enums.h"
 #include "core/gerror.h"
-#include "Cairo/CairoContext.h"
 
 using namespace phpgtk;
 

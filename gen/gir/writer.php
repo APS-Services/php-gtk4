@@ -48,7 +48,7 @@ final class Writer
             mkdir(dirname($path), 0o777, true);
         }
         $content = rtrim($text) . "\n";
-        if (str_ends_with($rel, '.cpp')) {
+        if (str_ends_with($rel, '.cpp') || str_ends_with($rel, '.h')) {
             // Same style the cpp-lint stage enforces (.clang-format); the generator is not a
             // formatter. Through a pipe, not `-i`, so an unchanged file is never touched.
             $content = self::clangFormatted($content, $path);

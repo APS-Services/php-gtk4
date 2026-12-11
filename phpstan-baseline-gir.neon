@@ -1,36 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Binary operation "\." between ''  '' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 3
-			path: gen/gir.php
-
-		-
-			message: '#^Binary operation "\." between '' \= '' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Binary operation "\." between mixed and '' \$'' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gen/gir.php
-
-		-
 			message: '#^Function PhpGtk4\\Gen\\readList\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -73,39 +43,9 @@ parameters:
 			path: gen/gir.php
 
 		-
-			message: '#^Parameter \#1 \$body of static method PhpGtk4\\Gen\\Generator\:\:spliceCall\(\) expects list\<string\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#1 \$haystack of function str_contains expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#1 \$haystack of function str_ends_with expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: gen/gir.php
-
-		-
 			message: '#^Parameter \#1 \$q of method PhpGtk4\\Gen\\Generator\:\:add\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 2
 			path: gen/gir.php
 
 		-
@@ -115,57 +55,9 @@ parameters:
 			path: gen/gir.php
 
 		-
-			message: '#^Parameter \#3 \$ins of method PhpGtk4\\Gen\\Generator\:\:subtypeCall\(\) expects list\<array\<string, mixed\>\>, list\<non\-empty\-array\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#3 \$ins of method PhpGtk4\\Gen\\Generator\:\:vfuncThunk\(\) expects list\<array\<string, mixed\>\>, list\<array\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#3 \$subject of function str_replace expects array\<string\>\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Parameter \#4 \$outs of method PhpGtk4\\Gen\\Generator\:\:vfuncThunk\(\) expects list\<array\<string, mixed\>\>, list\<array\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: gen/gir.php
-
-		-
-			message: '#^Part \$name \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Part \$o\[''ctype''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 2
-			path: gen/gir.php
-
-		-
-			message: '#^Part \$o\[''init''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 1
-			path: gen/gir.php
-
-		-
-			message: '#^Part \$o\[''name''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 2
-			path: gen/gir.php
-
-		-
 			message: '#^Possibly invalid array key type mixed\.$#'
 			identifier: offsetAccess.invalidOffset
-			count: 2
+			count: 1
 			path: gen/gir.php
 
 		-
@@ -185,12 +77,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: gen/gir.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>props" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: gen/gir/emit-class.php
 
 		-
 			message: '#^Access to an undefined property DOMNameSpaceNode\|DOMNode\:\:\$textContent\.$#'
@@ -215,96 +101,6 @@ parameters:
 			identifier: match.unhandled
 			count: 1
 			path: gen/gir/loader.php
-
-		-
-			message: '#^Binary operation "\." between '' \= '' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Binary operation "\." between mixed and '' \$'' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Method PhpGtk4\\Gen\\TypeMap\:\:outScalar\(\) has parameter \$o with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Method PhpGtk4\\Gen\\TypeMap\:\:outScalar\(\) should return string but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Method PhpGtk4\\Gen\\TypeMap\:\:retMapping\(\) should return array\{phpType\: string, docType\?\: string, lines\: callable\(\)\: mixed, tail\?\: list\<string\>\}\|string but returns array\{phpType\: mixed, lines\: Closure\(string\)\: non\-empty\-array\}\.$#'
-			identifier: return.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Only iterables can be unpacked, mixed given\.$#'
-			identifier: arrayUnpacking.nonIterable
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Parameter \#1 \$string of function ltrim expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Part \$subtype\[''call''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Part \$x \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Property PhpGtk4\\Gen\\TypeMap\:\:\$report is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 2
-			path: gen/gir/type-map.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: gen/gir/type-map.php
 
 		-
 			message: '#^Method PhpGtk4\\Gen\\Writer\:\:clangFormat\(\) should return string\|null but returns mixed\.$#'

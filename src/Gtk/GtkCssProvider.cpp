@@ -2,7 +2,6 @@
 // Gtk4\GtkCssProvider
 #include "php_gtk4.h"
 #include "core/object.h"
-#include "core/variant.h"
 #include "core/subtype.h"
 
 using namespace phpgtk;
