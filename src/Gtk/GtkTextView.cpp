@@ -671,6 +671,12 @@ ZEND_METHOD(Gtk4_GtkTextView, move_mark_onscreen) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this view's buffer");
+    RETURN_THROWS();
+  }
   RETURN_BOOL(gtk_text_view_move_mark_onscreen(self, GTK_TEXT_MARK(mark_o)));
 }
 
@@ -801,6 +807,12 @@ ZEND_METHOD(Gtk4_GtkTextView, scroll_mark_onscreen) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this view's buffer");
+    RETURN_THROWS();
+  }
   gtk_text_view_scroll_mark_onscreen(self, GTK_TEXT_MARK(mark_o));
 }
 
@@ -854,6 +866,12 @@ ZEND_METHOD(Gtk4_GtkTextView, scroll_to_mark) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this view's buffer");
+    RETURN_THROWS();
+  }
   gtk_text_view_scroll_to_mark(self, GTK_TEXT_MARK(mark_o), within_margin, use_align, xalign,
                                yalign);
 }
