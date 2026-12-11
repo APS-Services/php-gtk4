@@ -206,6 +206,98 @@ final class DiagnosticsTest extends GtkTestCase
         }
     }
 
+    /**
+     * `off` silences GLib, not the script: an exception a handler threw and nothing caught is
+     * still reported. Dropping it left the application running in a state the script never saw.
+     */
+    public function testOffStillReportsAnUncaughtHandlerException(): void
+    {
+        $win = $this->window();
+        $win->connect('notify::title', function (): void {
+            throw new \RuntimeException('not lost under off');
+        });
+        $previous = (string) ini_get('gtk4.diagnostics');
+        ini_set('gtk4.diagnostics', 'off');
+        try {
+            $this->collect(function () use ($win): void {
+                $win->set_title('x');
+            });
+        } finally {
+            ini_set('gtk4.diagnostics', $previous);
+        }
+        self::assertCount(1, $this->seen);
+        self::assertStringContainsString('uncaught RuntimeException', $this->seen[0][0]);
+        self::assertStringContainsString('not lost under off', $this->seen[0][0]);
+    }
+
+    /**
+     * Under `off` too, what the error handler raises while a report is handed to it goes to GLib's
+     * writer, not into the queue being flushed: queued, it would come straight back to the handler.
+     */
+    public function testOffDoesNotFeedTheErrorHandlerWhatItRaises(): void
+    {
+        $win = $this->window();
+        $win->connect('notify::title', function (): void {
+            throw new \RuntimeException('again');
+        });
+        $calls = 0;
+        $previous = (string) ini_get('gtk4.diagnostics');
+        ini_set('gtk4.diagnostics', 'off');
+        set_error_handler(function () use ($win, &$calls): bool {
+            if (++$calls < 5) {  // bounded: the loop this guards against has no end
+                $win->set_title("title $calls");
+            }
+            return true;
+        }, E_WARNING);
+        try {
+            $win->set_title('x');
+        } finally {
+            restore_error_handler();
+            ini_set('gtk4.diagnostics', $previous);
+        }
+        self::assertSame(1, $calls);
+    }
+
+    /**
+     * G_DEBUG=fatal-criticals is the developer's choice and GLib aborts at the first critical, but
+     * no longer in silence, as when the writer recorded the message for a safe point the process
+     * never reached.
+     */
+    public function testAFatalGlibMessageIsPrintedBeforeGlibAborts(): void
+    {
+        // GTK4_SO (tests/run.sh) or GTK4_DLL (tests/run.cmd) name the module under test.
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-fatal');
+        $child = proc_open(
+            [PHP_BINARY, '-n', '-dextension=' . $so, '-r',
+                '$e = Gtk4\Gtk::init() ? new Gtk4\GtkEntry() : exit(77); $e->get_chars(1, 0); echo "WENT ON";'],
+            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            $pipes,
+            null,
+            ['G_DEBUG' => 'fatal-criticals'] + getenv(),
+        );
+        self::assertIsResource($child);
+        // a deadline, as in ExitTest: a crash dialog (Windows) must fail the test, not stall the suite
+        $deadline = microtime(true) + 30.0;
+        do {
+            usleep(20_000);
+            $status = proc_get_status($child);
+        } while ($status['running'] && microtime(true) < $deadline);
+        if ($status['running']) {
+            proc_terminate($child, 9);
+        }
+        proc_close($child);
+        $out = (string) file_get_contents($log);
+        unlink($log);
+
+        self::assertFalse($status['running'], "the process never ended:\n$out");
+        if ($status['exitcode'] === 77) {
+            self::markTestSkipped('no display');
+        }
+        self::assertStringNotContainsString('WENT ON', $out);
+        self::assertStringContainsString("gtk_editable_get_chars: assertion 'end_pos", $out);
+    }
+
     /** An unknown mode is refused, so a typo cannot silently pick a policy. */
     public function testUnknownModeIsRefused(): void
     {

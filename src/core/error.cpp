@@ -40,8 +40,8 @@ namespace {
 void log_uncaught(zval *exception, const char *origin);
 bool call_handler(zval *exception, const char *origin);
 
-// exit(), and a fatal error that unwinds like one (an exhausted memory limit): the engine
-// carries it in EG(exception) as an internal object that is no Throwable (see error.h).
+// exit(), and a fatal error that unwinds like one (an exhausted memory limit, a fatal diagnostic):
+// the engine carries it in EG(exception) as an internal object that is no Throwable (see error.h).
 bool is_exit(const zend_object *exception) {
   return zend_is_unwind_exit(exception) || zend_is_graceful_exit(exception);
 }

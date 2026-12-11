@@ -18,6 +18,9 @@ namespace phpgtk {
 
 namespace {
 zend_object_handlers handlers;
+// The same plus dtor_obj, for a class with a __destruct only: any dtor_obj but Zend's own sends a
+// collected cycle down the GC's slower destructor path, which every handle cycle paid for.
+zend_object_handlers destructing_handlers;
 
 // GType name -> class (MINIT-filled). Plain function-static: destroyed when the module is
 // unloaded, holds no Zend resources (class entries belong to the engine), so that is safe.
@@ -96,17 +99,25 @@ void hold(Object *self) {
 // below us: GTK finalizing widgets in a frame, a store dropping items) a Throwable from it
 // would stay pending inside GLib, so it goes through the exception boundary like any other
 // callback's. With a PHP frame below (a method that made GTK let go) it propagates by itself.
-void settle_destructor_exception() {
-  if (EG(exception) != nullptr && g_main_depth() > 0) report_pending_exception("__destruct");
+// Only what the release raised: one already in flight (`before`) is the running PHP frame's, freed
+// as it unwinds a callback, and taking it would skip its catch - or resume the frame after exit().
+// Nor when the VM freed it in PHP code (an unset(), a frame unwinding inside a loop callback): the
+// Throwable propagates there, to that code's catch, like any destructor's (Zend's own test).
+void settle_destructor_exception(const zend_object *before) {
+  if (EG(exception) == nullptr || EG(exception) == before || g_main_depth() == 0) return;
+  const zend_execute_data *frame = EG(current_execute_data);
+  if (frame != nullptr && frame->func != nullptr && ZEND_USER_CODE(frame->func->common.type))
+    return;
+  report_pending_exception("__destruct");
 }
 
-// Drop the GObject's reference on the handle (see hold()); frees it if PHP had let go too.
+// Drop the GObject's reference on the handle (see hold()); frees it if PHP had let go too
+// (dtor_obj and free_obj settle what that runs).
 void release_hold(Object *self) {
   if (!self->held) return;
   self->held = false;
   GTK4_G(held).erase(self);
   OBJ_RELEASE(&self->std);
-  settle_destructor_exception();
 }
 }  // namespace
 
@@ -273,7 +284,7 @@ zend_object *create_object(zend_class_entry *ce) {
   ZVAL_UNDEF(&self->owner);
   zend_object_std_init(&self->std, ce);
   object_properties_init(&self->std, ce);
-  self->std.handlers = &handlers;
+  self->std.handlers = ce->destructor != nullptr ? &destructing_handlers : &handlers;
   return &self->std;
 }
 
@@ -298,9 +309,18 @@ void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &
   }
 }
 
+// dtor_obj handler: the handle's own __destruct. The snapshot is taken here, not in free_obj, which
+// Zend calls after the destructor and which would take what it threw for one already in flight.
+void dtor_obj(zend_object *o) {
+  const zend_object *before = EG(exception);
+  zend_objects_destroy_object(o);
+  settle_destructor_exception(before);
+}
+
 // free_obj handler: release the C object, then the standard zend_object parts.
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
+  const zend_object *before = EG(exception);
   if (!GTK4_G(owner_holders).empty()) {
     std::unordered_set<const zend_object *> seen;
     detach_dependents(o, seen);
@@ -310,7 +330,7 @@ void free_obj(zend_object *o) {
   zval_ptr_dtor(&self->owner);  // the owner outlives us by exactly this reference
   callback_drain();             // the unref may have run destroy notifies
   zend_object_std_dtor(o);
-  settle_destructor_exception();  // a __destruct of something the callables / properties held
+  settle_destructor_exception(before);  // a __destruct the callables / properties held ran
 }
 
 // Whether the PHP class (or a parent) declares a property of that name. A declared property is
@@ -596,7 +616,7 @@ void object_borrow_from_owner(zval *handle, zval *owner) {
   release_hold(self);  // after the swap: whatever the toggle notify did, no hold is left
 }
 
-// MINIT: build the shared handler table for all GObject classes.
+// MINIT: build the handler tables all GObject classes share (with dtor_obj for a __destruct).
 void object_handlers_init() {
   memcpy(&handlers, &std_object_handlers, sizeof(zend_object_handlers));
   handlers.offset = offsetof(Object, std);
@@ -610,6 +630,8 @@ void object_handlers_init() {
   handlers.get_debug_info = get_debug_info;
   handlers.compare = compare_objects;
   handlers.get_gc = get_gc;
+  destructing_handlers = handlers;
+  destructing_handlers.dtor_obj = dtor_obj;
 }
 
 // ---------------------------------------------------------------- registry

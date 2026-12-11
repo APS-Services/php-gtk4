@@ -41,6 +41,7 @@ What is here, by the rule above:
 | `init-no-display`, `widget-no-display`, `widget-display-from-application`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--`, on no display at all, or on who opens it |
 | `debug-info-boxed` | `var_dump()` output of a handle |
 | `diagnostics-fatal` | `gtk4.diagnostics=fatal` raises an `E_ERROR`, which ends the process mid-script |
+| `diagnostics-fatal-loop` | the same `E_ERROR` in a main loop callback: `run()` is unwound and its loop quit, not jumped over, so the shutdown functions find the loop state intact |
 | `diagnostics-fatal-throw` | the same `E_ERROR` from a call that then throws: it ends the process at once, before any catch block runs |
 | `diagnostics-handler-reentry` | a `CRITICAL` raised inside the error handler it is reported to goes to GLib's own writer, so the expected output is the process' stderr |
 | `diagnostics-uncaught-throw` | a `CRITICAL` from a call that throws uncaught is reported before PHP's own uncaught fatal, an order only the whole process' output shows |

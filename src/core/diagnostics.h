@@ -14,7 +14,9 @@
 // zend_interrupt_function at its next safe point, which the engine documents as "the
 // loop header, user function entry, and after internal function calls" (Zend/zend.h):
 // for a message raised inside a method that is the PHP line which called it, so the
-// report keeps its attribution while running where PHP may safely throw or bail out.
+// report keeps its attribution while running where PHP may safely throw. A fatal one still does
+// not bail out there: under run() GLib's frames are below the safe point, so it ends the script by
+// an unwind exit, as exit() does (diagnostics_flush()).
 //
 // Each message also carries the file/line PHP was executing when it arrived, so one
 // recorded with no PHP on the stack (GTK's main loop between callbacks) still names
@@ -37,9 +39,10 @@ namespace phpgtk {
 //                      it would lose more than it reports. It is also the only level
 //                      set_error_handler() can reach.
 //   Fatal              CRITICAL -> E_ERROR, WARNING -> E_WARNING. Development and CI,
-//                      where an unguarded boundary should stop the run.
+//                      where an unguarded boundary should stop the run: the E_ERROR ends
+//                      the script like exit() (diagnostics_flush()).
 //   Stderr             GLib's own writer, unchanged
-//   Off                dropped
+//   Off                dropped (GLib's: php-gtk4's own diagnostic() is still an E_WARNING)
 //
 // G_LOG_LEVEL_MESSAGE is GTK advising rather than refusing, and becomes an E_NOTICE in both
 // reporting modes. INFO and DEBUG are left to GLib, which honours G_MESSAGES_DEBUG.
@@ -62,9 +65,10 @@ bool on_request_thread();
 // be null) was called off the request thread and that its PHP code did not run.
 void refuse_foreign_thread(const char *type, const char *what);
 
-// While one is alive, GLib's messages on this thread are dropped. Only for a probe GTK answers
-// by complaining - gtk_text_iter_get_buffer() on a stale iterator warns and returns NULL - whose
-// answer the caller turns into a PHP error of its own, so the warning would only say it twice.
+// While one is alive, GLib's messages on this thread are dropped, except one GLib aborts on. Only
+// for a probe GTK answers by complaining - gtk_text_iter_get_buffer() on a stale iterator warns and
+// returns NULL - whose answer the caller turns into a PHP error of its own, so the warning would
+// only say it twice.
 class QuietProbe {
  public:
   QuietProbe();
@@ -78,7 +82,8 @@ class QuietProbe {
   bool outer;
 };
 
-// php-gtk4's own diagnostics. Always an E_WARNING, never fatal: ExceptionMode::Log
+// php-gtk4's own diagnostics. An E_WARNING in every mode but stderr (`off` included), never
+// fatal: ExceptionMode::Log
 // promises GTK keeps running, and its report must not be what stops it.
 void diagnostic(const char *format, ...) G_GNUC_PRINTF(1, 2);
 
