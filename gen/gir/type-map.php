@@ -438,8 +438,11 @@ final class TypeMap
                     '}'], 'result'];
         }
         if ($node->kind === 'enum' || $node->kind === 'bitfield') {
+            // no GType to ask: at least the C type's range, not a silent truncation (2**40 was 0)
+            $check = 'phpgtk::check_range<' . ($node->kind === 'bitfield' ? 'guint' : 'gint') . '>(Z_LVAL(ret), 0)';
             return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
-                ["result = static_cast<$ct>(zval_get_long(&ret));"], 'result'];
+                ["if (Z_TYPE(ret) == IS_LONG && $check) {", "  result = static_cast<$ct>(Z_LVAL(ret));", '}'],
+                'result'];
         }
         if (in_array($node->kind, ['class', 'interface'], true) && $this->phpTypeOfNode($t->name) !== null) {
             $ref = $v->retTransfer === 'full' ? ['if (result != nullptr) g_object_ref(result);  // transfer full'] : [];

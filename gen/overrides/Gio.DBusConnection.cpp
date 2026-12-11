@@ -9,6 +9,7 @@
 #include "core/gerror.h"
 #include "core/error.h"
 #include "core/action.h"
+#include "core/diagnostics.h"
 
 #include <array>
 
@@ -151,7 +152,11 @@ void export_args(GDBusConnection *connection, const gchar *sender, const gchar *
 }
 
 // GDBusInterfaceMethodCallFunc: (connection, sender, path, iface, method, list parameters,
-// GDBusMethodInvocation) -> void. The handler answers through the invocation.
+// GDBusMethodInvocation) -> void. The handler answers through the invocation, now or later
+// through a handle it kept. One that threw (or could not run) before it answered, or returned
+// without answering and kept no handle, is a D-Bus error reply: the caller used to wait for its
+// timeout, and GLib's reference on the invocation leaked. The marker is the one the reply
+// methods set (Gio.DBusMethodInvocation.cpp).
 void method_call_trampoline(GDBusConnection *connection, const gchar *sender,
                             const gchar *object_path, const gchar *interface_name,
                             const gchar *method_name, GVariant *parameters,
@@ -163,9 +168,25 @@ void method_call_trampoline(GDBusConnection *connection, const gchar *sender,
   variant_to_php(parameters, &args[5]);
   wrap(G_OBJECT(invocation), &args[6]);
   zval retval;
-  callback_invoke(&e->method_call, 7, args.data(), &retval);
+  const bool ok = callback_invoke(&e->method_call, 7, args.data(), &retval);
   zval_ptr_dtor(&retval);
   for (zval &a : args) zval_ptr_dtor(&a);
+  // still alive after a reply consumed the reference handed here: GLib's idle source that
+  // dispatches the call (call_in_idle_cb) holds its own until this returns
+  const GQuark answered = g_quark_from_static_string("php-gtk4-invocation-answered");
+  if (g_object_get_qdata(G_OBJECT(invocation), answered) != nullptr) return;
+  // a handle PHP still holds can answer later; the D-Bus classes' handles hold a plain
+  // reference (object_threaded_type()), so with PHP's last reference the handle is gone
+  if (ok && object_handle(G_OBJECT(invocation)) != nullptr) return;
+  if (ok) {
+    diagnostic("%s: the handler returned without answering %s and kept no "
+               "GDBusMethodInvocation; the caller got org.freedesktop.DBus.Error.Failed",
+               e->method_call.origin, method_name);
+  }
+  g_object_set_qdata(G_OBJECT(invocation), answered, invocation);
+  // org.freedesktop.DBus.Error.Failed; consumes GLib's reference like any reply
+  g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+                                        "the handler of %s did not answer", method_name);
 }
 
 // GDBusInterfaceGetPropertyFunc: (connection, sender, path, iface, property) -> mixed, converted
