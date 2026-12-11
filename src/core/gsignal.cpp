@@ -1,4 +1,5 @@
 #include "gsignal.h"
+#include "callback.h"
 #include "error.h"
 #include "diagnostics.h"
 #include "globals.h"
@@ -382,8 +383,15 @@ const char *unmet_need(GObject *obj, EmitNeeds needs) {
 }
 }  // namespace
 
-// Throws (naming `caller`) and answers false when `query` is a signal emit_rules refuses here.
+// Throws (naming `caller`) and answers false when `query` is a signal emit_rules refuses here, or
+// a change to what a running sort, filter or create callback iterates (callback_allows_change()).
 bool emit_allowed(GObject *obj, const GSignalQuery &query, const char *caller) {
+  // emitting a list model's, filter's or sorter's change by hand is a change like any other
+  const bool change =
+      (query.itype == G_TYPE_LIST_MODEL && g_strcmp0(query.signal_name, "items-changed") == 0) ||
+      ((query.itype == GTK_TYPE_FILTER || query.itype == GTK_TYPE_SORTER) &&
+       g_strcmp0(query.signal_name, "changed") == 0);
+  if (change && !callback_allows_change(obj, caller)) return false;
   const auto *rule = std::ranges::find_if(emit_rules, [&query](const EmitRule &r) {
     return query.itype == r.owner() && g_strcmp0(query.signal_name, r.signal) == 0;
   });

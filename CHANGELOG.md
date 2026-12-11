@@ -102,6 +102,14 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- A sort, filter or create callback that changes what GTK is iterating for it - a `GtkListBox` or `GtkFlowBox`
+  emptied by its own sort, filter or header function, a `GtkStringList` spliced by the `GtkCustomFilter` of a
+  `GtkFilterListModel` over it, a `GtkTreeListRow` expanded by a filter over its tree, a `GtkSortListModel`
+  losing its sorter in the middle of a sort - no longer ends the process: the change throws a
+  `LogicException`, which reaches the exception handler like any throw from a callback. While a filter, sorter
+  or tree callback runs (or the callback of a box bound to a model), a list model something listens to or
+  wraps is off limits, also through a property write; models, filters and sorters the callback constructs
+  itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before.
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

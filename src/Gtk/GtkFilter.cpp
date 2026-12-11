@@ -5,6 +5,7 @@
 #include "core/enums.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 #include <array>
 
 using namespace phpgtk;
@@ -38,6 +39,9 @@ ZEND_METHOD(Gtk4_GtkFilter, changed) {
   GtkFilter *self = PHPGTK_SELF(GtkFilter, GTK_TYPE_FILTER);
   gint change_v = 0;
   if (!enum_from_php(change, GTK_TYPE_FILTER_CHANGE, &change_v)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_filter_changed(self, static_cast<GtkFilterChange>(change_v));
 }
 

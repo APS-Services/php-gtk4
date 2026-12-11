@@ -40,7 +40,7 @@ void install_match_func(GtkCustomFilter *filter, zend_fcall_info *fci, const cha
   if (!ZEND_FCI_INITIALIZED(*fci)) {
     gtk_custom_filter_set_filter_func(filter, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci->function_name, origin);
+    Callback *cb = callback_new(&fci->function_name, origin, G_OBJECT(filter));
     teardown_track_notified(cb, G_OBJECT(filter), match_func_clear);
     gtk_custom_filter_set_filter_func(filter, match_func, cb, match_func_free);
   }
@@ -76,5 +76,6 @@ ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkCustomFilter *filter = PHPGTK_SELF(GtkCustomFilter, GTK_TYPE_CUSTOM_FILTER);
+  if (!callback_allows_change(G_OBJECT(filter))) RETURN_THROWS();
   install_match_func(filter, &fci, "GtkCustomFilter::set_filter_func");
 }

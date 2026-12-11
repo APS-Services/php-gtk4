@@ -172,6 +172,9 @@ ZEND_METHOD(Gtk4_GtkListBox, append) {
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_append(self, GTK_WIDGET(child_o));
 }
 
@@ -188,6 +191,9 @@ ZEND_METHOD(Gtk4_GtkListBox, drag_highlight_row) {
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
   GObject *row_o = unwrap(row, GTK_TYPE_LIST_BOX_ROW);
   if (row_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_drag_highlight_row(self, GTK_LIST_BOX_ROW(row_o));
 }
 
@@ -200,6 +206,9 @@ ZEND_METHOD(Gtk4_GtkListBox, drag_highlight_row) {
 ZEND_METHOD(Gtk4_GtkListBox, drag_unhighlight_row) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_drag_unhighlight_row(self);
 }
 
@@ -320,6 +329,9 @@ ZEND_METHOD(Gtk4_GtkListBox, insert) {
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
   if (!phpgtk::check_range<int>(position, 2)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_insert(self, GTK_WIDGET(child_o), static_cast<int>(position));
 }
 
@@ -331,6 +343,9 @@ ZEND_METHOD(Gtk4_GtkListBox, insert) {
 ZEND_METHOD(Gtk4_GtkListBox, invalidate_filter) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_invalidate_filter(self);
 }
 
@@ -342,6 +357,9 @@ ZEND_METHOD(Gtk4_GtkListBox, invalidate_filter) {
 ZEND_METHOD(Gtk4_GtkListBox, invalidate_headers) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_invalidate_headers(self);
 }
 
@@ -353,6 +371,9 @@ ZEND_METHOD(Gtk4_GtkListBox, invalidate_headers) {
 ZEND_METHOD(Gtk4_GtkListBox, invalidate_sort) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_invalidate_sort(self);
 }
 
@@ -369,6 +390,9 @@ ZEND_METHOD(Gtk4_GtkListBox, prepend) {
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_prepend(self, GTK_WIDGET(child_o));
 }
 
@@ -385,6 +409,9 @@ ZEND_METHOD(Gtk4_GtkListBox, remove) {
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -396,6 +423,9 @@ ZEND_METHOD(Gtk4_GtkListBox, remove) {
 ZEND_METHOD(Gtk4_GtkListBox, remove_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_remove_all(self);
 }
 
@@ -407,6 +437,9 @@ ZEND_METHOD(Gtk4_GtkListBox, remove_all) {
 ZEND_METHOD(Gtk4_GtkListBox, select_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_select_all(self);
 }
 
@@ -425,6 +458,9 @@ ZEND_METHOD(Gtk4_GtkListBox, select_row) {
   if (row != nullptr) {
     row_o = unwrap(row, GTK_TYPE_LIST_BOX_ROW);
     if (row_o == nullptr) RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
   }
   gtk_list_box_select_row(self, row_o != nullptr ? GTK_LIST_BOX_ROW(row_o) : nullptr);
 }
@@ -457,7 +493,11 @@ ZEND_METHOD(Gtk4_GtkListBox, selected_foreach) {
   Z_PARAM_FUNC(fci_func, fcc_func)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
-  Callback *cb_func = callback_new(&fci_func.function_name, "GtkListBox::selected_foreach");
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
+  Callback *cb_func =
+      callback_new(&fci_func.function_name, "GtkListBox::selected_foreach", G_OBJECT(self));
   gtk_list_box_selected_foreach(self, cb_selected_foreach_func, cb_func);
   if (cb_func != nullptr) {
     callback_free(cb_func);
@@ -477,6 +517,9 @@ ZEND_METHOD(Gtk4_GtkListBox, set_activate_on_single_click) {
   Z_PARAM_BOOL(single)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_set_activate_on_single_click(self, single);
 }
 
@@ -495,6 +538,9 @@ ZEND_METHOD(Gtk4_GtkListBox, set_adjustment) {
   if (adjustment != nullptr) {
     adjustment_o = unwrap(adjustment, GTK_TYPE_ADJUSTMENT);
     if (adjustment_o == nullptr) RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
   }
   gtk_list_box_set_adjustment(self,
                               adjustment_o != nullptr ? GTK_ADJUSTMENT(adjustment_o) : nullptr);
@@ -517,6 +563,9 @@ ZEND_METHOD(Gtk4_GtkListBox, set_placeholder) {
     placeholder_o = unwrap(placeholder, GTK_TYPE_WIDGET);
     if (placeholder_o == nullptr) RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_set_placeholder(self,
                                placeholder_o != nullptr ? GTK_WIDGET(placeholder_o) : nullptr);
 }
@@ -534,6 +583,9 @@ ZEND_METHOD(Gtk4_GtkListBox, set_selection_mode) {
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
   gint mode_v = 0;
   if (!enum_from_php(mode, GTK_TYPE_SELECTION_MODE, &mode_v)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_set_selection_mode(self, static_cast<GtkSelectionMode>(mode_v));
 }
 
@@ -548,6 +600,9 @@ ZEND_METHOD(Gtk4_GtkListBox, set_show_separators) {
   Z_PARAM_BOOL(show_separators)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_set_show_separators(self, show_separators);
 }
 
@@ -559,6 +614,9 @@ ZEND_METHOD(Gtk4_GtkListBox, set_show_separators) {
 ZEND_METHOD(Gtk4_GtkListBox, unselect_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_unselect_all(self);
 }
 
@@ -575,6 +633,9 @@ ZEND_METHOD(Gtk4_GtkListBox, unselect_row) {
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
   GObject *row_o = unwrap(row, GTK_TYPE_LIST_BOX_ROW);
   if (row_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_list_box_unselect_row(self, GTK_LIST_BOX_ROW(row_o));
 }
 
@@ -593,6 +654,7 @@ ZEND_METHOD(Gtk4_GtkListBox, bind_model) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   GObject *model_o = nullptr;
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
@@ -609,10 +671,13 @@ ZEND_METHOD(Gtk4_GtkListBox, bind_model) {
     zend_argument_value_error(2, "must be null when no model is given");
     RETURN_THROWS();
   }
+  // GTK iterates the model for the box's callbacks from now on, the create func's first rows
+  // inside bind_model() itself included (callback_invoke())
+  g_object_set_data(G_OBJECT(self), BOUND_MODEL_KEY, model_o);
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_list_box_bind_model(self, nullptr, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkListBox::bind_model");
+    Callback *cb = callback_new(&fci.function_name, "GtkListBox::bind_model", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), list_box_create_widget_func_clear);
     gtk_list_box_bind_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
                             list_box_create_widget_func, cb, list_box_create_widget_func_free);
@@ -632,10 +697,11 @@ ZEND_METHOD(Gtk4_GtkListBox, set_filter_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_list_box_set_filter_func(self, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_filter_func");
+    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_filter_func", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), list_box_filter_func_clear);
     gtk_list_box_set_filter_func(self, list_box_filter_func, cb, list_box_filter_func_free);
   }
@@ -655,10 +721,11 @@ ZEND_METHOD(Gtk4_GtkListBox, set_header_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_list_box_set_header_func(self, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_header_func");
+    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_header_func", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), list_box_header_func_clear);
     gtk_list_box_set_header_func(self, list_box_header_func, cb, list_box_header_func_free);
   }
@@ -677,10 +744,11 @@ ZEND_METHOD(Gtk4_GtkListBox, set_sort_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkListBox *self = PHPGTK_SELF(GtkListBox, GTK_TYPE_LIST_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_list_box_set_sort_func(self, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_sort_func");
+    Callback *cb = callback_new(&fci.function_name, "GtkListBox::set_sort_func", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), list_box_sort_func_clear);
     gtk_list_box_set_sort_func(self, list_box_sort_func, cb, list_box_sort_func_free);
   }

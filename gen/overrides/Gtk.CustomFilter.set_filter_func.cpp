@@ -9,5 +9,6 @@ ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkCustomFilter *filter = PHPGTK_SELF(GtkCustomFilter, GTK_TYPE_CUSTOM_FILTER);
+  if (!callback_allows_change(G_OBJECT(filter))) RETURN_THROWS();
   install_match_func(filter, &fci, "GtkCustomFilter::set_filter_func");
 }

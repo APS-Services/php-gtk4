@@ -223,6 +223,7 @@ void attach_new(Object *self, GObject *obj) {
   }
   self->obj = g_object_is_floating(obj) ? G_OBJECT(g_object_ref_sink(obj)) : obj;
   arm(self);
+  callback_mark_fresh(obj);
 }
 
 namespace {
