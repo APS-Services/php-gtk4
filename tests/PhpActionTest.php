@@ -122,6 +122,27 @@ final class PhpActionTest extends GtkTestCase
     }
 
     /**
+     * GLib reads a type string up to its first NUL, so "s\0junk" passed as `s` - from the getter
+     * GLib calls and from the interface property alike. Refused like any string with a null byte.
+     */
+    public function testATypeStringWithANullByteIsRefused(): void
+    {
+        $action = new PhpAction('n', state_type: "s\0junk");
+        $map = $this->map();
+
+        $seen = $this->captureHandlerException(function () use ($map, $action): void {
+            $map->add_action($action);
+            self::assertNull($map->get_action_state_type('n'));
+        });
+        self::assertNotNull($seen);
+        self::assertStringContainsString('must not contain a null byte', $seen[0]);
+
+        $seen = $this->captureHandlerException(fn() => $action->get_property('state-type'));
+        self::assertNotNull($seen);
+        self::assertStringContainsString('must not contain a null byte', $seen[0]);
+    }
+
+    /**
      * The interface's properties, read the way C reads them (g_object_get_property()): each
      * is what the PHP getter answers. On the PHP side `$action->name` is the plain property
      * the getter reads - not a GObject property, or the getter would call itself.
@@ -138,6 +159,34 @@ final class PhpActionTest extends GtkTestCase
         self::assertSame('n', $action->name);
         $action->name = 'renamed';
         self::assertSame('renamed', $action->get_property('name'));
+    }
+
+    /**
+     * A getter declared function &() hands back a reference: its value still answers C, read as
+     * an interface property (core/subtype) and through the interface slot (the generated thunk).
+     */
+    public function testAGetterThatReturnsByReferenceAnswersWithTheValue(): void
+    {
+        $action = new class ('n') extends PhpAction {
+            public function &get_name(): string
+            {
+                $name = 'by-reference';
+
+                return $name;
+            }
+
+            public function &get_parameter_type(): string
+            {
+                $type = 's';
+
+                return $type;
+            }
+        };
+        $map = $this->map();
+        $map->add_action($action);
+
+        self::assertSame('by-reference', $action->get_property('name'));
+        self::assertSame('s', $map->get_action_parameter_type('by-reference'));
     }
 
     public function testAnInvalidTypeStringAsAPropertyIsATypeError(): void

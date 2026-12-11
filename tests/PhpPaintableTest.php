@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GdkPaintable;
+use Gtk4\GdkPaintableFlags;
 use Gtk4\GtkBox;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkPicture;
@@ -45,6 +46,52 @@ final class PhpPaintableTest extends GtkTestCase
         self::assertContains('get_flags', $paintable->calls);
         self::assertContains('get_intrinsic_aspect_ratio', $paintable->calls, 'the picture sized it');
         self::assertContains('snapshot', $paintable->calls, 'GDK asked PHP to paint');
+    }
+
+    /**
+     * The flags answer has to stay within GdkPaintableFlags' bits, as a flags argument does: it
+     * reached GDK as it was (99, bits GDK does not define), and a non-int quietly became 0.
+     */
+    public function testFlagsOutsideTheTypeAreRefused(): void
+    {
+        $paintable = new PhpPaintable();
+        $paintable->flags = 99;
+        $picture = new GtkPicture();
+
+        // GtkPicture asks for the flags as it takes the paintable and as it lets it go (static
+        // ones need no signals)
+        $seen = $this->captureHandlerException(function () use ($picture, $paintable): void {
+            $picture->set_paintable($paintable);
+            $picture->set_paintable(null);
+        });
+
+        self::assertContains('get_flags', $paintable->calls);
+        self::assertNotNull($seen);
+        self::assertStringContainsString('GdkPaintableFlags: invalid flags value 99', $seen[0]);
+        self::assertSame('GdkPaintable::get_flags', $seen[1]);
+    }
+
+    /** A get_flags() declared function &() hands back a reference: its value still answers GDK. */
+    public function testFlagsReturnedByReferenceAreAccepted(): void
+    {
+        $paintable = new class extends PhpPaintable {
+            public function &get_flags(): int
+            {
+                $this->calls[] = 'get_flags';
+                $flags = GdkPaintableFlags::SIZE;
+
+                return $flags;
+            }
+        };
+        $picture = new GtkPicture();
+
+        $seen = $this->captureHandlerException(function () use ($picture, $paintable): void {
+            $picture->set_paintable($paintable);
+            $picture->set_paintable(null);
+        });
+
+        self::assertContains('get_flags', $paintable->calls);
+        self::assertNull($seen, 'a valid answer, by reference, is no error');
     }
 
     public function testCurrentImageGoesThroughThePhpSlot(): void

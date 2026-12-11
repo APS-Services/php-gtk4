@@ -120,6 +120,7 @@ GAction *vfunc_thunk_lookup_action(GActionMap *self, const gchar *action_name) {
   GAction *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, G_TYPE_ACTION);
       result = o != nullptr ? G_ACTION(o) : nullptr;

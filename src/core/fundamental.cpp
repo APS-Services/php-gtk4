@@ -82,8 +82,9 @@ const FundamentalClass *fundamental_class_for_type(GType type) {
 // C -> PHP: the live handle of this instance (`===` holds while PHP keeps it, like GObject
 // handles do through their qdata), else a new one with its own reference. The map is keyed by
 // the instance pointer; a handle owns a reference, so the pointer cannot be reused behind it -
-// except for types without a refcount (GdkEventSequence: GTK frees the sequence when the touch
-// ends and may hand the address out again; a stale handle then names the new sequence).
+// except for types without a refcount (GdkEventSequence: GTK ends the sequence with the touch and
+// may hand the same value out again; a stale handle then names the new sequence). Such a handle is
+// an identity only: nothing here or in GTK dereferences it, GTK only compares it as a key.
 void wrap_fundamental(GType type, gpointer instance, zval *rv) {
   if (instance == nullptr) {
     ZVAL_NULL(rv);

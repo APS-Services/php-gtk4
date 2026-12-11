@@ -359,6 +359,33 @@ final class SignalTest extends GtkTestCase
         return $child;
     }
 
+    /**
+     * An int for an enum argument has to be a value the type declares, as for a property write:
+     * emit() narrowed it to gint unchecked, so 99 reached the handlers as it was and 2**32 + 1
+     * as 1 (GtkTextDirection::Ltr).
+     */
+    #[TestWith([99])]
+    #[TestWith([4294967297])]
+    public function testAnEnumArgumentIsAValueTheTypeDeclares(int $value): void
+    {
+        $label = new GtkLabel('x');
+        $seen = [];
+        $label->connect('direction-changed', function (GtkWidget $w, mixed $previous) use (&$seen): void {
+            $seen[] = $previous;
+        });
+
+        try {
+            $label->emit('direction-changed', $value);
+            self::fail('emit() took ' . $value . ' for a GtkTextDirection');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString("GtkTextDirection: invalid value $value", $e->getMessage());
+        }
+        self::assertSame([], $seen, 'no handler ran');
+
+        $label->emit('direction-changed', 2);   // GTK_TEXT_DIR_RTL
+        self::assertSame([\Gtk4\GtkTextDirection::Rtl], $seen);
+    }
+
     public function testEmitUnknownSignalThrows(): void
     {
         $this->expectException(\ValueError::class);

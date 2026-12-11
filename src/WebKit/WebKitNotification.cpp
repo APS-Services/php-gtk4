@@ -59,7 +59,7 @@ ZEND_METHOD(Gtk4_WebKitNotification, get_body) {
 ZEND_METHOD(Gtk4_WebKitNotification, get_id) {
   ZEND_PARSE_PARAMETERS_NONE();
   WebKitNotification *self = PHPGTK_SELF(WebKitNotification, WEBKIT_TYPE_NOTIFICATION);
-  RETURN_LONG(static_cast<zend_long>(webkit_notification_get_id(self)));
+  phpgtk::unsigned_to_php(webkit_notification_get_id(self), return_value);
 }
 
 /**
