@@ -136,7 +136,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GDateTime
 
-- `PHP subclasses` — constructor argument tz is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain GDateTime
 - `new_from_timeval_local` — deprecated (2.62)
 - `new_from_timeval_utc` — deprecated (2.62)
 - `ref` — memory management belongs to the handle (clone / destructor)
@@ -451,7 +450,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GdkTextureDownloader
 
-- `PHP subclasses` — constructor argument texture is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain GdkTextureDownloader
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `download_into` — parameter `data` of type array (C array)
 - `free` — memory management belongs to the handle (clone / destructor)
@@ -610,7 +608,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GskPathMeasure
 
-- `PHP subclasses` — constructor argument path is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain GskPathMeasure
 - `ref` — memory management belongs to the handle (clone / destructor)
 - `unref` — memory management belongs to the handle (clone / destructor)
 
@@ -656,7 +653,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GskStroke
 
-- `PHP subclasses` — constructor argument line_width is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain GskStroke
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
 - `equal` — gpointer parameter
@@ -921,7 +917,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkPaperSize
 
-- `PHP subclasses` — constructor argument name is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain GtkPaperSize
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
 
@@ -1241,7 +1236,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## PangoTabArray
 
-- `PHP subclasses` — constructor argument initial_size is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain PangoTabArray
 - `new_with_positions` — varargs
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
@@ -1249,7 +1243,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## SoupCookie
 
-- `PHP subclasses` — constructor argument name is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain SoupCookie
 - `applies_to_uri` — parameter `uri` of type GLib.Uri
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
@@ -1257,7 +1250,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## SoupMessageHeaders
 
-- `PHP subclasses` — constructor argument type is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain SoupMessageHeaders
 - `free_ranges` — parameter `ranges` of type Soup.Range
 - `get_content_disposition` — out parameter `params` of type GLib.HashTable
 - `get_content_type` — out parameter `params` of type GLib.HashTable
@@ -1319,7 +1311,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## WebKitCredential
 
-- `PHP subclasses` — constructor argument username is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain WebKitCredential
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
 
@@ -1382,7 +1373,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## WebKitGeolocationPosition
 
-- `PHP subclasses` — constructor argument latitude is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain WebKitGeolocationPosition
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
 
@@ -1408,7 +1398,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## WebKitInputMethodUnderline
 
-- `PHP subclasses` — constructor argument start_offset is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain WebKitInputMethodUnderline
 - `copy` — memory management belongs to the handle (clone / destructor)
 - `free` — memory management belongs to the handle (clone / destructor)
 
@@ -1499,7 +1488,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## WebKitSecurityOrigin
 
-- `PHP subclasses` — constructor argument protocol is not a construct property (map it in gen/ctor-props.txt); `new` on a PHP subclass builds a plain WebKitSecurityOrigin
 - `ref` — memory management belongs to the handle (clone / destructor)
 - `unref` — memory management belongs to the handle (clone / destructor)
 

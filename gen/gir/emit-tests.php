@@ -28,7 +28,7 @@ trait EmitsTests
         foreach (glob("$dir/*SmokeTest.php") ?: [] as $file) {
             $stale[$file] = true;
         }
-        foreach ($this->classInfo as $php => ['node' => $n, 'stub' => $stub]) {
+        foreach ($this->classInfo as $php => ['node' => $n, 'methods' => $methods, 'subclassOnly' => $subclassOnly]) {
             if ($n->kind !== 'class') {
                 continue;
             }
@@ -37,13 +37,13 @@ trait EmitsTests
                 $this->skip($n, 'smoke test', "smoke-skip.txt: $reason");
                 continue;
             }
-            $test = $this->smokeTest($n, $php, $stub);
+            $test = $this->smokeTest($n, $php, $methods, $subclassOnly);
             if ($test === null) {
                 continue;
             }
-            self::putIfChanged("$dir/{$php}SmokeTest.php", $test);
+            Writer::putIfChanged("$dir/{$php}SmokeTest.php", $test);
             unset($stale["$dir/{$php}SmokeTest.php"]);
-            $this->files["tests/Generated/{$php}SmokeTest.php"] = "$dir/{$php}SmokeTest.php";
+            $this->writer->wrote("tests/Generated/{$php}SmokeTest.php", "$dir/{$php}SmokeTest.php");
         }
         foreach (array_keys($stale) as $file) {
             unlink($file);
@@ -89,12 +89,12 @@ trait EmitsTests
         return false;
     }
 
-    private function smokeTest(Node $n, string $php, string $stub): ?string
+    /** @param list<Signature> $methods the class's public stub methods */
+    private function smokeTest(Node $n, string $php, array $methods, bool $subclassOnly): ?string
     {
-        $methods = self::stubMethods($stub);
         $byName = [];
         foreach ($methods as $m) {
-            $byName[$m['name']] = $m;
+            $byName[$m->name] = $m;
         }
         // --- how to get an instance
         $subject = null;
@@ -102,20 +102,20 @@ trait EmitsTests
             $subject = '$this->window()';
         } elseif (isset(SMOKE_FACTORIES[$n->qname()])) {
             $subject = "$php::" . SMOKE_FACTORIES[$n->qname()] . '()';
-        } elseif (str_contains($stub, 'only works on a PHP subclass') && !$n->fundamental) {
+        } elseif ($subclassOnly) {
             $subject = "new class () extends $php {}";  // abstract in GTK: a PHP subtype (core/subtype.h)
-        } elseif (isset($byName['__construct']) && str_contains($stub, 'public function __construct')) {
-            $args = $this->sampleArgs($byName['__construct']['params']);
+        } elseif (isset($byName['__construct'])) {
+            $args = $this->sampleArgs($byName['__construct']->params);
             if ($args !== null) {
                 $subject = "new $php($args)";
             }
         }
         if ($subject === null) {
             foreach ($methods as $m) {
-                if ($m['static'] && str_starts_with($m['name'], 'new_') && $m['ret'] === $php) {
-                    $args = $this->sampleArgs($m['params']);
+                if ($m->static && str_starts_with($m->name, 'new_') && $m->ret === $php) {
+                    $args = $this->sampleArgs($m->params);
                     if ($args !== null) {
-                        $subject = "$php::{$m['name']}($args)";
+                        $subject = "$php::{$m->name}($args)";
                         break;
                     }
                 }
@@ -132,19 +132,19 @@ trait EmitsTests
         $lines = [];
         $uses = [$php];
         foreach ($methods as $m) {
-            if ($m['static'] || !str_starts_with($m['name'], 'set_') || count($m['params']) !== 1) {
+            if ($m->static || !str_starts_with($m->name, 'set_') || count($m->params) !== 1) {
                 continue;
             }
-            $prop = substr($m['name'], 4);
+            $prop = substr($m->name, 4);
             $getter = $byName["get_$prop"] ?? null;
-            $sameType = $getter !== null && ltrim($getter['ret'], '?') === ltrim($m['params'][0]['type'], '?');
-            if ($getter === null || $getter['params'] !== [] || !$sameType) {
+            $sameType = $getter !== null && ltrim($getter->ret ?? 'void', '?') === ltrim($m->params[0]['type'], '?');
+            if ($getter === null || $getter->params !== [] || !$sameType) {
                 continue;
             }
-            if (isset($this->smokeSkip[$n->qname() . '.' . $m['name']])) {
+            if (isset($this->smokeSkip[$n->qname() . '.' . $m->name])) {
                 continue;
             }
-            $type = $m['params'][0]['type'];
+            $type = $m->params[0]['type'];
             $value = $this->sample($type);
             if ($value === null) {
                 continue;
@@ -152,7 +152,7 @@ trait EmitsTests
             if (!in_array(ltrim($type, '?'), ['string', 'int', 'float', 'bool'], true)) {
                 $uses[] = ltrim($type, '?');
             }
-            $lines[] = "        \$o->{$m['name']}($value);";
+            $lines[] = "        \$o->{$m->name}($value);";
             $lines[] = '        ' . self::assertion($type, "\$o->get_$prop()");
         }
         // --- writable properties (@property tags), construct-only ones excluded
@@ -209,12 +209,12 @@ trait EmitsTests
             . $body . "}\n";
     }
 
-    /** @param list<array{type: string, optional: bool}> $params */
+    /** @param list<array{type: string, name: string, default: ?string}> $params */
     private function sampleArgs(array $params): ?string
     {
         $args = [];
         foreach ($params as $p) {
-            if ($p['optional']) {
+            if ($p['default'] !== null) {
                 break;
             }
             // nullable means "may be absent" in GTK (an application id, a model): pass null
@@ -258,7 +258,7 @@ trait EmitsTests
             $file = "$dir/$php.php";
             if (!is_file($file)) {
                 file_put_contents($file, $this->examplePage($n));
-                $this->files["examples/$php.php"] = $file;
+                $this->writer->wrote("examples/$php.php", $file);
             }
         }
         sort($generated);
@@ -271,11 +271,11 @@ trait EmitsTests
             return;
         }
         $list = implode("\n", array_map(fn($c) => "        '$c',", $generated));
-        self::putIfChanged($sections, "<?php\n\n"
+        Writer::putIfChanged($sections, "<?php\n\n"
             . "// GENERATED by gen/gir.php - classes the generator added that Demo::SECTIONS does not\n"
             . "// place yet. Move a class into a real section in bootstrap.php once its page is written.\n\n"
             . "declare(strict_types=1);\n\nreturn [\n    'Generated' => [\n$list\n    ],\n];\n");
-        $this->files['examples/generated-sections.inc'] = $sections;
+        $this->writer->wrote('examples/generated-sections.inc', $sections);
     }
 
     /** A page that shows what the class/enum is: cases for enums, the API surface for classes. */

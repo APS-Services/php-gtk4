@@ -2,7 +2,6 @@
 // Gtk4\GtkRange
 #include "php_gtk4.h"
 #include "core/object.h"
-#include "core/enums.h"
 #include "core/boxed.h"
 #include "core/subtype.h"
 #include "core/error.h"

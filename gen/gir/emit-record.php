@@ -138,6 +138,9 @@ trait EmitsRecords
 
         $stubMethods = [];
         $cppMethods = [];
+        // the registration and every boxed copy below name the type's own GType macro
+        $needs = $this->typeMap->macroNeeds($n);
+        $handWritten = '';
         $seenNames = [];
         $overrides = $this->overrides[$n->qname()] ?? [];
         $selfLine = "  $ctype *self = PHPGTK_BOXED_SELF($ctype);";
@@ -165,19 +168,21 @@ trait EmitsRecords
             if ($m === null) {
                 continue;
             }
-            [$phpName, $stubM, $cppM] = $m;
+            [$phpName, $stubM, $cppM, $methodNeeds, $sig] = $m;
             if (isset($seenNames[$phpName])) {
                 $this->skip($n, $f->name, "PHP name $phpName already taken");
                 continue;
             }
             $seenNames[$phpName] = true;
-            $stubMethods[] = $stubM;
+            $stubMethods[] = [$stubM, $sig];
             $cppMethods[] = $cppM;
+            array_push($needs, ...$methodNeeds);
         }
         foreach ($overrides as $phpName => $o) {
             $seenNames[$phpName] = true;
-            $stubMethods[] = $o['stub'];
+            $stubMethods[] = [$o['stub'], $o['sig']];
             $cppMethods[] = $o['cpp'];
+            $handWritten .= $o['cpp'];
         }
         $ce = $this->ceName($php);
         if (!isset($seenNames['__construct'])) {
@@ -187,6 +192,7 @@ trait EmitsRecords
                 // a plain struct: construct from its fields (a stack value copied by the type's
                 // own copy function, so the handle frees it with the matching free function)
                 $params = [];
+                $sigParams = [];
                 $decls = [];
                 $zpp = [];
                 $sets = [];
@@ -195,6 +201,7 @@ trait EmitsRecords
                         'bool' => 'false', 'float' => '0.0', default => '0'
                     };
                     $params[] = "{$fd['kind']} \${$fd['name']} = $default";
+                    $sigParams[] = ['type' => $fd['kind'], 'name' => $fd['name'], 'default' => $default];
                     [$cdecl, $zp, $cast] = match ($fd['kind']) {
                         'bool' => ["bool {$fd['name']} = false;", "Z_PARAM_BOOL({$fd['name']})", "{$fd['name']}"],
                         'float' => ["double {$fd['name']} = 0;", "Z_PARAM_DOUBLE({$fd['name']})",
@@ -207,8 +214,8 @@ trait EmitsRecords
                     $sets[] = "  value.{$fd['name']} = $cast;";
                 }
                 $sig = '__construct(' . implode(', ', $params) . ')';
-                array_unshift($stubMethods, "    /** A value from its fields (all optional, zero by default). */\n"
-                    . "    public function $sig {}\n");
+                array_unshift($stubMethods, ["    /** A value from its fields (all optional, zero by default). */\n"
+                    . "    public function $sig {}\n", new Signature('__construct', $sigParams, null)]);
                 array_unshift($cppMethods, "/**\n * Gtk4\\$php::$sig\n *\n"
                     . " * A value from its fields (all optional, zero by default).\n */\n"
                     . "ZEND_METHOD($ce, __construct) {\n" . implode("\n", $decls) . "\n"
@@ -218,8 +225,8 @@ trait EmitsRecords
                     . "  boxed_adopt(boxed_from_zval(ZEND_THIS), $typeMacro, "
                     . "g_boxed_copy($typeMacro, &value));\n}\n\n");
             } else {
-                array_unshift($stubMethods, "    /** $php values come from GTK, never from `new`. */\n"
-                    . "    private function __construct() {}\n");
+                array_unshift($stubMethods, ["    /** $php values come from GTK, never from `new`. */\n"
+                    . "    private function __construct() {}\n", null]);
                 array_unshift($cppMethods, "/**\n * Gtk4\\$php::__construct()\n *\n"
                     . " * $php values come from GTK, never from `new`.\n */\n"
                     . "ZEND_METHOD($ce, __construct) {\n  ZEND_PARSE_PARAMETERS_NONE();\n}\n\n");
@@ -332,15 +339,17 @@ trait EmitsRecords
         $docLines = docLines(docSummary($n->doc), '');
         $head = "/**\n" . implode("\n", $docLines) . ($docLines !== [] && $props !== [] ? "\n *\n" : '')
             . implode("\n", $props) . "\n * @not-serializable\n */\n";
-        $stub = $head . "final class $php\n{\n" . implode("\n", $stubMethods) . "}\n";
-        $this->classInfo[$php] = ['node' => $n, 'stub' => $stub];
+        [$block, $sigs] = self::stubBlock($stubMethods);
+        $stub = $head . "final class $php\n{\n" . $block . "}\n";
+        $this->classInfo[$php] = ['node' => $n, 'methods' => $sigs, 'subclassOnly' => false];
 
         // ---- cpp
         $joined = implode('', $cppMethods);
         $includes = $this->coreIncludes(
             $n,
             ['"php_gtk4.h"', '"core/boxed.h"', '"core/object.h"', '<cstring>'],
-            $joined,
+            $needs,
+            $handWritten,
             $this->preludes[$n->qname()] ?? '',
         );
         $cpp = "// GENERATED by gen/gir.php from {$n->qname()} - do not edit (gen/overrides, gen/skip.txt).\n"

@@ -17,7 +17,8 @@ trait EmitsVfuncs
      * implementation below every PHP level, for `parent::vfunc_<name>()`). See core/subtype.h.
      *
      * @param array<string, bool> $seenNames
-     * @return array{list<string>, list<string>, string} stub methods, cpp methods, registration fn
+     * @return array{list<array{string, Signature}>, list<string>, string, list<Header>} stub methods
+     *         with their signatures, cpp methods, registration fn, the headers the cpp methods use
      */
     private function emitVfuncs(Node $n, string $typeMacro, string $castMacro, array &$seenNames): array
     {
@@ -31,7 +32,7 @@ trait EmitsVfuncs
         }
         if ($struct === null) {
             $this->skip($n, 'vfuncs', 'no class struct in GIR');
-            return [[], [], ''];
+            return [[], [], '', []];
         }
         // An interface's slots live in its iface struct (GListModelInterface): the thunk calls the
         // PHP *interface method* itself (get_n_items(), not vfunc_get_n_items()), there is no native
@@ -42,6 +43,7 @@ trait EmitsVfuncs
         $thunks = [];
         $natives = [];
         $reg = [];
+        $needs = [Header::Subtype, Header::Error];
         foreach ($n->vfuncs as $v) {
             $label = "vfunc {$v->name}";
             if (!in_array($v->name, $struct->fields, true)) {
@@ -74,14 +76,15 @@ trait EmitsVfuncs
                 $this->skip($n, $label, $mapped);
                 continue;
             }
-            [$ins, $outs] = $mapped;
+            [, $outs] = $mapped;
             if ($isIface) {
-                $thunk = $this->vfuncThunk($n, $v, $ins, $outs, $classMacro, $v->name);
+                $thunk = $this->vfuncThunk($n, $v, $outs, $classMacro, $v->name);
                 if ($thunk === null) {
                     $this->skip($n, $label, 'return or argument type not convertible in a thunk');
                     continue;
                 }
-                $thunks[] = $thunk;
+                $thunks[] = $thunk[0];
+                array_push($needs, ...$thunk[1]);
                 $reg[] = "  register_iface_vfunc($typeMacro, \"{$v->name}\", vfunc_install_{$v->name});";
                 continue;
             }
@@ -113,7 +116,7 @@ trait EmitsVfuncs
             // An empty slot (a signal's class handler GTK left NULL, `clicked`) is a no-op that
             // yields the type's zero value, so parent::vfunc_x() from an override always works.
             $retMap = $this->typeMap->retMapping($n, $native, $outs);
-            $phpRet = is_array($retMap) ? $retMap['phpType'] : 'void';
+            $phpRet = is_string($retMap) ? 'void' : $retMap->phpType;
             $empty = match (true) {
                 $phpRet === 'void' => ['return;'],
                 $phpRet === 'bool' => ['RETURN_FALSE;'],
@@ -123,9 +126,9 @@ trait EmitsVfuncs
                 $phpRet === 'mixed' => ['RETURN_NULL();'],
                 $phpRet === 'array' => ['array_init_size(return_value, ' . count($outs) . ');',
                     ...array_map(
-                        fn($o) => ($o['kind'] === 'bool' ? 'add_next_index_bool' : ($o['kind'] === 'double'
+                        fn(OutPlan $o): string => ($o->kind === 'bool' ? 'add_next_index_bool' : ($o->kind === 'double'
                             ? 'add_next_index_double' : 'add_next_index_long')) . '(return_value, '
-                            . (str_contains($o['name'], 'baseline') ? '-1' : '0') . ');',
+                            . (str_contains($o->name, 'baseline') ? '-1' : '0') . ');',
                         $outs,
                     ),
                     'return;'],
@@ -145,30 +148,32 @@ trait EmitsVfuncs
             $checked = ["if (klass->{$v->name} == nullptr) {", ...array_map(fn($l) => "  $l", $empty), '}'];
             // gtk_widget_measure() hands the vfunc baselines preset to -1 ("no baseline"); the
             // out-parameter convention would report 0, which GTK then warns about.
-            foreach ($outs as &$o) {
-                if (str_contains($o['name'], 'baseline')) {
-                    $o['init'] = '-1';
-                }
-            }
-            unset($o);
+            $outs = array_map(
+                fn(OutPlan $o): OutPlan => str_contains($o->name, 'baseline') ? $o->initialised('-1') : $o,
+                $outs,
+            );
             $m = $this->method($n, $native, $typeMacro, $castMacro, false, $pre, $checked, $outs);
             if ($m === null) {
                 continue;  // reported by method()
             }
             // --- the thunk
-            $thunk = $this->vfuncThunk($n, $v, $ins, $outs, $classMacro, $phpName);
+            $thunk = $this->vfuncThunk($n, $v, $outs, $classMacro, $phpName);
             if ($thunk === null) {
                 $this->skip($n, $label, 'return or argument type not convertible in a thunk');
                 continue;
             }
             $seenNames[$phpName] = true;
-            $stub[] = $m[1];
-            $thunks[] = $thunk;
+            $stub[] = [$m[1], $m[4]];
+            $thunks[] = $thunk[0];
             $natives[] = $m[2];
+            array_push($needs, ...$m[3], ...$thunk[1]);
+            if (str_starts_with($empty[0], 'enum_to_php(')) {
+                $needs[] = Header::Enums;
+            }
             $reg[] = "  register_vfunc($typeMacro, \"{$v->name}\", vfunc_install_{$v->name});";
         }
         if ($reg === []) {
-            return [[], [], ''];
+            return [[], [], '', []];
         }
         // file-local thunks and installers in one anonymous namespace (the convention for
         // hand-written helpers in gen/overrides), the native vfunc_*() methods after it
@@ -176,14 +181,14 @@ trait EmitsVfuncs
             . "namespace {\n\n" . implode('', $thunks) . "}  // namespace\n\n", ...$natives];
         $regFn = "// MINIT: the vfunc thunks of $php (core/subtype.h).\nvoid register_vfuncs_{$php}() {\n"
             . implode("\n", $reg) . "\n}\n\n";
-        return [$stub, $cpp, $regFn];
+        return [$stub, $cpp, $regFn, $needs];
     }
 
     /**
-     * @param list<array<string, mixed>> $ins
-     * @param list<array<string, mixed>> $outs
+     * @param list<OutPlan> $outs
+     * @return array{string, list<Header>}|null the thunk and installer, the headers they use
      */
-    private function vfuncThunk(Node $n, Func $v, array $ins, array $outs, string $classMacro, string $phpName): ?string
+    private function vfuncThunk(Node $n, Func $v, array $outs, string $classMacro, string $phpName): ?array
     {
         $php = phpClass($n);
         $retCt = $v->ret->name === 'none' ? 'void' : ($v->ret->ctype ?? null);
@@ -193,6 +198,7 @@ trait EmitsVfuncs
         $cParams = ["{$n->ctype} *self"];
         $passArgs = ['self'];
         $conv = [];
+        $needs = [];
         $argIndex = 0;
         foreach ($v->params as $p) {
             $ct = $p->type->ctype;
@@ -204,15 +210,16 @@ trait EmitsVfuncs
             if ($p->direction === 'out') {
                 continue;
             }
-            $lines = $this->typeMap->cToZval($p->type, $p->name, "argv[$argIndex]");
-            if ($lines === null) {
+            $mapped = $this->typeMap->cToZval($p->type, $p->name, "argv[$argIndex]");
+            if ($mapped === null) {
                 return null;
             }
-            array_push($conv, ...$lines);
+            array_push($conv, ...$mapped[0]);
+            array_push($needs, ...$mapped[1]);
             $argIndex++;
         }
         $argc = $argIndex;
-        [$resultDecl, $resultConv, $resultRet] = $this->typeMap->zvalToC(
+        [$resultDecl, $resultConv, $resultRet, $resultNeeds] = $this->typeMap->zvalToC(
             $v,
             $outs,
             $n->qname() . '.' . $v->name,
@@ -252,6 +259,7 @@ trait EmitsVfuncs
         $l[] = '  // give GTK: park it for the call, as Zend does around a __destruct().';
         $l[] = '  const SetAsideException set_aside = set_aside_exception();';
         if ($argc > 0) {
+            $needs[] = Header::StdArray;
             $l[] = "  std::array<zval, $argc> args{};";
             $l[] = '  zval *argv = args.data();';
             foreach ($conv as $c) {
@@ -288,6 +296,6 @@ trait EmitsVfuncs
         $l[] = "void vfunc_install_{$v->name}(gpointer klass) {";
         $l[] = "  $classMacro(klass)->{$v->name} = vfunc_thunk_{$v->name};";
         $l[] = '}';
-        return implode("\n", $l) . "\n\n";
+        return [implode("\n", $l) . "\n\n", [...$needs, ...$resultNeeds]];
     }
 }
