@@ -61,8 +61,8 @@ Variants rebuild in place; `ci.sh` cleans with `bin/clean-build`, which keeps th
   there). Nor `make clean`: phpize's recipe removes every `*.so` and object file under the tree,
   including those of git worktrees nested in the checkout. `bin/clean-build` removes only this
   checkout's build products.
-- **`VERSION` is the single source of truth.** `src/php_gtk4.h` and `src/gtk4.stub.php` are
-  mirrors written by `./ci.sh --only=version --fix`; `configure` aborts on a mismatch.
+- **`VERSION` is the single source of truth.** `configure` turns it into `PHP_GTK4_VERSION` (what
+  `phpversion('gtk4')` and `Gtk4\VERSION` report) and refuses one that is not `X.Y.Z` or `X.Y.Z-dev`.
 - **Generated files are committed and checked**: `src/gtk4_arginfo.h` and `stubs/gtk4.php` come
   from `src/gtk4.stub.php` via `./ci.sh --only=stubs --fix`. Never edit them by hand.
 - `./ci.sh --only=build` also writes `compile_commands.json` for clangd (from `make -Bn`, so
@@ -84,8 +84,8 @@ enabling it. See "Coexisting with php-gtk3" in the README.
 ## Verifying the build
 
 ```sh
-./ci.sh                                   # every default stage: version, gen, stubs, lint, QA, build, load, test, phpt
-./ci.sh --only=load                       # does the .so load, does it report the right version
+./ci.sh                                   # every default stage: commits, gen, stubs, lint, QA, build, load, test, phpt
+./ci.sh --only=load                       # does the .so load (ExtensionTest checks its version)
 ./ci.sh --only=test --filter SignalTest   # PHPUnit under Xvfb (tests/run.sh)
 ./ci.sh --with=asan,coverage,valgrind     # the extra stages CI runs on top
 ```
@@ -214,7 +214,7 @@ configure --with-gtk4=C:\gtk        # or set GTK4_ROOT=C:\gtk; default C:\gtk-bu
 nmake                               # -> x64\Release\php_gtk4.dll (Release_TS for a TS PHP)
 ```
 
-`config.w32` does what `config.m4` does: refuses PHP < 8.5, checks `src/php_gtk4.h` against
+`config.w32` does what `config.m4` does: refuses PHP < 8.5, defines the version from
 `VERSION`, bakes git hash/date into `Gtk4\BUILD_INFO` (from `.git-commit` in a source archive, from
 git in a checkout - docs/RELEASING.md), compiles every `src/**/*.cpp` with
 `/std:c++20 /EHsc`, and takes the include/library flags from `<root>\bin\pkgconf.exe`

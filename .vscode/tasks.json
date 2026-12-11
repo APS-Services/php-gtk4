@@ -56,7 +56,7 @@
     },
     {
       "label": "php-gtk4: ci",
-      "detail": "the default stages: commits, version, gen, stubs, lint, QA, build, load, test, phpt",
+      "detail": "the default stages: commits, gen, stubs, lint, QA, build, load, test, phpt",
       "type": "shell",
       "command": "./ci.sh",
       "problemMatcher": [],
