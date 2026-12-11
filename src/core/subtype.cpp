@@ -8,13 +8,12 @@
 #include "action.h"
 
 #include <algorithm>
-#include <array>
-#include <atomic>
 #include <cstring>
 #include <deque>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -111,61 +110,29 @@ std::vector<GType> php_interfaces(zend_class_entry *ce) {
 
 // Process-wide (GTypes cannot be unregistered): PHP GType -> PHP class name. The strings
 // are leaked on purpose: class_data of the GTypeInfo points at them for the process' life.
-//
-// Append-only, so it needs neither a lock on the read path nor a rehash: an entry is written
-// once and never changed or removed, the bucket count is fixed, and a registration pushes one
-// node. wrap() walks the parent chain of every wrapped object, so a reader loads a bucket head
-// (acquire) and walks nodes whose fields were published before that head was stored (release);
-// writers (rare: the first `new` of a PHP class) are serialised by types_mutex(). The nodes
-// live for the process like the strings they point at, and stay reachable from the table, so
-// there is nothing here for LSan to report. This replaced a copy-on-write map whose every
-// registration copied the whole thing into a snapshot that was never freed: measured over
-// 1 000 PHP subclasses, that held ~21 MB of RSS which this holds in one node each.
-struct TypeNode {
-  GType type;
-  const std::string *name;
-  TypeNode *next;
-};
-// A PHP application registers dozens of subclasses, a generated one perhaps hundreds; 512
-// buckets keep the chains at one or two nodes over that whole range for the price of one
-// pointer array.
-constexpr size_t type_buckets = 512;
-using TypeTable = std::array<std::atomic<TypeNode *>, type_buckets>;
-// The table itself: process-wide, zero-initialised, and never replaced.
-TypeTable &php_type_table() {
-  static TypeTable table{};
-  return table;
-}
-// A GType is an address or a small index depending on how GLib registered it; both spread
-// well enough once the low bits that only encode alignment are folded away.
-size_t type_bucket(GType type) {
-  const auto bits = static_cast<size_t>(type);
-  return ((bits >> 4) ^ (bits >> 12)) % type_buckets;
-}
-// A reader's lookup: no lock, and valid for the process' life. nullptr when the GType belongs
-// to GTK rather than to a PHP class.
-const std::string *php_type_name(GType type) {
-  // .at(): the index is already folded into range, and clang-tidy wants a checked subscript
-  for (const TypeNode *node =
-           php_type_table().at(type_bucket(type)).load(std::memory_order_acquire);
-       node != nullptr; node = node->next) {
-    if (node->type == type) return node->name;
-  }
-  return nullptr;
-}
-// Serialises registrations (register-check-publish must be atomic between ZTS threads).
+// Read from any thread - wrap() and parent::vfunc_*() on the request thread, a vfunc thunk's
+// native fallback (subtype_native_class()) on whatever GLib thread calls it - so every access
+// holds types_mutex(); a registration holds it from the name check to the insert. No signal
+// handler or other async context reads it, and a lookup is short and uncontended.
 std::mutex &types_mutex() {
   static std::mutex m;
   return m;
 }
-// Publish one entry (under types_mutex(), so the head cannot change under us).
-void php_types_add(GType type, const std::string *name) {
-  std::atomic<TypeNode *> &head = php_type_table().at(type_bucket(type));
-  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory) deliberately owned by the table for the
-  // process' life, like the class-name strings it points at
-  auto *node =
-      new TypeNode{.type = type, .name = name, .next = head.load(std::memory_order_relaxed)};
-  head.store(node, std::memory_order_release);
+// The table itself, guarded by types_mutex().
+std::unordered_map<GType, const std::string *> &php_types() {
+  static std::unordered_map<GType, const std::string *> map;
+  return map;
+}
+// The PHP class name of a PHP GType, nullptr when it belongs to GTK. The caller holds
+// types_mutex().
+const std::string *php_type_name_locked(GType type) {
+  const auto it = php_types().find(type);
+  return it == php_types().end() ? nullptr : it->second;
+}
+// php_type_name_locked() for a caller that does not hold the lock.
+const std::string *php_type_name(GType type) {
+  const std::lock_guard<std::mutex> lock(types_mutex());
+  return php_type_name_locked(type);
 }
 
 // A vfunc_<name>() the PHP class declares that no slot answers - a typo, a slot GTK does not
@@ -242,7 +209,7 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
   zend_function *fn =
       EG(exception) == nullptr ? property_accessor_of(obj, method, pspec, &zself) : nullptr;
   if (fn == nullptr) return;
-  const std::string origin = std::string(ZSTR_VAL(Z_OBJCE(zself)->name)) + "::" + method;
+  const zend_class_entry *ce = Z_OBJCE(zself);  // the origin string is built only on an exception
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
@@ -255,7 +222,8 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
   }
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
-  report_pending_exception(origin.c_str());
+  if (EG(exception) != nullptr)
+    report_pending_exception((std::string(ZSTR_VAL(ce->name)) + "::" + method).c_str());
 }
 
 // GObjectClass.set_property for the same properties: the PHP setter of the same name gets the
@@ -270,7 +238,7 @@ void iface_set_property(GObject *obj, guint /*id*/, const GValue *value, GParamS
   zend_function *fn =
       EG(exception) == nullptr ? property_accessor_of(obj, method, pspec, &zself) : nullptr;
   if (fn == nullptr) return;
-  const std::string origin = std::string(ZSTR_VAL(Z_OBJCE(zself)->name)) + "::" + method;
+  const zend_class_entry *ce = Z_OBJCE(zself);  // the origin string is built only on an exception
   zval arg;
   to_php(value, &arg);
   zval ret;
@@ -279,7 +247,8 @@ void iface_set_property(GObject *obj, guint /*id*/, const GValue *value, GParamS
   zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
-  report_pending_exception(origin.c_str());
+  if (EG(exception) != nullptr)
+    report_pending_exception((std::string(ZSTR_VAL(ce->name)) + "::" + method).c_str());
 }
 
 // class_init: the properties of every interface the PHP class adds (GAction's name/state/...,
@@ -445,7 +414,7 @@ GType subtype_for_class(zend_class_entry *ce) {
   const std::lock_guard<std::mutex> lock(types_mutex());
   if (const GType existing = g_type_from_name(name.c_str()); existing != 0) {
     // Registered for this very class? (`App\Foo` and `App__Foo` map to the same GType name.)
-    if (const std::string *owner = php_type_name(existing); owner != nullptr) {
+    if (const std::string *owner = php_type_name_locked(existing); owner != nullptr) {
       if (owner->size() == ZSTR_LEN(ce->name) &&
           zend_binary_strcasecmp(owner->c_str(), owner->size(), ZSTR_VAL(ce->name),
                                  ZSTR_LEN(ce->name)) == 0) {
@@ -461,7 +430,7 @@ GType subtype_for_class(zend_class_entry *ce) {
   }
   GTypeQuery query;
   g_type_query(parent, &query);
-  // process-lifetime class_data, see php_type_name()
+  // process-lifetime class_data, see php_types()
   const auto *cname = new std::string(ZSTR_VAL(ce->name), ZSTR_LEN(ce->name));
   const GTypeInfo info = {
       .class_size = static_cast<guint16>(query.class_size),
@@ -495,7 +464,7 @@ GType subtype_for_class(zend_class_entry *ce) {
     };
     g_type_add_interface_static(type, it, &iinfo);
   }
-  php_types_add(type, cname);
+  php_types().emplace(type, cname);
   return type;
 }
 

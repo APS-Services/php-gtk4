@@ -136,6 +136,8 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
     filled++;
     if (EG(exception) != nullptr) break;  // unsupported type: reported below
   }
+  // a per-call trampoline is freed by the call it was made for; without that call, here
+  if (EG(exception) != nullptr && !pc->resolved) zend_release_fcall_info_cache(&per_call);
   if (EG(exception) == nullptr) {
     zval retval;
     ZVAL_UNDEF(&retval);
@@ -413,13 +415,19 @@ GClosure *php_closure_new(zval *callable, zend_string *origin) {
   pc->handler_id = 0;
   // Resolve the callable now, not per emission. The cache points at what `callable` already
   // keeps alive (a closure, its bound object, a method's class) for exactly as long as the
-  // closure lives, so it takes no references of its own: zend_fcc_addref() would add one Zend
-  // cannot see - a handler bound to an object that owns the emitter would then never be
-  // collected. A __call trampoline is per-call scratch and is resolved at each emission instead.
+  // closure lives, so it takes no references of its own (zend_fcc_addref() would add one that
+  // the disconnect or the emitter's dispose does not give back). A __call trampoline is per-call
+  // scratch and is resolved at each emission instead.
+  // Relies on what zend_fcall_info_init() fills: re-check on every PHP minor (docs/DESIGN.md).
   zend_fcall_info fci;
   pc->fcc = empty_fcall_info_cache;
-  pc->resolved = zend_fcall_info_init(callable, 0, &fci, &pc->fcc, nullptr, nullptr) == SUCCESS &&
-                 (pc->fcc.function_handler->common.fn_flags & ZEND_ACC_CALL_VIA_TRAMPOLINE) == 0;
+  pc->resolved = zend_fcall_info_init(callable, 0, &fci, &pc->fcc, nullptr, nullptr) == SUCCESS;
+  if (pc->resolved &&
+      (pc->fcc.function_handler->common.fn_flags & ZEND_ACC_CALL_VIA_TRAMPOLINE) != 0) {
+    zend_release_fcall_info_cache(&pc->fcc);  // the trampoline was made for a call that never comes
+    pc->fcc = empty_fcall_info_cache;         // no pointer to the freed trampoline stays behind
+    pc->resolved = false;
+  }
   g_closure_add_finalize_notifier(&pc->closure, nullptr, closure_finalize);
   g_closure_set_marshal(&pc->closure, closure_marshal);
   return &pc->closure;

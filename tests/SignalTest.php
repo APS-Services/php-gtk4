@@ -70,6 +70,71 @@ final class SignalTest extends GtkTestCase
         self::assertSame(1, $alive->calls);
     }
 
+    /**
+     * The connection resolves its callable once and borrows what the call cache points at from the
+     * callable it keeps (core/gsignal php_closure_new(); docs/DESIGN.md, "Three places lean on the
+     * engine"): the object is alive for every emission and released with the disconnect. A cache
+     * that took a reference of its own - an engine whose call cache must be held - keeps it after.
+     */
+    public function testTheCallCacheHoldsTheHandlersObjectOnlyThroughTheCallable(): void
+    {
+        $target = new class {
+            public int $calls = 0;
+
+            public function hit(): void
+            {
+                $this->calls++;
+            }
+        };
+        $weak = \WeakReference::create($target);
+        $label = new GtkLabel('x');
+        $id = $label->connect('notify::label', [$target, 'hit']);
+        unset($target);
+
+        $label->set_label('y');
+        $label->set_label('z');
+        self::assertSame(2, $weak->get()?->calls, 'the cached call reached the object twice');
+        $label->handler_disconnect($id);
+        self::assertNull($weak->get(), 'the disconnect released the last reference');
+    }
+
+    /**
+     * A handler that only `__call` answers is resolved to a trampoline at every emission. The one
+     * connect() resolved up front was never called and was never freed either: 256 bytes per
+     * connection, for as long as the request ran.
+     */
+    public function testAMagicMethodHandlerLeavesNoTrampolineBehind(): void
+    {
+        $target = new class {
+            public int $calls = 0;
+
+            /** @param list<mixed> $args */
+            public function __call(string $name, array $args): mixed
+            {
+                $this->calls++;
+
+                return null;
+            }
+        };
+        /** @var callable(): mixed $handler only __call answers it */
+        $handler = [$target, 'magic'];
+        $label = new GtkLabel('x');
+        $churn = static function (int $times) use ($label, $handler): int {
+            $before = memory_get_usage();
+            for ($i = 0; $i < $times; $i++) {
+                $label->handler_disconnect($label->connect('notify::label', $handler));
+            }
+
+            return memory_get_usage() - $before;
+        };
+        $churn(10);  // whatever the first connections allocate for good
+
+        self::assertLessThan(200 * 64, $churn(200), 'connections that are gone left memory behind');
+        $label->connect('notify::label', $handler);
+        $label->set_label('y');
+        self::assertSame(1, $target->calls, 'the magic method still answers the emission');
+    }
+
     public function testExtraArgumentsAreRejected(): void
     {
         // php-gtk3 style user data is gone: closures capture context with use().

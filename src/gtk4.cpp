@@ -174,6 +174,9 @@ static PHP_MINIT_FUNCTION(gtk4) {
 
   // dl() registers the classes at runtime, where OPcache leaves the enum case names un-interned.
   if (type == MODULE_TEMPORARY) phpgtk::enums_hold_case_names(module_number);
+  // every enum and flags class is registered now (and under dl() holds its case names, which a
+  // failed check would otherwise free at unload)
+  phpgtk::enums_verify();
 
   // libgtk-3 and libgtk-4 export the same C symbols; whichever loaded first
   // wins symbol resolution, so with php-gtk3 present every gtk4 call silently
@@ -213,11 +216,10 @@ static PHP_MSHUTDOWN_FUNCTION(gtk4) {
   return SUCCESS;
 }
 
-// Request init: one-time verification of the PHP enums against the C enums.
+// Request init: claim the request thread for diagnostics, reset the per-request object state.
 static PHP_RINIT_FUNCTION(gtk4) {
   phpgtk::diagnostics_request_init();
   phpgtk::object_request_init();
-  phpgtk::enums_verify();
   return SUCCESS;
 }
 

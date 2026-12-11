@@ -8,8 +8,8 @@
 // the native implementation, as does `parent::vfunc_<name>()` through the generated
 // native methods (subtype_native_class()). Design: docs/DESIGN.md.
 //
-// GTypes cannot be unregistered, so the type registry is process-wide (one mutex for
-// ZTS); the PHP class is re-resolved by name per request (subtype_class_for_gtype).
+// GTypes cannot be unregistered, so the type registry is process-wide (one mutex: GLib's
+// threads read it too); the PHP class is re-resolved by name per request (subtype_class_for_gtype).
 #pragma once
 #include "php_gtk4.h"
 
