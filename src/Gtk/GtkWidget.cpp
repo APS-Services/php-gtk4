@@ -2010,6 +2010,7 @@ ZEND_METHOD(Gtk4_GtkWidget, snapshot_child) {
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
   if (!snapshot_arg_usable(snapshot_o, 2)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   gtk_widget_snapshot_child(self, GTK_WIDGET(child_o), GTK_SNAPSHOT(snapshot_o));
 }
 
@@ -3369,6 +3370,7 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_snapshot) {
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
   if (!snapshot_arg_usable(snapshot_o, 1)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   if (klass->snapshot == nullptr) {
     return;
   }

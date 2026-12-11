@@ -1011,6 +1011,11 @@ final class TypeMap
                 $pre[] = 'if (' . ($nullable ? "{$name}_o != nullptr && " : '')
                     . "!$argHook({$name}_o, $argNum)) RETURN_THROWS();";
             }
+            // lent for the whole call: GTK may run PHP with the object on its stack (a draw func)
+            $argLoan = STATEFUL_HANDLES[$t->name]['loan'] ?? null;
+            if ($argLoan !== null) {
+                $pre[] = "const $argLoan {$name}_loan({$name}_o);";
+            }
             return array_merge($r, [
                 // The callee takes this reference (GIR transfer full); the handle keeps its own.
                 // Taken right before the call ('own'), so no check after it has to give it back.

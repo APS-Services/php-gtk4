@@ -430,7 +430,8 @@ const SELF_PRECONDITIONS = [
  * books it itself, as `<Ns>.<Type>` -> hand-written hooks: `self` runs before the C call of every
  * method of the class (`self` and the method's PHP name; false with an exception pending), `arg`
  * checks a parameter of the type wherever one is taken (`<name>_o` and its position), and `loan` is
- * an RAII class a vfunc thunk holds around the PHP call for a parameter of the type. An override of
+ * an RAII class held for a parameter of the type: by a vfunc thunk around the PHP call, and by a
+ * method around its C call, which may run PHP (a draw func) while GTK draws into it. An override of
  * a method of the class calls `self`'s hook itself. GtkSnapshot: a pop()/restore() without its
  * push_*()/save(), or any call after to_node()/to_paintable(), empties GTK's state stack and GTK
  * aborts on it (src/Gtk/GtkSnapshotStack.h).

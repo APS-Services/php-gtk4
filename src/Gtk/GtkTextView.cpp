@@ -1992,6 +1992,7 @@ ZEND_METHOD(Gtk4_GtkTextView, vfunc_snapshot_layer) {
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
   if (!snapshot_arg_usable(snapshot_o, 2)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   if (klass->snapshot_layer == nullptr) {
     return;
   }

@@ -18,8 +18,9 @@ bool snapshot_step(GtkSnapshot *self, const char *method);
 // false with an exception pending when GTK cannot draw into it.
 bool snapshot_arg_usable(GObject *snapshot, uint32_t arg);
 
-// A vfunc thunk lends GTK's snapshot to PHP for the call: PHP may pop only what it pushes there,
-// may not finish it, and may not touch it once GTK has it back (unless PHP made it).
+// A vfunc thunk lends GTK's snapshot to PHP for the call, and a method taking a snapshot lends it
+// to GTK for its C call, which may run PHP (a draw func that captured it): PHP may pop only what it
+// pushes meanwhile, may not finish it, and may not touch GTK's own once GTK has it back.
 class SnapshotLoan {
  public:
   explicit SnapshotLoan(GObject *snapshot);
