@@ -24,7 +24,7 @@ on:
       - 'VERSION'
       - 'bin/php-gtk4.cmd'
       - 'bin/build-gtk-windows*'
-      - '.github/gtk-patches/**'
+      - '.github/gtk-patches/*.patch'
       - 'tests/run.cmd'
       - '.github/workflows/windows.yml'
       - '.github/workflows/windows-build.yml'

@@ -6,6 +6,7 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GdkRGBA;
 use Gtk4\GskTextNode;
+use Gtk4\Gtk;
 use Gtk4\GtkLabel;
 use Gtk4\GtkSnapshot;
 use Gtk4\PangoContext;
@@ -236,7 +237,14 @@ final class PangoFontTest extends GtkTestCase
         self::assertSame($original->get_num_glyphs(), $rebuilt->get_num_glyphs());
         self::assertSame(0, $original->get_bounds() <=> $rebuilt->get_bounds(), 'the same glyphs, the same bounds');
         self::assertSame($font->describe()->to_string(), $rebuilt->get_font()->describe()->to_string());
-        self::assertSame(0, $rebuilt->get_color() <=> new GdkRGBA('#3584e4'));
+        // GTK 4.16 to 4.21 answer get_color() wrongly and the binding corrects it by GTK version
+        // (gen/overrides/Gsk.TextNode.get_color.cpp): on a GTK that range is wrong for, this is the check that fails.
+        self::assertSame(
+            0,
+            $rebuilt->get_color() <=> new GdkRGBA('#3584e4'),
+            'GskTextNode::get_color() on GTK ' . Gtk::get_major_version() . '.' . Gtk::get_minor_version()
+            . ': revisit the GTK version range in gen/overrides/Gsk.TextNode.get_color.cpp',
+        );
         self::assertFalse($rebuilt->has_color_glyphs());
 
         // and the copy is a value of its own: shrinking it does not touch the node
