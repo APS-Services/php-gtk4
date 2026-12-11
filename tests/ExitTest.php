@@ -37,6 +37,14 @@ final class ExitTest extends TestCase
         yield 'memory limit in a signal handler, rethrow mode' => ['signal', 'memory', 'rethrow', 255];
         yield 'compile error in a main loop callback' => ['idle', 'fatal', 'log', 255];
         yield 'compile error in a signal handler' => ['signal', 'fatal', 'log', 255];
+        // gtk4.diagnostics=fatal: reported without the engine's bailout, it unwinds like exit()
+        yield 'fatal critical in a signal handler' => ['signal', 'critical', 'log', 255];
+        yield 'fatal critical in a main loop callback' => ['idle', 'critical', 'log', 255];
+        yield 'fatal critical in a main loop callback, rethrow mode' => ['idle', 'critical', 'rethrow', 255];
+        yield 'fatal critical in a context iteration' => ['iteration', 'critical', 'log', 255];
+        yield 'fatal critical in a nested loop' => ['nested', 'critical', 'log', 255];
+        yield 'fatal critical in a nested loop after a throw' => ['nested-after-throw', 'critical', 'rethrow', 255];
+        yield 'fatal critical in a vfunc' => ['vfunc', 'critical', 'log', 255];
     }
 
     #[DataProvider('endings')]
@@ -53,6 +61,7 @@ final class ExitTest extends TestCase
         $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-exit');
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
+                '-dgtk4.diagnostics=' . ($how === 'critical' ? 'fatal' : 'warning'),
                 __DIR__ . '/scripts/exit.php', $where, $how, $mode],
             [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
             $pipes,

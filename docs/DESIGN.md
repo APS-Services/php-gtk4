@@ -11,7 +11,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
   signatures, enums, attributes or object handlers and forced a non-standard build. The API is
   declared once in a php-src style stub (`src/gtk4.stub.php` and the generated per-namespace
   stubs), `gen_stub.php` derives the arginfo, `phpize`/`config.m4` build it (PIE-installable), and
-  the same sources build on Windows through `config.w32`. PHP 8.5+, C++20, GTK 4.14+, CLI only.
+  the same sources build on Windows through `config.w32`. PHP 8.5+, C++20, GTK 4.14+, CLI only:
+  under any SAPI but `cli` and `phpdbg` the module loads inactive (a startup warning, no classes or
+  constants, no hooks) rather than failing MINIT, which would stop a server with the extension enabled for
+  every SAPI from starting at all.
 - **Most of the code is generated, and the rest was written with an AI.** The class bindings
   (`src/<Ns>/`, the stubs, the smoke tests, the example skeletons, the class map's status) come
   out of `gen/gir.php`; the runtime core, the generator itself, the tests and the documentation
@@ -59,7 +62,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   running loops and propagates it. `exit()` inside a callback is no exception to report: it quits the
   loops and ends the script in either mode. GLib's own criticals and warnings are PHP errors
   (`gtk4.diagnostics`), and a critical on an ordinary path is a missing guard, so the test suite
-  fails on it.
+  fails on it. A `fatal` diagnostic ends the script the same way, as an unwind exit after its
+  `E_ERROR`, never by the engine's `longjmp` across GLib and C++ frames.
 - **Convert at the boundary, never coerce.** A value GTK would only assert on is refused first with
   the PHP 8 vocabulary: a bad argument is a `ValueError`/`TypeError` naming the parameter, a wrong
   state a `LogicException`, a dead handle an `Error`. The generator emits those checks from tables

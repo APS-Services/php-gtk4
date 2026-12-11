@@ -13,6 +13,7 @@
 #include "core/subtype.h"
 #include "core/teardown.h"
 #include <Zend/zend_modules.h>
+#include <main/SAPI.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -106,9 +107,26 @@ static void pin_gtk_library() {
 // fork() changes. int: getpid() on POSIX, _getpid() on Windows (php.h maps it) both return one.
 static int module_pid = 0;
 
+// CLI only (docs/DESIGN.md): one script per process. Under a server SAPI the process outlives
+// the request, and what the binding leaves process-wide - GLib's log writer, the chained
+// zend_interrupt_function, GTK itself - assumes it does not. phpdbg runs a script from the command
+// line too. Process-wide on purpose: MINIT decides it once for the process.
+static bool module_active = false;
+
 // Module init: ini entries, constants, handlers, class registration (parents first).
 static PHP_MINIT_FUNCTION(gtk4) {
   REGISTER_INI_ENTRIES();
+  // Not FAILURE: PHP ends the whole process on a module that fails to start, so a web server
+  // with the extension enabled for every SAPI (phpenmod's default) would not start at all.
+  if (strcmp(sapi_module.name, "cli") != 0 && strcmp(sapi_module.name, "phpdbg") != 0) {
+    // E_CORE_WARNING: error_reporting does not filter it, whatever the server sets
+    php_error_docref(nullptr, E_CORE_WARNING,
+                     "php-gtk4 runs only under the CLI (php script.php), not the %s SAPI; the "
+                     "extension stays inactive and registers no classes or constants",
+                     sapi_module.name);
+    return SUCCESS;
+  }
+  module_active = true;
   pin_gtk_library();
   module_pid = getpid();
   phpgtk::diagnostics_minit();           // before anything can log
@@ -207,14 +225,17 @@ static void wait_for_font_thread() {
 
 // Module shutdown.
 static PHP_MSHUTDOWN_FUNCTION(gtk4) {
-  wait_for_font_thread();
-  phpgtk::diagnostics_mshutdown();  // the engine must not keep pointing into this .so
+  if (module_active) {
+    wait_for_font_thread();
+    phpgtk::diagnostics_mshutdown();  // the engine must not keep pointing into this .so
+  }
   UNREGISTER_INI_ENTRIES();
   return SUCCESS;
 }
 
 // Request init: one-time verification of the PHP enums against the C enums.
 static PHP_RINIT_FUNCTION(gtk4) {
+  if (!module_active) return SUCCESS;
   phpgtk::diagnostics_request_init();
   phpgtk::object_request_init();
   phpgtk::enums_verify();
@@ -223,6 +244,7 @@ static PHP_RINIT_FUNCTION(gtk4) {
 
 // Request shutdown: tear down callables before Zend goes away, reset the exception state.
 static PHP_RSHUTDOWN_FUNCTION(gtk4) {
+  if (!module_active) return SUCCESS;
   phpgtk::teardown_request();  // before anything that holds callables could finalize later
   phpgtk::phpvalue_request_shutdown();
   phpgtk::subtype_request_shutdown();
@@ -234,7 +256,9 @@ static PHP_RSHUTDOWN_FUNCTION(gtk4) {
 // phpinfo() section.
 static PHP_MINFO_FUNCTION(gtk4) {
   php_info_print_table_start();
-  php_info_print_table_row(2, "gtk4 support", "enabled");
+  php_info_print_table_row(
+      2, "gtk4 support",
+      module_active ? "enabled" : "inactive (CLI only, see the startup warning)");
   php_info_print_table_row(2, "version", PHP_GTK4_VERSION);
   php_info_print_table_row(2, "build", PHPGTK_BUILD_INFO);
   php_info_print_table_row(2, "features", PHPGTK_BUILD_FEATURES);
