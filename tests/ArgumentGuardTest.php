@@ -1056,8 +1056,21 @@ final class ArgumentGuardTest extends GtkTestCase
             self::fail('the model property took the tree whose expanded row holds the model itself');
         } catch (\Throwable $e) {   // a property write: no @throws for PHPStan to see
             self::assertInstanceOf(\ValueError::class, $e, $e->getMessage());
+            self::assertStringContainsString('must not be this', $e->getMessage());
         }
         self::assertNull($sort->get_model(), 'a refused model changes nothing');
+
+        // two steps: the row's children are a filter over the model, which then takes the tree
+        $inner = new \Gtk4\GtkSortListModel(null, null);
+        $filter = new \Gtk4\GtkFilterListModel($inner, null);
+        $deep = new \Gtk4\GtkTreeListModel($root, false, false, static fn(\Gtk4\GObject $item) => $filter);
+        $deep->get_row(0)?->set_expanded(true);
+        try {
+            $inner->set_model($deep);
+            self::fail('set_model() took the tree whose row holds a filter over the model itself');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString('must not be this model or a model built on it', $e->getMessage());
+        }
 
         // the other order: the model wraps the tree first, the row is expanded afterwards
         $late = new \Gtk4\GtkSortListModel(null, null);
@@ -1065,9 +1078,22 @@ final class ArgumentGuardTest extends GtkTestCase
         $late->set_model($later);
         $captured = $this->captureHandlerException(static fn() => $later->get_row(0)?->set_expanded(true));
         self::assertNotNull($captured, 'the create function\'s answer was refused');
+        self::assertSame('GtkTreeListModel::__construct', $captured[1]);
         self::assertStringContainsString('a model built on this tree', $captured[0]);
-        self::assertSame(1, $later->get_n_items(), 'the row stays a leaf');
-        self::assertSame(1, $late->get_n_items());
+        self::assertNull($later->get_row(0)?->get_children(), 'the row stays a leaf');
+        self::assertFalse((bool) $later->get_row(0)?->is_expandable());
+
+        // a create function that answers with the tree itself
+        $own = null;
+        $selfish = new \Gtk4\GtkTreeListModel($root, false, false, static function (\Gtk4\GObject $item) use (&$own) {
+            return $own;
+        });
+        $own = $selfish;
+        $captured = $this->captureHandlerException(static fn() => $selfish->get_row(0)?->set_expanded(true));
+        $own = null;
+        self::assertNotNull($captured, 'the tree as its own row\'s children was refused');
+        self::assertStringContainsString('a model built on this tree', $captured[0]);
+        self::assertNull($selfish->get_row(0)?->get_children());
     }
 
     /** The same for an accessible parent: the object itself or one of its descendants is a cycle. */
