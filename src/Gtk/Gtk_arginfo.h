@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 494e1ddaab6fe532331fac116e32785e3f7504a7 */
+ * Stub hash: 497483102be617353e69be41fb13717507750b77 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -3607,11 +3607,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkLabel_get_yalign arginfo_class_Gtk4_GtkAdjustment_get_lower
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkLabel_select_region, 0, 2, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, start_offset, IS_LONG, 0)
-	ZEND_ARG_TYPE_INFO(0, end_offset, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkLabel_set_attributes, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, attrs, Gtk4\\PangoAttrList, 1)
 ZEND_END_ARG_INFO()
@@ -3675,6 +3670,11 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GtkLabel_set_xalign arginfo_class_Gtk4_GtkAspectFrame_set_xalign
 
 #define arginfo_class_Gtk4_GtkLabel_set_yalign arginfo_class_Gtk4_GtkAspectFrame_set_yalign
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkLabel_select_region, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, start_offset, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, end_offset, IS_LONG, 0)
+ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkLabel_get_accessible_parent arginfo_class_Gtk4_GtkAboutDialog_get_accessible_parent
 
@@ -9926,7 +9926,6 @@ ZEND_METHOD(Gtk4_GtkLabel, get_wrap);
 ZEND_METHOD(Gtk4_GtkLabel, get_wrap_mode);
 ZEND_METHOD(Gtk4_GtkLabel, get_xalign);
 ZEND_METHOD(Gtk4_GtkLabel, get_yalign);
-ZEND_METHOD(Gtk4_GtkLabel, select_region);
 ZEND_METHOD(Gtk4_GtkLabel, set_attributes);
 ZEND_METHOD(Gtk4_GtkLabel, set_ellipsize);
 ZEND_METHOD(Gtk4_GtkLabel, set_extra_menu);
@@ -9950,6 +9949,7 @@ ZEND_METHOD(Gtk4_GtkLabel, set_wrap);
 ZEND_METHOD(Gtk4_GtkLabel, set_wrap_mode);
 ZEND_METHOD(Gtk4_GtkLabel, set_xalign);
 ZEND_METHOD(Gtk4_GtkLabel, set_yalign);
+ZEND_METHOD(Gtk4_GtkLabel, select_region);
 ZEND_METHOD(Gtk4_GtkLayoutChild, __construct);
 ZEND_METHOD(Gtk4_GtkLayoutChild, get_child_widget);
 ZEND_METHOD(Gtk4_GtkLayoutChild, get_layout_manager);
@@ -13004,7 +13004,6 @@ static const zend_function_entry class_Gtk4_GtkLabel_methods[] = {
 	ZEND_ME(Gtk4_GtkLabel, get_wrap_mode, arginfo_class_Gtk4_GtkLabel_get_wrap_mode, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, get_xalign, arginfo_class_Gtk4_GtkLabel_get_xalign, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, get_yalign, arginfo_class_Gtk4_GtkLabel_get_yalign, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkLabel, select_region, arginfo_class_Gtk4_GtkLabel_select_region, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, set_attributes, arginfo_class_Gtk4_GtkLabel_set_attributes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, set_ellipsize, arginfo_class_Gtk4_GtkLabel_set_ellipsize, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, set_extra_menu, arginfo_class_Gtk4_GtkLabel_set_extra_menu, ZEND_ACC_PUBLIC)
@@ -13028,6 +13027,7 @@ static const zend_function_entry class_Gtk4_GtkLabel_methods[] = {
 	ZEND_ME(Gtk4_GtkLabel, set_wrap_mode, arginfo_class_Gtk4_GtkLabel_set_wrap_mode, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, set_xalign, arginfo_class_Gtk4_GtkLabel_set_xalign, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLabel, set_yalign, arginfo_class_Gtk4_GtkLabel_set_yalign, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkLabel, select_region, arginfo_class_Gtk4_GtkLabel_select_region, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_accessible_parent", zim_Gtk4_GtkAccessible_get_accessible_parent, arginfo_class_Gtk4_GtkLabel_get_accessible_parent, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_accessible_role", zim_Gtk4_GtkAccessible_get_accessible_role, arginfo_class_Gtk4_GtkLabel_get_accessible_role, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_bounds", zim_Gtk4_GtkAccessible_get_bounds, arginfo_class_Gtk4_GtkLabel_get_bounds, ZEND_ACC_PUBLIC, NULL, NULL)
