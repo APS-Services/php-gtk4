@@ -25,7 +25,6 @@ messages do shape what a release *says* — see "What a release body says" below
 
 ```sh
 $EDITOR VERSION                      # 0.2.0-dev -> 0.2.0
-./ci.sh --only=version,stubs --fix   # propagate into the header + stub, regenerate
 $EDITOR CHANGELOG.md                 # move Unreleased under '## [0.2.0] - YYYY-MM-DD'
 ./update-deps.sh                     # Windows devel packs, vendored gen_stub.php behind?
 # Windows GTK pin: take Renovate's open gvsbuild PR, if there is one? (docs/BUILD.md)
@@ -34,7 +33,7 @@ $EDITOR CHANGELOG.md                 # move Unreleased under '## [0.2.0] - YYYY-
 
 Open that as a `chore(release): 0.2.0` PR — the title is the squashed commit, so it follows the commit
 convention like every other one. Merging it tags, builds, and publishes. Then immediately open the
-follow-up: `VERSION` → `0.3.0-dev`, `./ci.sh --only=version,stubs --fix`, a fresh `## [Unreleased]` — so the
+follow-up: `VERSION` → `0.3.0-dev`, a fresh `## [Unreleased]` — so the
 tree never sits in the state where merges publish nothing.
 
 ## What a release body says
@@ -63,21 +62,14 @@ tag before it, so consecutive dev builds each list only what they added. Breakin
 
 ## Version consistency
 
-The version reaches four places, and every one of them is checked rather than trusted:
+`VERSION` has no mirrors. `configure` (`config.m4`, `config.w32` on Windows) reads it into `PHP_GTK4_VERSION`
+in `config.h`, which is `phpversion('gtk4')`, and `const VERSION` in `src/gtk4.stub.php` takes the same
+define through `@cvalue` (`Gtk4\VERSION`; the IDE stub shows `''`, like `BUILD_INFO`). What checks it:
 
-| Place | Written by | Checked by |
-| ----- | ---------- | ---------- |
-| `VERSION` | a human | — |
-| `PHP_GTK4_VERSION` (`src/php_gtk4.h`) | `ci.sh --only=version --fix` | `version` stage |
-| `const VERSION` (`src/gtk4.stub.php` → `Gtk4\VERSION`, arginfo, IDE stub) | same | `version` stage, `stubs` stage |
-| the built `gtk4.so` (`phpversion('gtk4')`) | the compiler | `config.m4`, `load` stage, `ExtensionTest` |
-
-- `./ci.sh --only=version` — mirrors agree with `VERSION`; part of the default stages and of `pre-commit`.
-- `./ci.sh --only=version --fix` — rewrite the mirrors from `VERSION`. Follow with `--only=stubs --fix`.
-- `config.m4` repeats the header check at **configure time** and aborts the build on a mismatch, so a
-  hand-edited header cannot be compiled even by someone who never runs `ci.sh`.
-- `./ci.sh --only=load` loads the freshly built `.so` and asserts `phpversion('gtk4') == Gtk4\VERSION ==
-  ./VERSION`, which also catches a stale binary.
+- `configure` refuses a `VERSION` that is not `X.Y.Z` or `X.Y.Z-dev`, so a malformed one cannot be built.
+- `phpversion('gtk4')`, `Gtk4\VERSION` and `./VERSION` must agree; a binary configured before the last bump
+  does not. `./ci.sh --only=build` reconfigures when `VERSION` differs from the last configure; a hand build
+  needs `./configure` again.
 - `ExtensionTest::testConstantsAreNamespaced()` asserts the same three from inside the test suite.
 - The release workflow re-checks each `.so` it is about to upload against `VERSION` before publishing it -
   the same file its `build` job just ran the test suite and phpt against.
