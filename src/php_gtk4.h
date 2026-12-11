@@ -41,11 +41,11 @@ extern "C" {
 #define PHPGTK_BUILD_FEATURES "webkit=no"
 #endif
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <type_traits>
+#include <unordered_set>
 #include <vector>
 
 extern zend_module_entry gtk4_module_entry;
@@ -314,21 +314,27 @@ inline bool has_boolean_property(GObject *object, const char *property) {
 // forever (a hang, or a SIGSEGV through a tree's rows). Each model is looked at once.
 inline bool model_reaches(GObject *model, GObject *self) {
   std::vector<GObject *> todo;  // each holds a reference
-  std::vector<GObject *> seen;
-  if (model != nullptr) todo.push_back(G_OBJECT(g_object_ref(model)));
+  std::unordered_set<GObject *> seen;
+  auto visit = [&](GObject *reffed) {
+    if (seen.insert(reffed).second) {
+      todo.push_back(reffed);
+    } else {
+      g_object_unref(reffed);
+    }
+  };
+  if (model != nullptr) visit(G_OBJECT(g_object_ref(model)));
   bool found = false;
   while (!todo.empty()) {
     GObject *at = todo.back();
     todo.pop_back();
-    if (at == self) found = true;
-    if (!found && std::find(seen.begin(), seen.end(), at) == seen.end()) {
-      seen.push_back(at);
+    found = found || at == self;
+    if (!found) {
       GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(at), "model");
       if (spec != nullptr && (spec->flags & G_PARAM_READABLE) != 0 &&
           g_type_is_a(spec->value_type, G_TYPE_LIST_MODEL) == TRUE) {
         GObject *inner = nullptr;
         g_object_get(at, "model", &inner, nullptr);  // transfer full
-        if (inner != nullptr) todo.push_back(inner);
+        if (inner != nullptr) visit(inner);
       }
       // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_TREE_LIST_MODEL() expansion
       if (GTK_IS_TREE_LIST_MODEL(at)) {
@@ -337,7 +343,7 @@ inline bool model_reaches(GObject *model, GObject *self) {
           GtkTreeListRow *row = gtk_tree_list_model_get_row(GTK_TREE_LIST_MODEL(at), i);  // full
           if (row == nullptr) continue;
           GListModel *children = gtk_tree_list_row_get_children(row);  // transfer none
-          if (children != nullptr) todo.push_back(G_OBJECT(g_object_ref(children)));
+          if (children != nullptr) visit(G_OBJECT(g_object_ref(children)));
           g_object_unref(row);
         }
       }

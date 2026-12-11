@@ -25,6 +25,7 @@ struct TreeFunc {
 GListModel *create_model_func(gpointer item, gpointer data) {
   auto *tf = static_cast<TreeFunc *>(data);
   Callback *cb = tf->cb;
+  GObject *tree = tf->tree;  // the call may free tf with cb, like cb below
   if (Z_ISUNDEF(cb->callable)) return nullptr;  // disarmed by request teardown
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
@@ -34,7 +35,7 @@ GListModel *create_model_func(gpointer item, gpointer data) {
   GListModel *children = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) != IS_NULL) {
     GObject *obj = Z_TYPE(retval) == IS_OBJECT ? unwrap(&retval, G_TYPE_LIST_MODEL) : nullptr;
-    if (obj != nullptr && tf->tree != nullptr && model_reaches(obj, tf->tree)) {
+    if (obj != nullptr && tree != nullptr && model_reaches(obj, tree)) {
       zend_value_error("%s(): the create function returned a model built on this tree", origin);
       report_pending_exception(origin);
     } else if (obj != nullptr) {
