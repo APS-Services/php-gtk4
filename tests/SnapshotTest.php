@@ -161,6 +161,8 @@ final class SnapshotTest extends GtkTestCase
                 ["LogicException: save(): the snapshot $finished"]],
             'drawing after to_node()' => ['draw-after-to-node',
                 ["LogicException: append_color(): the snapshot $finished"]],
+            'a border after to_node()' => ['border-after-to-node',
+                ["LogicException: append_border(): the snapshot $finished"]],
             'a finished snapshot for a child' => ['child-into-finished',
                 ["LogicException: Gtk4\\GtkWidget::snapshot_child(): Argument #2 (\$snapshot) $finished"]],
             'a finished snapshot for a paintable' => ['finished-into-paintable',
