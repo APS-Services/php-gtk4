@@ -596,7 +596,13 @@ final class TypeMap
                 $ins[] = $cb;
                 continue;
             }
-            $m = $this->inParam($p, $trailingNullable && $f->kind !== 'method', count($ins) + 1, $f->cid);
+            $m = $this->inParam(
+                $p,
+                $trailingNullable && $f->kind !== 'method',
+                count($ins) + 1,
+                $f->cid,
+                $f->kind === 'method' && isWidget($this->gir, $n),
+            );
             if ($m === null) {
                 return "parameter `{$p->name}` of type {$p->type->name}" . ($p->type->isArray ? ' (C array)' : '');
             }
@@ -747,9 +753,39 @@ final class TypeMap
             '  RETURN_THROWS();', '}'];
     }
 
-    /** @return array<string, mixed>|null */
-    public function inParam(Param $p, bool $trailingNullable, int $argNum = 0, ?string $cid = null): ?array
+    /**
+     * A widget parameter of a widget's method that would put a widget inside itself: the
+     * LogicException before the call when it is `$this` or one of its ancestors (or, for
+     * SELF_PLACED_UNDER, `$this` or one of its descendants). GTK walks the widget tree without a
+     * cycle check, so `$box->append($box)` hung and `$window->set_child($window)` ended the
+     * process. NOT_PLACED_PARAMS names the parameters that may be either.
+     *
+     * @return list<string>
+     */
+    private function cycleCheck(?string $cid, string $name, int $argNum, Node $type, bool $selfIsWidget): array
     {
+        $key = $cid . '.' . $name;
+        if (!$selfIsWidget || !isWidget($this->gir, $type) || isset(NOT_PLACED_PARAMS[$key])) {
+            return [];
+        }
+        [$outer, $inner, $relatives] = (SELF_PLACED_UNDER[(string) $cid] ?? null) === $name
+            ? ["GTK_WIDGET({$name}_o)", 'GTK_WIDGET(self)', 'descendants']
+            : ['GTK_WIDGET(self)', "GTK_WIDGET({$name}_o)", 'ancestors'];
+        return ["if ({$name}_o != nullptr && phpgtk::would_contain_itself($outer, $inner)) {",
+            '  zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): Argument #' . $argNum . ' ($' . $name
+                . ') is this %s or one of its ' . $relatives . '", '
+                . 'ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));',
+            '  RETURN_THROWS();', '}'];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function inParam(
+        Param $p,
+        bool $trailingNullable,
+        int $argNum = 0,
+        ?string $cid = null,
+        bool $selfIsWidget = false,
+    ): ?array {
         $t = $p->type;
         $name = $p->name;
         $r = ['phpName' => $name, 'default' => $trailingNullable ? 'null' : null, 'pre' => [], 'post' => []];
@@ -1006,6 +1042,7 @@ final class TypeMap
                     "  if ({$name}_o == nullptr) RETURN_THROWS();", '}']
                 : ["GObject *{$name}_o = unwrap($name, $typeMacro);", "if ({$name}_o == nullptr) RETURN_THROWS();"];
             array_push($pre, ...$this->childCheck($cid, $name, $argNum));
+            array_push($pre, ...$this->cycleCheck($cid, $name, $argNum, $node, $selfIsWidget));
             return array_merge($r, [
                 // The callee takes this reference (GIR transfer full); the handle keeps its own.
                 // Taken right before the call ('own'), so no check after it has to give it back.

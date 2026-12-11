@@ -108,6 +108,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   clang-format skips instead of ending `ci.sh` without a message, the compiler warning gate builds in the C
   locale (a localized gcc no longer slips past it), and `gen/gir.php` refuses to write unformatted C++ when
   it finds no clang-format. `cpp-lint.yml` pins clang-format 20 for the generator gate too.
+- A widget can no longer be put inside itself or inside one of its own descendants:
+  `$box->append($box)`, `$window->set_child($window)`, `$button->child = $button`, `$a->set_parent($b)` with
+  `$b` inside `$a` and the same through every other container method throw a `LogicException`, and a
+  `GtkBuilder` document that does it (a window naming itself as its `child`, two buttons as each other's
+  `child`) is a `ValueError` from `add_from_string()` and its siblings. GTK hung or ended the process on each.
 - A signal handler or callback that captures the object it is installed on
   (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
   ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from

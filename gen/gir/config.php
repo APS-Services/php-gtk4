@@ -304,6 +304,58 @@ const CHILD_PARAMS = [
 ];
 
 /**
+ * Widget parameters of a widget's method that may be `$this` or one of its ancestors, as
+ * `<C identifier>.<param>` -> why. Every other widget parameter of a widget class's method is refused
+ * with a LogicException when it is: most of them put the widget inside `$this` (append(),
+ * set_child(), pack_start(), attach(), a notebook's tab label, ...), and GTK walks the widget tree
+ * without a cycle check - `$box->append($box)` hung, `$window->set_child($window)` ended the
+ * process - and the rest want a child of `$this`, which neither is. So a parameter that only names
+ * a widget somewhere else is listed here, or the generated check refuses a legitimate call.
+ * The property side is narrower: phpgtk::property_places_widget() (src/php_gtk4.h) refuses only
+ * the properties that place the widget.
+ */
+const NOT_PLACED_PARAMS = [
+    'gtk_widget_compute_bounds.target' => 'coordinates relative to any widget, an ancestor typically',
+    'gtk_widget_compute_point.target' => 'coordinates relative to any widget, an ancestor typically',
+    'gtk_widget_compute_transform.target' => 'coordinates relative to any widget, an ancestor typically',
+    'gtk_widget_is_ancestor.ancestor' => 'the question itself',
+    // CHILD_PARAMS keeps the sibling a child of the parent given, where `$this` either already is or is
+    // not yet: so it is never an ancestor, and `$this` itself is GTK's no-op
+    'gtk_widget_insert_after.previous_sibling' => 'a sibling under the parent given, `$this` a no-op',
+    'gtk_widget_insert_before.next_sibling' => 'a sibling under the parent given, `$this` a no-op',
+    'gtk_widget_add_mnemonic_label.label' => 'a label elsewhere that activates the widget',
+    'gtk_widget_remove_mnemonic_label.label' => 'a label elsewhere that activates the widget',
+    'gtk_label_set_mnemonic_widget.widget' => 'the widget it activates, often the button it sits in',
+    'gtk_window_set_focus.focus' => 'the window itself may have the focus',
+    'gtk_window_set_default_widget.default_widget' => 'a widget the window activates',
+    'gtk_popover_set_default_widget.widget' => 'a widget the popover activates',
+    'gtk_window_set_transient_for.parent' => 'another window, which GTK checks itself',
+    'gtk_check_button_set_group.group' => 'a radio group, not a container',
+    'gtk_toggle_button_set_group.group' => 'a radio group, not a container',
+    'gtk_stack_switcher_set_stack.stack' => 'the stack it switches, which may hold the switcher',
+    'gtk_stack_sidebar_set_stack.stack' => 'the stack it switches, which may hold the sidebar',
+    'gtk_search_bar_set_key_capture_widget.widget' => 'the widget whose keys it takes, the window typically',
+    'gtk_search_entry_set_key_capture_widget.widget' => 'the widget whose keys it takes, the window typically',
+    // lookups whose answer for a widget that is not a child is part of their contract
+    'gtk_stack_get_page.child' => 'NULL for a widget that is not a child of the stack',
+    'gtk_notebook_get_page.child' => 'NULL for a widget that is not a page of the notebook',
+    'gtk_notebook_page_num.child' => '-1 for a widget that is not a page of the notebook',
+    'gtk_popover_menu_remove_child.child' => 'FALSE for a widget the menu does not hold',
+    'gtk_popover_menu_bar_remove_child.child' => 'FALSE for a widget the menu bar does not hold',
+];
+
+/**
+ * Widget methods that put `$this` inside the widget in a parameter, C identifier -> that
+ * parameter: refused when it is `$this` or one of its descendants (NOT_PLACED_PARAMS' check the
+ * other way round).
+ */
+const SELF_PLACED_UNDER = [
+    'gtk_widget_set_parent' => 'parent',
+    'gtk_widget_insert_after' => 'parent',
+    'gtk_widget_insert_before' => 'parent',
+];
+
+/**
  * String parameters GLib validates with a predicate of its own, as `<C identifier>.<param>` ->
  * [the C predicate over `%s` (the `const char *`), the ValueError's wording]. GLib asserts them
  * with g_return_if_fail() - a CRITICAL and nothing done - so the generator emits the predicate
