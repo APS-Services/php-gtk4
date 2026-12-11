@@ -2209,6 +2209,7 @@ gboolean vfunc_thunk_contains(GtkWidget *self, double x, double y) {
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
@@ -2276,6 +2277,7 @@ gboolean vfunc_thunk_focus(GtkWidget *self, GtkDirectionType direction) {
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
@@ -2309,6 +2311,7 @@ GtkSizeRequestMode vfunc_thunk_get_request_mode(GtkWidget *self) {
   ZVAL_UNDEF(&ret);
   GtkSizeRequestMode result = static_cast<GtkSizeRequestMode>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     gint v = 0;
     if (enum_from_php(&ret, GTK_TYPE_SIZE_REQUEST_MODE, &v))
@@ -2342,6 +2345,7 @@ gboolean vfunc_thunk_grab_focus(GtkWidget *self) {
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
@@ -2376,6 +2380,7 @@ gboolean vfunc_thunk_keynav_failed(GtkWidget *self, GtkDirectionType direction) 
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
@@ -2441,6 +2446,7 @@ void vfunc_thunk_measure(GtkWidget *self, GtkOrientation orientation, int for_si
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_ARRAY) {
       if (zval *e0 = zend_hash_index_find(Z_ARRVAL(ret), 0); e0 != nullptr && minimum != nullptr) {
@@ -2499,6 +2505,7 @@ gboolean vfunc_thunk_mnemonic_activate(GtkWidget *self, gboolean group_cycling) 
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
@@ -2571,6 +2578,7 @@ gboolean vfunc_thunk_query_tooltip(GtkWidget *self, int x, int y, gboolean keybo
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data());
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }

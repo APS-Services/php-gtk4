@@ -45,6 +45,21 @@ final class EnumTest extends GtkTestCase
         self::assertSame(GtkAlign::BaselineFill, $b->get_valign());
     }
 
+    /** The int has to be a value the type declares: 2**32 + 3 used to be truncated to Center. */
+    public function testAPropertyIntBeyondTheTypeIsRefusedNotTruncated(): void
+    {
+        $b = new GtkButton();
+        foreach ([(1 << 32) | GtkAlign::Center->value, -1, 99] as $value) {
+            try {
+                $b->set_property('halign', $value);
+                self::fail("$value was accepted");
+            } catch (\ValueError $e) {
+                self::assertStringContainsString("GtkAlign: invalid value $value", $e->getMessage());
+            }
+        }
+        self::assertSame(GtkAlign::Fill, $b->get_halign(), 'the property kept its value');
+    }
+
     public function testWrongEnumClassIsATypeError(): void
     {
         $this->expectException(\TypeError::class);

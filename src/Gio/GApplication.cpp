@@ -789,6 +789,7 @@ gboolean vfunc_thunk_name_lost(GApplication *self) {
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }

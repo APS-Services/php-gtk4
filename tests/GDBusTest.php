@@ -57,6 +57,9 @@ final class GDBusTest extends GtkTestCase
      */
     private array $log = [];
 
+    /** The invocation the exported object's `Slow` keeps and never answers. */
+    private ?GDBusMethodInvocation $unanswered = null;
+
     /**
      * The last asynchronous reply: the reply list, or the GError.
      *
@@ -186,7 +189,10 @@ final class GDBusTest extends GtkTestCase
                     $inv->return_value([1, [0, ['children-display' => 'submenu'], [$child]]]);
                     break;
                 case 'Slow':
-                    break;  // never answered: the caller's timeout is the reply
+                    // kept and never answered: the caller's timeout is the reply (one it did not
+                    // keep would be answered with org.freedesktop.DBus.Error.Failed at once)
+                    $this->unanswered = $inv;
+                    break;
                 default:
                     $inv->return_dbus_error('org.freedesktop.DBus.Error.UnknownMethod', $method);
             }
@@ -494,8 +500,11 @@ final class GDBusTest extends GtkTestCase
                 null,
                 $this->finish(),
             );
-            self::assertInstanceOf(GError::class, $this->reply());
+            $timedOut = $this->reply();
+            self::assertInstanceOf(GError::class, $timedOut);
+            self::assertStringNotContainsString('org.freedesktop.DBus.Error.Failed', $timedOut->getMessage());
             self::assertSame('Slow', $this->lastLogged()[0]);
+            self::assertNotNull($this->unanswered, 'kept, so the timeout and not a Failed reply');
         } finally {
             self::assertTrue(self::connection()->unregister_object($id));
         }
@@ -638,6 +647,252 @@ final class GDBusTest extends GtkTestCase
             );
             self::assertSame(['x', 1], $this->reply());
             self::assertStringContainsString('answered already', (string) $second);
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** A handler that throws before it answers is a Failed reply, not a caller left to time out. */
+    public function testAHandlerThatThrowsBeforeItAnswersIsAnErrorReply(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $throws = static function (): void {
+            throw new \RuntimeException('the handler gave up');
+        };
+        $id = $conn->register_object('/org/phpgtk4/Throws', $info, $throws);
+        try {
+            $reported = $this->captureHandlerException(function () use ($conn): void {
+                // the call's own timeout is far beyond what reply() waits
+                $conn->call(
+                    self::me(),
+                    '/org/phpgtk4/Throws',
+                    self::IFACE,
+                    'Fail',
+                    null,
+                    null,
+                    0,
+                    60000,
+                    null,
+                    $this->finish(),
+                );
+                $this->outcome = $this->reply();
+            });
+            self::assertSame('the handler gave up', $reported[0] ?? null, 'the throw was reported');
+            $error = $this->outcome;
+            self::assertInstanceOf(GError::class, $error);
+            self::assertStringContainsString('org.freedesktop.DBus.Error.Failed', $error->getMessage());
+            self::assertStringContainsString('the handler of Fail did not answer', $error->getMessage());
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** One that returns without answering and keeps no invocation is a Failed reply and a warning. */
+    public function testAHandlerThatReturnsWithoutAnsweringIsAnErrorReply(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        // no return_*(), and the invocation goes with the call
+        $id = $conn->register_object('/org/phpgtk4/Forgets', $info, static fn() => null);
+        $this->expectsGtkCritical('the handler returned without answering Fail and kept no GDBusMethodInvocation');
+        try {
+            // the call's own timeout is far beyond what reply() waits
+            $conn->call(
+                self::me(),
+                '/org/phpgtk4/Forgets',
+                self::IFACE,
+                'Fail',
+                null,
+                null,
+                0,
+                60000,
+                null,
+                $this->finish(),
+            );
+            $error = $this->reply();
+            self::assertInstanceOf(GError::class, $error);
+            self::assertStringContainsString('org.freedesktop.DBus.Error.Failed', $error->getMessage());
+            self::assertStringContainsString('the handler of Fail did not answer', $error->getMessage());
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** One that kept the invocation and threw got its Failed reply: answering later is refused. */
+    public function testAnInvocationKeptByAHandlerThatThrewCountsAsAnswered(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $kept = null;
+        $keeps = static function ($c, $s, $p, $i, $m, $params, GDBusMethodInvocation $inv) use (&$kept): void {
+            $kept = $inv;
+            throw new \RuntimeException('kept it, then gave up');
+        };
+        $id = $conn->register_object('/org/phpgtk4/Keeps', $info, $keeps);
+        try {
+            $reported = $this->captureHandlerException(function () use ($conn): void {
+                $conn->call(
+                    self::me(),
+                    '/org/phpgtk4/Keeps',
+                    self::IFACE,
+                    'Fail',
+                    null,
+                    null,
+                    0,
+                    60000,
+                    null,
+                    $this->finish(),
+                );
+                $this->outcome = $this->reply();
+            });
+            self::assertSame('kept it, then gave up', $reported[0] ?? null);
+            self::assertInstanceOf(GError::class, $this->outcome);
+            self::assertStringContainsString('org.freedesktop.DBus.Error.Failed', $this->outcome->getMessage());
+            self::assertInstanceOf(GDBusMethodInvocation::class, $kept);
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage('answered already');
+            $kept->return_value([]);  // what Fail would answer: refused all the same
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** One that kept the invocation gets no Failed reply: its answer later is what the caller sees. */
+    public function testAKeptInvocationAnswersLater(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $kept = null;
+        $keeps = static function ($c, $s, $p, $i, $m, $params, GDBusMethodInvocation $inv) use (&$kept): void {
+            $kept = $inv;
+        };
+        $id = $conn->register_object('/org/phpgtk4/Later', $info, $keeps);
+        try {
+            $conn->call(
+                self::me(),
+                '/org/phpgtk4/Later',
+                self::IFACE,
+                'Echo',
+                ['x', 1],
+                null,
+                0,
+                60000,
+                null,
+                $this->finish(),
+                '(su)',
+            );
+            self::pumpUntil(static function () use (&$kept): bool {
+                return $kept !== null;
+            });
+            self::assertInstanceOf(GDBusMethodInvocation::class, $kept);
+            $kept->return_value(['later', 7]);
+            self::assertSame(['later', 7], $this->reply());
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** A GError answer reaches the caller as that error, not as the Failed reply. */
+    public function testAHandlerAnsweringWithAGErrorKeepsThatError(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $id = $conn->register_object(
+            '/org/phpgtk4/GError',
+            $info,
+            static function ($c, $s, $p, $i, $m, $params, GDBusMethodInvocation $inv): void {
+                $inv->return_gerror(new GError('refused in a GError', 7));
+            },
+        );
+        try {
+            $conn->call(
+                self::me(),
+                '/org/phpgtk4/GError',
+                self::IFACE,
+                'Fail',
+                null,
+                null,
+                0,
+                60000,
+                null,
+                $this->finish(),
+            );
+            $error = $this->reply();
+            self::assertInstanceOf(GError::class, $error);
+            self::assertStringContainsString('refused in a GError', $error->getMessage());
+            self::assertStringNotContainsString('org.freedesktop.DBus.Error.Failed', $error->getMessage());
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** A reply its own conversion refuses answers nothing: the throw makes it the Failed reply. */
+    public function testAHandlerWhoseReplyIsRefusedIsAnErrorReply(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $id = $conn->register_object(
+            '/org/phpgtk4/Refused',
+            $info,
+            static function ($c, $s, $p, $i, $m, $params, GDBusMethodInvocation $inv): void {
+                $inv->return_value(['x']);  // Echo answers (su)
+            },
+        );
+        try {
+            $reported = $this->captureHandlerException(function () use ($conn): void {
+                $conn->call(
+                    self::me(),
+                    '/org/phpgtk4/Refused',
+                    self::IFACE,
+                    'Echo',
+                    ['x', 1],
+                    null,
+                    0,
+                    60000,
+                    null,
+                    $this->finish(),
+                    '(su)',
+                );
+                $this->outcome = $this->reply();
+            });
+            self::assertNotNull($reported, 'the refused reply was reported');
+            self::assertInstanceOf(GError::class, $this->outcome);
+            self::assertStringContainsString('org.freedesktop.DBus.Error.Failed', $this->outcome->getMessage());
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** One that answered and then threw keeps its answer: no second reply goes out. */
+    public function testAHandlerThatThrowsAfterItAnsweredKeepsItsAnswer(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $answers = static function ($c, $s, $p, $i, $m, $params, GDBusMethodInvocation $inv): void {
+            $inv->return_value(['x', 1]);
+            throw new \RuntimeException('after the answer');
+        };
+        $id = $conn->register_object('/org/phpgtk4/Answers', $info, $answers);
+        try {
+            $reported = $this->captureHandlerException(function () use ($conn): void {
+                $conn->call(
+                    self::me(),
+                    '/org/phpgtk4/Answers',
+                    self::IFACE,
+                    'Echo',
+                    ['x', 1],
+                    null,
+                    0,
+                    -1,
+                    null,
+                    $this->finish(),
+                    '(su)',
+                );
+                $this->outcome = $this->reply();
+            });
+            self::assertSame('after the answer', $reported[0] ?? null);
+            self::assertSame(['x', 1], $this->outcome);
         } finally {
             $conn->unregister_object($id);
         }
