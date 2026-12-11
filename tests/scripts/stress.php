@@ -420,8 +420,15 @@ for ($i = 0; $i < $rounds; $i++) {
     $button->connect('destroy', function () use ($button, &$keep): void {
         $keep[] = $button;
     });
+    // the same for a child handle a collected parent takes along (it holds the box as owner)
+    $box = new Gtk4\GtkBox(Gtk4\GtkOrientation::Vertical, 0);
+    $box->append(new GtkButton());
+    $child = $box->get_first_child();
+    $child?->connect('destroy', function () use ($child, &$keep): void {
+        $keep[] = $child;
+    });
     $button->emit('clicked');
-    unset($button, $area, $filter);
+    unset($button, $area, $filter, $box, $child);
     if ($i % 2 === 0) {
         gc_collect_cycles();
     }

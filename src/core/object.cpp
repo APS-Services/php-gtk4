@@ -283,8 +283,12 @@ zend_object *create_object(zend_class_entry *ce) {
 // first, deepest first (a box's child web view's find controller before the view), while the
 // owner each points into is still there. An owner link outlives the C relation it came from (a
 // child moved elsewhere keeps naming its old parent), so two boxes that were each other's child
-// in turn name each other: `seen` stops the walk where it comes round.
-void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen) {
+// in turn name each other: `seen` stops the walk where it comes round. When the collector frees
+// `o`, every dependent is garbage of the same collection (each holds a reference to `o`): its
+// callables go before anything is detached, as in free_obj(), so the dispose that follows (the
+// parent's destroys the child) runs no handler that is garbage itself.
+void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen,
+                       bool collected) {
   seen.insert(o);
   std::vector<Object *> dependents;
   for (Object *dep : GTK4_G(owner_holders)) {
@@ -294,7 +298,8 @@ void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &
   }
   for (Object *dep : dependents) {
     if (seen.contains(&dep->std)) continue;  // reached through an earlier sibling meanwhile
-    detach_dependents(&dep->std, seen);
+    if (collected && dep->toggled) teardown_drop_callables_of(dep->obj);
+    detach_dependents(&dep->std, seen, collected);
     detach(dep);
   }
 }
@@ -302,14 +307,15 @@ void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &
 // free_obj handler: release the C object, then the standard zend_object parts.
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
-  if (!GTK4_G(owner_holders).empty()) {
-    std::unordered_set<const zend_object *> seen;
-    detach_dependents(o, seen);
-  }
   // Freed by the collector, with the callables get_gc reported: they go before the GObject
   // does, so its dispose (a widget's `destroy`) finds no handler that is garbage itself.
   // (the collector marks an object it frees: its type is IS_NULL when free_obj runs)
-  if (GC_TYPE(o) == IS_NULL && self->obj != nullptr && self->toggled) {
+  const bool collected = GC_TYPE(o) == IS_NULL;
+  if (!GTK4_G(owner_holders).empty()) {
+    std::unordered_set<const zend_object *> seen;
+    detach_dependents(o, seen, collected);
+  }
+  if (collected && self->obj != nullptr && self->toggled) {
     teardown_drop_callables_of(self->obj);
   }
   detach(self);
