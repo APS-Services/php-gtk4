@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: b99b73f9cdb1f4490b9d32f359144a8f5e76ced3 */
+ * Stub hash: 032c729362ca5f5142bd27756415af09ce0f0f0e */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -685,6 +685,9 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_d
 	ZEND_ARG_TYPE_INFO(0, uri, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, 0, 0, Gtk4\\WebKitCookieManager, 0)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_WebKitNetworkSession_get_itp_enabled arginfo_class_Gtk4_WebKitAuthenticationRequest_can_save_credentials
 
 #define arginfo_class_Gtk4_WebKitNetworkSession_get_itp_summary arginfo_class_Gtk4_WebKitCookieManager_get_accept_policy
@@ -716,9 +719,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_set_tls_errors_policy, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, policy, Gtk4\\WebKitTLSErrorsPolicy, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, 0, 0, Gtk4\\WebKitCookieManager, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitNotification___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
@@ -2337,6 +2337,7 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, get_default);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_memory_pressure_settings);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, allow_tls_certificate_for_host);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, download_uri);
+ZEND_METHOD(Gtk4_WebKitNetworkSession, get_cookie_manager);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_enabled);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_summary);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_summary_finish);
@@ -2349,7 +2350,6 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_itp_enabled);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_persistent_credential_storage_enabled);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_proxy_settings);
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_tls_errors_policy);
-ZEND_METHOD(Gtk4_WebKitNetworkSession, get_cookie_manager);
 ZEND_METHOD(Gtk4_WebKitNotification, __construct);
 ZEND_METHOD(Gtk4_WebKitNotification, clicked);
 ZEND_METHOD(Gtk4_WebKitNotification, close);
@@ -3190,6 +3190,7 @@ static const zend_function_entry class_Gtk4_WebKitNetworkSession_methods[] = {
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_memory_pressure_settings, arginfo_class_Gtk4_WebKitNetworkSession_set_memory_pressure_settings, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, allow_tls_certificate_for_host, arginfo_class_Gtk4_WebKitNetworkSession_allow_tls_certificate_for_host, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, download_uri, arginfo_class_Gtk4_WebKitNetworkSession_download_uri, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_WebKitNetworkSession, get_cookie_manager, arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, get_itp_enabled, arginfo_class_Gtk4_WebKitNetworkSession_get_itp_enabled, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, get_itp_summary, arginfo_class_Gtk4_WebKitNetworkSession_get_itp_summary, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, get_itp_summary_finish, arginfo_class_Gtk4_WebKitNetworkSession_get_itp_summary_finish, ZEND_ACC_PUBLIC)
@@ -3202,7 +3203,6 @@ static const zend_function_entry class_Gtk4_WebKitNetworkSession_methods[] = {
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_persistent_credential_storage_enabled, arginfo_class_Gtk4_WebKitNetworkSession_set_persistent_credential_storage_enabled, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_proxy_settings, arginfo_class_Gtk4_WebKitNetworkSession_set_proxy_settings, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitNetworkSession, set_tls_errors_policy, arginfo_class_Gtk4_WebKitNetworkSession_set_tls_errors_policy, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_WebKitNetworkSession, get_cookie_manager, arginfo_class_Gtk4_WebKitNetworkSession_get_cookie_manager, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

@@ -688,9 +688,21 @@ trait EmitsClasses
         if (isset($retMap['docType'])) {
             $docTags[] = '@return ' . $retMap['docType'];
         }
+        // gen/overrides/<Ns>.<Type>.<method>.pre.cpp / .post.cpp: spliced in below; a docblock
+        // there is the method's doc instead of GIR's summary
+        $hook = $this->hooks[$n->qname()][$phpName] ?? [];
+        if ($hook !== [] && $vfuncChecked !== []) {
+            // the empty-slot answer returns before the call, past a pre hook and around a post one
+            throw new \RuntimeException("gen/overrides hook for {$n->qname()}.$phpName: a native vfunc "
+                . 'method takes no hook; write a full override');
+        }
+        $hookDoc = trim(($hook['pre']['doc'] ?? '') . "\n\n" . ($hook['post']['doc'] ?? ''));
+        $docRows = fn(string $indent): array => $hookDoc === ''
+            ? docLines($doc, $indent)
+            : array_map(fn($l) => rtrim("$indent * $l"), explode("\n", $hookDoc));
         $stubDoc = '';
-        $dl = docLines($doc, '    ');
-        if ($docTags === [] && count($dl) === 1 && strlen($doc) <= 90) {
+        $dl = $docRows('    ');
+        if ($docTags === [] && $hookDoc === '' && count($dl) === 1 && strlen($doc) <= 90) {
             $stubDoc = "    /** $doc */\n";
         } elseif ($dl !== [] || $docTags !== []) {
             $stubDoc = "    /**\n" . implode("\n", $dl) . ($dl !== [] && $docTags !== [] ? "\n     *\n" : '')
@@ -705,11 +717,9 @@ trait EmitsClasses
         $lines = [];
         $lines[] = '/**';
         $lines[] = ' * ' . ($static ? 'static ' : '') . "Gtk4\\$php::$sig";
-        if ($doc !== '') {
+        if ($doc !== '' || $hookDoc !== '') {
             $lines[] = ' *';
-            foreach (docLines($doc, '') as $l) {
-                $lines[] = $l;
-            }
+            array_push($lines, ...$docRows(''));
         }
         $lines[] = ' */';
         $lines[] = "ZEND_METHOD({$this->ceName($php)}, $phpName) {";
@@ -796,6 +806,20 @@ trait EmitsClasses
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
+        if (isset($hook['pre'])) {
+            // after every generated check, before the callbacks are made; what the conversions
+            // allocated is released before each RETURN_THROWS() of the hook
+            $pre = $hook['pre']['code'];
+            if ($released !== []) {
+                if (hookLeaves(hookThrowsReplaced($pre, ''))) {
+                    throw new \RuntimeException("{$n->qname()}.$phpName.pre.cpp: only RETURN_THROWS() can "
+                        . 'leave a method whose conversions allocate (it releases them); write a full override');
+                }
+                $release = "{\n" . implode("\n", $released) . "\n  RETURN_THROWS();\n}";
+                $pre = hookThrowsReplaced($pre, $release);
+            }
+            array_push($lines, ...array_map(fn($l) => "  $l", explode("\n", $pre)));
+        }
         foreach ($ins as $p) {
             if (isset($p['cbVar'])) {
                 assert(is_array($p['pre']));
@@ -853,8 +877,21 @@ trait EmitsClasses
         // A pending Throwable (Rethrow mode, a callback threw inside the call) propagates by
         // itself once this method returns - Zend checks EG(exception) after every internal
         // call - so no explicit check; only parameter clean-up has to run right after the call.
-        if ($posts !== []) {
-            $body = self::spliceCall($body, $call, $posts, $f->ret->ctype);
+        // A post hook follows the call and the parameter clean-up, before the generated result
+        // handling; with a GError, after the check of it.
+        $hookPost = isset($hook['post']) ? explode("\n", $hook['post']['code']) : [];
+        if ($hookPost !== [] && $phpName === '__construct') {
+            throw new \RuntimeException("{$n->qname()}.__construct.post.cpp: a constructor has no single "
+                . 'call to follow (subtype_new() or the C constructor); write a full override');
+        }
+        if (hookLeaves($hook['post']['code'] ?? '')) {
+            // the result handling after it frees a transferred result and the out parameters
+            throw new \RuntimeException("{$n->qname()}.$phpName.post.cpp: a post hook cannot leave the "
+                . 'method; write a full override');
+        }
+        $spliced = $f->throws ? $posts : [...$posts, ...$hookPost];
+        if ($spliced !== []) {
+            $body = self::spliceCall($body, $call, $spliced, $f->ret->ctype);
         }
         // What the callee takes over is taken right before it is called: on a PHP subclass the
         // constructor goes through g_object_new(), which copies or refs the values itself.
@@ -876,11 +913,22 @@ trait EmitsClasses
             $body = [...array_slice($body, 0, $at), ...array_map(fn($l) => ($indent[0] ?? '') . $l, $owned),
                 ...array_slice($body, $at)];
         }
+        if ($hookPost !== [] && $f->throws) {
+            assert(is_array($body));
+            $at = array_search('  throw_gerror(error);', $body, true);
+            if (!is_int($at) || ($body[$at + 2] ?? null) !== '}') {
+                throw new \LogicException("{$f->cid}: no GError check to put the post hook after");
+            }
+            array_splice($body, $at + 3, 0, $hookPost);
+        }
         foreach ($body as $l) {
             $lines[] = '  ' . $l;
         }
         $lines[] = '}';
         $trampolines = implode('', array_map(fn($p) => $p['trampoline'] ?? '', $ins));
+        if ($hook !== []) {
+            $this->hooksUsed[$n->qname() . '.' . $phpName] = true;
+        }
         return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n"];
     }
 

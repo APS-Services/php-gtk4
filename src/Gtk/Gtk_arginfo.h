@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 494e1ddaab6fe532331fac116e32785e3f7504a7 */
+ * Stub hash: 24d07912242792b8b272b10a4f4f6ca6092fe935 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -2025,6 +2025,8 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkEntry_get_visibility arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
+#define arginfo_class_Gtk4_GtkEntry_grab_focus_without_selecting arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
 #define arginfo_class_Gtk4_GtkEntry_progress_pulse arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkEntry_reset_im_context arginfo_class_Gtk4_GtkAboutDialog_realize
@@ -2122,8 +2124,6 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GtkEntry_set_visibility arginfo_class_Gtk4_GtkColumnViewColumn_set_visible
 
 #define arginfo_class_Gtk4_GtkEntry_unset_invisible_char arginfo_class_Gtk4_GtkAboutDialog_realize
-
-#define arginfo_class_Gtk4_GtkEntry_grab_focus_without_selecting arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
 #define arginfo_class_Gtk4_GtkEntry_get_accessible_parent arginfo_class_Gtk4_GtkAboutDialog_get_accessible_parent
 
@@ -2959,6 +2959,8 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkGesture_get_bounding_box, 0, 0, Gtk4\\GdkRectangle, 1)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkGesture_get_bounding_box_center arginfo_class_Gtk4_GtkAboutDialog_get_bounds
+
 #define arginfo_class_Gtk4_GtkGesture_get_device arginfo_class_Gtk4_GtkEventController_get_current_event_device
 
 #define arginfo_class_Gtk4_GtkGesture_get_group arginfo_class_Gtk4_GtkAboutDialog_get_artists
@@ -3001,8 +3003,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkGesture_set_state,
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkGesture_ungroup arginfo_class_Gtk4_GtkAboutDialog_realize
-
-#define arginfo_class_Gtk4_GtkGesture_get_bounding_box_center arginfo_class_Gtk4_GtkAboutDialog_get_bounds
 
 #define arginfo_class_Gtk4_GtkGestureClick___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
@@ -3719,6 +3719,9 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkLayoutManager_allo
 	ZEND_ARG_TYPE_INFO(0, baseline, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkLayoutManager_get_request_mode, 0, 0, Gtk4\\GtkSizeRequestMode, 0)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_GtkLayoutManager_get_widget arginfo_class_Gtk4_GtkAboutDialog_get_focus
 
 #define arginfo_class_Gtk4_GtkLayoutManager_layout_changed arginfo_class_Gtk4_GtkAboutDialog_realize
@@ -3731,9 +3734,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkLayoutManager_get_layout_child, 0, 1, Gtk4\\GtkLayoutChild, 0)
 	ZEND_ARG_OBJ_INFO(0, child, Gtk4\\GtkWidget, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkLayoutManager_get_request_mode, 0, 0, Gtk4\\GtkSizeRequestMode, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkLayoutManager_vfunc_allocate arginfo_class_Gtk4_GtkLayoutManager_allocate
@@ -4928,9 +4928,13 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkPopover_get_offset arginfo_class_Gtk4_GtkAboutDialog_get_artists
 
+#define arginfo_class_Gtk4_GtkPopover_get_pointing_to arginfo_class_Gtk4_GtkGesture_get_bounding_box
+
 #define arginfo_class_Gtk4_GtkPopover_get_position arginfo_class_Gtk4_GtkNotebook_get_tab_pos
 
 #define arginfo_class_Gtk4_GtkPopover_popdown arginfo_class_Gtk4_GtkAboutDialog_realize
+
+#define arginfo_class_Gtk4_GtkPopover_popup arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkPopover_present arginfo_class_Gtk4_GtkAboutDialog_realize
 
@@ -4966,10 +4970,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPopover_set_position, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, position, Gtk4\\GtkPositionType, 0)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GtkPopover_get_pointing_to arginfo_class_Gtk4_GtkGesture_get_bounding_box
-
-#define arginfo_class_Gtk4_GtkPopover_popup arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkPopover_get_accessible_parent arginfo_class_Gtk4_GtkAboutDialog_get_accessible_parent
 
@@ -5207,9 +5207,13 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkPrintOperation_cancel arginfo_class_Gtk4_GtkAboutDialog_realize
 
+#define arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish arginfo_class_Gtk4_GtkAboutDialog_realize
+
 #define arginfo_class_Gtk4_GtkPrintOperation_get_default_page_setup arginfo_class_Gtk4_GtkPrintDialog_get_page_setup
 
 #define arginfo_class_Gtk4_GtkPrintOperation_get_embed_page_setup arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkPrintOperation_get_error arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkPrintOperation_get_has_selection arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
@@ -5239,6 +5243,8 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_set_default_page_setup, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, default_page_setup, Gtk4\\GtkPageSetup, 1)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing arginfo_class_Gtk4_GtkAboutDialog_realize
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_set_embed_page_setup, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, embed, _IS_BOOL, 0)
@@ -5284,16 +5290,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_set
 	ZEND_ARG_TYPE_INFO(0, full_page, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish arginfo_class_Gtk4_GtkAboutDialog_realize
-
-#define arginfo_class_Gtk4_GtkPrintOperation_get_error arginfo_class_Gtk4_GtkAboutDialog_realize
-
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_run, 0, 2, Gtk4\\GtkPrintOperationResult, 0)
 	ZEND_ARG_OBJ_INFO(0, action, Gtk4\\GtkPrintOperationAction, 0)
 	ZEND_ARG_OBJ_INFO(0, parent, Gtk4\\GtkWindow, 1)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing arginfo_class_Gtk4_GtkAboutDialog_realize
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_vfunc_begin_print, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, context, Gtk4\\GtkPrintContext, 0)
@@ -6152,10 +6152,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcut_get_trigger, 0, 0, Gtk4\\GtkShortcutTrigger, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcut_set_trigger, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, trigger, Gtk4\\GtkShortcutTrigger, 1)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcut_set_action, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, action, Gtk4\\GtkShortcutAction, 1)
 ZEND_END_ARG_INFO()
@@ -6164,7 +6160,15 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcut_set_argum
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, args, IS_MIXED, 0, "null")
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcut_set_trigger, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, trigger, Gtk4\\GtkShortcutTrigger, 1)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_GtkShortcutAction___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutAction_parse_string, 0, 1, Gtk4\\GtkShortcutAction, 1)
+	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
+ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkShortcutAction_to_string arginfo_class_Gtk4_GtkAlertDialog_get_detail
 
@@ -6172,10 +6176,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcutAction_act
 	ZEND_ARG_TYPE_INFO(0, flags, IS_LONG, 0)
 	ZEND_ARG_OBJ_INFO(0, widget, Gtk4\\GtkWidget, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, args, IS_MIXED, 0, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutAction_parse_string, 0, 1, Gtk4\\GtkShortcutAction, 1)
-	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkShortcutController___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -6209,6 +6209,10 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkShortcutTrigger___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, 0, 1, Gtk4\\GtkShortcutTrigger, 1)
+	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_compare, 0, 1, IS_LONG, 0)
 	ZEND_ARG_OBJ_INFO(0, trigger2, Gtk4\\GtkShortcutTrigger, 0)
 ZEND_END_ARG_INFO()
@@ -6228,10 +6232,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_trigger, 0, 2, Gtk4\\GdkKeyMatch, 0)
 	ZEND_ARG_OBJ_INFO(0, event, Gtk4\\GdkEvent, 0)
 	ZEND_ARG_TYPE_INFO(0, enable_mnemonics, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, 0, 1, Gtk4\\GtkShortcutTrigger, 1)
-	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkSignalListItemFactory___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -7075,6 +7075,8 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkText_get_visibility arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
+#define arginfo_class_Gtk4_GtkText_grab_focus_without_selecting arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkText_set_activates_default, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, activates, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
@@ -7116,8 +7118,6 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GtkText_set_visibility arginfo_class_Gtk4_GtkColumnViewColumn_set_visible
 
 #define arginfo_class_Gtk4_GtkText_unset_invisible_char arginfo_class_Gtk4_GtkAboutDialog_realize
-
-#define arginfo_class_Gtk4_GtkText_grab_focus_without_selecting arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
 #define arginfo_class_Gtk4_GtkText_get_accessible_parent arginfo_class_Gtk4_GtkAboutDialog_get_accessible_parent
 
@@ -7344,6 +7344,19 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_
 	ZEND_ARG_OBJ_INFO(0, anchor, Gtk4\\GtkTextChildAnchor, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_interactive, 0, 4, _IS_BOOL, 0)
+	ZEND_ARG_OBJ_INFO(0, iter, Gtk4\\GtkTextIter, 0)
+	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, len, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, default_editable, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_interactive_at_cursor, 0, 3, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, len, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, default_editable, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_paintable, 0, 2, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, iter, Gtk4\\GtkTextIter, 0)
 	ZEND_ARG_OBJ_INFO(0, paintable, Gtk4\\GdkPaintable, 0)
@@ -7413,19 +7426,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_at_cursor, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, len, IS_LONG, 0, "-1")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_interactive, 0, 4, _IS_BOOL, 0)
-	ZEND_ARG_OBJ_INFO(0, iter, Gtk4\\GtkTextIter, 0)
-	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO(0, len, IS_LONG, 0)
-	ZEND_ARG_TYPE_INFO(0, default_editable, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_interactive_at_cursor, 0, 3, _IS_BOOL, 0)
-	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO(0, len, IS_LONG, 0)
-	ZEND_ARG_TYPE_INFO(0, default_editable, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextBuffer_insert_markup, 0, 2, IS_VOID, 0)
@@ -7667,17 +7667,21 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextIter_set_line,
 	ZEND_ARG_TYPE_INFO(0, line_number, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextIter_set_line_index, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, byte_on_line, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextIter_set_line_offset, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, char_on_line, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextIter_set_offset, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, char_offset, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextIter_set_visible_line_index, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, byte_on_line, IS_LONG, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkTextIter_set_visible_line_index arginfo_class_Gtk4_GtkTextIter_set_line_index
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextIter_set_visible_line_offset, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, char_on_line, IS_LONG, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Gtk4_GtkTextIter_set_visible_line_offset arginfo_class_Gtk4_GtkTextIter_set_line_offset
 
 #define arginfo_class_Gtk4_GtkTextIter_starts_line arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
@@ -7688,10 +7692,6 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GtkTextIter_starts_word arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
 #define arginfo_class_Gtk4_GtkTextIter_toggles_tag arginfo_class_Gtk4_GtkTextIter_backward_to_tag_toggle
-
-#define arginfo_class_Gtk4_GtkTextIter_set_line_index arginfo_class_Gtk4_GtkTextIter_set_visible_line_index
-
-#define arginfo_class_Gtk4_GtkTextIter_set_line_offset arginfo_class_Gtk4_GtkTextIter_set_visible_line_offset
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkTextMark___construct, 0, 0, 2)
 	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 1)
@@ -7785,6 +7785,8 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_Gtk4_GtkTextView_get_cursor_visible arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
 #define arginfo_class_Gtk4_GtkTextView_get_editable arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkTextView_get_extra_menu arginfo_class_Gtk4_GtkApplication_get_menubar
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkTextView_get_gutter, 0, 1, Gtk4\\GtkWidget, 1)
 	ZEND_ARG_OBJ_INFO(0, win, Gtk4\\GtkTextWindowType, 0)
@@ -7966,8 +7968,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkTextView_window_to
 	ZEND_ARG_TYPE_INFO(0, window_x, IS_LONG, 0)
 	ZEND_ARG_TYPE_INFO(0, window_y, IS_LONG, 0)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GtkTextView_get_extra_menu arginfo_class_Gtk4_GtkApplication_get_menubar
 
 #define arginfo_class_Gtk4_GtkTextView_get_accessible_parent arginfo_class_Gtk4_GtkAboutDialog_get_accessible_parent
 
@@ -8515,6 +8515,11 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkWidget_init_template arginfo_class_Gtk4_GtkAboutDialog_realize
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_insert_action_group, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
+	ZEND_ARG_OBJ_INFO(0, group, Gtk4\\GActionGroup, 1)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_insert_after, 0, 2, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, parent, Gtk4\\GtkWidget, 0)
 	ZEND_ARG_OBJ_INFO(0, previous_sibling, Gtk4\\GtkWidget, 1)
@@ -8711,11 +8716,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_allocate, 0
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, baseline, IS_LONG, 0, "-1")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, x, IS_LONG, 0, "0")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, y, IS_LONG, 0, "0")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkWidget_insert_action_group, 0, 2, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-	ZEND_ARG_OBJ_INFO(0, group, Gtk4\\GActionGroup, 1)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkWidget_get_accessible_parent arginfo_class_Gtk4_GtkAboutDialog_get_accessible_parent
@@ -9496,6 +9496,7 @@ ZEND_METHOD(Gtk4_GtkEntry, get_progress_pulse_step);
 ZEND_METHOD(Gtk4_GtkEntry, get_tabs);
 ZEND_METHOD(Gtk4_GtkEntry, get_text_length);
 ZEND_METHOD(Gtk4_GtkEntry, get_visibility);
+ZEND_METHOD(Gtk4_GtkEntry, grab_focus_without_selecting);
 ZEND_METHOD(Gtk4_GtkEntry, progress_pulse);
 ZEND_METHOD(Gtk4_GtkEntry, reset_im_context);
 ZEND_METHOD(Gtk4_GtkEntry, set_activates_default);
@@ -9523,7 +9524,6 @@ ZEND_METHOD(Gtk4_GtkEntry, set_progress_pulse_step);
 ZEND_METHOD(Gtk4_GtkEntry, set_tabs);
 ZEND_METHOD(Gtk4_GtkEntry, set_visibility);
 ZEND_METHOD(Gtk4_GtkEntry, unset_invisible_char);
-ZEND_METHOD(Gtk4_GtkEntry, grab_focus_without_selecting);
 ZEND_METHOD(Gtk4_GtkEntry, vfunc_activate);
 ZEND_METHOD(Gtk4_GtkEntryBuffer, delete_text);
 ZEND_METHOD(Gtk4_GtkEntryBuffer, emit_deleted_text);
@@ -9737,6 +9737,7 @@ ZEND_METHOD(Gtk4_GtkFrame, set_label_align);
 ZEND_METHOD(Gtk4_GtkFrame, set_label_widget);
 ZEND_METHOD(Gtk4_GtkGesture, __construct);
 ZEND_METHOD(Gtk4_GtkGesture, get_bounding_box);
+ZEND_METHOD(Gtk4_GtkGesture, get_bounding_box_center);
 ZEND_METHOD(Gtk4_GtkGesture, get_device);
 ZEND_METHOD(Gtk4_GtkGesture, get_group);
 ZEND_METHOD(Gtk4_GtkGesture, get_last_event);
@@ -9751,7 +9752,6 @@ ZEND_METHOD(Gtk4_GtkGesture, is_grouped_with);
 ZEND_METHOD(Gtk4_GtkGesture, is_recognized);
 ZEND_METHOD(Gtk4_GtkGesture, set_state);
 ZEND_METHOD(Gtk4_GtkGesture, ungroup);
-ZEND_METHOD(Gtk4_GtkGesture, get_bounding_box_center);
 ZEND_METHOD(Gtk4_GtkGestureClick, __construct);
 ZEND_METHOD(Gtk4_GtkGestureDrag, __construct);
 ZEND_METHOD(Gtk4_GtkGestureDrag, get_offset);
@@ -9955,11 +9955,11 @@ ZEND_METHOD(Gtk4_GtkLayoutChild, get_child_widget);
 ZEND_METHOD(Gtk4_GtkLayoutChild, get_layout_manager);
 ZEND_METHOD(Gtk4_GtkLayoutManager, __construct);
 ZEND_METHOD(Gtk4_GtkLayoutManager, allocate);
+ZEND_METHOD(Gtk4_GtkLayoutManager, get_request_mode);
 ZEND_METHOD(Gtk4_GtkLayoutManager, get_widget);
 ZEND_METHOD(Gtk4_GtkLayoutManager, layout_changed);
 ZEND_METHOD(Gtk4_GtkLayoutManager, measure);
 ZEND_METHOD(Gtk4_GtkLayoutManager, get_layout_child);
-ZEND_METHOD(Gtk4_GtkLayoutManager, get_request_mode);
 ZEND_METHOD(Gtk4_GtkLayoutManager, vfunc_allocate);
 ZEND_METHOD(Gtk4_GtkLayoutManager, vfunc_create_layout_child);
 ZEND_METHOD(Gtk4_GtkLayoutManager, vfunc_get_request_mode);
@@ -10257,8 +10257,10 @@ ZEND_METHOD(Gtk4_GtkPopover, get_child);
 ZEND_METHOD(Gtk4_GtkPopover, get_has_arrow);
 ZEND_METHOD(Gtk4_GtkPopover, get_mnemonics_visible);
 ZEND_METHOD(Gtk4_GtkPopover, get_offset);
+ZEND_METHOD(Gtk4_GtkPopover, get_pointing_to);
 ZEND_METHOD(Gtk4_GtkPopover, get_position);
 ZEND_METHOD(Gtk4_GtkPopover, popdown);
+ZEND_METHOD(Gtk4_GtkPopover, popup);
 ZEND_METHOD(Gtk4_GtkPopover, present);
 ZEND_METHOD(Gtk4_GtkPopover, set_autohide);
 ZEND_METHOD(Gtk4_GtkPopover, set_cascade_popdown);
@@ -10269,8 +10271,6 @@ ZEND_METHOD(Gtk4_GtkPopover, set_mnemonics_visible);
 ZEND_METHOD(Gtk4_GtkPopover, set_offset);
 ZEND_METHOD(Gtk4_GtkPopover, set_pointing_to);
 ZEND_METHOD(Gtk4_GtkPopover, set_position);
-ZEND_METHOD(Gtk4_GtkPopover, get_pointing_to);
-ZEND_METHOD(Gtk4_GtkPopover, popup);
 ZEND_METHOD(Gtk4_GtkPopover, vfunc_activate_default);
 ZEND_METHOD(Gtk4_GtkPopover, vfunc_closed);
 ZEND_METHOD(Gtk4_GtkPopoverMenu, __construct);
@@ -10319,8 +10319,10 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, setup);
 ZEND_METHOD(Gtk4_GtkPrintDialog, setup_finish);
 ZEND_METHOD(Gtk4_GtkPrintOperation, __construct);
 ZEND_METHOD(Gtk4_GtkPrintOperation, cancel);
+ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_default_page_setup);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_embed_page_setup);
+ZEND_METHOD(Gtk4_GtkPrintOperation, get_error);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_has_selection);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_n_pages_to_print);
 ZEND_METHOD(Gtk4_GtkPrintOperation, get_print_settings);
@@ -10332,6 +10334,7 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_allow_async);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_current_page);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_custom_tab_label);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_default_page_setup);
+ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_embed_page_setup);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_export_filename);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_has_selection);
@@ -10343,10 +10346,7 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_support_selection);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_track_print_status);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_unit);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_use_full_page);
-ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish);
-ZEND_METHOD(Gtk4_GtkPrintOperation, get_error);
 ZEND_METHOD(Gtk4_GtkPrintOperation, run);
-ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_begin_print);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_create_custom_widget);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_custom_widget_apply);
@@ -10549,13 +10549,13 @@ ZEND_METHOD(Gtk4_GtkShortcut, __construct);
 ZEND_METHOD(Gtk4_GtkShortcut, get_action);
 ZEND_METHOD(Gtk4_GtkShortcut, get_arguments);
 ZEND_METHOD(Gtk4_GtkShortcut, get_trigger);
-ZEND_METHOD(Gtk4_GtkShortcut, set_trigger);
 ZEND_METHOD(Gtk4_GtkShortcut, set_action);
 ZEND_METHOD(Gtk4_GtkShortcut, set_arguments);
+ZEND_METHOD(Gtk4_GtkShortcut, set_trigger);
 ZEND_METHOD(Gtk4_GtkShortcutAction, __construct);
+ZEND_METHOD(Gtk4_GtkShortcutAction, parse_string);
 ZEND_METHOD(Gtk4_GtkShortcutAction, to_string);
 ZEND_METHOD(Gtk4_GtkShortcutAction, activate);
-ZEND_METHOD(Gtk4_GtkShortcutAction, parse_string);
 ZEND_METHOD(Gtk4_GtkShortcutController, __construct);
 ZEND_METHOD(Gtk4_GtkShortcutController, add_shortcut);
 ZEND_METHOD(Gtk4_GtkShortcutController, get_mnemonics_modifiers);
@@ -10564,13 +10564,13 @@ ZEND_METHOD(Gtk4_GtkShortcutController, remove_shortcut);
 ZEND_METHOD(Gtk4_GtkShortcutController, set_mnemonics_modifiers);
 ZEND_METHOD(Gtk4_GtkShortcutController, set_scope);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, __construct);
+ZEND_METHOD(Gtk4_GtkShortcutTrigger, parse_string);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, compare);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, equal);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, hash);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, to_label);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, to_string);
 ZEND_METHOD(Gtk4_GtkShortcutTrigger, trigger);
-ZEND_METHOD(Gtk4_GtkShortcutTrigger, parse_string);
 ZEND_METHOD(Gtk4_GtkSignalListItemFactory, __construct);
 ZEND_METHOD(Gtk4_GtkSingleSelection, __construct);
 ZEND_METHOD(Gtk4_GtkSingleSelection, get_autoselect);
@@ -10751,6 +10751,7 @@ ZEND_METHOD(Gtk4_GtkText, get_tabs);
 ZEND_METHOD(Gtk4_GtkText, get_text_length);
 ZEND_METHOD(Gtk4_GtkText, get_truncate_multiline);
 ZEND_METHOD(Gtk4_GtkText, get_visibility);
+ZEND_METHOD(Gtk4_GtkText, grab_focus_without_selecting);
 ZEND_METHOD(Gtk4_GtkText, set_activates_default);
 ZEND_METHOD(Gtk4_GtkText, set_attributes);
 ZEND_METHOD(Gtk4_GtkText, set_buffer);
@@ -10767,7 +10768,6 @@ ZEND_METHOD(Gtk4_GtkText, set_tabs);
 ZEND_METHOD(Gtk4_GtkText, set_truncate_multiline);
 ZEND_METHOD(Gtk4_GtkText, set_visibility);
 ZEND_METHOD(Gtk4_GtkText, unset_invisible_char);
-ZEND_METHOD(Gtk4_GtkText, grab_focus_without_selecting);
 ZEND_METHOD(Gtk4_GtkTextBuffer, __construct);
 ZEND_METHOD(Gtk4_GtkTextBuffer, add_mark);
 ZEND_METHOD(Gtk4_GtkTextBuffer, add_selection_clipboard);
@@ -10813,6 +10813,8 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, get_start_iter);
 ZEND_METHOD(Gtk4_GtkTextBuffer, get_tag_table);
 ZEND_METHOD(Gtk4_GtkTextBuffer, get_text);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert_child_anchor);
+ZEND_METHOD(Gtk4_GtkTextBuffer, insert_interactive);
+ZEND_METHOD(Gtk4_GtkTextBuffer, insert_interactive_at_cursor);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert_paintable);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert_range);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert_range_interactive);
@@ -10832,8 +10834,6 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, set_modified);
 ZEND_METHOD(Gtk4_GtkTextBuffer, undo);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert_at_cursor);
-ZEND_METHOD(Gtk4_GtkTextBuffer, insert_interactive);
-ZEND_METHOD(Gtk4_GtkTextBuffer, insert_interactive_at_cursor);
 ZEND_METHOD(Gtk4_GtkTextBuffer, insert_markup);
 ZEND_METHOD(Gtk4_GtkTextBuffer, set_text);
 ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_apply_tag);
@@ -10930,6 +10930,8 @@ ZEND_METHOD(Gtk4_GtkTextIter, is_end);
 ZEND_METHOD(Gtk4_GtkTextIter, is_start);
 ZEND_METHOD(Gtk4_GtkTextIter, order);
 ZEND_METHOD(Gtk4_GtkTextIter, set_line);
+ZEND_METHOD(Gtk4_GtkTextIter, set_line_index);
+ZEND_METHOD(Gtk4_GtkTextIter, set_line_offset);
 ZEND_METHOD(Gtk4_GtkTextIter, set_offset);
 ZEND_METHOD(Gtk4_GtkTextIter, set_visible_line_index);
 ZEND_METHOD(Gtk4_GtkTextIter, set_visible_line_offset);
@@ -10938,8 +10940,6 @@ ZEND_METHOD(Gtk4_GtkTextIter, starts_sentence);
 ZEND_METHOD(Gtk4_GtkTextIter, starts_tag);
 ZEND_METHOD(Gtk4_GtkTextIter, starts_word);
 ZEND_METHOD(Gtk4_GtkTextIter, toggles_tag);
-ZEND_METHOD(Gtk4_GtkTextIter, set_line_index);
-ZEND_METHOD(Gtk4_GtkTextIter, set_line_offset);
 ZEND_METHOD(Gtk4_GtkTextMark, __construct);
 ZEND_METHOD(Gtk4_GtkTextMark, get_buffer);
 ZEND_METHOD(Gtk4_GtkTextMark, get_deleted);
@@ -10972,6 +10972,7 @@ ZEND_METHOD(Gtk4_GtkTextView, get_buffer);
 ZEND_METHOD(Gtk4_GtkTextView, get_cursor_locations);
 ZEND_METHOD(Gtk4_GtkTextView, get_cursor_visible);
 ZEND_METHOD(Gtk4_GtkTextView, get_editable);
+ZEND_METHOD(Gtk4_GtkTextView, get_extra_menu);
 ZEND_METHOD(Gtk4_GtkTextView, get_gutter);
 ZEND_METHOD(Gtk4_GtkTextView, get_indent);
 ZEND_METHOD(Gtk4_GtkTextView, get_input_hints);
@@ -11029,7 +11030,6 @@ ZEND_METHOD(Gtk4_GtkTextView, set_top_margin);
 ZEND_METHOD(Gtk4_GtkTextView, set_wrap_mode);
 ZEND_METHOD(Gtk4_GtkTextView, starts_display_line);
 ZEND_METHOD(Gtk4_GtkTextView, window_to_buffer_coords);
-ZEND_METHOD(Gtk4_GtkTextView, get_extra_menu);
 ZEND_METHOD(Gtk4_GtkTextView, vfunc_backspace);
 ZEND_METHOD(Gtk4_GtkTextView, vfunc_copy_clipboard);
 ZEND_METHOD(Gtk4_GtkTextView, vfunc_create_buffer);
@@ -11177,6 +11177,7 @@ ZEND_METHOD(Gtk4_GtkWidget, has_focus);
 ZEND_METHOD(Gtk4_GtkWidget, has_visible_focus);
 ZEND_METHOD(Gtk4_GtkWidget, in_destruction);
 ZEND_METHOD(Gtk4_GtkWidget, init_template);
+ZEND_METHOD(Gtk4_GtkWidget, insert_action_group);
 ZEND_METHOD(Gtk4_GtkWidget, insert_after);
 ZEND_METHOD(Gtk4_GtkWidget, insert_before);
 ZEND_METHOD(Gtk4_GtkWidget, is_ancestor);
@@ -11243,7 +11244,6 @@ ZEND_METHOD(Gtk4_GtkWidget, unrealize);
 ZEND_METHOD(Gtk4_GtkWidget, unset_state_flags);
 ZEND_METHOD(Gtk4_GtkWidget, activate_action);
 ZEND_METHOD(Gtk4_GtkWidget, allocate);
-ZEND_METHOD(Gtk4_GtkWidget, insert_action_group);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_contains);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_direction_changed);
 ZEND_METHOD(Gtk4_GtkWidget, vfunc_focus);
@@ -12240,6 +12240,7 @@ static const zend_function_entry class_Gtk4_GtkEntry_methods[] = {
 	ZEND_ME(Gtk4_GtkEntry, get_tabs, arginfo_class_Gtk4_GtkEntry_get_tabs, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, get_text_length, arginfo_class_Gtk4_GtkEntry_get_text_length, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, get_visibility, arginfo_class_Gtk4_GtkEntry_get_visibility, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkEntry, grab_focus_without_selecting, arginfo_class_Gtk4_GtkEntry_grab_focus_without_selecting, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, progress_pulse, arginfo_class_Gtk4_GtkEntry_progress_pulse, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, reset_im_context, arginfo_class_Gtk4_GtkEntry_reset_im_context, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, set_activates_default, arginfo_class_Gtk4_GtkEntry_set_activates_default, ZEND_ACC_PUBLIC)
@@ -12267,7 +12268,6 @@ static const zend_function_entry class_Gtk4_GtkEntry_methods[] = {
 	ZEND_ME(Gtk4_GtkEntry, set_tabs, arginfo_class_Gtk4_GtkEntry_set_tabs, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, set_visibility, arginfo_class_Gtk4_GtkEntry_set_visibility, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEntry, unset_invisible_char, arginfo_class_Gtk4_GtkEntry_unset_invisible_char, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkEntry, grab_focus_without_selecting, arginfo_class_Gtk4_GtkEntry_grab_focus_without_selecting, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_accessible_parent", zim_Gtk4_GtkAccessible_get_accessible_parent, arginfo_class_Gtk4_GtkEntry_get_accessible_parent, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_accessible_role", zim_Gtk4_GtkAccessible_get_accessible_role, arginfo_class_Gtk4_GtkEntry_get_accessible_role, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_bounds", zim_Gtk4_GtkAccessible_get_bounds, arginfo_class_Gtk4_GtkEntry_get_bounds, ZEND_ACC_PUBLIC, NULL, NULL)
@@ -12679,6 +12679,7 @@ static const zend_function_entry class_Gtk4_GtkFrame_methods[] = {
 static const zend_function_entry class_Gtk4_GtkGesture_methods[] = {
 	ZEND_ME(Gtk4_GtkGesture, __construct, arginfo_class_Gtk4_GtkGesture___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkGesture, get_bounding_box, arginfo_class_Gtk4_GtkGesture_get_bounding_box, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkGesture, get_bounding_box_center, arginfo_class_Gtk4_GtkGesture_get_bounding_box_center, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkGesture, get_device, arginfo_class_Gtk4_GtkGesture_get_device, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkGesture, get_group, arginfo_class_Gtk4_GtkGesture_get_group, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkGesture, get_last_event, arginfo_class_Gtk4_GtkGesture_get_last_event, ZEND_ACC_PUBLIC)
@@ -12693,7 +12694,6 @@ static const zend_function_entry class_Gtk4_GtkGesture_methods[] = {
 	ZEND_ME(Gtk4_GtkGesture, is_recognized, arginfo_class_Gtk4_GtkGesture_is_recognized, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkGesture, set_state, arginfo_class_Gtk4_GtkGesture_set_state, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkGesture, ungroup, arginfo_class_Gtk4_GtkGesture_ungroup, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkGesture, get_bounding_box_center, arginfo_class_Gtk4_GtkGesture_get_bounding_box_center, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -13054,11 +13054,11 @@ static const zend_function_entry class_Gtk4_GtkLayoutChild_methods[] = {
 static const zend_function_entry class_Gtk4_GtkLayoutManager_methods[] = {
 	ZEND_ME(Gtk4_GtkLayoutManager, __construct, arginfo_class_Gtk4_GtkLayoutManager___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, allocate, arginfo_class_Gtk4_GtkLayoutManager_allocate, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkLayoutManager, get_request_mode, arginfo_class_Gtk4_GtkLayoutManager_get_request_mode, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, get_widget, arginfo_class_Gtk4_GtkLayoutManager_get_widget, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, layout_changed, arginfo_class_Gtk4_GtkLayoutManager_layout_changed, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, measure, arginfo_class_Gtk4_GtkLayoutManager_measure, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, get_layout_child, arginfo_class_Gtk4_GtkLayoutManager_get_layout_child, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkLayoutManager, get_request_mode, arginfo_class_Gtk4_GtkLayoutManager_get_request_mode, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, vfunc_allocate, arginfo_class_Gtk4_GtkLayoutManager_vfunc_allocate, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, vfunc_create_layout_child, arginfo_class_Gtk4_GtkLayoutManager_vfunc_create_layout_child, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkLayoutManager, vfunc_get_request_mode, arginfo_class_Gtk4_GtkLayoutManager_vfunc_get_request_mode, ZEND_ACC_PUBLIC)
@@ -13646,8 +13646,10 @@ static const zend_function_entry class_Gtk4_GtkPopover_methods[] = {
 	ZEND_ME(Gtk4_GtkPopover, get_has_arrow, arginfo_class_Gtk4_GtkPopover_get_has_arrow, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, get_mnemonics_visible, arginfo_class_Gtk4_GtkPopover_get_mnemonics_visible, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, get_offset, arginfo_class_Gtk4_GtkPopover_get_offset, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPopover, get_pointing_to, arginfo_class_Gtk4_GtkPopover_get_pointing_to, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, get_position, arginfo_class_Gtk4_GtkPopover_get_position, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, popdown, arginfo_class_Gtk4_GtkPopover_popdown, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPopover, popup, arginfo_class_Gtk4_GtkPopover_popup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, present, arginfo_class_Gtk4_GtkPopover_present, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, set_autohide, arginfo_class_Gtk4_GtkPopover_set_autohide, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, set_cascade_popdown, arginfo_class_Gtk4_GtkPopover_set_cascade_popdown, ZEND_ACC_PUBLIC)
@@ -13658,8 +13660,6 @@ static const zend_function_entry class_Gtk4_GtkPopover_methods[] = {
 	ZEND_ME(Gtk4_GtkPopover, set_offset, arginfo_class_Gtk4_GtkPopover_set_offset, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, set_pointing_to, arginfo_class_Gtk4_GtkPopover_set_pointing_to, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPopover, set_position, arginfo_class_Gtk4_GtkPopover_set_position, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPopover, get_pointing_to, arginfo_class_Gtk4_GtkPopover_get_pointing_to, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPopover, popup, arginfo_class_Gtk4_GtkPopover_popup, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_accessible_parent", zim_Gtk4_GtkAccessible_get_accessible_parent, arginfo_class_Gtk4_GtkPopover_get_accessible_parent, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_accessible_role", zim_Gtk4_GtkAccessible_get_accessible_role, arginfo_class_Gtk4_GtkPopover_get_accessible_role, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_bounds", zim_Gtk4_GtkAccessible_get_bounds, arginfo_class_Gtk4_GtkPopover_get_bounds, ZEND_ACC_PUBLIC, NULL, NULL)
@@ -13777,8 +13777,10 @@ static const zend_function_entry class_Gtk4_GtkPrintDialog_methods[] = {
 static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, __construct, arginfo_class_Gtk4_GtkPrintOperation___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, cancel, arginfo_class_Gtk4_GtkPrintOperation_cancel, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPrintOperation, draw_page_finish, arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_default_page_setup, arginfo_class_Gtk4_GtkPrintOperation_get_default_page_setup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_embed_page_setup, arginfo_class_Gtk4_GtkPrintOperation_get_embed_page_setup, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPrintOperation, get_error, arginfo_class_Gtk4_GtkPrintOperation_get_error, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_has_selection, arginfo_class_Gtk4_GtkPrintOperation_get_has_selection, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_n_pages_to_print, arginfo_class_Gtk4_GtkPrintOperation_get_n_pages_to_print, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, get_print_settings, arginfo_class_Gtk4_GtkPrintOperation_get_print_settings, ZEND_ACC_PUBLIC)
@@ -13790,6 +13792,7 @@ static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, set_current_page, arginfo_class_Gtk4_GtkPrintOperation_set_current_page, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_custom_tab_label, arginfo_class_Gtk4_GtkPrintOperation_set_custom_tab_label, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_default_page_setup, arginfo_class_Gtk4_GtkPrintOperation_set_default_page_setup, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkPrintOperation, set_defer_drawing, arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_embed_page_setup, arginfo_class_Gtk4_GtkPrintOperation_set_embed_page_setup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_export_filename, arginfo_class_Gtk4_GtkPrintOperation_set_export_filename, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_has_selection, arginfo_class_Gtk4_GtkPrintOperation_set_has_selection, ZEND_ACC_PUBLIC)
@@ -13801,10 +13804,7 @@ static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, set_track_print_status, arginfo_class_Gtk4_GtkPrintOperation_set_track_print_status, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_unit, arginfo_class_Gtk4_GtkPrintOperation_set_unit, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_use_full_page, arginfo_class_Gtk4_GtkPrintOperation_set_use_full_page, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPrintOperation, draw_page_finish, arginfo_class_Gtk4_GtkPrintOperation_draw_page_finish, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPrintOperation, get_error, arginfo_class_Gtk4_GtkPrintOperation_get_error, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, run, arginfo_class_Gtk4_GtkPrintOperation_run, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkPrintOperation, set_defer_drawing, arginfo_class_Gtk4_GtkPrintOperation_set_defer_drawing, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_begin_print, arginfo_class_Gtk4_GtkPrintOperation_vfunc_begin_print, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_create_custom_widget, arginfo_class_Gtk4_GtkPrintOperation_vfunc_create_custom_widget, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_custom_widget_apply, arginfo_class_Gtk4_GtkPrintOperation_vfunc_custom_widget_apply, ZEND_ACC_PUBLIC)
@@ -14200,17 +14200,17 @@ static const zend_function_entry class_Gtk4_GtkShortcut_methods[] = {
 	ZEND_ME(Gtk4_GtkShortcut, get_action, arginfo_class_Gtk4_GtkShortcut_get_action, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcut, get_arguments, arginfo_class_Gtk4_GtkShortcut_get_arguments, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcut, get_trigger, arginfo_class_Gtk4_GtkShortcut_get_trigger, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkShortcut, set_trigger, arginfo_class_Gtk4_GtkShortcut_set_trigger, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcut, set_action, arginfo_class_Gtk4_GtkShortcut_set_action, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcut, set_arguments, arginfo_class_Gtk4_GtkShortcut_set_arguments, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkShortcut, set_trigger, arginfo_class_Gtk4_GtkShortcut_set_trigger, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
 static const zend_function_entry class_Gtk4_GtkShortcutAction_methods[] = {
 	ZEND_ME(Gtk4_GtkShortcutAction, __construct, arginfo_class_Gtk4_GtkShortcutAction___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(Gtk4_GtkShortcutAction, parse_string, arginfo_class_Gtk4_GtkShortcutAction_parse_string, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GtkShortcutAction, to_string, arginfo_class_Gtk4_GtkShortcutAction_to_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutAction, activate, arginfo_class_Gtk4_GtkShortcutAction_activate, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkShortcutAction, parse_string, arginfo_class_Gtk4_GtkShortcutAction_parse_string, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_FE_END
 };
 
@@ -14231,13 +14231,13 @@ static const zend_function_entry class_Gtk4_GtkShortcutController_methods[] = {
 
 static const zend_function_entry class_Gtk4_GtkShortcutTrigger_methods[] = {
 	ZEND_ME(Gtk4_GtkShortcutTrigger, __construct, arginfo_class_Gtk4_GtkShortcutTrigger___construct, ZEND_ACC_PRIVATE)
+	ZEND_ME(Gtk4_GtkShortcutTrigger, parse_string, arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, compare, arginfo_class_Gtk4_GtkShortcutTrigger_compare, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, equal, arginfo_class_Gtk4_GtkShortcutTrigger_equal, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, hash, arginfo_class_Gtk4_GtkShortcutTrigger_hash, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, to_label, arginfo_class_Gtk4_GtkShortcutTrigger_to_label, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, to_string, arginfo_class_Gtk4_GtkShortcutTrigger_to_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkShortcutTrigger, trigger, arginfo_class_Gtk4_GtkShortcutTrigger_trigger, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkShortcutTrigger, parse_string, arginfo_class_Gtk4_GtkShortcutTrigger_parse_string, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_FE_END
 };
 
@@ -14632,6 +14632,7 @@ static const zend_function_entry class_Gtk4_GtkText_methods[] = {
 	ZEND_ME(Gtk4_GtkText, get_text_length, arginfo_class_Gtk4_GtkText_get_text_length, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, get_truncate_multiline, arginfo_class_Gtk4_GtkText_get_truncate_multiline, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, get_visibility, arginfo_class_Gtk4_GtkText_get_visibility, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkText, grab_focus_without_selecting, arginfo_class_Gtk4_GtkText_grab_focus_without_selecting, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, set_activates_default, arginfo_class_Gtk4_GtkText_set_activates_default, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, set_attributes, arginfo_class_Gtk4_GtkText_set_attributes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, set_buffer, arginfo_class_Gtk4_GtkText_set_buffer, ZEND_ACC_PUBLIC)
@@ -14648,7 +14649,6 @@ static const zend_function_entry class_Gtk4_GtkText_methods[] = {
 	ZEND_ME(Gtk4_GtkText, set_truncate_multiline, arginfo_class_Gtk4_GtkText_set_truncate_multiline, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, set_visibility, arginfo_class_Gtk4_GtkText_set_visibility, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkText, unset_invisible_char, arginfo_class_Gtk4_GtkText_unset_invisible_char, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkText, grab_focus_without_selecting, arginfo_class_Gtk4_GtkText_grab_focus_without_selecting, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_accessible_parent", zim_Gtk4_GtkAccessible_get_accessible_parent, arginfo_class_Gtk4_GtkText_get_accessible_parent, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_accessible_role", zim_Gtk4_GtkAccessible_get_accessible_role, arginfo_class_Gtk4_GtkText_get_accessible_role, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_bounds", zim_Gtk4_GtkAccessible_get_bounds, arginfo_class_Gtk4_GtkText_get_bounds, ZEND_ACC_PUBLIC, NULL, NULL)
@@ -14732,6 +14732,8 @@ static const zend_function_entry class_Gtk4_GtkTextBuffer_methods[] = {
 	ZEND_ME(Gtk4_GtkTextBuffer, get_tag_table, arginfo_class_Gtk4_GtkTextBuffer_get_tag_table, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, get_text, arginfo_class_Gtk4_GtkTextBuffer_get_text, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert_child_anchor, arginfo_class_Gtk4_GtkTextBuffer_insert_child_anchor, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTextBuffer, insert_interactive, arginfo_class_Gtk4_GtkTextBuffer_insert_interactive, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTextBuffer, insert_interactive_at_cursor, arginfo_class_Gtk4_GtkTextBuffer_insert_interactive_at_cursor, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert_paintable, arginfo_class_Gtk4_GtkTextBuffer_insert_paintable, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert_range, arginfo_class_Gtk4_GtkTextBuffer_insert_range, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert_range_interactive, arginfo_class_Gtk4_GtkTextBuffer_insert_range_interactive, ZEND_ACC_PUBLIC)
@@ -14751,8 +14753,6 @@ static const zend_function_entry class_Gtk4_GtkTextBuffer_methods[] = {
 	ZEND_ME(Gtk4_GtkTextBuffer, undo, arginfo_class_Gtk4_GtkTextBuffer_undo, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert, arginfo_class_Gtk4_GtkTextBuffer_insert, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert_at_cursor, arginfo_class_Gtk4_GtkTextBuffer_insert_at_cursor, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkTextBuffer, insert_interactive, arginfo_class_Gtk4_GtkTextBuffer_insert_interactive, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkTextBuffer, insert_interactive_at_cursor, arginfo_class_Gtk4_GtkTextBuffer_insert_interactive_at_cursor, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, insert_markup, arginfo_class_Gtk4_GtkTextBuffer_insert_markup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, set_text, arginfo_class_Gtk4_GtkTextBuffer_set_text, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextBuffer, vfunc_apply_tag, arginfo_class_Gtk4_GtkTextBuffer_vfunc_apply_tag, ZEND_ACC_PUBLIC)
@@ -14857,6 +14857,8 @@ static const zend_function_entry class_Gtk4_GtkTextIter_methods[] = {
 	ZEND_ME(Gtk4_GtkTextIter, is_start, arginfo_class_Gtk4_GtkTextIter_is_start, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, order, arginfo_class_Gtk4_GtkTextIter_order, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, set_line, arginfo_class_Gtk4_GtkTextIter_set_line, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTextIter, set_line_index, arginfo_class_Gtk4_GtkTextIter_set_line_index, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTextIter, set_line_offset, arginfo_class_Gtk4_GtkTextIter_set_line_offset, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, set_offset, arginfo_class_Gtk4_GtkTextIter_set_offset, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, set_visible_line_index, arginfo_class_Gtk4_GtkTextIter_set_visible_line_index, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, set_visible_line_offset, arginfo_class_Gtk4_GtkTextIter_set_visible_line_offset, ZEND_ACC_PUBLIC)
@@ -14865,8 +14867,6 @@ static const zend_function_entry class_Gtk4_GtkTextIter_methods[] = {
 	ZEND_ME(Gtk4_GtkTextIter, starts_tag, arginfo_class_Gtk4_GtkTextIter_starts_tag, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, starts_word, arginfo_class_Gtk4_GtkTextIter_starts_word, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextIter, toggles_tag, arginfo_class_Gtk4_GtkTextIter_toggles_tag, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkTextIter, set_line_index, arginfo_class_Gtk4_GtkTextIter_set_line_index, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkTextIter, set_line_offset, arginfo_class_Gtk4_GtkTextIter_set_line_offset, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -14915,6 +14915,7 @@ static const zend_function_entry class_Gtk4_GtkTextView_methods[] = {
 	ZEND_ME(Gtk4_GtkTextView, get_cursor_locations, arginfo_class_Gtk4_GtkTextView_get_cursor_locations, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, get_cursor_visible, arginfo_class_Gtk4_GtkTextView_get_cursor_visible, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, get_editable, arginfo_class_Gtk4_GtkTextView_get_editable, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkTextView, get_extra_menu, arginfo_class_Gtk4_GtkTextView_get_extra_menu, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, get_gutter, arginfo_class_Gtk4_GtkTextView_get_gutter, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, get_indent, arginfo_class_Gtk4_GtkTextView_get_indent, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, get_input_hints, arginfo_class_Gtk4_GtkTextView_get_input_hints, ZEND_ACC_PUBLIC)
@@ -14972,7 +14973,6 @@ static const zend_function_entry class_Gtk4_GtkTextView_methods[] = {
 	ZEND_ME(Gtk4_GtkTextView, set_wrap_mode, arginfo_class_Gtk4_GtkTextView_set_wrap_mode, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, starts_display_line, arginfo_class_Gtk4_GtkTextView_starts_display_line, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkTextView, window_to_buffer_coords, arginfo_class_Gtk4_GtkTextView_window_to_buffer_coords, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkTextView, get_extra_menu, arginfo_class_Gtk4_GtkTextView_get_extra_menu, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_accessible_parent", zim_Gtk4_GtkAccessible_get_accessible_parent, arginfo_class_Gtk4_GtkTextView_get_accessible_parent, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_accessible_role", zim_Gtk4_GtkAccessible_get_accessible_role, arginfo_class_Gtk4_GtkTextView_get_accessible_role, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_bounds", zim_Gtk4_GtkAccessible_get_bounds, arginfo_class_Gtk4_GtkTextView_get_bounds, ZEND_ACC_PUBLIC, NULL, NULL)
@@ -15229,6 +15229,7 @@ static const zend_function_entry class_Gtk4_GtkWidget_methods[] = {
 	ZEND_ME(Gtk4_GtkWidget, has_visible_focus, arginfo_class_Gtk4_GtkWidget_has_visible_focus, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, in_destruction, arginfo_class_Gtk4_GtkWidget_in_destruction, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, init_template, arginfo_class_Gtk4_GtkWidget_init_template, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkWidget, insert_action_group, arginfo_class_Gtk4_GtkWidget_insert_action_group, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, insert_after, arginfo_class_Gtk4_GtkWidget_insert_after, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, insert_before, arginfo_class_Gtk4_GtkWidget_insert_before, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, is_ancestor, arginfo_class_Gtk4_GtkWidget_is_ancestor, ZEND_ACC_PUBLIC)
@@ -15295,7 +15296,6 @@ static const zend_function_entry class_Gtk4_GtkWidget_methods[] = {
 	ZEND_ME(Gtk4_GtkWidget, unset_state_flags, arginfo_class_Gtk4_GtkWidget_unset_state_flags, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, activate_action, arginfo_class_Gtk4_GtkWidget_activate_action, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, allocate, arginfo_class_Gtk4_GtkWidget_allocate, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkWidget, insert_action_group, arginfo_class_Gtk4_GtkWidget_insert_action_group, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_accessible_parent", zim_Gtk4_GtkAccessible_get_accessible_parent, arginfo_class_Gtk4_GtkWidget_get_accessible_parent, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_accessible_role", zim_Gtk4_GtkAccessible_get_accessible_role, arginfo_class_Gtk4_GtkWidget_get_accessible_role, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_bounds", zim_Gtk4_GtkAccessible_get_bounds, arginfo_class_Gtk4_GtkWidget_get_bounds, ZEND_ACC_PUBLIC, NULL, NULL)

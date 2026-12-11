@@ -658,9 +658,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `PhpValue`, `GdkRGBA`, `GdkRectangle`, `CairoContext`, `GtkCssSection`, `GtkStyleProviderPriority`, `Gtk`, `GLib`)
   stay in `src/gtk4.stub.php`.
   Hand code for a generated class goes to `gen/overrides/<Ns>.<Type>.<method>.cpp` (a docblock with
-  the stub declaration + the `ZEND_METHOD`) or the class prelude `gen/overrides/<Ns>.<Type>.cpp`
-  (shared trampolines/statics); members deliberately not exposed go to `gen/skip.txt` (a method
-  by `<Ns>.<Type>.<method>`, a GObject property's `@property` tag by
+  the stub declaration + the `ZEND_METHOD`), to a `<method>.pre.cpp` / `.post.cpp` hook when the
+  generated body only needs a guard or a line after the call (gen/README.md), or to the class
+  prelude `gen/overrides/<Ns>.<Type>.cpp` (shared trampolines/statics); members deliberately not
+  exposed go to `gen/skip.txt` (a method by `<Ns>.<Type>.<method>`, a GObject property's `@property` tag by
   `<Ns>.<Type>.property:<name>`, an interface by `<Ns>.<Type>.implements:<Ns>.<Iface>`); every
   skip is listed in `gen/report.md`. `src/core/` holds no `ZEND_METHOD`s. Registration lives in
   `src/gtk4.cpp` MINIT (hand-written classes) and the generated `src/gen_minit.inc` — a

@@ -102,6 +102,25 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, cancel) {
 }
 
 /**
+ * Gtk4\GtkPrintOperation::draw_page_finish(): void
+ *
+ * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
+ * is waiting.
+ */
+ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
+  if (g_object_steal_qdata(G_OBJECT(self), deferred_quark()) == nullptr) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "Gtk4\\GtkPrintOperation::draw_page_finish(): no page is waiting - call "
+        "set_defer_drawing() in draw-page first");
+    RETURN_THROWS();
+  }
+  gtk_print_operation_draw_page_finish(self);
+}
+
+/**
  * Gtk4\GtkPrintOperation::get_default_page_setup(): ?GtkPageSetup
  *
  * Returns the default page setup.
@@ -122,6 +141,36 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, get_embed_page_setup) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
   RETURN_BOOL(gtk_print_operation_get_embed_page_setup(self));
+}
+
+/**
+ * Gtk4\GtkPrintOperation::get_error(): void
+ *
+ * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
+ * signal reports the same result); a LogicException when the last run did not end in one.
+ *
+ * GTK asserts when there is no error to propagate, so the binding asks first.
+ *
+ * @throws GError the error of the failed operation
+ */
+ZEND_METHOD(Gtk4_GtkPrintOperation, get_error) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
+  const auto *remembered =
+      static_cast<const gint *>(g_object_get_qdata(G_OBJECT(self), last_result_quark()));
+  const gint last = remembered == nullptr ? -1 : *remembered;
+  if (last != GTK_PRINT_OPERATION_RESULT_ERROR) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0, "%s(): the last run() did not end in an error (result %s)",
+        ZSTR_VAL(EX(func)->common.function_name), last < 0 ? "none - it never ran" : "not Error");
+    RETURN_THROWS();
+  }
+  GError *error = nullptr;
+  gtk_print_operation_get_error(self, &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
 }
 
 /**
@@ -267,6 +316,31 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_default_page_setup) {
   }
   gtk_print_operation_set_default_page_setup(
       self, default_page_setup_o != nullptr ? GTK_PAGE_SETUP(default_page_setup_o) : nullptr);
+}
+
+/**
+ * Gtk4\GtkPrintOperation::set_defer_drawing(): void
+ *
+ * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
+ * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
+ */
+ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
+  const GSignalInvocationHint *hint = g_signal_get_invocation_hint(self);
+  if (hint == nullptr ||
+      hint->signal_id != g_signal_lookup("draw-page", GTK_TYPE_PRINT_OPERATION) ||
+      g_object_get_qdata(G_OBJECT(self), drawing_quark()) != hint ||
+      g_object_get_qdata(G_OBJECT(self), emitted_quark()) == hint) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "Gtk4\\GtkPrintOperation::set_defer_drawing(): only from a draw-page handler while "
+        "GTK draws the page, and once");
+    RETURN_THROWS();
+  }
+  gtk_print_operation_set_defer_drawing(self);
+  g_object_set_qdata(G_OBJECT(self), drawing_quark(), nullptr);
+  g_object_set_qdata(G_OBJECT(self), deferred_quark(), self);
 }
 
 /**
@@ -442,53 +516,6 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_use_full_page) {
 }
 
 /**
- * public function draw_page_finish(): void
- * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
- * is waiting.
- */
-ZEND_METHOD(Gtk4_GtkPrintOperation, draw_page_finish) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
-  if (g_object_steal_qdata(G_OBJECT(self), deferred_quark()) == nullptr) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "Gtk4\\GtkPrintOperation::draw_page_finish(): no page is waiting - call "
-        "set_defer_drawing() in draw-page first");
-    RETURN_THROWS();
-  }
-  gtk_print_operation_draw_page_finish(self);
-}
-
-/**
- * public function get_error(): void
- * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
- * signal reports the same result); a LogicException when the last run did not end in one.
- *
- * GTK asserts when there is no error to propagate, so the binding asks first.
- *
- * @throws GError the error of the failed operation
- */
-ZEND_METHOD(Gtk4_GtkPrintOperation, get_error) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
-  const auto *remembered =
-      static_cast<const gint *>(g_object_get_qdata(G_OBJECT(self), last_result_quark()));
-  const gint last = remembered == nullptr ? -1 : *remembered;
-  if (last != GTK_PRINT_OPERATION_RESULT_ERROR) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0, "%s(): the last run() did not end in an error (result %s)",
-        ZSTR_VAL(EX(func)->common.function_name), last < 0 ? "none - it never ran" : "not Error");
-    RETURN_THROWS();
-  }
-  GError *error = nullptr;
-  gtk_print_operation_get_error(self, &error);
-  if (error != nullptr) {
-    throw_gerror(error);
-    RETURN_THROWS();
-  }
-}
-
-/**
  * public function run(GtkPrintOperationAction $action, ?GtkWindow $parent): GtkPrintOperationResult
  * Runs the print operation: ACTION_PRINT_DIALOG shows the print dialog (over $parent), ACTION_PRINT
  * prints straight away with the current settings, ACTION_PREVIEW shows the preview, ACTION_EXPORT
@@ -543,30 +570,6 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
     RETURN_THROWS();
   }
   enum_to_php(GTK_TYPE_PRINT_OPERATION_RESULT, static_cast<gint>(result), return_value);
-}
-
-/**
- * public function set_defer_drawing(): void
- * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
- * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
- */
-ZEND_METHOD(Gtk4_GtkPrintOperation, set_defer_drawing) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkPrintOperation *self = PHPGTK_SELF(GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
-  const GSignalInvocationHint *hint = g_signal_get_invocation_hint(self);
-  if (hint == nullptr ||
-      hint->signal_id != g_signal_lookup("draw-page", GTK_TYPE_PRINT_OPERATION) ||
-      g_object_get_qdata(G_OBJECT(self), drawing_quark()) != hint ||
-      g_object_get_qdata(G_OBJECT(self), emitted_quark()) == hint) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "Gtk4\\GtkPrintOperation::set_defer_drawing(): only from a draw-page handler while "
-        "GTK draws the page, and once");
-    RETURN_THROWS();
-  }
-  gtk_print_operation_set_defer_drawing(self);
-  g_object_set_qdata(G_OBJECT(self), drawing_quark(), nullptr);
-  g_object_set_qdata(G_OBJECT(self), deferred_quark(), self);
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype

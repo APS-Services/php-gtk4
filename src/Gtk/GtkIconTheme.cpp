@@ -268,7 +268,8 @@ ZEND_METHOD(Gtk4_GtkIconTheme, set_resource_path) {
 }
 
 /**
- * public function set_theme_name(?string $theme_name): void
+ * Gtk4\GtkIconTheme::set_theme_name(?string $theme_name): void
+ *
  * Set the icon theme this object looks names up in.
  *
  * GTK refuses it on the theme a display owns - `g_return_if_fail (!self->is_display_singleton)`,
@@ -282,7 +283,7 @@ ZEND_METHOD(Gtk4_GtkIconTheme, set_theme_name) {
   Z_PARAM_STR_OR_NULL(theme_name)
   ZEND_PARSE_PARAMETERS_END();
   GtkIconTheme *self = PHPGTK_SELF(GtkIconTheme, GTK_TYPE_ICON_THEME);
-  if (theme_name != nullptr && !check_utf8(theme_name, 1)) RETURN_THROWS();
+  if (theme_name != nullptr && !phpgtk::check_utf8(theme_name, 1)) RETURN_THROWS();
   GdkDisplay *display = gtk_icon_theme_get_display(self);
   if (display != nullptr && gtk_icon_theme_get_for_display(display) == self) {
     zend_throw_exception(spl_ce_LogicException,
@@ -291,5 +292,5 @@ ZEND_METHOD(Gtk4_GtkIconTheme, set_theme_name) {
                          0);
     RETURN_THROWS();
   }
-  gtk_icon_theme_set_theme_name(self, theme_name == nullptr ? nullptr : ZSTR_VAL(theme_name));
+  gtk_icon_theme_set_theme_name(self, theme_name != nullptr ? ZSTR_VAL(theme_name) : nullptr);
 }

@@ -2738,6 +2738,17 @@ class GdkDisplay extends GObject
     {
         return null;
     }
+    /**
+     * Opens a display.
+     *
+     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
+     * called before gtk_init()"). After an init that returned false it may still open a display by name.
+     */
+    public static function open(?string $display_name = null): ?GdkDisplay
+    {
+        unset($display_name);
+        return null;
+    }
     /** Emits a short beep on $display */
     public function beep(): void
     {
@@ -2849,17 +2860,6 @@ class GdkDisplay extends GObject
         unset($keycode);
         unset($state);
         unset($group);
-        return null;
-    }
-    /**
-     * Opens a display.
-     *
-     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
-     * called before gtk_init()"). After an init that returned false it may still open a display by name.
-     */
-    public static function open(?string $display_name = null): ?GdkDisplay
-    {
-        unset($display_name);
         return null;
     }
 }
@@ -3544,6 +3544,19 @@ class GdkSurface extends GObject
     public function beep(): void
     {
     }
+    /**
+     * Destroys the window system resources associated with surface and decrements surface's
+     * reference count.
+     *
+     * The reference it decrements is the creator's: on a surface PHP built with
+     * {@see new_toplevel()} that is the handle's own, and GDK would finalize the object under the
+     * handle (every later use of it, or its release, then touched freed memory). The handle keeps
+     * its reference and the surface stays a valid, destroyed object - {@see is_destroyed()} says so -
+     * until the handle goes. A GtkWindow's surface is GTK's to destroy, not the script's.
+     */
+    public function destroy(): void
+    {
+    }
     /** Retrieves a `GdkCursor` pointer for the cursor currently set on the `GdkSurface`. */
     public function get_cursor(): ?GdkCursor
     {
@@ -3627,19 +3640,6 @@ class GdkSurface extends GObject
     {
         unset($device);
         unset($cursor);
-    }
-    /**
-     * Destroys the window system resources associated with surface and decrements surface's
-     * reference count.
-     *
-     * The reference it decrements is the creator's: on a surface PHP built with
-     * {@see new_toplevel()} that is the handle's own, and GDK would finalize the object under the
-     * handle (every later use of it, or its release, then touched freed memory). The handle keeps
-     * its reference and the surface stays a valid, destroyed object - {@see is_destroyed()} says so -
-     * until the handle goes. A GtkWindow's surface is GTK's to destroy, not the script's.
-     */
-    public function destroy(): void
-    {
     }
 }
 /**
@@ -7262,13 +7262,6 @@ interface GActionGroup
     /** Emits the #GActionGroup::action-state-changed signal on $action_group. */
     public function action_state_changed(string $action_name, mixed $state = null): void;
     /**
-     * Activate an action by name. $parameter is converted to the action's declared parameter type
-     * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
-     * value does not fit the type). On an application that is not registered yet it is a
-     * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
-     */
-    public function activate_action(string $action_name, mixed $parameter = null): void;
-    /**
      * Request for the state of the named action within $action_group to be changed to $value.
      *
      * A GApplication only has its actions once it is registered (from `startup` on); before
@@ -7343,6 +7336,13 @@ interface GActionGroup
      * @return list<string>
      */
     public function list_actions(): array;
+    /**
+     * Activate an action by name. $parameter is converted to the action's declared parameter type
+     * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
+     * value does not fit the type). On an application that is not registered yet it is a
+     * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
+     */
+    public function activate_action(string $action_name, mixed $parameter = null): void;
 }
 /**
  * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
@@ -7424,10 +7424,6 @@ final class GActionGroupObject extends GObject implements GActionGroup
  */
 interface GActionMap
 {
-    /** Looks up the action with the name $action_name in $action_map. */
-    public function lookup_action(string $action_name): ?GAction;
-    /** Removes the named action from the action map. */
-    public function remove_action(string $action_name): void;
     /**
      * Adds an action to the $action_map.
      *
@@ -7436,6 +7432,10 @@ interface GActionMap
      * process describing it.
      */
     public function add_action(GAction $action): void;
+    /** Looks up the action with the name $action_name in $action_map. */
+    public function lookup_action(string $action_name): ?GAction;
+    /** Removes the named action from the action map. */
+    public function remove_action(string $action_name): void;
 }
 /**
  * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
@@ -7522,6 +7522,28 @@ class GApplication extends GObject implements GActionGroup, GActionMap
     {
         return null;
     }
+    /**
+     * The D-Bus connection the application registered on, or null when it has none.
+     *
+     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
+     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence - and
+     * a `GApplicationFlags::NON_UNIQUE` application never registers on D-Bus at all: null then,
+     * and {@see GDBusConnection::bus_get_sync()} is the way to the bus.
+     */
+    public function get_dbus_connection(): ?GDBusConnection
+    {
+        return null;
+    }
+    /**
+     * The D-Bus object path the application exports its actions on, or null when it has none.
+     *
+     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
+     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence.
+     */
+    public function get_dbus_object_path(): ?string
+    {
+        return null;
+    }
     /** Gets the flags for $application. */
     public function get_flags(): int
     {
@@ -7542,6 +7564,16 @@ class GApplication extends GObject implements GActionGroup, GActionMap
     }
     /** Checks if $application is registered. */
     public function get_is_registered(): bool
+    {
+        return false;
+    }
+    /**
+     * Whether this process is the remote end of an already-running primary instance.
+     *
+     * Only decided by registration; GLib CRITICALs when asked before that and answers false, which
+     * is indistinguishable from "this is the primary instance".
+     */
+    public function get_is_remote(): bool
     {
         return false;
     }
@@ -7653,38 +7685,6 @@ class GApplication extends GObject implements GActionGroup, GActionMap
     public function withdraw_notification(string $id): void
     {
         unset($id);
-    }
-    /**
-     * The D-Bus connection the application registered on, or null when it has none.
-     *
-     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
-     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence - and
-     * a `GApplicationFlags::NON_UNIQUE` application never registers on D-Bus at all: null then,
-     * and {@see GDBusConnection::bus_get_sync()} is the way to the bus.
-     */
-    public function get_dbus_connection(): ?GDBusConnection
-    {
-        return null;
-    }
-    /**
-     * The D-Bus object path the application exports its actions on, or null when it has none.
-     *
-     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
-     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence.
-     */
-    public function get_dbus_object_path(): ?string
-    {
-        return null;
-    }
-    /**
-     * Whether this process is the remote end of an already-running primary instance.
-     *
-     * Only decided by registration; GLib CRITICALs when asked before that and answers false, which
-     * is indistinguishable from "this is the primary instance".
-     */
-    public function get_is_remote(): bool
-    {
-        return false;
     }
     /**
      * Run the application (emits `startup`, `activate`, ...) until the last window closes or
@@ -8140,6 +8140,20 @@ class GDBusConnection extends GObject
         unset($cancellable);
         return false;
     }
+    /**
+     * Exports $action_group on $connection at $object_path.
+     *
+     * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
+     * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
+     * that names such a type later, from get_action_parameter_type(), has the answer refused (a
+     * ValueError for the exception handler) and its action described without a parameter.
+     */
+    public function export_action_group(string $object_path, GActionGroup $action_group): int
+    {
+        unset($object_path);
+        unset($action_group);
+        return 0;
+    }
     /** Exports $menu on $connection at $object_path. */
     public function export_menu_model(string $object_path, GMenuModel $menu): int
     {
@@ -8348,20 +8362,6 @@ class GDBusConnection extends GObject
         unset($parameters);
         unset($signature);
         return false;
-    }
-    /**
-     * Exports $action_group on $connection at $object_path.
-     *
-     * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
-     * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
-     * that names such a type later, from get_action_parameter_type(), has the answer refused (a
-     * ValueError for the exception handler) and its action described without a parameter.
-     */
-    public function export_action_group(string $object_path, GActionGroup $action_group): int
-    {
-        unset($object_path);
-        unset($action_group);
-        return 0;
     }
     /**
      * Registers callbacks for exported objects at object_path with the D-Bus interface that is
@@ -9616,23 +9616,6 @@ class GMenuModel extends GObject
     private function __construct()
     {
     }
-    /** Query the number of items in $model. */
-    public function get_n_items(): int
-    {
-        return 0;
-    }
-    /** Queries if $model is mutable. */
-    public function is_mutable(): bool
-    {
-        return false;
-    }
-    /** Requests emission of the #GMenuModel::items-changed signal on $model. */
-    public function items_changed(int $position, int $removed, int $added): void
-    {
-        unset($position);
-        unset($removed);
-        unset($added);
-    }
     /**
      * Queries the item at position $item_index in $model for the attribute specified by $attribute.
      *
@@ -9657,6 +9640,23 @@ class GMenuModel extends GObject
         unset($item_index);
         unset($link);
         return null;
+    }
+    /** Query the number of items in $model. */
+    public function get_n_items(): int
+    {
+        return 0;
+    }
+    /** Queries if $model is mutable. */
+    public function is_mutable(): bool
+    {
+        return false;
+    }
+    /** Requests emission of the #GMenuModel::items-changed signal on $model. */
+    public function items_changed(int $position, int $removed, int $added): void
+    {
+        unset($position);
+        unset($removed);
+        unset($added);
     }
     /**
      * Native `get_item_attribute_value` (MenuModelClass.get_item_attribute_value): the GTK
@@ -10132,50 +10132,6 @@ class GTask extends GObject implements GAsyncResult
         return false;
     }
     /**
-     * Checks if $task's #GCancellable has been cancelled, and if so, sets $task's error
-     * accordingly and completes the task (see g_task_return_pointer() for more discussion of
-     * exactly what this means).
-     */
-    public function return_error_if_cancelled(): bool
-    {
-        return false;
-    }
-    /**
-     * Sets or clears $task's check-cancellable flag. If this is `true` (the default), then
-     * g_task_propagate_pointer(), etc, and g_task_had_error() will check the task's #GCancellable
-     * first, and if it has been cancelled, then they will consider the task to have returned an
-     * "Operation was cancelled" error (%G_IO_ERROR_CANCELLED), regardless of any other error or
-     * return value the task may have had.
-     */
-    public function set_check_cancellable(bool $check_cancellable): void
-    {
-        unset($check_cancellable);
-    }
-    /** Sets $task’s name, used in debugging and profiling. The name defaults to `null`. */
-    public function set_name(?string $name): void
-    {
-        unset($name);
-    }
-    /** Sets $task's priority. If you do not call this, it will default to %G_PRIORITY_DEFAULT. */
-    public function set_priority(int $priority): void
-    {
-        unset($priority);
-    }
-    /**
-     * Sets or clears $task's return-on-cancel flag. This is only meaningful for tasks run via
-     * g_task_run_in_thread() or g_task_run_in_thread_sync().
-     */
-    public function set_return_on_cancel(bool $return_on_cancel): bool
-    {
-        unset($return_on_cancel);
-        return false;
-    }
-    /** Sets $task’s name, used in debugging and profiling. */
-    public function set_static_name(?string $name): void
-    {
-        unset($name);
-    }
-    /**
      * The task's result, or a Gtk4\GError when it failed.
      *
      * A task has no result until something sets one; asking early is a GLib CRITICAL
@@ -10218,6 +10174,17 @@ class GTask extends GObject implements GAsyncResult
         unset($error);
     }
     /**
+     * Checks if $task's #GCancellable has been cancelled, and if so, sets $task's error accordingly
+     * and completes the task (see g_task_return_pointer() for more discussion of exactly what this
+     * means).
+     *
+     * A cancellation it reports is the task's result, like a return_*() call's (see the prelude).
+     */
+    public function return_error_if_cancelled(): bool
+    {
+        return false;
+    }
+    /**
      * Set the task's result and schedule its callback.
      *
      * Marks the task as having an answer so propagate_int() can tell it apart from a fresh one
@@ -10226,6 +10193,41 @@ class GTask extends GObject implements GAsyncResult
     public function return_int(int $result): void
     {
         unset($result);
+    }
+    /**
+     * Sets or clears $task's check-cancellable flag. If this is `true` (the default), then
+     * g_task_propagate_pointer(), etc, and g_task_had_error() will check the task's #GCancellable
+     * first, and if it has been cancelled, then they will consider the task to have returned an
+     * "Operation was cancelled" error (%G_IO_ERROR_CANCELLED), regardless of any other error or
+     * return value the task may have had.
+     */
+    public function set_check_cancellable(bool $check_cancellable): void
+    {
+        unset($check_cancellable);
+    }
+    /** Sets $task’s name, used in debugging and profiling. The name defaults to `null`. */
+    public function set_name(?string $name): void
+    {
+        unset($name);
+    }
+    /** Sets $task's priority. If you do not call this, it will default to %G_PRIORITY_DEFAULT. */
+    public function set_priority(int $priority): void
+    {
+        unset($priority);
+    }
+    /**
+     * Sets or clears $task's return-on-cancel flag. This is only meaningful for tasks run via
+     * g_task_run_in_thread() or g_task_run_in_thread_sync().
+     */
+    public function set_return_on_cancel(bool $return_on_cancel): bool
+    {
+        unset($return_on_cancel);
+        return false;
+    }
+    /** Sets $task’s name, used in debugging and profiling. */
+    public function set_static_name(?string $name): void
+    {
+        unset($name);
     }
     public function legacy_propagate_error(): bool
     {
@@ -18464,6 +18466,17 @@ class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
     {
         return false;
     }
+    /**
+     * Take the keyboard focus without selecting the text, or false when the widget cannot.
+     *
+     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
+     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
+     * `grab_focus()` itself checks first and simply returns false, so this matches it.
+     */
+    public function grab_focus_without_selecting(): bool
+    {
+        return false;
+    }
     /** Indicates that some progress is made, but you don’t know how much. */
     public function progress_pulse(): void
     {
@@ -18610,17 +18623,6 @@ class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
      */
     public function unset_invisible_char(): void
     {
-    }
-    /**
-     * Take the keyboard focus without selecting the text, or false when the widget cannot.
-     *
-     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
-     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
-     * `grab_focus()` itself checks first and simply returns false, so this matches it.
-     */
-    public function grab_focus_without_selecting(): bool
-    {
-        return false;
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -20621,6 +20623,19 @@ class GtkGesture extends GtkEventController
     {
         return null;
     }
+    /**
+     * The centre of the box containing every active touch, or null when the gesture is not active.
+     *
+     * GTK walks the gesture's last event to find it, and with no sequence in flight that event is
+     * NULL - `gdk_event_get_event_type()` then CRITICALs before the call answers false. Asking the
+     * gesture whether it is active first keeps GTK out of it; the answer is the same null.
+     *
+     * @return array{float, float}|null
+     */
+    public function get_bounding_box_center(): ?array
+    {
+        return null;
+    }
     /** Returns the logical `GdkDevice` that is currently operating on $gesture. */
     public function get_device(): ?GdkDevice
     {
@@ -20708,19 +20723,6 @@ class GtkGesture extends GtkEventController
     /** Separates $gesture into an isolated group. */
     public function ungroup(): void
     {
-    }
-    /**
-     * The centre of the box containing every active touch, or null when the gesture is not active.
-     *
-     * GTK walks the gesture's last event to find it, and with no sequence in flight that event is
-     * NULL - `gdk_event_get_event_type()` then CRITICALs before the call answers false. Asking the
-     * gesture whether it is active first keeps GTK out of it; the answer is the same null.
-     *
-     * @return array{float, float}|null
-     */
-    public function get_bounding_box_center(): ?array
-    {
-        return null;
     }
 }
 /**
@@ -22429,6 +22431,16 @@ class GtkLayoutManager extends GObject
         unset($height);
         unset($baseline);
     }
+    /**
+     * Retrieves the request mode of $manager.
+     *
+     * GTK reads the mode off the widget the manager was set on: without one it is a
+     * `g_return_val_if_fail` that tells PHP nothing and answers with the first enum value.
+     */
+    public function get_request_mode(): GtkSizeRequestMode
+    {
+        return null;
+    }
     /** Retrieves the `GtkWidget` using the given `GtkLayoutManager`. */
     public function get_widget(): ?GtkWidget
     {
@@ -22459,16 +22471,6 @@ class GtkLayoutManager extends GObject
     public function get_layout_child(GtkWidget $child): GtkLayoutChild
     {
         unset($child);
-        return null;
-    }
-    /**
-     * Retrieves the request mode of $manager.
-     *
-     * GTK reads the mode off the widget the manager was set on: without one it is a
-     * `g_return_val_if_fail` that tells PHP nothing and answers with the first enum value.
-     */
-    public function get_request_mode(): GtkSizeRequestMode
-    {
         return null;
     }
     /**
@@ -25355,6 +25357,18 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
     {
         return [];
     }
+    /**
+     * The rectangle the popover points at, or null when it points at its parent as a whole.
+     *
+     * GTK falls back to the bounds of the popover's parent widget when no rectangle was set, so
+     * without a parent it computes the bounds of NULL and CRITICALs before answering. A popover
+     * with no parent has nothing to point at, which is the same precondition `popup()` already
+     * refuses.
+     */
+    public function get_pointing_to(): ?GdkRectangle
+    {
+        return null;
+    }
     /** Returns the preferred position of $popover. */
     public function get_position(): GtkPositionType
     {
@@ -25362,6 +25376,17 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
     }
     /** Pops $popover down. */
     public function popdown(): void
+    {
+    }
+    /**
+     * Pop the popover up.
+     *
+     * A popover needs a parent widget: without one GTK asks GDK for a popup surface whose
+     * parent is NULL and crashes there ("gdk_surface_new_popup: assertion 'GDK_IS_SURFACE
+     * (parent)' failed", then SIGSEGV). Set the parent first - GtkMenuButton and
+     * GtkWidget::set_parent() both do it.
+     */
+    public function popup(): void
     {
     }
     /** Allocate a size for the `GtkPopover`. */
@@ -25416,29 +25441,6 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
     public function set_position(GtkPositionType $position): void
     {
         unset($position);
-    }
-    /**
-     * The rectangle the popover points at, or null when it points at its parent as a whole.
-     *
-     * GTK falls back to the bounds of the popover's parent widget when no rectangle was set, so
-     * without a parent it computes the bounds of NULL and CRITICALs before answering. A popover
-     * with no parent has nothing to point at, which is the same precondition `popup()` already
-     * refuses.
-     */
-    public function get_pointing_to(): ?GdkRectangle
-    {
-        return null;
-    }
-    /**
-     * Pop the popover up.
-     *
-     * A popover needs a parent widget: without one GTK asks GDK for a popup surface whose
-     * parent is NULL and crashes there ("gdk_surface_new_popup: assertion 'GDK_IS_SURFACE
-     * (parent)' failed", then SIGSEGV). Set the parent first - GtkMenuButton and
-     * GtkWidget::set_parent() both do it.
-     */
-    public function popup(): void
-    {
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -26015,6 +26017,13 @@ class GtkPrintOperation extends GObject
     public function cancel(): void
     {
     }
+    /**
+     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
+     * is waiting.
+     */
+    public function draw_page_finish(): void
+    {
+    }
     /** Returns the default page setup. */
     public function get_default_page_setup(): ?GtkPageSetup
     {
@@ -26024,6 +26033,17 @@ class GtkPrintOperation extends GObject
     public function get_embed_page_setup(): bool
     {
         return false;
+    }
+    /**
+     * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
+     * signal reports the same result); a LogicException when the last run did not end in one.
+     *
+     * GTK asserts when there is no error to propagate, so the binding asks first.
+     *
+     * @throws GError the error of the failed operation
+     */
+    public function get_error(): void
+    {
     }
     /** Gets whether there is a selection. */
     public function get_has_selection(): bool
@@ -26079,6 +26099,13 @@ class GtkPrintOperation extends GObject
     public function set_default_page_setup(?GtkPageSetup $default_page_setup): void
     {
         unset($default_page_setup);
+    }
+    /**
+     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
+     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
+     */
+    public function set_defer_drawing(): void
+    {
     }
     /** Embed page size combo box and orientation combo box into page setup page. */
     public function set_embed_page_setup(bool $embed): void
@@ -26148,24 +26175,6 @@ class GtkPrintOperation extends GObject
         unset($full_page);
     }
     /**
-     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
-     * is waiting.
-     */
-    public function draw_page_finish(): void
-    {
-    }
-    /**
-     * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
-     * signal reports the same result); a LogicException when the last run did not end in one.
-     *
-     * GTK asserts when there is no error to propagate, so the binding asks first.
-     *
-     * @throws GError the error of the failed operation
-     */
-    public function get_error(): void
-    {
-    }
-    /**
      * Runs the print operation: ACTION_PRINT_DIALOG shows the print dialog (over $parent), ACTION_PRINT
      * prints straight away with the current settings, ACTION_PREVIEW shows the preview, ACTION_EXPORT
      * writes the pages to the file set_export_filename() named - without any dialog. Blocks until the
@@ -26178,13 +26187,6 @@ class GtkPrintOperation extends GObject
         unset($action);
         unset($parent);
         return null;
-    }
-    /**
-     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
-     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
-     */
-    public function set_defer_drawing(): void
-    {
     }
     /**
      * Native `begin_print` (PrintOperationClass.begin_print): the GTK implementation below any PHP
@@ -28181,11 +28183,6 @@ class GtkShortcut extends GObject
     {
         return null;
     }
-    /** Sets the new trigger for $self to be $trigger. */
-    public function set_trigger(?GtkShortcutTrigger $trigger): void
-    {
-        unset($trigger);
-    }
     /**
      * Sets the new action for $self to be $action.
      *
@@ -28206,6 +28203,11 @@ class GtkShortcut extends GObject
     {
         unset($args);
     }
+    /** Sets the new trigger for $self to be $trigger. */
+    public function set_trigger(?GtkShortcutTrigger $trigger): void
+    {
+        unset($trigger);
+    }
 }
 /**
  * `GtkShortcutAction` encodes an action that can be triggered by a keyboard shortcut.
@@ -28215,6 +28217,18 @@ class GtkShortcutAction extends GObject
     /** GtkShortcutAction is abstract in GTK: instances come from GTK, never from `new`. */
     private function __construct()
     {
+    }
+    /**
+     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
+     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
+     *
+     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
+     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
+     */
+    public static function parse_string(string $string): ?GtkShortcutAction
+    {
+        unset($string);
+        return null;
     }
     /** Prints the given action into a human-readable string. */
     public function to_string(): string
@@ -28237,18 +28251,6 @@ class GtkShortcutAction extends GObject
         unset($widget);
         unset($args);
         return false;
-    }
-    /**
-     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
-     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
-     *
-     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
-     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
-     */
-    public static function parse_string(string $string): ?GtkShortcutAction
-    {
-        unset($string);
-        return null;
     }
 }
 /**
@@ -28341,6 +28343,17 @@ class GtkShortcutTrigger extends GObject
     {
     }
     /**
+     * Tries to parse the given string into a trigger.
+     *
+     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
+     * deeper, and a long enough string overflowed the stack.
+     */
+    public static function parse_string(string $string): ?GtkShortcutTrigger
+    {
+        unset($string);
+        return null;
+    }
+    /**
      * The types of $trigger1 and $trigger2 are `gconstpointer` only to allow use of this function
      * as a `GCompareFunc`.
      */
@@ -28376,17 +28389,6 @@ class GtkShortcutTrigger extends GObject
     {
         unset($event);
         unset($enable_mnemonics);
-        return null;
-    }
-    /**
-     * Tries to parse the given string into a trigger.
-     *
-     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
-     * deeper, and a long enough string overflowed the stack.
-     */
-    public static function parse_string(string $string): ?GtkShortcutTrigger
-    {
-        unset($string);
         return null;
     }
 }
@@ -30379,6 +30381,17 @@ class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
         return false;
     }
     /**
+     * Take the keyboard focus without selecting the text, or false when the widget cannot.
+     *
+     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
+     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
+     * `grab_focus()` itself checks first and simply returns false, so this matches it.
+     */
+    public function grab_focus_without_selecting(): bool
+    {
+        return false;
+    }
+    /**
      * If $activates is `true`, pressing Enter will activate the default widget for the window
      * containing $self.
      */
@@ -30459,17 +30472,6 @@ class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
     /** Unsets the invisible char. */
     public function unset_invisible_char(): void
     {
-    }
-    /**
-     * Take the keyboard focus without selecting the text, or false when the widget cannot.
-     *
-     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
-     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
-     * `grab_focus()` itself checks first and simply returns false, so this matches it.
-     */
-    public function grab_focus_without_selecting(): bool
-    {
-        return false;
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -30923,6 +30925,31 @@ class GtkTextBuffer extends GObject
         unset($iter);
         unset($anchor);
     }
+    /**
+     * Inserts $len bytes of $text at $iter like `insert`, but only if the location is
+     * editable ($default_editable decides where no tag says). Pass -1 for all of $text; a
+     * given count must end on a UTF-8 character boundary.
+     */
+    public function insert_interactive(GtkTextIter $iter, string $text, int $len, bool $default_editable): bool
+    {
+        unset($iter);
+        unset($text);
+        unset($len);
+        unset($default_editable);
+        return false;
+    }
+    /**
+     * Inserts $len bytes of $text at the cursor like `insert_interactive`, but only if the
+     * cursor position is editable. Pass -1 for all of $text; a given count must end on a
+     * UTF-8 character boundary.
+     */
+    public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool
+    {
+        unset($text);
+        unset($len);
+        unset($default_editable);
+        return false;
+    }
     /** Inserts an image into the text buffer at $iter. */
     public function insert_paintable(GtkTextIter $iter, GdkPaintable $paintable): void
     {
@@ -31045,31 +31072,6 @@ class GtkTextBuffer extends GObject
     {
         unset($text);
         unset($len);
-    }
-    /**
-     * Inserts $len bytes of $text at $iter like `insert`, but only if the location is
-     * editable ($default_editable decides where no tag says). Pass -1 for all of $text; a
-     * given count must end on a UTF-8 character boundary.
-     */
-    public function insert_interactive(GtkTextIter $iter, string $text, int $len, bool $default_editable): bool
-    {
-        unset($iter);
-        unset($text);
-        unset($len);
-        unset($default_editable);
-        return false;
-    }
-    /**
-     * Inserts $len bytes of $text at the cursor like `insert_interactive`, but only if the
-     * cursor position is editable. Pass -1 for all of $text; a given count must end on a
-     * UTF-8 character boundary.
-     */
-    public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool
-    {
-        unset($text);
-        unset($len);
-        unset($default_editable);
-        return false;
     }
     /**
      * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
@@ -31745,6 +31747,23 @@ final class GtkTextIter
     {
         unset($line_number);
     }
+    /**
+     * Moves $iter within its line, to the given byte index. The index counts from the start of
+     * the line and must land on a UTF-8 character boundary; one past the end of the line is
+     * clamped by GTK, a negative one is a `g_error()` that would end the process.
+     */
+    public function set_line_index(int $byte_on_line): void
+    {
+        unset($byte_on_line);
+    }
+    /**
+     * Moves $iter within its line, to the given character offset. One past the end of the line
+     * is clamped by GTK, a negative offset is a `g_error()` that would end the process.
+     */
+    public function set_line_offset(int $char_on_line): void
+    {
+        unset($char_on_line);
+    }
     /** Sets $iter to point to $char_offset. */
     public function set_offset(int $char_offset): void
     {
@@ -31792,23 +31811,6 @@ final class GtkTextIter
     {
         unset($tag);
         return false;
-    }
-    /**
-     * Moves $iter within its line, to the given byte index. The index counts from the start of
-     * the line and must land on a UTF-8 character boundary; one past the end of the line is
-     * clamped by GTK, a negative one is a `g_error()` that would end the process.
-     */
-    public function set_line_index(int $byte_on_line): void
-    {
-        unset($byte_on_line);
-    }
-    /**
-     * Moves $iter within its line, to the given character offset. One past the end of the line
-     * is clamped by GTK, a negative offset is a `g_error()` that would end the process.
-     */
-    public function set_line_offset(int $char_on_line): void
-    {
-        unset($char_on_line);
     }
 }
 /**
@@ -32140,6 +32142,11 @@ class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
     public function get_editable(): bool
     {
         return false;
+    }
+    /** Gets the menu model that gets added to the context menu or `null` if none has been set. */
+    public function get_extra_menu(): ?GMenuModel
+    {
+        return null;
     }
     /** Gets a `GtkWidget` that has previously been set as gutter. */
     public function get_gutter(GtkTextWindowType $win): ?GtkWidget
@@ -32486,15 +32493,6 @@ class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
         unset($window_x);
         unset($window_y);
         return [];
-    }
-    /**
-     * Gets the menu model added to the context menu, or `null` if none has been set. (GTK's
-     * documentation says "or NULL" but the 4.14 GIR annotation misses the nullable; declared
-     * here so the type stays true.)
-     */
-    public function get_extra_menu(): ?GMenuModel
-    {
-        return null;
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -33848,6 +33846,16 @@ class GtkWidget extends GObject implements GtkAccessible
     public function init_template(): void
     {
     }
+    /**
+     * Inserts $group into $widget.
+     *
+     * Passing `null` removes the group inserted under $name.
+     */
+    public function insert_action_group(string $name, ?GActionGroup $group): void
+    {
+        unset($name);
+        unset($group);
+    }
     /** Inserts $widget into the child widget list of $parent. */
     public function insert_after(GtkWidget $parent, ?GtkWidget $previous_sibling): void
     {
@@ -34222,16 +34230,6 @@ class GtkWidget extends GObject implements GtkAccessible
         unset($baseline);
         unset($x);
         unset($y);
-    }
-    /**
-     * Inserts $group into $widget.
-     *
-     * Passing `null` removes the group inserted under $name.
-     */
-    public function insert_action_group(string $name, ?GActionGroup $group): void
-    {
-        unset($name);
-        unset($group);
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -39210,6 +39208,15 @@ final class WebKitNetworkSession extends GObject
         unset($uri);
         return null;
     }
+    /**
+     * Get the #WebKitCookieManager of $session.
+     *
+     * The manager keeps $session alive for as long as PHP holds it.
+     */
+    public function get_cookie_manager(): WebKitCookieManager
+    {
+        return null;
+    }
     /** Get whether Intelligent Tracking Prevention (ITP) is enabled or not. */
     public function get_itp_enabled(): bool
     {
@@ -39283,15 +39290,6 @@ final class WebKitNetworkSession extends GObject
     public function set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void
     {
         unset($policy);
-    }
-    /**
-     * Get the #WebKitCookieManager of $session.
-     *
-     * The manager keeps $session alive for as long as PHP holds it.
-     */
-    public function get_cookie_manager(): WebKitCookieManager
-    {
-        return null;
     }
 }
 /**

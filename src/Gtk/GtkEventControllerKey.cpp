@@ -42,7 +42,8 @@ ZEND_METHOD(Gtk4_GtkEventControllerKey, forward) {
 }
 
 /**
- * public function get_group(): int
+ * Gtk4\GtkEventControllerKey::get_group(): int
+ *
  * The keyboard group of the key event being handled.
  *
  * Only meaningful while the controller is handling an event: GTK reads it off

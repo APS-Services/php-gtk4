@@ -66,6 +66,15 @@ final class Generator
 
     /** @var array<string, array<string, array{stub: string, cpp: string}>> 'Ns.Type' -> method -> parts */
     private array $overrides = [];
+    /**
+     * gen/overrides/<Ns>.<Type>.<method>.pre.cpp / .post.cpp: code spliced into the generated method
+     * (method() in gir/emit-class.php), with the doc paragraphs of their leading docblocks.
+     *
+     * @var array<string, array<string, array<'pre'|'post', array{code: string, doc: string}>>>
+     */
+    private array $hooks = [];
+    /** @var array<string, true> 'Ns.Type.method' of every hook method() spliced in */
+    private array $hooksUsed = [];
 
     public function __construct(
         private Gir $gir,
@@ -110,15 +119,16 @@ final class Generator
         $this->smokeSkip = $skip;
     }
 
+    /** @var array<string, string> 'Ns.Type' -> verbatim C++ emitted before the methods */
+    private array $preludes = [];
+
     /**
      * gen/overrides/<Ns>.<Type>.<method>.cpp: the first docblock holds the stub declaration
      * (`public function x(...): T` on its first line, docs below); the rest is the complete
      * ZEND_METHOD as it should appear in the generated file. Overrides replace a generated
-     * method or add one GIR does not have (GtkBox::get_children).
+     * method or add one GIR does not have (GtkBox::get_children). <method>.pre.cpp and
+     * <method>.post.cpp keep the generated method and add code before / after its C call.
      */
-    /** @var array<string, string> 'Ns.Type' -> verbatim C++ emitted before the methods */
-    private array $preludes = [];
-
     public function loadOverrides(string $dir): void
     {
         foreach (glob("$dir/*.cpp") ?: [] as $file) {
@@ -128,8 +138,25 @@ final class Generator
                 $this->preludes["$m[1].$m[2]"] = rtrim(file_get_contents($file) ?: '') . "\n\n";
                 continue;
             }
+            if (preg_match('/^(\w+)\.(\w+)\.(\w+)\.(pre|post)\.cpp$/', basename($file), $m)) {
+                // An optional leading docblock replaces GIR's summary as the method's doc.
+                $src = file_get_contents($file);
+                if ($src === false) {
+                    throw new \RuntimeException("cannot read $file");
+                }
+                $doc = '';
+                if (preg_match('~^/\*\*\n(.*?) \*/\n~s', $src, $d)) {
+                    $doc = trim(preg_replace('/^ \*( |$)/m', '', $d[1]) ?? '');
+                    $src = substr($src, strlen($d[0]));
+                } elseif (str_starts_with(ltrim($src), '/**')) {
+                    throw new \RuntimeException('hook docblock must open the file, `/**` and ` */` on lines '
+                        . "of their own: $file");
+                }
+                $this->hooks["$m[1].$m[2]"][$m[3]][$m[4]] = ['code' => rtrim($src), 'doc' => $doc];
+                continue;
+            }
             if (!preg_match('/^(\w+)\.(\w+)\.(\w+)\.cpp$/', basename($file), $m)) {
-                throw new \RuntimeException("override file name must be <Ns>.<Type>[.<method>].cpp: $file");
+                throw new \RuntimeException("override file name must be <Ns>.<Type>[.<method>[.pre|.post]].cpp: $file");
             }
             $src = file_get_contents($file) ?: '';
             if (!preg_match('~^/\*\*\n \* (.+?)\n(.*?) \*/\n~s', $src, $d)) {
@@ -143,6 +170,13 @@ final class Generator
             }
             $stub .= '    ' . $d[1] . " {}\n";
             $this->overrides["$m[1].$m[2]"][$m[3]] = ['stub' => $stub, 'cpp' => rtrim($src) . "\n\n"];
+        }
+        foreach ($this->hooks as $type => $methods) {
+            foreach (array_keys($methods) as $method) {
+                if (isset($this->overrides[$type][$method])) {
+                    throw new \RuntimeException("$type.$method has a full override and a pre/post hook: drop one");
+                }
+            }
         }
     }
 
@@ -279,6 +313,14 @@ final class Generator
             . "// Included once by src/gtk4.cpp after gen_prototypes.h.\n#pragma once\n"
             . implode("\n", $arginfo) . "\n");
 
+        foreach ($this->hooks as $type => $methods) {
+            foreach (array_keys($methods) as $method) {
+                if (!isset($this->hooksUsed["$type.$method"])) {
+                    throw new \RuntimeException("gen/overrides hook for $type.$method: no generated method "
+                        . 'to splice it into');
+                }
+            }
+        }
         $this->writeExamples();
         $this->writeSmokeTests();
         $report = $this->reportText();
@@ -609,6 +651,15 @@ final class Generator
         $lines[] = '';
         foreach ($this->overrides as $type => $methods) {
             $lines[] = "- `$type`: " . implode(', ', array_keys($methods));
+        }
+        $lines[] = '';
+        $lines[] = '## Pre/post hooks in effect';
+        $lines[] = '';
+        foreach ($this->hooks as $type => $methods) {
+            $lines[] = "- `$type`: " . implode(', ', array_map(
+                fn($m) => $m . ' (' . implode('+', array_keys($methods[$m])) . ')',
+                array_keys($methods),
+            ));
         }
         $lines[] = '';
         $lines[] = '## Emitted files';

@@ -22,10 +22,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
 - **Generated from GObject-Introspection, hand-written runtime.** `gen/gir.php` emits one `.cpp`
   per class from the installed `.gir` files for an allow-list with its transitive closure; a type
   outside the closure means the member is skipped and reported, never a placeholder. Hand work lives
-  in exactly four places: `gen/overrides/` (a method body or a class prelude), `gen/skip.txt` (what
-  is deliberately not exposed, each line with its reason), `gen/handwritten.txt` (a class owned by
-  hand from then on) and the MINIT of the non-GObject types in `src/gtk4.cpp`. Generated files
-  are never edited; CI fails when a fresh run differs.
+  in exactly four places: `gen/overrides/` (a method body, a pre/post hook into a generated method,
+  or a class prelude), `gen/skip.txt` (what is deliberately not exposed, each line with its reason),
+  `gen/handwritten.txt` (a class owned by hand from then on) and the MINIT of the non-GObject types
+  in `src/gtk4.cpp`. Generated files are never edited; CI fails when a fresh run differs.
 - **Modern GTK 4 only.** Everything GIR marks deprecated is skipped in favour of its replacement;
   nothing carries `#[\Deprecated]`. `GtkTreeView`, `GtkDialog` and the pixbuf calls GTK 4.12
   deprecated (`gtk_image_set_from_pixbuf`, `gdk_pixbuf_get_from_texture`) are not bound; the list
