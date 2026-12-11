@@ -333,6 +333,11 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, delete_mark) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 = gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this buffer");
+    RETURN_THROWS();
+  }
   gtk_text_buffer_delete_mark(self, GTK_TEXT_MARK(mark_o));
 }
 
@@ -920,6 +925,11 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, move_mark) {
   if (mark_o == nullptr) RETURN_THROWS();
   gpointer where_b = unwrap_boxed(where, GTK_TYPE_TEXT_ITER);
   if (where_b == nullptr) RETURN_THROWS();
+  const bool precondition_0 = gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this buffer");
+    RETURN_THROWS();
+  }
   gtk_text_buffer_move_mark(self, GTK_TEXT_MARK(mark_o), static_cast<GtkTextIter *>(where_b));
 }
 

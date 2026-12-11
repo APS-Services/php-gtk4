@@ -102,6 +102,20 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- Four ways a model could end the process now throw a `ValueError` instead. A `GtkTextMark` of another
+  buffer (or a deleted one) is refused by `GtkTextBuffer::delete_mark()` and `move_mark()` and by
+  `GtkTextView::move_mark_onscreen()`, `scroll_mark_onscreen()` and `scroll_to_mark()`; deleting or moving
+  it used to abort when the other buffer was freed. A `GMenu` refuses a submenu, section or item that is
+  the menu itself or contains it (a `GtkPopoverMenu` showing such a menu crashed). On a `GMenu` subclass
+  whose `vfunc_get_n_items()` claims more items than it stores, `get_item_link()`,
+  `get_item_attribute_value()` and `remove()` refuse an item GMenu does not store wherever GMenu answers
+  the query, and so do `parent::vfunc_get_item_link()` and `parent::vfunc_get_item_attribute_value()` (a
+  crash before). And `items_changed()` -
+  or `emit('items-changed', ...)` - must describe the model as it is: no count negative, `$position +
+  $added` within `get_n_items()`, and on a model GTK implements (`GListStore`, `GtkStringList`, `GMenu`,
+  ...), which announces its own changes, `$removed` equal to `$added`, so only an unchanged range can be
+  re-announced (a `GMenu` subclass that answers `vfunc_get_n_items()` itself announces real changes).
+  A list view or menu shown over the model crashed on counts the model did not have.
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

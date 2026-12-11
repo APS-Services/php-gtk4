@@ -32,6 +32,14 @@ void refuse_php_implementation(GType iface);
 // True for a GType registered here for a PHP class.
 bool is_php_type(GType type);
 
+// True when `type` implements `iface` in PHP (`implements GListModel` on a PHP class): the type
+// that added the interface is a PHP one, not a native ancestor it inherited it from.
+bool php_implements(GType type, GType iface);
+
+// True when `menu` (a GMenuModel) is a PHP subclass that answers get_n_items() itself
+// (vfunc_get_n_items()) rather than the native menu below it.
+bool php_counts_menu(GObject *menu);
+
 // The GType of a PHP user class extending a registered GObject class, registering it (and
 // its PHP ancestors) on first use. 0 for a registered native class, or on failure with an
 // Error thrown.

@@ -2,8 +2,8 @@
  * public function get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed
  * Queries the item at position $item_index in $model for the attribute specified by $attribute.
  *
- * Generated but for the index check: GLib reads the item array unguarded, so an index outside
- * the model ends the process instead of raising. See the prelude.
+ * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+ * items the answering implementation stores ends the process instead of raising. See the prelude.
  */
 ZEND_METHOD(Gtk4_GMenuModel, get_item_attribute_value) {
   zend_long item_index;
@@ -17,7 +17,8 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_attribute_value) {
   GMenuModel *self = PHPGTK_SELF(GMenuModel, G_TYPE_MENU_MODEL);
   if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(attribute, 2)) RETURN_THROWS();
-  if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
+  if (!menu_item_index_is_valid(self, item_index, &GMenuModelClass::get_item_attribute_value))
+    RETURN_THROWS();
   GVariantType *expected_type_t = nullptr;
   if (expected_type != nullptr) {
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
