@@ -134,7 +134,7 @@ from php's `dlopen()`, which the sanitizer runtime otherwise refuses — setup-p
 
 ```sh
 ./ci.sh                                 # default stages (tests included)
-./ci.sh --fix                           # clang-tidy/clang-format/phpcbf/php-cs-fixer fixes + stub regeneration
+./ci.sh --fix                           # clang-tidy/clang-format/php-cs-fixer fixes + stub regeneration
 ./ci.sh --only=test                     # one stage; --only=cpp-lint,php-qa for several
 ./ci.sh --skip=cpp-lint,php-qa          # fast edit-build-test loop
 ./ci.sh --filter SignalTest             # unknown args go to phpunit
@@ -182,19 +182,19 @@ is rewrapped by hand. The stage prefers a global `markdownlint-cli2` and falls b
 
 ## PHP QA
 
-`php-qa` = phplint → phpcs (PSR-12) → php-cs-fixer (PER-CS 2.0) → phpstan (level max) over
-the whole PHP side — `tests/`, `examples/`, `gen/*.php` (phpstan: `gen/gir.php` against a baseline,
-`phpstan-baseline-gir.neon`, that only shrinks), `bin/` and the hand-written stub for phplint — minus
-the vendored/generated files each config excludes. Like `cpp-lint`, each formatter is **one** step that either
-checks or fixes: without `--fix` phpcs reports and php-cs-fixer prints a diff; with `--fix` phpcbf and
-`php-cs-fixer fix` apply the changes and no diff is printed. phpcs still gates in `--fix` mode, because
-it is the only one that reports what no fixer can repair (line length above 120). Every tool runs on
-all cores. The tools run with
+`php-qa` = php-cs-fixer (PER-CS 2.0) → phpstan (level max) over the whole PHP side — `tests/`,
+`examples/`, `gen/*.php` (phpstan: `gen/gir.php` against a baseline, `phpstan-baseline-gir.neon`, that
+only shrinks) — minus the vendored/generated files each config excludes. One tool per job: phpcs
+(PSR-12) contradicted the fixer and is gone; so is phplint, because php-cs-fixer and phpstan parse
+every file anyway and fail on a syntax error, and the stubs stage parses the `*.stub.php` files and
+runs the vendored `gen/gen_stub.php`. Like `cpp-lint`, the formatter is **one** step that either
+checks or fixes: without `--fix` php-cs-fixer prints a diff, with `--fix` it applies the changes. The
+120-column limit for PHP
+(`.editorconfig`) is a convention no tool checks. Every tool runs on all cores. The tools run with
 gtk3/gtk4 filtered out of the ini scan dir, so PHPStan resolves `Gtk4\*` from the generated
 `stubs/gtk4.php` only — a stub with wrong types fails PHPStan on the tests that use it. Generated
 `stubs/gtk4.php`, the php-src-syntax `src/gtk4.stub.php` and vendored `gen/gen_stub.php` are
-excluded from the style tools. Configs: `phpstan.neon`, `.php-cs-fixer.dist.php`, `phpcs.xml.dist`,
-`.phplint.yml`.
+excluded from the style tool. Configs: `phpstan.neon`, `.php-cs-fixer.dist.php`.
 
 ## Definition of done for a new element
 
@@ -449,12 +449,13 @@ the concrete class was unbound — bind the class, never weaken the signature);
 `DocsTest` guards CLAUDE.md sections and doc-mentioned paths; `CommitLintTest` and
 `ReleaseNotesTest` pin every accepted/rejected commit shape and the grouping of the release body.
 `CHANGELOG.md` has the release
-checklist; Dependabot watches composer, actions and npm. **`./update-deps.sh`** is the local
-equivalent of those PRs plus what Dependabot cannot see: it updates `composer.lock` (`--major` also
-raises a constraint), the `package.json` pins and every `uses: owner/repo@v<N>` in the workflows, and
-*reports* the three pins that are bumped by hand — `GVSBUILD_VERSION`/`GVSBUILD_SHA256`
-(`--gvsbuild` writes them), the vendored `gen/gen_stub.php` against the installed php-src copy, and
-the runner images / clang pins. `--check` writes nothing and exits non-zero when anything is behind.
+checklist. **Renovate** (`.github/renovate.json5`) is the one dependency updater: composer, the
+`package.json` pin, the GitHub Actions, meson/ninja of the Windows GTK rebuild and the hash-pinned
+downloads (gvsbuild, `PHP_SDK_REF`, the Debian job's `composer.phar`); runner images and the clang 20 pin
+are chosen, not updated (the Ubuntu image is the GTK floor).
+**`./update-deps.sh`** only *reports* what Renovate cannot see — the Windows devel packs in
+`PHP_DEVEL_PACKS` (`--only=phpdevel`, against windows.php.net) and the vendored `gen/gen_stub.php` against
+the installed php-src copy — and exits non-zero when anything is behind.
 
 ## CI
 
@@ -469,7 +470,10 @@ required status check must come from a workflow that always starts, so `cpp-lint
 filter (`windows.yml`, which is not required, does) — `WorkflowsTest` pins both. (1) static analysis —
 setup-php 8.5, GTK4/WebKitGTK headers, clang 20 from apt.llvm.org, `phpize && ./configure` (for
 `config.h`), then `./ci.sh --only=gen,stubs` (the only PR-time run of the generator gate) and
-`./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails);
+`./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails), with
+`CLANG_FORMAT`/`CLANG_TIDY` pinned to 20 for the whole job. A check `ci.sh` cannot run on its machine (the
+`gen` stage on another GTK or clang-format, clang-tidy of the WebKit namespaces without their headers) is a
+visible skip locally and a failure under `CI=true` (`skip_or_fail`, `CiGatesTest`);
 (2) `./ci.sh --only=php-qa` + `--only=md-lint`, plus a `commits` job that runs `bin/commit-lint`
 over the PR title (a squash merge makes it the commit) and `./ci.sh --only=commits` over the
 branch's commits (a rebase merge keeps them); (3) build the extension and run the
@@ -494,10 +498,11 @@ package lists must mirror `config.m4`'s pkg-config modules (plus `gir1.2-gtk-4.0
 runs).
 (4) `windows.yml`: the 8.5/8.6 × NTS/ZTS matrix calling `windows-build.yml` — `windows-2022`
 with vs17 for 8.5, `windows-2025-vs2026` with vs18 for 8.6 (one table there, `PHP_SDK_VS`),
-setup-php + the matching devel pack from windows.php.net + php-sdk-binary-tools + the cached
-`GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
-`windows-build.yml` only — `WorkflowsTest` enforces that; Renovate proposes a new one with its hash, as
-it does the `PHP_SDK_REF` tag, `.github/renovate.json5`; docs/BUILD.md "The pinned GTK version"),
+setup-php + the devel pack from windows.php.net (`PHP_DEVEL_PACKS`: version and SHA256 per minor and thread
+model, reported by `./update-deps.sh --only=phpdevel`) + php-sdk-binary-tools (`PHP_SDK_REF`, a commit) + the
+cached `GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
+`windows-build.yml` only — `WorkflowsTest` enforces that and the content pins; Renovate proposes a new one with
+its hash, as it does the `PHP_SDK_REF` commit, `.github/renovate.json5`; docs/BUILD.md "The pinned GTK version"),
 `phpize && configure --with-gtk4 && nmake` with a warning gate over `src\`
 (`/W3`), load check, PHPUnit via `tests/run.cmd` on the runner's desktop (no phpt) — on the pull requests
 that touch what it depends on (`paths:`) and once a week, because Windows minutes bill at nearly twice the
@@ -520,10 +525,12 @@ too. A real release also runs
 `STUBS_DEPLOY_KEY`; skipped with a warning when the secret is absent). The body is the
 `CHANGELOG.md` section for the version (required, verbatim) followed by `bin/release-notes`,
 which groups the commits since the previous release by Conventional Commit type. Assets are one `.so` per
-supported PHP named with its whole ABI identity, one
+supported PHP named with its whole ABI identity (NTS, no WebKit: the `build` job builds it, runs the suite and
+phpt against that very file and uploads it; WebKit and ZTS are source-only), one
 `php_gtk4-<ver>-<X.Y>-<nts|ts>-<vs17|vs18>-x86_64.zip` per supported PHP and thread model (the
 `build-windows` job calling `windows-build.yml`, then zipped in `publish`), plus the source tarball
-and `SHA256SUMS`, with build provenance attestation instead of a signed tag.
+and `SHA256SUMS`, with build provenance attestation (`.so`, zips and tarball) instead of a signed tag.
+No job whose token can write runs composer's dependencies (`WorkflowsTest`).
 **Two packages ship from this repository**: the extension itself as a PIE package
 (`pie install php-gtk4/php-gtk4` — the root `composer.json` is `"type": "php-ext"` with a
 `php-ext` block, and doubles as the dev manifest) and `stubs/` as the Composer package
@@ -539,8 +546,9 @@ after they lost their push trigger, while the Release run on main was failing.
 `WorkflowsTest::testEveryMainBranchBadgeComesFromAWorkflowThatRunsOnMain()` enforces it, so the
 README carries `release.yml` (the whole gate on main) and `cpp-lint.yml`, and nothing else with a
 `?branch=main`. The **coverage badge** is a shields.io endpoint reading `coverage.json` from the
-orphan `badges` branch, which the `coverage` job rewrites on every push to main - including when
-it fails the floor, because a badge that only updates on success is the same lie.
+orphan `badges` branch, which the `coverage-badge` job rewrites from the read-only `coverage` job's number on
+every push to main - including when it fails the floor, because a badge that only updates on success is the
+same lie.
 
 `.github/copilot-instructions.md` is a one-liner pointing at this file — keep project-wide
 conventions here only. `.github/ISSUE_TEMPLATE/` holds two issue forms (bug, feature) with the
@@ -766,9 +774,8 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   with the type prefix stripped (`gtk_window_set_title` → `set_title`), properties keep GTK's names
   with underscores (`$win->default_width`). Never add camelCase aliases. Two deliberate exceptions:
   `GError::getDomain()` sits next to the inherited `getCode()`/`getMessage()`, and enum *cases* are
-  CamelCase (`GtkAlign::Center`, PHP enum convention). phpcs' camelCaps rule is switched off for
-  `tests/` and `examples/` because PHP subclasses override GTK slots as `vfunc_<name>()`; the stub
-  itself is not linted by phpcs at all.
+  CamelCase (`GtkAlign::Center`, PHP enum convention). PHP subclasses override GTK slots as
+  `vfunc_<name>()`, snake_case like the rest.
 - **C++ file conventions**: `src/core/*.cpp` define inside `namespace phpgtk {}`; class files
   (`src/<Ns>/*.cpp`, generated or hand-written, and the `gen/overrides/` preludes) `using namespace
   phpgtk;`. File-local helpers (trampolines, thunks) go in an anonymous namespace everywhere;

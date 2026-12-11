@@ -10,8 +10,8 @@
 #   cpp-lint   clang-format --dry-run + clang-tidy over src/** (tidy skips files it already
 #              linted at this content, .ci/tidy-ok; any header change relints everything)
 #   md-lint    markdownlint-cli2 over **/*.md (.markdownlint-cli2.jsonc)
-#   php-qa     phplint -> phpcs -> php-cs-fixer -> phpstan (max)   [tests/ examples/ stubs/ gen/]
-#              the two formatters check, or fix with --fix (phpcbf / php-cs-fixer fix) - never both
+#   php-qa     php-cs-fixer -> phpstan (max)   [tests/ examples/ gen/]
+#              php-cs-fixer checks, or fixes with --fix - never both
 #   build      phpize + configure + make -> ./gtk4.so
 #   load       php -n -dextension=./gtk4.so smoke check
 #   test       PHPUnit under xvfb-run via bin/php-gtk4 (gtk3 filtered out)
@@ -24,7 +24,7 @@
 #
 # Usage:
 #   ./ci.sh                          all stages, in that order
-#   ./ci.sh --fix                    lint stages fix instead of reporting (clang-tidy/-format, phpcbf, php-cs-fixer, stubs)
+#   ./ci.sh --fix                    lint stages fix instead of reporting (clang-tidy/-format, php-cs-fixer, stubs)
 #   ./ci.sh --only=test              one stage   (--only=cpp-lint,php-qa for several)
 #   ./ci.sh --only=phpt              just the run-tests.php suite (PHPT_TESTS=tests/phpt/x.phpt for one file)
 #   ./ci.sh --skip=cpp-lint,php-qa   fastest edit-build-test loop
@@ -35,7 +35,7 @@
 #   ./ci.sh --with=asan,coverage,valgrind   default stages plus the extra ones
 #   ./ci.sh --only=asan              just the sanitizer run
 #   ./ci.sh --skip=tidy | --skip=format | --skip=stan | --skip=style   sub-steps of cpp-lint / php-qa
-#                                    (style = phplint + phpcs + php-cs-fixer, what the pre-commit hook already ran)
+#                                    (style = php-cs-fixer, what the pre-commit hook already ran)
 #   ./ci.sh --only=md-lint --fix     markdownlint over the docs, applying the fixable rules
 #   ./ci.sh --only=version --fix     rewrite the version mirrors from ./VERSION (then --only=stubs --fix)
 #   COVERAGE_MIN_LINES=80 ./ci.sh --only=coverage   fail below this line coverage (default 80)
@@ -71,7 +71,8 @@ CLANG_FORMAT=${CLANG_FORMAT:-$(newest_tool clang-format)}
 # The toolchain the committed generated files were made with: GTK's GIR (its doc text and
 # annotations go into the stubs) and clang-format (its layout into the .cpp). CI has exactly
 # these (Ubuntu 24.04 + apt.llvm.org 20); a machine with others regenerates *differently* on
-# an untouched tree, so the `gen` stage only runs where they match unless GTK4_GEN_STRICT=1.
+# an untouched tree, so the `gen` stage only runs where they match unless GTK4_GEN_STRICT=1 -
+# locally; in CI a mismatch fails (skip_or_fail), so a new runner image cannot turn the gate off.
 GEN_REF_GTK=$(sed -n "s/^const GTK_FLOOR = '\([0-9.]*\)';.*/\1/p" gen/gir/config.php)
 GEN_REF_CLANG=20
 
@@ -122,6 +123,12 @@ enabled() {  # enabled <stage>
 BLUE='\033[1;34m'; RED='\033[1;31m'; GREEN='\033[1;32m'; NC='\033[0m'
 step() { printf "\n${BLUE}=== %s ===${NC}\n" "$*"; }
 fail() { printf "${RED}FAILED: %s${NC}\n" "$*" >&2; exit 1; }
+# A check this machine cannot run: a visible skip locally, a failure in CI (GitHub sets CI=true),
+# where a skipped gate would let a pull request through that nothing checked.
+skip_or_fail() {
+    [[ ${CI:-} == true ]] && fail "$1 - CI must not skip this check"
+    echo "  skipped: $1"
+}
 # Temporary directories are removed on exit (also after fail(), which skips RETURN traps).
 CLEANUP_DIRS=()
 cleanup_on_exit() { [[ ${#CLEANUP_DIRS[@]} -gt 0 ]] && rm -rf "${CLEANUP_DIRS[@]}"; true; }
@@ -225,10 +232,10 @@ stage_gen() {
     }
     if [[ -z "${GTK4_GEN_STRICT:-}" ]]; then
         local gtk_ver clang_ver
-        gtk_ver=$(pkg-config --modversion gtk4 2>/dev/null | cut -d. -f1,2)
-        clang_ver=$("$CLANG_FORMAT" --version 2>/dev/null | sed -n 's/.*version \([0-9]*\).*/\1/p')
+        gtk_ver=$(pkg-config --modversion gtk4 2>/dev/null | cut -d. -f1,2 || true)
+        clang_ver=$("$CLANG_FORMAT" --version 2>/dev/null | sed -n 's/.*version \([0-9]*\).*/\1/p' || true)
         if [[ "$gtk_ver" != "$GEN_REF_GTK" || "$clang_ver" != "$GEN_REF_CLANG" ]]; then
-            echo "  skipped: GTK ${gtk_ver:-?} / clang-format ${clang_ver:-?} here, the generated files are made with GTK $GEN_REF_GTK / clang-format $GEN_REF_CLANG (CI checks them; GTK4_GEN_STRICT=1 runs it anyway)"
+            skip_or_fail "GTK ${gtk_ver:-?} / clang-format ${clang_ver:-?} here, the generated files are made with GTK $GEN_REF_GTK / clang-format $GEN_REF_CLANG (GTK4_GEN_STRICT=1 runs it anyway)"
             return
         fi
     fi
@@ -242,12 +249,14 @@ stage_gen() {
         # Name them: on a runner the tree is thrown away with the job, so "review and commit
         # them" is only actionable when the message says which files and how they differ.
         echo "  changed by this run:"
-        diff <(echo "$before") <(echo "$after") | sed -n 's/^> [0-9a-f]* /    /p' | head -20
+        # `|| true` after each `| head`: a long diff ends in SIGPIPE, which set -e + pipefail would
+        # turn into an exit before the fail below, without its message
+        diff <(echo "$before") <(echo "$after") | sed -n 's/^> [0-9a-f]* /    /p' | head -20 || true
         local diff_count; diff_count=$(diff <(echo "$before") <(echo "$after") | grep -c '^>' || true)
         [[ "$diff_count" -gt 20 ]] && echo "    ... and $((diff_count - 20)) more"
         if command -v git >/dev/null && git rev-parse --git-dir >/dev/null 2>&1; then
             git --no-pager diff --stat -- "${gen_files[@]}" | tail -5
-            git --no-pager diff -U2 -- "${gen_files[@]}" | head -40
+            git --no-pager diff -U2 -- "${gen_files[@]}" | head -40 || true
         fi
         if [[ $FIX -eq 1 ]]; then echo "  regenerated (commit the result)"; else fail "generated files were out of date (now regenerated - review and commit them)"; fi
     fi
@@ -270,6 +279,15 @@ ensure_config_h() {
 
 stage_cpp_lint() {
     local action="checking"; [[ $FIX -eq 1 ]] && action="fixing"
+    # The WebKit namespaces (src/WebKit, src/JavaScriptCore, src/Soup - CONDITIONAL_NAMESPACES in
+    # gen/gir/config.php) include webkit/webkit.h, so clang-tidy can only parse them where the
+    # headers are installed (cpp-lint.yml installs them; locally they are optional, in CI their
+    # absence fails). clang-format still covers them: it reads no headers.
+    local -a tidy_prune=()
+    if substep tidy && ! pkg-config --exists webkitgtk-6.0 2>/dev/null; then
+        skip_or_fail "clang-tidy of src/WebKit, src/JavaScriptCore and src/Soup (no webkitgtk-6.0 headers)"
+        tidy_prune=(-path src/WebKit -prune -o -path src/JavaScriptCore -prune -o -path src/Soup -prune -o)
+    fi
     ensure_config_h
     local -a include_flags=(--extra-arg=-std=c++20 --extra-arg=-I"$PWD" --extra-arg=-I"$PWD/src" --extra-arg=-DHAVE_CONFIG_H)
     while IFS= read -r flag; do
@@ -279,15 +297,6 @@ stage_cpp_lint() {
           pkg-config --cflags glib-2.0 gobject-2.0 gtk4 2>/dev/null
           pkg-config --cflags webkitgtk-6.0 2>/dev/null || true; } | tr ' ' '\n'
     )
-    # The WebKit namespaces (src/WebKit, src/JavaScriptCore, src/Soup - CONDITIONAL_NAMESPACES in
-    # gen/gir/config.php) include webkit/webkit.h, so clang-tidy can only parse them where the
-    # headers are installed (cpp-lint.yml installs them; locally they are optional). clang-format
-    # still covers them: it reads no headers.
-    local -a tidy_prune=()
-    if ! pkg-config --exists webkitgtk-6.0 2>/dev/null; then
-        tidy_prune=(-path src/WebKit -prune -o -path src/JavaScriptCore -prune -o -path src/Soup -prune -o)
-        echo "  (no webkitgtk-6.0 headers: src/WebKit, src/JavaScriptCore and src/Soup are not analysed)"
-    fi
     mapfile -t cpp_files < <(find src "${tidy_prune[@]}" -type f -name '*.cpp' -print | sort)
     # gtk4_arginfo.h is generated by gen_stub.php - not ours to format
     mapfile -t all_files < <(find src -type f \( -name '*.cpp' -o -name '*.h' \) ! -name '*_arginfo.h' | sort)
@@ -301,6 +310,7 @@ stage_cpp_lint() {
     # GTK/PHP versions this key cannot see). Headers are the exception: one of them changes the
     # meaning of every TU that includes it, and so does .clang-tidy or a compiler flag -
     # any of those invalidates the whole cache. GTK4_LINT_ALL=1 forces a full pass.
+    # Worth its lines: a cold pass is ~280 s here and 748 s of an 851 s job on a runner, a warm one seconds.
     local tidy_cache=".ci/tidy-ok" tidy_key
     # ... and the toolchain: a newly installed clang-tidy-N brings new checks, and a GTK
     # upgrade changes what the headers expand to.
@@ -308,7 +318,7 @@ stage_cpp_lint() {
                   find src -type f -name '*.h' ! -name '*_arginfo.h' -exec cat {} +
                   printf '%s' "${include_flags[*]}"
                   "$CLANG_TIDY" --version 2>/dev/null; pkg-config --modversion gtk4 2>/dev/null
-                  "$PHP_CONFIG" --version 2>/dev/null; } | sha256sum | cut -d' ' -f1)
+                  "$PHP_CONFIG" --version 2>/dev/null || true; } | sha256sum | cut -d' ' -f1)
     if [[ $FIX -eq 1 || -n "${GTK4_LINT_ALL:-}" || "$(head -1 "$tidy_cache" 2>/dev/null)" != "$tidy_key" ]]; then
         mkdir -p .ci && printf '%s\n' "$tidy_key" > "$tidy_cache"
     fi
@@ -391,7 +401,7 @@ stage_md_lint() {
     if command -v markdownlint-cli2 >/dev/null && [[ "$(markdownlint-cli2 --version 2>/dev/null | head -1)" == *"$md_pin"* ]]; then
         md=(markdownlint-cli2)
     elif command -v npx >/dev/null; then
-        # Version pinned in package.json (Dependabot bumps it there).
+        # Version pinned in package.json (Renovate bumps it there).
         local pin; pin=$(sed -n 's/.*"markdownlint-cli2": *"\([^"]*\)".*/\1/p' package.json)
         md=(npx --yes "markdownlint-cli2@${pin:-latest}")
     else
@@ -414,22 +424,11 @@ stage_php_qa() {
     local -a run=(env PHP_INI_SCAN_DIR="$ini_dir" "$PHP" -d memory_limit=-1)
     local status=0
 
-    # Each formatter is one step that either checks or fixes, like cpp-lint - never
+    # The formatter is one step that either checks or fixes, like cpp-lint - never
     # both, so --fix applies the fixes instead of printing a diff of them.
     local action="checking"; [[ $FIX -eq 1 ]] && action="fixing"
 
     if substep style; then
-        step "phplint (-j $JOBS)"
-        "${run[@]}" vendor/bin/phplint lint -j "$JOBS" --no-progress || status=1
-
-        # phpcbf exits 1 when it fixed something, so phpcs is what gates either way -
-        # and it is the only one that reports what no fixer can repair (line length).
-        step "phpcs (--parallel=$JOBS, $action)"
-        if [[ $FIX -eq 1 ]]; then
-            "${run[@]}" vendor/bin/phpcbf --parallel="$JOBS" || true
-        fi
-        "${run[@]}" vendor/bin/phpcs --parallel="$JOBS" || status=1
-
         step "php-cs-fixer (all cores, $action)"
         if [[ $FIX -eq 1 ]]; then
             "${run[@]}" vendor/bin/php-cs-fixer fix --show-progress=none || status=1
@@ -461,6 +460,7 @@ build_variant() {  # build_variant <output.so> [configure args...]
     mkdir -p .ci
     # Incremental: the same configure arguments as last time and a Makefile newer than
     # config.m4 -> just make (edit-build-test loop); anything else reconfigures from clean.
+    # Worth its lines: a reconfigure recompiles every TU, so without it every local run is a full build.
     local want="$PHP_CONFIG $*"
     # config.m4 globs src/**/*.cpp at configure time and bakes the list into the Makefile, so a
     # file the generator just added is not compiled until configure runs again - the extension
@@ -479,16 +479,18 @@ build_variant() {  # build_variant <output.so> [configure args...]
         printf '%s' "$want" > .ci/configure.args
         printf '%s' "$sources_now" > .ci/sources.list
     fi
-    make -j"$JOBS" > .ci/make.log 2>&1 || { grep -E 'error|warning' .ci/make.log | head -40; fail "make"; }
+    # LC_ALL=C: the gate below greps gcc's English "warning:", which a localized gcc spells otherwise
+    LC_ALL=C make -j"$JOBS" > .ci/make.log 2>&1 || { grep -iE 'error|warning' .ci/make.log | head -40 || true; fail "make (.ci/make.log)"; }
     # only warnings in our sources fail the build, not ones from GTK/PHP system headers
     if grep -E 'src/[^ ]+:[0-9]+:[0-9]+: warning:' .ci/make.log | grep -qv '/usr/'; then
-        grep -E 'src/[^ ]+:[0-9]+:[0-9]+: warning:' .ci/make.log | grep -v '/usr/' | head -20; fail "compiler warnings"; fi
+        grep -E 'src/[^ ]+:[0-9]+:[0-9]+: warning:' .ci/make.log | grep -v '/usr/' | head -20 || true; fail "compiler warnings"; fi
     cp -f modules/gtk4.so "$out"
 }
 
 # clangd (.vscode/settings.json points it at ./compile_commands.json) needs the real
 # include paths - PHP's, GTK's, ./ and ./src - or every header it opens reports
-# "'php_gtk4.h' file not found". bear would record them from a real build; the Makefile
+# "'php_gtk4.h' file not found". bear would record them from a real build, but neither the
+# runners nor every dev box have it, and clang's -MJ needs clang as the compiler; the Makefile
 # already knows them, so a dry run of the whole build (make -Bn) lists every compile
 # command, libtool wrapper and all, and that is what gets written. Only the default
 # build writes it: the sanitizer/coverage variants change the flags. Rewritten only when

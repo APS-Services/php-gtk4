@@ -51,7 +51,7 @@ jobs:
           COMMIT_LINT_RANGE="$COMMIT_LINT_RANGE" ./ci.sh --only=commits
 
   php-qa:
-    name: PHP QA (phplint, phpcs, php-cs-fixer, phpstan, markdownlint)
+    name: PHP QA (php-cs-fixer, phpstan, markdownlint)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

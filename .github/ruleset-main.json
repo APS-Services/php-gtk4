@@ -62,7 +62,7 @@
             "context": "C++ static analysis"
           },
           {
-            "context": "PHP QA (phplint, phpcs, php-cs-fixer, phpstan, markdownlint)"
+            "context": "PHP QA (php-cs-fixer, phpstan, markdownlint)"
           },
           {
             "context": "Valgrind / ASan / UBSan / LSan"

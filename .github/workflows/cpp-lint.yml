@@ -32,10 +32,15 @@ jobs:
     # and the slowest, webkit/webkit.h being what it is) took the old 30-minute budget past the
     # end. The cache below makes every warm run a fraction of this.
     timeout-minutes: 60
+    # The clang 20 tools for every step, the gen stage's clang-format included: unpinned, ci.sh takes
+    # the newest clang-*-N on the image, and the gen stage cannot reproduce the committed files with
+    # another clang-format (it fails in CI rather than skip, but the pin keeps it from getting there).
     env:
       PHP: php
       PHP_CONFIG: php-config
       PHPIZE: phpize
+      CLANG_TIDY: clang-tidy-20
+      CLANG_FORMAT: clang-format-20
 
     steps:
       - name: Checkout repository
@@ -58,9 +63,15 @@ jobs:
       # older one, so take it from apt.llvm.org. WebKitGTK headers so the --enable-gtk4-webkit
       # TU is analysed too. No bear/compile_commands.json: ci.sh derives the flags itself.
       - name: Install GTK4 / WebKitGTK dev headers and clang 20
+        env:
+          # apt.llvm.org's signing key (fingerprint 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421), hashed when
+          # it was pinned; a new key fails here until someone checks it and pins it anew. release.yml too.
+          LLVM_KEY_SHA256: '8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d'
         run: |
-          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /usr/share/keyrings/apt.llvm.org.asc >/dev/null
-          echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.asc] http://apt.llvm.org/noble/ llvm-toolchain-noble-20 main" | sudo tee /etc/apt/sources.list.d/llvm-20.list
+          curl -fsSLo /tmp/apt.llvm.org.asc https://apt.llvm.org/llvm-snapshot.gpg.key
+          echo "$LLVM_KEY_SHA256  /tmp/apt.llvm.org.asc" | sha256sum -c -
+          sudo install -m 644 /tmp/apt.llvm.org.asc /usr/share/keyrings/apt.llvm.org.asc
+          echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main" | sudo tee /etc/apt/sources.list.d/llvm-20.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libgtk-4-dev libwebkitgtk-6.0-dev gir1.2-gtk-4.0 clang-tidy-20 clang-format-20
@@ -109,8 +120,4 @@ jobs:
       # 30-minute budget above turned into a run that could never finish.
       - name: clang-tidy + clang-format
         timeout-minutes: 50
-        env:
-          PHP_CONFIG: php-config
-          CLANG_TIDY: clang-tidy-20
-          CLANG_FORMAT: clang-format-20
         run: ./ci.sh --only=cpp-lint

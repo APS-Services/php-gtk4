@@ -1,5 +1,6 @@
-# Mirrors the formatters: .clang-format (C++: 2 spaces, 100 cols), phpcs/php-cs-fixer (PHP: PSR-12,
-# 4 spaces, 120 cols), .markdownlint-cli2.jsonc (Markdown: 110 cols). The tools are the authority.
+# Mirrors the formatters: .clang-format (C++: 2 spaces, 100 cols), php-cs-fixer (PHP: PER-CS 2.0,
+# 4 spaces; 120 cols is a convention no tool checks), .markdownlint-cli2.jsonc (Markdown: 110 cols).
+# The tools are the authority.
 root = true
 
 [*]

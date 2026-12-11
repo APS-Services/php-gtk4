@@ -69,8 +69,6 @@ compile_commands.json
 .phpunit.cache/
 .phpstan.cache/
 .php-cs-fixer.cache
-.phpcs.cache
-.phplint.cache
 phpunit-junit.xml
 
 # --- dependencies

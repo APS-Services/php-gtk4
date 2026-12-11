@@ -7,21 +7,24 @@
     GTK itself has bugs php-gtk4 cannot work around from its own code; .github/gtk-patches holds the
     fixes (docs/BUILD.md "Patched GTK on Windows" says why each is there). This script rebuilds the
     one DLL they touch from exactly the GTK gvsbuild built it from: gvsbuild's recipe at the given
-    version names the GTK version, the hash of its tarball, gvsbuild's own patches of it (applied
-    first) and its meson options, and the build links against the headers and import libraries of
+    version (read from the commit of its tag, -GvsbuildCommit: a tag can be moved) names the GTK
+    version, the hash of its tarball, gvsbuild's own patches of it (applied first) and its meson
+    options, and the build links against the headers and import libraries of
     the gvsbuild tree in -GtkRoot, with gvsbuild's build type (debugoptimized: GTK keeps its cast
     checks and assertions) and /Brepro (no time stamp).
 
     Needs Visual Studio (-VsVersion, 2022 by default) with the C++ tools, Python 3 on PATH and Git for Windows (its patch.exe);
-    meson and ninja are installed into a virtual environment in -WorkDir.
+    meson and ninja are installed into a virtual environment in -WorkDir, pinned by version and hash in
+    bin/build-gtk-windows-requirements.txt.
 
 .EXAMPLE
-    bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -Out C:\gtk-patched\gtk-4-1.dll
+    bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -GvsbuildCommit 0362fd8b198f535b8ae7b6d59a86834ca7069b34 -Out C:\gtk-patched\gtk-4-1.dll
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $GtkRoot,
     [Parameter(Mandatory)] [ValidatePattern('^\d{4}\.\d+\.\d+$')] [string] $GvsbuildVersion,
+    [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')] [string] $GvsbuildCommit,
     [Parameter(Mandatory)] [string] $Out,
     [string] $Patches = (Join-Path $PSScriptRoot '..\.github\gtk-patches'),
     # The Visual Studio series (vswhere range): a DLL from a newer MSVC needs a Visual C++ runtime at
@@ -37,8 +40,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 $ProgressPreference = 'SilentlyContinue'
 
 # The build tools, pinned so that a rebuild of the same inputs uses the same generator
-$mesonVersion = '1.12.1'
-$ninjaVersion = '1.13.2'
+$requirements = Join-Path $PSScriptRoot 'build-gtk-windows-requirements.txt'
 
 function Fetch($url, $dest) {
     curl.exe -fsSL --retry 3 --max-time 600 -o $dest $url
@@ -53,12 +55,12 @@ if (-not (Test-Path "$GtkRoot\bin\gtk-4-1.dll") -or -not (Test-Path "$GtkRoot\li
 if (Test-Path $WorkDir) { Remove-Item -Recurse -Force $WorkDir }
 New-Item -ItemType Directory $WorkDir | Out-Null
 
-# gvsbuild's recipe of GTK 4 at that version
+# gvsbuild's recipe of GTK 4 at that version, from the commit its tag named when it was pinned
 $recipeZip = Join-Path $WorkDir 'gvsbuild-src.zip'
-Fetch "https://github.com/wingtk/gvsbuild/archive/refs/tags/$GvsbuildVersion.zip" $recipeZip
-& "$env:SystemRoot\System32\tar.exe" -xf $recipeZip -C $WorkDir "gvsbuild-$GvsbuildVersion/gvsbuild/projects/gtk.py" "gvsbuild-$GvsbuildVersion/gvsbuild/patches/gtk4"
-if ($LASTEXITCODE -ne 0) { throw "gvsbuild $GvsbuildVersion's source has no gtk.py or patches/gtk4" }
-$recipe = Join-Path $WorkDir "gvsbuild-$GvsbuildVersion\gvsbuild"
+Fetch "https://github.com/wingtk/gvsbuild/archive/$GvsbuildCommit.zip" $recipeZip
+& "$env:SystemRoot\System32\tar.exe" -xf $recipeZip -C $WorkDir "gvsbuild-$GvsbuildCommit/gvsbuild/projects/gtk.py" "gvsbuild-$GvsbuildCommit/gvsbuild/patches/gtk4"
+if ($LASTEXITCODE -ne 0) { throw "gvsbuild $GvsbuildVersion's source ($GvsbuildCommit) has no gtk.py or patches/gtk4" }
+$recipe = Join-Path $WorkDir "gvsbuild-$GvsbuildCommit\gvsbuild"
 $gtkPy = Get-Content "$recipe\projects\gtk.py" -Raw
 $gtkClass = [regex]::Match($gtkPy, '(?s)class Gtk4\(.*?(?=\n@project_add|\nclass |\z)').Value
 if ($gtkClass -notmatch 'version="(4\.\d+\.\d+)"') { throw "no GTK version in gvsbuild $GvsbuildVersion's Gtk4 recipe" }
@@ -97,10 +99,10 @@ foreach ($p in @($theirs) + @($ours.FullName)) {
 }
 
 $venv = Join-Path $WorkDir 'venv'
-Write-Host "installing meson $mesonVersion and ninja $ninjaVersion"
+Write-Host "installing meson and ninja from $requirements"
 & python -m venv $venv
 if ($LASTEXITCODE -ne 0) { throw 'python -m venv failed: Python 3 has to be on PATH' }
-$log = & "$venv\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check "meson==$mesonVersion" "ninja==$ninjaVersion" 2>&1
+$log = & "$venv\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check --require-hashes -r $requirements 2>&1
 if ($LASTEXITCODE -ne 0) { throw "pip could not install meson and ninja: $($log -join ' ')" }
 
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -version $VsVersion -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
