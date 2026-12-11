@@ -115,6 +115,56 @@ final class GVariantTest extends GtkTestCase
         $this->assertThrows(\ValueError::class, 'definite GVariant type string', fn() => new GVariant('', 1));
     }
 
+    /**
+     * GLib reads a type string up to its first NUL: "s\0junk" was accepted as `s`. Refused like any
+     * string with a null byte - in the constructor, a generated `GVariantType` parameter and a
+     * hand-written one.
+     */
+    public function testRefusesATypeStringWithANullByte(): void
+    {
+        $menu = $this->menu('<attribute name="label">x</attribute>');
+        $refusals = [
+            fn() => new GVariant("s\0junk", 'x'),
+            fn() => new GSimpleAction('typed', "s\0junk"),
+            fn() => $menu->get_item_attribute_value(0, 'label', "s\0junk"),
+        ];
+        foreach ($refusals as $refusal) {
+            $this->assertThrows(\ValueError::class, 'must not contain a null byte', $refusal);
+        }
+    }
+
+    /**
+     * A `t` above PHP_INT_MAX has no PHP int: it used to arrive negative (2**64 - 1 as -1). A float
+     * instead, as PHP turns any int that overflows - D-Bus services use UINT64_MAX for "unlimited" -
+     * also inside a container, and as a dictionary key its digits; PHP_INT_MAX still is an int.
+     */
+    public function testAnUnsignedValueAbovePhpIntMaxIsAFloatNotNegative(): void
+    {
+        $menu = $this->menu('<attribute name="top" type="t">' . PHP_INT_MAX . '</attribute>'
+            . '<attribute name="over" type="t">18446744073709551615</attribute>'
+            . '<attribute name="list" type="at">[1, 18446744073709551615]</attribute>'
+            . '<attribute name="keys" type="a{tb}">'
+            . '{9223372036854775808: true, 18446744073709551615: false}</attribute>');
+        self::assertSame(PHP_INT_MAX, $menu->get_item_attribute_value(0, 'top', 't'));
+        self::assertSame(2.0 ** 64, $menu->get_item_attribute_value(0, 'over', 't'));
+        self::assertSame([1, 2.0 ** 64], $menu->get_item_attribute_value(0, 'list', 'at'));
+        self::assertSame(
+            ['9223372036854775808' => true, '18446744073709551615' => false],
+            $menu->get_item_attribute_value(0, 'keys', 'a{tb}'),
+            'two keys, neither lost to the other',
+        );
+    }
+
+    /** A GMenu of one item with these attributes, as GtkBuilder parses them. */
+    private function menu(string $attributes): \Gtk4\GMenuModel
+    {
+        $builder = new \Gtk4\GtkBuilder();
+        $builder->add_from_string("<interface><menu id=\"m\"><item>$attributes</item></menu></interface>");
+        $menu = $builder->get_object('m');
+        self::assertInstanceOf(\Gtk4\GMenuModel::class, $menu);
+        return $menu;
+    }
+
     public function testImmutableCloneAndValueEquality(): void
     {
         $a = new GVariant(self::ITEM, [1, ['label' => 'a'], []]);

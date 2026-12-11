@@ -144,7 +144,9 @@ void enum_to_php(GType type, gint value, zval *rv) {
   ZVAL_LONG(rv, value);
 }
 
-// PHP enum case (of the registered class) or int -> gint.
+// PHP enum case (of the registered class) or int -> gint. An int has to be a value the type
+// declares (check_enum_member) on every path that lands here - emit(), a vfunc's or a handler's
+// answer, a property write: narrowed unchecked, 2**32 + 1 would reach GTK as 1.
 bool enum_from_php(zval *value, GType type, gint *out) {
   ZVAL_DEREF(value);
   if (Z_TYPE_P(value) == IS_OBJECT) {
@@ -162,6 +164,7 @@ bool enum_from_php(zval *value, GType type, gint *out) {
                     zend_zval_value_name(value));
     return false;
   }
+  if (!check_enum_member(type, Z_LVAL_P(value), 0)) return false;
   *out = static_cast<gint>(Z_LVAL_P(value));
   return true;
 }

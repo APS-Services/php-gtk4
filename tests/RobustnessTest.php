@@ -493,7 +493,7 @@ final class RobustnessTest extends GtkTestCase
         'GApplicationCommandLine' => 'not bound: only GApplication makes one, for command-line',
         'GVariantDict' => 'not bound: only GApplication makes one, for handle-local-options',
         'GdkToplevelSize' => 'not bound: only GDK makes one, for GdkToplevel::compute-size',
-        'GdkDeviceTool' => 'not bound: a tablet tool only GDK makes, from real input',
+        'GdkDeviceTool' => 'not bound: a tablet tool, which GDK makes from real input',
         'GIOStream' => 'not bound: only a D-Bus server (GDBusServer, not bound either) authenticates a peer',
         'CairoRegion' => 'not bound: cairo_region_t has no PHP class',
         'GtkPrintOperationPreview' => 'not bound: only a print operation makes one, for preview',

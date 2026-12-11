@@ -76,7 +76,7 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, emit_inserted_text) {
 ZEND_METHOD(Gtk4_GtkEntryBuffer, get_bytes) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkEntryBuffer *self = PHPGTK_SELF(GtkEntryBuffer, GTK_TYPE_ENTRY_BUFFER);
-  RETURN_LONG(static_cast<zend_long>(gtk_entry_buffer_get_bytes(self)));
+  phpgtk::unsigned_to_php(gtk_entry_buffer_get_bytes(self), return_value);
 }
 
 /**
@@ -227,6 +227,7 @@ guint vfunc_thunk_delete_text(GtkEntryBuffer *self, guint position, guint n_char
   guint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
       result = static_cast<guint>(Z_LVAL(ret));
     }
@@ -294,6 +295,7 @@ guint vfunc_thunk_get_length(GtkEntryBuffer *self) {
   guint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
       result = static_cast<guint>(Z_LVAL(ret));
     }
@@ -337,6 +339,7 @@ guint vfunc_thunk_insert_text(GtkEntryBuffer *self, guint position, const char *
   guint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
       result = static_cast<guint>(Z_LVAL(ret));
     }
