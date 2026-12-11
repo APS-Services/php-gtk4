@@ -41,6 +41,7 @@ extern "C" {
 #define PHPGTK_BUILD_FEATURES "webkit=no"
 #endif
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -298,6 +299,25 @@ inline bool anchor_in_buffer(GtkTextChildAnchor *anchor, GtkTextBuffer *buffer) 
   GtkTextIter back{};
   gtk_text_buffer_get_iter_at_offset(buffer, &back, gtk_text_iter_get_offset(&at));
   return gtk_text_iter_get_child_anchor(&back) == anchor;
+}
+
+// Whether `child` put inside `parent` would sit inside itself: it is `parent` or one of its
+// ancestors. GTK walks the widget tree without a cycle check, so that hung or ended the process.
+inline bool would_contain_itself(GtkWidget *parent, GtkWidget *child) {
+  return child == parent || gtk_widget_is_ancestor(parent, child) == TRUE;
+}
+
+// Whether a property puts the widget it is set to inside its owner (`child`, `titlebar`, a stack
+// page's `child`, ...): every widget-typed one but those that only name a widget elsewhere or pick
+// one it already holds (`visible-child`). The method side, NOT_PLACED_PARAMS in
+// gen/gir/config.php, is wider: it refuses every widget parameter not listed there.
+inline bool property_places_widget(const GParamSpec *spec) {
+  if (g_type_is_a(spec->value_type, GTK_TYPE_WIDGET) == FALSE) return false;
+  static constexpr std::array elsewhere{
+      "child-widget",    "default-widget", "focus-widget", "group",         "key-capture-widget",
+      "mnemonic-widget", "parent",         "stack",        "transient-for", "visible-child"};
+  return std::ranges::none_of(
+      elsewhere, [spec](const char *name) { return std::strcmp(name, spec->name) == 0; });
 }
 
 // g_application_bind_busy_property() asserts the property exists and is a boolean.

@@ -78,6 +78,13 @@
 - `CHILD_PARAMS` / `SELF_UNPARENTED_OR` — widget parameters GTK requires in a place (a child of
   `$this`, a page of the notebook, a child of another parameter; `$this` unparented or under the
   given parent): a `LogicException` naming the argument, where GTK would CRITICAL and do nothing.
+- `NOT_PLACED_PARAMS` / `SELF_PLACED_UNDER` — every widget parameter of a widget's method is refused
+  (`LogicException`) when it is `$this` or one of its ancestors, since GTK hangs or crashes on a widget
+  inside itself; the first table names the parameters that only point at a widget elsewhere (a mnemonic
+  widget, a switcher's stack) or ask whether it is a child (`get_page()`, `page_num()`, `remove_child()`),
+  the second the methods that put `$this` under the parameter (`set_parent()`), checked the other way
+  round. Property writes and GtkBuilder documents refuse only the properties that place the widget
+  (`phpgtk::property_places_widget()`).
 - `PARAM_DOMAINS` — `<C identifier>.<param>` -> `[min, max]` (`null` for an open end, a float
     bound for a float check), for parameters whose function accepts less than their type
     (`gtk_calendar_set_month()`: 0..11). GTK states these as `g_return_if_fail()` — a CRITICAL and

@@ -1081,6 +1081,12 @@ ZEND_METHOD(Gtk4_GtkWidget, insert_after) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *parent_o = unwrap(parent, GTK_TYPE_WIDGET);
   if (parent_o == nullptr) RETURN_THROWS();
+  if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *previous_sibling_o = nullptr;
   if (previous_sibling != nullptr) {
     previous_sibling_o = unwrap(previous_sibling, GTK_TYPE_WIDGET);
@@ -1119,6 +1125,12 @@ ZEND_METHOD(Gtk4_GtkWidget, insert_before) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *parent_o = unwrap(parent, GTK_TYPE_WIDGET);
   if (parent_o == nullptr) RETURN_THROWS();
+  if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *next_sibling_o = nullptr;
   if (next_sibling != nullptr) {
     next_sibling_o = unwrap(next_sibling, GTK_TYPE_WIDGET);
@@ -1577,6 +1589,12 @@ ZEND_METHOD(Gtk4_GtkWidget, set_focus_child) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
   }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_widget_set_focus_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 
@@ -1825,6 +1843,12 @@ ZEND_METHOD(Gtk4_GtkWidget, set_parent) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *parent_o = unwrap(parent, GTK_TYPE_WIDGET);
   if (parent_o == nullptr) RETURN_THROWS();
+  if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_widget_set_parent(self, GTK_WIDGET(parent_o));
 }
 
@@ -2006,6 +2030,12 @@ ZEND_METHOD(Gtk4_GtkWidget, snapshot_child) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
   gtk_widget_snapshot_child(self, GTK_WIDGET(child_o), GTK_SNAPSHOT(snapshot_o));
@@ -3297,6 +3327,12 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_set_focus_child) {
   if (child != nullptr) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
+  }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
   }
   if (klass->set_focus_child == nullptr) {
     return;

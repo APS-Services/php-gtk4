@@ -123,7 +123,7 @@ trait EmitsClasses
             // skip.txt "Ns.Type.__construct": abstract for GTK's own subclasses only (GdkTexture
             // needs internal state a factory sets; g_object_new() of a subtype aborts on 4.16+).
             $notSubclassable = isset($this->skipList[$n->qname() . '.__construct']);
-            $displayCheck = $this->isWidget($n) || in_array($n->qname() . '.__construct', NEEDS_DISPLAY, true)
+            $displayCheck = isWidget($this->gir, $n) || in_array($n->qname() . '.__construct', NEEDS_DISPLAY, true)
                 ? "  if (!check_display(\"$php::__construct()\")) RETURN_THROWS();\n" : '';
             if ($notSubclassable) {
                 $this->skip($n, '__construct', 'skip.txt: ' . $this->skipList[$n->qname() . '.__construct']);
@@ -731,7 +731,7 @@ trait EmitsClasses
             }
             $lines[] = '  ZEND_PARSE_PARAMETERS_END();';
         }
-        if (($f->kind === 'constructor' && $this->isWidget($n)) || in_array($f->cid, NEEDS_DISPLAY, true)) {
+        if (($f->kind === 'constructor' && isWidget($this->gir, $n)) || in_array($f->cid, NEEDS_DISPLAY, true)) {
             $lines[] = "  if (!check_display(\"$php::$phpName()\")) RETURN_THROWS();";
         }
         $callArgs = [];
@@ -882,17 +882,6 @@ trait EmitsClasses
         $lines[] = '}';
         $trampolines = implode('', array_map(fn($p) => $p['trampoline'] ?? '', $ins));
         return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n"];
-    }
-
-    /** Whether $n is a GtkWidget or derives from one (its constructors need a display). */
-    private function isWidget(Node $n): bool
-    {
-        for ($q = $n->qname(); $q !== null; $q = $this->gir->types[$q]->parent ?? null) {
-            if ($q === 'Gtk.Widget') {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

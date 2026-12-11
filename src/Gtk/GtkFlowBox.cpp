@@ -146,6 +146,12 @@ ZEND_METHOD(Gtk4_GtkFlowBox, append) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_flow_box_append(self, GTK_WIDGET(child_o));
 }
 
@@ -289,6 +295,12 @@ ZEND_METHOD(Gtk4_GtkFlowBox, insert) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
   if (widget_o == nullptr) RETURN_THROWS();
+  if (widget_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(widget_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(position, 2)) RETURN_THROWS();
   gtk_flow_box_insert(self, GTK_WIDGET(widget_o), static_cast<int>(position));
 }
@@ -328,6 +340,12 @@ ZEND_METHOD(Gtk4_GtkFlowBox, prepend) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_flow_box_prepend(self, GTK_WIDGET(child_o));
 }
 
@@ -344,6 +362,12 @@ ZEND_METHOD(Gtk4_GtkFlowBox, remove) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
   if (widget_o == nullptr) RETURN_THROWS();
+  if (widget_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(widget_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_flow_box_remove(self, GTK_WIDGET(widget_o));
 }
 
@@ -382,6 +406,12 @@ ZEND_METHOD(Gtk4_GtkFlowBox, select_child) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_FLOW_BOX_CHILD);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_flow_box_select_child(self, GTK_FLOW_BOX_CHILD(child_o));
 }
 
@@ -582,6 +612,12 @@ ZEND_METHOD(Gtk4_GtkFlowBox, unselect_child) {
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
   GObject *child_o = unwrap(child, GTK_TYPE_FLOW_BOX_CHILD);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_flow_box_unselect_child(self, GTK_FLOW_BOX_CHILD(child_o));
 }
 

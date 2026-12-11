@@ -1485,9 +1485,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      * A file must be a regular file in markup form, not GTK's precompiled one.
      */
     public function add_from_file(string $filename): bool {}
@@ -1501,9 +1502,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      */
     public function add_from_string(string $buffer): bool {}
 
@@ -1514,9 +1516,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      * A file must be a regular file in markup form, not GTK's precompiled one.
      */
     public function add_objects_from_file(string $filename, array $object_ids): bool {}
@@ -1530,9 +1533,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      */
     public function add_objects_from_string(string $buffer, array $object_ids): bool {}
 
