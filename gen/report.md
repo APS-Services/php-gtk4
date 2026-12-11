@@ -1659,6 +1659,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.Box`: get_children
 - `Gtk.Builder`: __construct, add_from_file, add_from_string, add_objects_from_file, add_objects_from_string, set_current_object, set_handlers, set_scope
 - `Gtk.CallbackAction`: __construct
+- `Gtk.CssProvider`: load_from_bytes, load_from_string
 - `Gtk.CustomFilter`: __construct, set_filter_func
 - `Gtk.CustomSorter`: __construct, set_sort_func
 - `Gtk.DrawingArea`: set_draw_func

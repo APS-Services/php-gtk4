@@ -648,7 +648,11 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   and a `GtkNamedAction`'s `activate()` resolve the name like GTK's private action muxer, convert
   the argument to the declared type and refuse the class action GTK crashes on; a signal action
   takes no arguments from PHP, in `activate()` or on a `GtkShortcut`, because GTK hands them to
-  the signal past `emit()`'s checks).
+  the signal past `emit()`'s checks), `css` (`css_bytes()`, declared in `php_gtk4.h`: the bytes
+  GTK's CSS parser gets from a stylesheet or a render node file, refused when they nest blocks deeper than
+  `max_css_nesting` - counted with GTK's own tokenizer rules, so brackets in strings, comments, escapes
+  and `url()` do not count - or end in a cut-off UTF-8 character, and followed by a NUL GTK's tokenizer
+  may peek at; `CssTest`).
 - `src/GLib/`, `src/GObject/`, `src/Gio/`, `src/Gdk/`, `src/Gtk/`, `src/Cairo/` (and
   `src/WebKit/`, `src/JavaScriptCore/`, compiled only with `--enable-gtk4-webkit`) — `ZEND_METHOD`
   implementations, one directory per GIR namespace, one file per class. Most of them are

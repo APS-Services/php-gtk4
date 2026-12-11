@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 494e1ddaab6fe532331fac116e32785e3f7504a7 */
+ * Stub hash: b891dcab414c23e1836eea2318969fe0eebaec45 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -1568,10 +1568,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkCssProvider___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_from_bytes, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, data, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_from_file, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, file, IS_STRING, 0)
 ZEND_END_ARG_INFO()
@@ -1584,16 +1580,20 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_f
 	ZEND_ARG_TYPE_INFO(0, resource_path, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_from_string, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_named, 0, 2, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, variant, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkCssProvider_to_string arginfo_class_Gtk4_GtkAlertDialog_get_detail
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_from_bytes, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, data, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_from_string, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, string, IS_STRING, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkCustomFilter___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, match_func, IS_CALLABLE, 1, "null")
@@ -9379,13 +9379,13 @@ ZEND_METHOD(Gtk4_GtkColumnViewRow, set_activatable);
 ZEND_METHOD(Gtk4_GtkColumnViewRow, set_focusable);
 ZEND_METHOD(Gtk4_GtkColumnViewRow, set_selectable);
 ZEND_METHOD(Gtk4_GtkCssProvider, __construct);
-ZEND_METHOD(Gtk4_GtkCssProvider, load_from_bytes);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_file);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_path);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_resource);
-ZEND_METHOD(Gtk4_GtkCssProvider, load_from_string);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_named);
 ZEND_METHOD(Gtk4_GtkCssProvider, to_string);
+ZEND_METHOD(Gtk4_GtkCssProvider, load_from_bytes);
+ZEND_METHOD(Gtk4_GtkCssProvider, load_from_string);
 ZEND_METHOD(Gtk4_GtkCustomFilter, __construct);
 ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func);
 ZEND_METHOD(Gtk4_GtkCustomSorter, __construct);
@@ -12024,13 +12024,13 @@ static const zend_function_entry class_Gtk4_GtkColumnViewRow_methods[] = {
 
 static const zend_function_entry class_Gtk4_GtkCssProvider_methods[] = {
 	ZEND_ME(Gtk4_GtkCssProvider, __construct, arginfo_class_Gtk4_GtkCssProvider___construct, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkCssProvider, load_from_bytes, arginfo_class_Gtk4_GtkCssProvider_load_from_bytes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_file, arginfo_class_Gtk4_GtkCssProvider_load_from_file, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_path, arginfo_class_Gtk4_GtkCssProvider_load_from_path, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_resource, arginfo_class_Gtk4_GtkCssProvider_load_from_resource, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkCssProvider, load_from_string, arginfo_class_Gtk4_GtkCssProvider_load_from_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_named, arginfo_class_Gtk4_GtkCssProvider_load_named, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, to_string, arginfo_class_Gtk4_GtkCssProvider_to_string, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkCssProvider, load_from_bytes, arginfo_class_Gtk4_GtkCssProvider_load_from_bytes, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkCssProvider, load_from_string, arginfo_class_Gtk4_GtkCssProvider_load_from_string, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
