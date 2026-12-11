@@ -11,11 +11,20 @@ namespace {
 // Where the model keeps its Callback for the teardown hook below.
 const char *const CREATE_FUNC_KEY = "php-gtk4-create-model-func";
 
+// The create func's user data: the Callback, and the tree it answers for (unowned: GTK frees this
+// when it finalizes that tree; nullptr while gtk_tree_list_model_new() is still running).
+struct TreeFunc {
+  Callback *cb;
+  GObject *tree;
+};
+
 // GtkTreeListModelCreateModelFunc trampoline: (GObject $item) -> ?GListModel. Null means "$item
-// is a leaf"; anything else that is not a GListModel is a TypeError through the boundary, and
-// the row stays a leaf.
+// is a leaf"; anything else that is not a GListModel is a TypeError through the boundary, and a
+// model built on the tree itself a ValueError (GTK would listen to it in a cycle, a SIGSEGV); the
+// row stays a leaf either way.
 GListModel *create_model_func(gpointer item, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
+  auto *tf = static_cast<TreeFunc *>(data);
+  Callback *cb = tf->cb;
   if (Z_ISUNDEF(cb->callable)) return nullptr;  // disarmed by request teardown
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
@@ -25,7 +34,10 @@ GListModel *create_model_func(gpointer item, gpointer data) {
   GListModel *children = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) != IS_NULL) {
     GObject *obj = Z_TYPE(retval) == IS_OBJECT ? unwrap(&retval, G_TYPE_LIST_MODEL) : nullptr;
-    if (obj != nullptr) {
+    if (obj != nullptr && tf->tree != nullptr && model_reaches(obj, tf->tree)) {
+      zend_value_error("%s(): the create function returned a model built on this tree", origin);
+      report_pending_exception(origin);
+    } else if (obj != nullptr) {
       children = G_LIST_MODEL(g_object_ref(obj));  // transfer full
     } else {
       if (EG(exception) == nullptr) {
@@ -41,8 +53,10 @@ GListModel *create_model_func(gpointer item, gpointer data) {
 
 // GDestroyNotify: GTK dropped the create func (the model was finalized).
 void create_model_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
+  auto *tf = static_cast<TreeFunc *>(data);
+  teardown_untrack_notified(tf->cb);
+  callback_free(tf->cb);
+  g_free(tf);
 }
 
 // teardown clear hook: the model keeps its create func to the grave, so release the callable
