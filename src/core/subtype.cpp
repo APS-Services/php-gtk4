@@ -169,9 +169,9 @@ void php_types_add(GType type, const std::string *name) {
 }
 
 // A vfunc_<name>() the PHP class declares that no slot answers - a typo, a slot GTK does not
-// route through the class struct for this widget, or a member the generator skipped (Gtk.Snapshot
-// is unbound, so vfunc_snapshot() is not a thing) - is otherwise ignored without a word: nothing
-// is installed and the method simply never runs. Say so once, when the class' GType is created.
+// route through the class struct for this widget, or a member the generator skipped
+// (gen/skip.txt) - is otherwise ignored without a word: nothing is installed and the method
+// simply never runs. Say so once, when the class' GType is created.
 void warn_about_unbound_vfuncs(zend_class_entry *ce, GType type) {
   zend_string *name = nullptr;
   void *ptr = nullptr;
