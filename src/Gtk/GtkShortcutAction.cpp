@@ -22,6 +22,27 @@ ZEND_METHOD(Gtk4_GtkShortcutAction, __construct) {
 }
 
 /**
+ * static Gtk4\GtkShortcutAction::parse_string(string $string): ?GtkShortcutAction
+ *
+ * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
+ * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
+ *
+ * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
+ * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
+ */
+ZEND_METHOD(Gtk4_GtkShortcutAction, parse_string) {
+  zend_string *string;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(string)
+  ZEND_PARSE_PARAMETERS_END();
+  if (!phpgtk::check_utf8(string, 1)) RETURN_THROWS();
+  if (phpgtk::shortcut_action_unnamed(ZSTR_VAL(string))) RETURN_NULL();
+  GObject *obj = G_OBJECT(gtk_shortcut_action_parse_string(ZSTR_VAL(string)));
+  wrap_new(obj, return_value);
+  if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
+}
+
+/**
  * Gtk4\GtkShortcutAction::to_string(): string
  *
  * Prints the given action into a human-readable string.
@@ -93,24 +114,4 @@ ZEND_METHOD(Gtk4_GtkShortcutAction, activate) {
       self, static_cast<GtkShortcutActionFlags>(flags), GTK_WIDGET(widget_o), args_v);
   if (args_v != nullptr) g_variant_unref(args_v);
   RETURN_BOOL(call_result);
-}
-
-/**
- * public static function parse_string(string $string): ?GtkShortcutAction
- * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
- * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
- *
- * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
- * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
- */
-ZEND_METHOD(Gtk4_GtkShortcutAction, parse_string) {
-  zend_string *string;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(string)
-  ZEND_PARSE_PARAMETERS_END();
-  if (!phpgtk::check_utf8(string, 1)) RETURN_THROWS();
-  if (phpgtk::shortcut_action_unnamed(ZSTR_VAL(string))) RETURN_NULL();
-  GObject *obj = G_OBJECT(gtk_shortcut_action_parse_string(ZSTR_VAL(string)));
-  wrap_new(obj, return_value);
-  if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
 }

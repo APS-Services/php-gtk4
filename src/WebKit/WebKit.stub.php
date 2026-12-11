@@ -1493,6 +1493,13 @@ final class WebKitNetworkSession extends GObject
     /** Requests downloading of the specified URI string. */
     public function download_uri(string $uri): WebKitDownload {}
 
+    /**
+     * Get the #WebKitCookieManager of $session.
+     *
+     * The manager keeps $session alive for as long as PHP holds it.
+     */
+    public function get_cookie_manager(): WebKitCookieManager {}
+
     /** Get whether Intelligent Tracking Prevention (ITP) is enabled or not. */
     public function get_itp_enabled(): bool {}
 
@@ -1544,13 +1551,6 @@ final class WebKitNetworkSession extends GObject
      * SECURITY.md.
      */
     public function set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void {}
-
-    /**
-     * Get the #WebKitCookieManager of $session.
-     *
-     * The manager keeps $session alive for as long as PHP holds it.
-     */
-    public function get_cookie_manager(): WebKitCookieManager {}
 }
 
 /**

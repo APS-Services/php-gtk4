@@ -132,6 +132,10 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   ...), which announces its own changes, `$removed` equal to `$added`, so only an unchanged range can be
   re-announced (a `GMenu` subclass that answers `vfunc_get_n_items()` itself announces real changes).
   A list view or menu shown over the model crashed on counts the model did not have.
+- `GTask::propagate_boolean()` returns `false` for a task whose result is `false`; it threw an `\Error`
+  ("no result and no error") instead. After `GTask::return_error_if_cancelled()` reported a
+  cancellation, `propagate_*()` throws it instead of a `LogicException` ("no result yet"), and a second
+  call is a `LogicException` instead of a GLib critical.
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without
