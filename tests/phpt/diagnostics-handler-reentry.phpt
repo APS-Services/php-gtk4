@@ -43,9 +43,27 @@ $button->emit('clicked');
 $point = strlen('a safe point');
 restore_error_handler();
 echo "handler ran $calls time(s)\n";
+
+// the same under `off`, which silences GLib, not php-gtk4: on stderr, not dropped and not looping
+ini_set('gtk4.diagnostics', 'off');
+$calls = 0;
+set_error_handler(function (int $severity, string $message) use ($button, &$calls): bool {
+    if (++$calls > 3) {
+        echo "the handler is fed its own report under off\n";
+        exit(1);
+    }
+    $button->emit('clicked');
+    return true;
+});
+$button->emit('clicked');
+$point = strlen('a safe point');
+restore_error_handler();
+echo "handler ran $calls time(s)\n";
 ?>
 --EXPECTF--
 %A(%s): Gtk-CRITICAL **: %s: gtk_editable_get_chars: assertion 'end_pos == -1 || end_pos >= start_pos' failed
+handler ran 1 time(s)
+%A** (process:%d): WARNING **: %s: php-gtk4: uncaught RuntimeException in 'clicked' handler: boom
 handler ran 1 time(s)
 %A** (process:%d): WARNING **: %s: php-gtk4: uncaught RuntimeException in 'clicked' handler: boom
 handler ran 1 time(s)

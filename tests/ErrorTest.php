@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GLib;
 use Gtk4\Gtk;
+use Gtk4\GtkEntry;
+use PhpGtk4\Tests\Subclass\ThrowingDestructObject;
 
 /** src/core/error: the C++/PHP exception boundary. */
 final class ErrorTest extends GtkTestCase
@@ -136,5 +139,96 @@ final class ErrorTest extends GtkTestCase
         });
         $w->set_title('x');  // reported twice; process must survive
         self::assertSame('x', $w->get_title());
+    }
+
+    /**
+     * A handle freed while a Throwable unwinds the frame of a main loop callback (a local of the
+     * function that threw) raised nothing itself: the Throwable stays the frame's and its catch
+     * runs. Its release took it to the exception boundary as a __destruct's, and the catch never ran.
+     */
+    public function testAHandleFreedWhileACallbackUnwindsLeavesItsThrowable(): void
+    {
+        $caught = null;
+        GLib::idle_add(function () use (&$caught): bool {
+            try {
+                (function (): void {
+                    $entry = new GtkEntry();
+                    throw new \RuntimeException("the frame's own, past {$entry->get_text()}");
+                })();
+            } catch (\RuntimeException $e) {
+                $caught = $e->getMessage();
+            }
+            return false;
+        });
+        while ($caught === null && GLib::main_context_iteration(false)) {
+            // until the callback ran
+        }
+        self::assertSame("the frame's own, past ", $caught);
+    }
+
+    /**
+     * A handle whose own __destruct throws, freed by a callback's deferred release inside a dispatch
+     * (the closure of an idle that already ended, released after the next callback ran): its Throwable
+     * goes to the boundary as the __destruct's. It counted as already in flight, stayed pending inside
+     * GLib and surfaced later from wherever PHP next returned - or, in Rethrow mode, kept the loop
+     * from ever quitting.
+     */
+    public function testAHandlesOwnDestructorThrowingInADeferredReleaseIsReported(): void
+    {
+        $handle = new ThrowingDestructObject();
+        // the closure holds the handle's last reference; false (a GObject has signals) ends the idle
+        GLib::idle_add(static fn(): bool => $handle->list_signals() === []);
+        unset($handle);
+        $ran = false;
+        GLib::idle_add(static function () use (&$ran): bool {
+            $ran = true;
+            return false;
+        });
+        $escaped = null;
+        $captured = $this->captureHandlerException(static function () use (&$ran, &$escaped): void {
+            try {
+                while (!$ran && GLib::main_context_iteration(false)) {
+                    // until the second idle ran
+                }
+            } catch (\RuntimeException $e) {
+                $escaped = $e->getMessage();
+            }
+        });
+        self::assertNull($escaped);
+        self::assertSame(['from __destruct', '__destruct', 0], $captured);
+    }
+
+    /**
+     * A handle whose __destruct throws, freed by PHP code inside a loop callback (an unset(), a local
+     * of a frame that unwinds): the Throwable propagates to that code's catch like any destructor's,
+     * chained onto the one in flight. The boundary took it away from the running frame.
+     */
+    public function testAHandlesOwnDestructorThrowingInPhpCodeReachesItsCatch(): void
+    {
+        $caught = [];
+        GLib::idle_add(static function () use (&$caught): bool {
+            try {
+                $handle = new ThrowingDestructObject();
+                unset($handle);
+            } catch (\RuntimeException $e) {
+                $caught[] = $e->getMessage();
+            }
+            try {
+                (static function (): void {
+                    $handle = new ThrowingDestructObject();
+                    throw new \LogicException("the frame's own", \count($handle->list_signals()));
+                })();
+            } catch (\RuntimeException $e) {
+                $caught[] = $e->getMessage() . ' <- ' . $e->getPrevious()?->getMessage();
+            }
+            return false;
+        });
+        $captured = $this->captureHandlerException(static function () use (&$caught): void {
+            while ($caught === [] && GLib::main_context_iteration(false)) {
+                // until the callback ran
+            }
+        });
+        self::assertNull($captured);
+        self::assertSame(['from __destruct', "from __destruct <- the frame's own"], $caught);
     }
 }
