@@ -143,9 +143,18 @@ bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, c
   return false;
 }
 
-// The same for a property write: a GtkShortcut's `action` or `arguments`.
+// The same for a property write: a GtkShortcut's `action` or `arguments`; and a wrapping list
+// model's `model` that would be the model itself or one built on it, which GTK followed forever
+// (model_reaches(), the setters' check in gen/gir/config.php).
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller) {
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_LIST_MODEL() macro expansion
+  if (G_IS_LIST_MODEL(obj) && g_strcmp0(spec->name, "model") == 0 && G_VALUE_HOLDS_OBJECT(value) &&
+      model_reaches(static_cast<GObject *>(g_value_get_object(value)), obj)) {
+    zend_value_error("%s: the model must not be this %s or a model built on it", caller,
+                     G_OBJECT_TYPE_NAME(obj));
+    return false;
+  }
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_SHORTCUT() macro expansion
   if (!GTK_IS_SHORTCUT(obj)) return true;
   GtkShortcut *shortcut = GTK_SHORTCUT(obj);

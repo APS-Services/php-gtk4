@@ -110,5 +110,13 @@ ZEND_METHOD(Gtk4_GTestDBus, stop) {
 ZEND_METHOD(Gtk4_GTestDBus, up) {
   ZEND_PARSE_PARAMETERS_NONE();
   GTestDBus *self = PHPGTK_SELF(GTestDBus, G_TYPE_TEST_DBUS);
+  const bool state_holds = phpgtk::test_dbus_daemon_found();
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): there is no dbus-daemon to start - put one on PATH or name it in G_TEST_DBUS_DAEMON",
+        ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   g_test_dbus_up(self);
 }

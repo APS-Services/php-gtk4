@@ -45,6 +45,8 @@ extern "C" {
 #include <cmath>
 #include <cstring>
 #include <type_traits>
+#include <unordered_set>
+#include <vector>
 
 extern zend_module_entry gtk4_module_entry;
 // NOLINTNEXTLINE(readability-identifier-naming) the name Zend's static-build glue expects
@@ -304,6 +306,75 @@ inline bool anchor_in_buffer(GtkTextChildAnchor *anchor, GtkTextBuffer *buffer) 
 inline bool has_boolean_property(GObject *object, const char *property) {
   GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(object), property);
   return spec != nullptr && spec->value_type == G_TYPE_BOOLEAN;
+}
+
+// Whether `model` is `self` or is built on it: through the `model` of the list models that wrap
+// another (a filter, sort or selection model) and the child models a GtkTreeListModel made for its
+// expanded rows, which GTK listens to as well. As `self`'s own model, GTK followed the cycle
+// forever (a hang, or a SIGSEGV through a tree's rows). Each model is looked at once.
+inline bool model_reaches(GObject *model, GObject *self) {
+  std::vector<GObject *> todo;  // each holds a reference
+  std::unordered_set<GObject *> seen;
+  auto visit = [&](GObject *reffed) {
+    if (seen.insert(reffed).second) {
+      todo.push_back(reffed);
+    } else {
+      g_object_unref(reffed);
+    }
+  };
+  if (model != nullptr) visit(G_OBJECT(g_object_ref(model)));
+  bool found = false;
+  while (!todo.empty()) {
+    GObject *at = todo.back();
+    todo.pop_back();
+    found = found || at == self;
+    if (!found) {
+      GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(at), "model");
+      if (spec != nullptr && (spec->flags & G_PARAM_READABLE) != 0 &&
+          g_type_is_a(spec->value_type, G_TYPE_LIST_MODEL) == TRUE) {
+        GObject *inner = nullptr;
+        g_object_get(at, "model", &inner, nullptr);  // transfer full
+        if (inner != nullptr) visit(inner);
+      }
+      // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_TREE_LIST_MODEL() expansion
+      if (GTK_IS_TREE_LIST_MODEL(at)) {
+        const guint n = g_list_model_get_n_items(G_LIST_MODEL(at));
+        for (guint i = 0; i < n; i++) {
+          GtkTreeListRow *row = gtk_tree_list_model_get_row(GTK_TREE_LIST_MODEL(at), i);  // full
+          if (row == nullptr) continue;
+          GListModel *children = gtk_tree_list_row_get_children(row);  // transfer none
+          if (children != nullptr) visit(G_OBJECT(g_object_ref(children)));
+          g_object_unref(row);
+        }
+      }
+    }
+    g_object_unref(at);
+  }
+  return found;
+}
+
+// Whether g_test_dbus_up() finds the dbus-daemon it spawns (G_TEST_DBUS_DAEMON, else the one on
+// PATH): it asserts the spawn worked and ended the process where there is none (Windows).
+inline bool test_dbus_daemon_found() {
+  const char *daemon = g_getenv("G_TEST_DBUS_DAEMON");
+  gchar *path = g_find_program_in_path(daemon != nullptr ? daemon : "dbus-daemon");
+  const bool found = path != nullptr;
+  g_free(path);
+  return found;
+}
+
+// Whether `accessible` is `self` or has it as an accessible ancestor: as `self`'s accessible
+// parent, GTK walked the cycle forever.
+inline bool accessible_reaches(GtkAccessible *accessible, GtkAccessible *self) {
+  GtkAccessible *at = accessible != nullptr ? GTK_ACCESSIBLE(g_object_ref(accessible)) : nullptr;
+  while (at != nullptr && at != self) {
+    GtkAccessible *parent = gtk_accessible_get_accessible_parent(at);  // transfer full
+    g_object_unref(at);
+    at = parent;
+  }
+  if (at == nullptr) return false;
+  g_object_unref(at);
+  return true;
 }
 
 // A flags value must be a combination of the type's own bits: GLib otherwise rejects the

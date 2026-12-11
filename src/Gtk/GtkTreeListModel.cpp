@@ -18,11 +18,21 @@ namespace {
 // Where the model keeps its Callback for the teardown hook below.
 const char *const CREATE_FUNC_KEY = "php-gtk4-create-model-func";
 
+// The create func's user data: the Callback, and the tree it answers for (unowned: GTK frees this
+// when it finalizes that tree; nullptr while gtk_tree_list_model_new() is still running).
+struct TreeFunc {
+  Callback *cb;
+  GObject *tree;
+};
+
 // GtkTreeListModelCreateModelFunc trampoline: (GObject $item) -> ?GListModel. Null means "$item
-// is a leaf"; anything else that is not a GListModel is a TypeError through the boundary, and
-// the row stays a leaf.
+// is a leaf"; anything else that is not a GListModel is a TypeError through the boundary, and a
+// model built on the tree itself a ValueError (GTK would listen to it in a cycle, a SIGSEGV); the
+// row stays a leaf either way.
 GListModel *create_model_func(gpointer item, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
+  auto *tf = static_cast<TreeFunc *>(data);
+  Callback *cb = tf->cb;
+  GObject *tree = tf->tree;                     // the call may free tf with cb, like cb below
   if (Z_ISUNDEF(cb->callable)) return nullptr;  // disarmed by request teardown
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
@@ -32,7 +42,10 @@ GListModel *create_model_func(gpointer item, gpointer data) {
   GListModel *children = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) != IS_NULL) {
     GObject *obj = Z_TYPE(retval) == IS_OBJECT ? unwrap(&retval, G_TYPE_LIST_MODEL) : nullptr;
-    if (obj != nullptr) {
+    if (obj != nullptr && tree != nullptr && model_reaches(obj, tree)) {
+      zend_value_error("%s(): the create function returned a model built on this tree", origin);
+      report_pending_exception(origin);
+    } else if (obj != nullptr) {
       children = G_LIST_MODEL(g_object_ref(obj));  // transfer full
     } else {
       if (EG(exception) == nullptr) {
@@ -48,8 +61,10 @@ GListModel *create_model_func(gpointer item, gpointer data) {
 
 // GDestroyNotify: GTK dropped the create func (the model was finalized).
 void create_model_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
+  auto *tf = static_cast<TreeFunc *>(data);
+  teardown_untrack_notified(tf->cb);
+  callback_free(tf->cb);
+  g_free(tf);
 }
 
 // teardown clear hook: the model keeps its create func to the grave, so release the callable
@@ -169,9 +184,12 @@ ZEND_METHOD(Gtk4_GtkTreeListModel, __construct) {
   if (root_o == nullptr) RETURN_THROWS();
   g_object_ref(root_o);  // transfer full
   Callback *cb = callback_new(&fci.function_name, "GtkTreeListModel::__construct");
+  auto *tf = g_new0(TreeFunc, 1);
+  tf->cb = cb;
   GtkTreeListModel *model = gtk_tree_list_model_new(
       G_LIST_MODEL(root_o), passthrough ? TRUE : FALSE, autoexpand ? TRUE : FALSE,
-      create_model_func, cb, create_model_func_free);
+      create_model_func, tf, create_model_func_free);
+  tf->tree = G_OBJECT(model);
   g_object_set_data(G_OBJECT(model), CREATE_FUNC_KEY, cb);
   teardown_track_notified(cb, G_OBJECT(model), create_model_func_clear);
   attach_new(object_from_zval(ZEND_THIS), G_OBJECT(model));
