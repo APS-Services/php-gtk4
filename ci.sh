@@ -531,6 +531,15 @@ stage_build() {
     fi
     build_variant gtk4.so "${args[@]}"
     write_compile_commands
+    # config.m4's hardening has to reach the module (release.yml publishes this file). This checks the
+    # result, full RELRO and the stack protector: where the compiler's defaults lack them (Debian's gcc
+    # both, tests.yml's newer-gtk; Arch's BIND_NOW) a flag lost on the way fails here. Ubuntu's gcc
+    # sets both itself. _FORTIFY_SOURCE leaves too few traces to check.
+    local elf
+    elf=$(readelf -dlW --dyn-syms gtk4.so) || fail "readelf gtk4.so"
+    if ! grep -q GNU_RELRO <<<"$elf" || ! grep -q BIND_NOW <<<"$elf"; then
+        fail "gtk4.so has no full RELRO (-Wl,-z,relro,-z,now, config.m4)"; fi
+    grep -q __stack_chk_fail <<<"$elf" || fail "gtk4.so has no stack protector (-fstack-protector-strong, config.m4)"
 }
 
 # ---------------------------------------------------------------- asan

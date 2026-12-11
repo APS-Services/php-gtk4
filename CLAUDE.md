@@ -82,6 +82,10 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
   included. `bin/clean-build` removes this checkout's own build products only; `ci.sh` and
   `buildall.sh` use it before they reconfigure (`CleanBuildTest`). Variants
   (sanitize/coverage) rebuild in place and copy `modules/gtk4.so` to `gtk4-asan.so` / `gtk4-cov.so`.
+- Every other build is hardened by `config.m4` itself (`-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3`,
+  2 on a compiler older than GCC 12/Clang 9, `-Wl,-z,relro,-z,now`), not by the compiler's defaults; the
+  `build` stage fails when `gtk4.so` lacks full RELRO or the stack protector (`readelf`). Linux only: MSVC's
+  defaults cover Windows.
 - **Version source of truth = `VERSION`** (repo root, one line, `X.Y.Z` or `X.Y.Z-dev`). Never edit
   `PHP_GTK4_VERSION` (`src/php_gtk4.h`) or `const VERSION` (`src/gtk4.stub.php`) by hand — they are
   mirrors written by `./ci.sh --only=version --fix`, checked by the `version` stage, again by
@@ -459,10 +463,12 @@ the installed php-src copy — and exits non-zero when anything is behind.
 
 ## CI
 
-Five workflows plus one reusable recipe: `.github/workflows/cpp-lint.yml`,
-`php-qa.yml`, `tests.yml`, `windows.yml`, `release.yml`, and `windows-build.yml` (`workflow_call`,
-the single Windows build recipe both `windows.yml` and `release.yml` use).
-**They run on pull requests only** — `release.yml`'s own `verify` re-runs `./ci.sh` on `main`, so a
+Six workflows plus one reusable recipe: `.github/workflows/cpp-lint.yml`,
+`php-qa.yml`, `tests.yml`, `windows.yml`, `release.yml`, `gtk-drift.yml`, and `windows-build.yml`
+(`workflow_call`, the single Windows build recipe both `windows.yml` and `release.yml` use);
+`copilot-code-review.yml` (`workflow_dispatch` only) is the runner setup for Copilot's reviews, no CI.
+**They run on pull requests only** (plus the weekly `schedule` of `windows.yml` and `gtk-drift.yml`) —
+`release.yml`'s own `verify` re-runs `./ci.sh` on `main`, so a
 `push: [main]` trigger elsewhere validated the same commit a second and third time (docs/RELEASING.md
 "Gating"). `cpp-lint.yml` is the exception: it keeps `push: [main]` because a run reads its own branch's
 caches and the default branch's, so linting main is what keeps every PR's clang-tidy cache warm. A
@@ -493,7 +499,10 @@ parts: `tests` (build, load, the whole PHPUnit suite, phpt) and `sanitizers` (`-
 `dbus-run-session`). It catches what the floor cannot: an API a later GTK or GIR deprecates (a deprecated
 member goes to `gen/skip.txt`), the `GskTextNode::get_color()` workaround for GTK 4.16 to 4.21, which the
 floor never takes, and the GL switch `ci.sh` and `tests/run.sh` pick per GTK (`GDK_DEBUG=gl-disable` on
-4.14, `GDK_DISABLE=gl` from 4.16, which warns about the old one on stderr). Not a required check. The apt
+4.14, `GDK_DISABLE=gl` from 4.16, which warns about the old one on stderr). Not a required check.
+`gtk-drift.yml` runs the `tests` part weekly (and on a change to itself) on the newest stable GTK, in an
+`archlinux` container with Arch's PHP: a new GTK minor turns it red before most distributions ship it. Not
+a required check either. The apt
 package lists must mirror `config.m4`'s pkg-config modules (plus `gir1.2-gtk-4.0` where the `gen` stage
 runs).
 (4) `windows.yml`: the 8.5/8.6 × NTS/ZTS matrix calling `windows-build.yml` — `windows-2022`

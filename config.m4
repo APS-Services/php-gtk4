@@ -92,6 +92,37 @@ if test "$PHP_GTK4" != "no"; then
     GTK4_CXXFLAGS="$GTK4_CXXFLAGS -O0 -g --coverage"
     GTK4_SHARED_LIBADD="--coverage $GTK4_SHARED_LIBADD"
   fi
+  dnl Hardening set here, not left to the compiler's defaults, which differ per distribution (Debian's
+  dnl gcc adds no stack protector and no BIND_NOW). -U first: a distribution's compiler may predefine
+  dnl _FORTIFY_SOURCE. Not in the sanitizer and coverage variants, which are never shipped:
+  dnl _FORTIFY_SOURCE needs optimization (coverage is -O0; so is a debug PHP's phpize, where it does
+  dnl nothing), and its __*_chk replacements bypass ASan's interceptors.
+  dnl ci.sh's build stage fails when the module lacks full RELRO or the stack protector.
+  if test "$PHP_GTK4_SANITIZE" = "no" && test "$PHP_GTK4_COVERAGE" = "no"; then
+    dnl The highest level the compiler and glibc take without a warning: level 3 needs GCC 12+ or
+    dnl Clang 9+, and glibc warns in every file on an older one (GCC 11 is supported).
+    AC_MSG_CHECKING([for the _FORTIFY_SOURCE level])
+    dnl The trial goes last, as the module's own flags do (after CPPFLAGS and CXXFLAGS), so an
+    dnl inherited -D_FORTIFY_SOURCE=0 is overridden here too instead of failing as a redefinition.
+    AC_LANG_PUSH([C++])
+    gtk4_save_CXXFLAGS=$CXXFLAGS
+    gtk4_save_CPPFLAGS=$CPPFLAGS
+    CXXFLAGS="$CXXFLAGS -Werror"
+    for gtk4_fortify in 3 2 none; do
+      test "$gtk4_fortify" = none && break
+      CPPFLAGS="$gtk4_save_CPPFLAGS -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=$gtk4_fortify"
+      AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <cstdio>]])], [break])
+    done
+    CXXFLAGS=$gtk4_save_CXXFLAGS
+    CPPFLAGS=$gtk4_save_CPPFLAGS
+    AC_LANG_POP([C++])
+    AC_MSG_RESULT([$gtk4_fortify])
+    GTK4_CXXFLAGS="$GTK4_CXXFLAGS -fstack-protector-strong"
+    if test "$gtk4_fortify" != none; then
+      GTK4_CXXFLAGS="$GTK4_CXXFLAGS -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=$gtk4_fortify"
+    fi
+    GTK4_SHARED_LIBADD="-Wl,-z,relro,-z,now $GTK4_SHARED_LIBADD"
+  fi
 
   PHP_SUBST([GTK4_SHARED_LIBADD])
 
