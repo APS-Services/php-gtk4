@@ -10205,6 +10205,9 @@ class GtkShortcutTrigger extends GObject
      *
      * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
      * deeper, and a long enough string overflowed the stack.
+     *
+     * A string with no key in it (`''`, `'<Control>'`) answers null like any other string that names
+     * no trigger: GTK parses it as an accelerator without a key, a trigger that can never fire.
      */
     public static function parse_string(string $string): ?GtkShortcutTrigger {}
 }
