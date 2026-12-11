@@ -1791,16 +1791,16 @@ class GMenuModel extends GObject
     /**
      * Queries the item at position $item_index in $model for the attribute specified by $attribute.
      *
-     * Generated but for the index check: GLib reads the item array unguarded, so an index outside
-     * the model ends the process instead of raising. See the prelude.
+     * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+     * items the answering implementation stores ends the process instead of raising. See the prelude.
      */
     public function get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed {}
 
     /**
      * Queries the item at position $item_index in $model for the link specified by $link.
      *
-     * Generated but for the index check: GLib reads the item array unguarded, so an index outside
-     * the model ends the process instead of raising. See the prelude.
+     * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+     * items the answering implementation stores ends the process instead of raising. See the prelude.
      */
     public function get_item_link(int $item_index, string $link): ?GMenuModel {}
 

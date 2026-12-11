@@ -405,6 +405,19 @@ bool is_php_type(GType type) {
   return php_type_name(type) != nullptr;
 }
 
+// Walks up to the type that added `iface` (its parent does not implement it).
+bool php_implements(GType type, GType iface) {
+  if (g_type_is_a(type, iface) == FALSE) return false;
+  while (g_type_is_a(g_type_parent(type), iface) == TRUE) type = g_type_parent(type);
+  return is_php_type(type);
+}
+
+// Compares the get_n_items slot with the nearest native class' own.
+bool php_counts_menu(GObject *menu) {
+  const auto *native = static_cast<const GMenuModelClass *>(subtype_native_class(menu));
+  return G_MENU_MODEL_GET_CLASS(menu)->get_n_items != native->get_n_items;
+}
+
 // The PHP class' GType, registered on first use with its PHP ancestors (parents first).
 GType subtype_for_class(zend_class_entry *ce) {
   if (ce->type != ZEND_USER_CLASS) return 0;
