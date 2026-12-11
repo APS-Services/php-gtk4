@@ -32,7 +32,8 @@
   `./ci.sh --only=gen` runs and checks) reads the installed GIR files (`gir1.2-gtk-4.0`), takes
   `allowlist.txt` (+ parents, and the enums kept signatures use), and writes per GIR namespace
   `src/<Ns>/<Ns>.stub.php` and one `src/<Ns>/<Class>.cpp` per class, `src/gen_minit.inc` (the
-  registration block, parents first), `src/gen_prototypes.h` + `src/gen_arginfo.h`, an
+  registration block, parents first), `src/gen_prototypes.h` + `src/gen_arginfo.h`,
+  `src/gen_emit_guards.h` (`EMIT_GUARDS` from `gir/config.php`: what `emit()` refuses), an
   `examples/<Class>.php` skeleton for every class that has none yet (never overwritten) plus
   `examples/generated-sections.inc`, and `report.md` here (every skipped member with its reason).
   `--out=gen/out` previews the same into a scratch directory. Output is clang-formatted (`CLANG_FORMAT`,

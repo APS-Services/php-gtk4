@@ -2069,6 +2069,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `gen_minit.inc`
 - `gen_prototypes.h`
 - `gen_get_types.inc`
+- `gen_emit_guards.h`
 - `gen_arginfo.h`
 - `examples/generated-sections.inc`
 - `tests/Generated/GtkAboutDialogSmokeTest.php`

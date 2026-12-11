@@ -765,7 +765,9 @@ trait EmitsClasses
             }
             array_push($released, ...$own);
         }
-        foreach (ARG_PRECONDITIONS[$f->cid] ?? [] as $i => [$argNum, $predicate, $wording]) {
+        // a native vfunc_<slot>()'s cid (klass-><slot>) is the same in every class with that slot
+        $preconditionKey = str_starts_with($f->cid, 'klass->') ? $n->qname() . '.' . $f->name : $f->cid;
+        foreach (ARG_PRECONDITIONS[$preconditionKey] ?? [] as $i => [$argNum, $predicate, $wording]) {
             // a named bool rather than `if (!(a || b))`: clang-tidy would rewrite the latter
             $lines[] = "  const bool precondition_$i = $predicate;";
             $lines[] = "  if (!precondition_$i) {";

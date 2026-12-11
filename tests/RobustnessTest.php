@@ -596,7 +596,7 @@ final class RobustnessTest extends GtkTestCase
         try {
             $target->emit($signal, ...$valid);   // what a script may mean: survived, or refused
         } catch (\LogicException $e) {
-            // refused by emit_rules (src/core/gsignal.cpp); a TypeError or ValueError here is a
+            // refused by EMIT_GUARDS (gen/gir/config.php); a TypeError or ValueError here is a
             // value the sweep got wrong or one the marshaller cannot convert, and fails the case
             self::assertStringStartsWith('emit(): ', $e->getMessage(), 'refused by something else');
         }

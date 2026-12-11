@@ -71,6 +71,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- Contributor tooling: the signals `emit()` refuses, and the arguments it checks for a class handler, are a
+  table in `gen/gir/config.php` (`EMIT_GUARDS`) the generator turns into `src/gen_emit_guards.h`, instead of
+  rules written into `src/core/gsignal.cpp`. A rule naming a signal or argument GIR does not have stops the
+  generator. What `emit()` refuses is unchanged.
+
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
   The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds
@@ -102,6 +107,11 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- `parent::vfunc_get_item_link()` and `parent::vfunc_get_item_attribute_value()` from a `GMenu` subclass, and
+  `parent::vfunc_insert_text()` from a `GtkEntryBuffer` subclass, throw a `ValueError` for an item index
+  outside the menu or a position past the end of the text. They read past the menu's items or the text
+  and ended the process; the public methods check the index (`GMenuModel`) or clamp the position
+  (`GtkEntryBuffer`).
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

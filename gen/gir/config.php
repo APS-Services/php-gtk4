@@ -488,8 +488,11 @@ const NEEDS_DISPLAY = [
  * `<C identifier>` -> a list of [argument number, the C predicate that has to hold, the
  * ValueError's wording]. The predicate sees every parsed parameter by its name (a `zend_long`,
  * a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`) and `self`.
- * Every line retired an entry from tests/robustness-criticals.txt; GTK's own assertion, which the
- * pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors.
+ * Every C function's line retired an entry from tests/robustness-criticals.txt; GTK's own
+ * assertion, which the pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors. A
+ * native `vfunc_<slot>()` (what `parent::` chains to) is keyed `<Ns>.<Type>.vfunc_<slot>` and also
+ * sees `klass`, the native class struct: it calls the slot directly, past the bounds the public
+ * method's C function checks or clamps, so its line guards an unchecked read, not an assertion.
  */
 const ARG_PRECONDITIONS = [
     // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
@@ -700,6 +703,20 @@ const ARG_PRECONDITIONS = [
         'is not the name of a mark in this buffer']],
     'gtk_text_view_set_gutter' => [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',
         'must be one of the four border windows (Left, Right, Top, Bottom)']],
+    // GMenu's slots index its item array unchecked: past the end the link query read beyond it
+    // (SIGSEGV) and the attribute query reached g_assert_not_reached() (an abort). The public
+    // methods check the index (gen/overrides/Gio.MenuModel.cpp); the native slots did not.
+    'Gio.MenuModel.vfunc_get_item_link' => [[1,
+        'item_index >= 0 && klass->get_n_items != nullptr && item_index < klass->get_n_items(self)',
+        'must be the index of an item of the menu']],
+    'Gio.MenuModel.vfunc_get_item_attribute_value' => [[1,
+        'item_index >= 0 && klass->get_n_items != nullptr && item_index < klass->get_n_items(self)',
+        'must be the index of an item of the menu']],
+    // gtk_entry_buffer_insert_text() clamps the position to the length; the native slot inserted
+    // at a position past the end of its text (SIGSEGV)
+    'Gtk.EntryBuffer.vfunc_insert_text' => [[1,
+        'klass->get_length != nullptr && position <= klass->get_length(self)',
+        'must be a position in the text, from 0 to its length']],
 ];
 
 /**
@@ -806,6 +823,86 @@ const PARAM_DOMAINS = [
     'gtk_spin_button_set_alignment.xalign' => [0.0, 1.0],
     'gtk_text_set_alignment.xalign' => [0.0, 1.0],
 
+];
+
+/**
+ * Signals `emit()` refuses, or whose arguments it checks, before GTK sees them: their class
+ * handlers crash, abort or complain when a script emits them as it likes (RobustnessTest's signal
+ * sweep found them). `<owner GType>::<signal>` -> a list of rules, where the owner is the type that
+ * defines the signal (a subclass's signal of the same name is not caught). The generator writes
+ * them to src/gen_emit_guards.h, which src/core/gsignal.cpp runs; each rule is one of
+ *
+ * - `['run-by', 'GTK'|'WebKit', <what runs it>]`: never emitted by hand - GTK emits it itself while
+ *   it changes the state the handler then asserts, which the methods named do. A LogicException
+ *   "<owner>::<signal> is run by GTK (<what runs it>), not emitted", also from `activate()`.
+ * - `['needs', <C predicate over `obj`>, <wording>]`: the state the handler needs the widget in.
+ *   A LogicException "<owner>::<signal> needs the widget <wording>", also from `activate()`.
+ * - `[<emit()'s argument number> | list of them, <C predicate over `obj` and `arg`>, <wording>]`:
+ *   an argument the handler trusts its emitter with, where GTK's own emitters only ever pass what
+ *   fits. `arg` is the converted `const GValue *` (#2 is the signal's first parameter); a ValueError
+ *   numbered as emit()'s argument, `%s` in the wording is the instance's class. A signal's argument
+ *   rules run in argument order, a rule with several numbers once per argument.
+ */
+const EMIT_ITER_CURRENT = ['g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr',
+    'must be an iterator made since the buffer\'s last change (a change makes every iterator stale)'];
+const EMIT_ITER_OF_BUFFER = ['text_iter_buffer(arg) == GTK_TEXT_BUFFER(obj)',
+    'must be an iterator of this GtkTextBuffer'];
+const EMIT_REALIZED = ['needs', 'gtk_widget_get_realized(GTK_WIDGET(obj)) != FALSE', 'realized (in a shown window)'];
+const EMIT_TRACKED_SEQUENCE = [2,
+    'gtk_gesture_handles_sequence(GTK_GESTURE(obj), static_cast<GdkEventSequence *>(g_value_get_boxed(arg))) != FALSE',
+    'must be a sequence this %s tracks (only input starts one)'];
+const EMIT_GUARDS = [
+    // map on an unrealized widget and unrealize on a mapped one aborted; unrealize on a window,
+    // show on a popover, window-added or startup on an application never started crashed
+    'GtkWidget::realize' => [['run-by', 'GTK', 'realize()']],
+    'GtkWidget::unrealize' => [['run-by', 'GTK', 'unrealize()']],
+    'GtkWidget::map' => [['run-by', 'GTK', 'set_visible() in a shown window']],
+    'GtkWidget::unmap' => [['run-by', 'GTK', 'set_visible() in a shown window']],
+    'GtkWidget::show' => [['run-by', 'GTK', 'set_visible()']],
+    'GtkWidget::hide' => [['run-by', 'GTK', 'set_visible()']],
+    'GtkApplication::window-added' => [['run-by', 'GTK', 'add_window()']],
+    'GtkApplication::window-removed' => [['run-by', 'GTK', 'remove_window()']],
+    'GApplication::startup' => [['run-by', 'GTK', 'register(), run()']],
+    'GApplication::shutdown' => [['run-by', 'GTK', 'run()']],
+    // WebKit's handler ends the chooser and drops its reference to the request: a second
+    // finished, after the page's chooser has gone, unrefs what is no longer an object
+    'WebKitColorChooserRequest::finished' => [['run-by', 'WebKit', 'finish(), cancel()']],
+    // keybinding signals: move-focus forwards to get_root(); GtkPopover passes the window's focus
+    // widget on unchecked; GtkPaned finds no realized panes otherwise (an abort), and the emoji
+    // chooser of GtkText and GtkTextView crashed on an unrealized widget
+    'GtkWidget::move-focus' => [['needs', 'gtk_widget_get_root(GTK_WIDGET(obj)) != nullptr', 'in a window']],
+    'GtkPopover::activate-default' => [['needs',
+        'GTK_IS_WINDOW(gtk_widget_get_root(GTK_WIDGET(obj))) != FALSE'
+        . ' && gtk_window_get_focus(GTK_WINDOW(gtk_widget_get_root(GTK_WIDGET(obj)))) != nullptr',
+        'in a window that has a focused widget']],
+    'GtkPaned::cycle-handle-focus' => [EMIT_REALIZED],
+    'GtkText::insert-emoji' => [EMIT_REALIZED],
+    'GtkTextView::insert-emoji' => [EMIT_REALIZED],
+    // GtkTextBuffer's handlers edit through their iterators: another buffer's was a SIGSEGV
+    // (delete-range edited that buffer), a stale one a GTK warning
+    'GtkTextBuffer::insert-text' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::insert-paintable' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::insert-child-anchor' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::delete-range' => [[[2, 3], ...EMIT_ITER_CURRENT], [[2, 3], ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::mark-set' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::apply-tag' => [[[3, 4], ...EMIT_ITER_CURRENT], [[3, 4], ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::remove-tag' => [[[3, 4], ...EMIT_ITER_CURRENT], [[3, 4], ...EMIT_ITER_OF_BUFFER]],
+    // switch-page looked the child up and used the miss (SIGSEGV)
+    'GtkNotebook::switch-page' => [[2, 'g_value_get_object(arg) != nullptr'
+        . ' && gtk_notebook_page_num(GTK_NOTEBOOK(obj), GTK_WIDGET(g_value_get_object(arg))) != -1',
+        'must be a page of this GtkNotebook']],
+    // any other step is "code should not be reached", an abort
+    'GtkFlowBox::move-cursor' => [[2, 'g_value_get_enum(arg) == GTK_MOVEMENT_VISUAL_POSITIONS'
+        . ' || g_value_get_enum(arg) == GTK_MOVEMENT_DISPLAY_LINES || g_value_get_enum(arg) == GTK_MOVEMENT_PAGES'
+        . ' || g_value_get_enum(arg) == GTK_MOVEMENT_BUFFER_ENDS',
+        'must be a step GtkFlowBox handles (VISUAL_POSITIONS, DISPLAY_LINES, PAGES or BUFFER_ENDS)']],
+    // GTK emits a gesture's sequence signals only for a sequence it tracks:
+    // GtkGestureLongPress::update read the point of an untracked one uninitialised
+    'GtkGesture::begin' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::update' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::end' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::cancel' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::sequence-state-changed' => [EMIT_TRACKED_SEQUENCE],
 ];
 
 const NS_GIR = 'http://www.gtk.org/introspection/core/1.0';

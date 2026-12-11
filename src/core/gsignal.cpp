@@ -1,6 +1,7 @@
 #include "gsignal.h"
 #include "error.h"
 #include "diagnostics.h"
+#include "gen_emit_guards.h"
 #include "globals.h"
 #include "marshal.h"
 #include "object.h"
@@ -204,201 +205,41 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
   return true;
 }
 
-// Arguments a class handler trusts its emitter with, where GTK's own emitters only ever pass
-// what fits: a current iterator of the buffer the signal is on (GtkTextBuffer's handlers edit
-// through it: another buffer's iterator was a SIGSEGV, a stale one a GTK warning), a page of the
-// notebook (switch-page looked the child up and used the miss), a step GtkFlowBox::move-cursor
-// handles (any other is an abort), a sequence the gesture tracks (GtkGesture's
-// begin/update/end/cancel/sequence-state-changed: GtkGestureLongPress::update read the point of an
-// untracked one uninitialised). False with a ValueError pending, numbered as emit()'s argument.
+// Whether `guard` is a rule on the signal `query` names.
+bool guards(const EmitGuard &guard, const GSignalQuery &query) {
+  return g_strcmp0(g_type_name(query.itype), guard.owner) == 0 &&
+         g_strcmp0(query.signal_name, guard.signal) == 0;
+}
+
+// The argument rules of emit_guards (gen_emit_guards.h) on the signal `query`, over the converted
+// `params`. False with a ValueError pending, numbered as emit()'s argument.
 bool arguments_fit_handler(GObject *obj, const GSignalQuery &query, const GValue *params) {
-  const bool text_buffer = g_type_is_a(G_OBJECT_TYPE(obj), GTK_TYPE_TEXT_BUFFER) != FALSE;
-  for (guint i = 0; i < query.n_params && text_buffer; i++) {
-    if (G_VALUE_TYPE(&params[i]) != GTK_TYPE_TEXT_ITER) continue;
-    const auto *iter = static_cast<const GtkTextIter *>(g_value_get_boxed(&params[i]));
-    GtkTextBuffer *owner = nullptr;
-    if (iter != nullptr) {
-      const QuietProbe quiet;  // a stale iterator: GTK warns and answers NULL, refused below
-      owner = gtk_text_iter_get_buffer(iter);
-    }
-    if (iter != nullptr && owner == nullptr) {
-      zend_argument_value_error(i + 2,
-                                "must be an iterator made since the buffer's last change "
-                                "(a change makes every iterator stale)");
-      return false;
-    }
-    if (owner != GTK_TEXT_BUFFER(obj)) {
-      zend_argument_value_error(i + 2, "must be an iterator of this GtkTextBuffer");
-      return false;
-    }
-  }
-  if (query.itype == GTK_TYPE_NOTEBOOK && g_strcmp0(query.signal_name, "switch-page") == 0) {
-    auto *child = static_cast<GtkWidget *>(g_value_get_object(&params[0]));
-    if (child == nullptr || gtk_notebook_page_num(GTK_NOTEBOOK(obj), child) == -1) {
-      zend_argument_value_error(2, "must be a page of this GtkNotebook");
-      return false;
-    }
-  }
-  if (query.itype == GTK_TYPE_GESTURE && query.n_params > 0 &&
-      (query.param_types[0] & ~G_SIGNAL_TYPE_STATIC_SCOPE) == GDK_TYPE_EVENT_SEQUENCE) {
-    auto *sequence = static_cast<GdkEventSequence *>(g_value_get_boxed(&params[0]));
-    if (gtk_gesture_handles_sequence(GTK_GESTURE(obj), sequence) == FALSE) {
-      zend_argument_value_error(2, "must be a sequence this %s tracks (only input starts one)",
-                                G_OBJECT_TYPE_NAME(obj));
-      return false;
-    }
-  }
-  if (query.itype == GTK_TYPE_FLOW_BOX && g_strcmp0(query.signal_name, "move-cursor") == 0) {
-    switch (g_value_get_enum(&params[0])) {
-      case GTK_MOVEMENT_VISUAL_POSITIONS:
-      case GTK_MOVEMENT_DISPLAY_LINES:
-      case GTK_MOVEMENT_PAGES:
-      case GTK_MOVEMENT_BUFFER_ENDS:
-        break;
-      default:
-        zend_argument_value_error(2,
-                                  "must be a step GtkFlowBox handles (VISUAL_POSITIONS, "
-                                  "DISPLAY_LINES, PAGES or BUFFER_ENDS)");
-        return false;
-    }
-  }
-  return true;
-}
-
-// Signals emit() refuses, found by RobustnessTest's signal sweep: their class handlers crash,
-// abort or complain when a script emits them. Keyed on the class that owns the signal, so a
-// subclass signal of the same name is not caught.
-enum class EmitNeeds : std::uint8_t {
-  Gtk,       // never emitted by hand: GTK emits it itself while it changes the state the handler
-             // then asserts, which the methods in `hint` do
-  Root,      // the widget in a window: the handler forwards to get_root()
-  Focus,     // a focused widget in the widget's window: GtkPopover passes it on unchecked
-  Realized,  // the widget realized, in a shown window (GtkPaned finds no realized panes otherwise)
-  WebKit,    // like Gtk, for a WebKit signal: WebKit emits it itself, from the methods in `hint`
-};
-struct EmitRule {
-  GType (*owner)();
-  const char *signal;
-  EmitNeeds needs;
-  const char *hint;
-};
-// WebKit's types by name: nothing outside src/WebKit/ may include a WebKit header, and a build
-// without WebKit answers 0, which no signal's owner is.
-GType webkit_color_chooser_request_type() {
-  return g_type_from_name("WebKitColorChooserRequest");
-}
-
-constexpr EmitRule emit_rules[] = {
-    {.owner = gtk_widget_get_type,
-     .signal = "realize",
-     .needs = EmitNeeds::Gtk,
-     .hint = "realize()"},
-    {.owner = gtk_widget_get_type,
-     .signal = "unrealize",
-     .needs = EmitNeeds::Gtk,
-     .hint = "unrealize()"},
-    {.owner = gtk_widget_get_type,
-     .signal = "map",
-     .needs = EmitNeeds::Gtk,
-     .hint = "set_visible() in a shown window"},
-    {.owner = gtk_widget_get_type,
-     .signal = "unmap",
-     .needs = EmitNeeds::Gtk,
-     .hint = "set_visible() in a shown window"},
-    {.owner = gtk_widget_get_type,
-     .signal = "show",
-     .needs = EmitNeeds::Gtk,
-     .hint = "set_visible()"},
-    {.owner = gtk_widget_get_type,
-     .signal = "hide",
-     .needs = EmitNeeds::Gtk,
-     .hint = "set_visible()"},
-    {.owner = gtk_application_get_type,
-     .signal = "window-added",
-     .needs = EmitNeeds::Gtk,
-     .hint = "add_window()"},
-    {.owner = gtk_application_get_type,
-     .signal = "window-removed",
-     .needs = EmitNeeds::Gtk,
-     .hint = "remove_window()"},
-    {.owner = g_application_get_type,
-     .signal = "startup",
-     .needs = EmitNeeds::Gtk,
-     .hint = "register(), run()"},
-    {.owner = g_application_get_type,
-     .signal = "shutdown",
-     .needs = EmitNeeds::Gtk,
-     .hint = "run()"},
-    {.owner = gtk_widget_get_type,
-     .signal = "move-focus",
-     .needs = EmitNeeds::Root,
-     .hint = nullptr},
-    {.owner = gtk_popover_get_type,
-     .signal = "activate-default",
-     .needs = EmitNeeds::Focus,
-     .hint = nullptr},
-    {.owner = gtk_paned_get_type,
-     .signal = "cycle-handle-focus",
-     .needs = EmitNeeds::Realized,
-     .hint = nullptr},
-    {.owner = gtk_text_get_type,
-     .signal = "insert-emoji",
-     .needs = EmitNeeds::Realized,
-     .hint = nullptr},
-    {.owner = gtk_text_view_get_type,
-     .signal = "insert-emoji",
-     .needs = EmitNeeds::Realized,
-     .hint = nullptr},
-    // WebKit's handler ends the chooser and drops its reference to the request: a second
-    // finished, after the page's chooser has gone, unrefs what is no longer an object
-    {.owner = webkit_color_chooser_request_type,
-     .signal = "finished",
-     .needs = EmitNeeds::WebKit,
-     .hint = "finish(), cancel()"},
-};
-
-// What `needs` asks of the widget `obj` that it lacks, or nullptr (Gtk/WebKit: nothing PHP can
-// meet).
-const char *unmet_need(GObject *obj, EmitNeeds needs) {
-  switch (needs) {
-    case EmitNeeds::Gtk:
-    case EmitNeeds::WebKit:
-      return nullptr;
-    case EmitNeeds::Root:
-      return gtk_widget_get_root(GTK_WIDGET(obj)) == nullptr ? "in a window" : nullptr;
-    case EmitNeeds::Focus: {
-      GtkRoot *root = gtk_widget_get_root(GTK_WIDGET(obj));
-      // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WINDOW() macro expansion
-      if (!GTK_IS_WINDOW(root) || gtk_window_get_focus(GTK_WINDOW(root)) == nullptr) {
-        return "in a window that has a focused widget";
-      }
-      return nullptr;
-    }
-    case EmitNeeds::Realized:
-      return gtk_widget_get_realized(GTK_WIDGET(obj)) == FALSE ? "realized (in a shown window)"
-                                                               : nullptr;
-  }
-  return nullptr;
+  const auto *misfit = std::ranges::find_if(emit_guards, [&](const EmitGuard &guard) {
+    return guard.arg != 0 && guards(guard, query) && !guard.fits(obj, &params[guard.arg - 2]);
+  });
+  if (misfit == std::ranges::end(emit_guards)) return true;
+  zend_argument_value_error(misfit->arg, misfit->text, G_OBJECT_TYPE_NAME(obj));
+  return false;
 }
 }  // namespace
 
-// Throws (naming `caller`) and answers false when `query` is a signal emit_rules refuses here.
+// Throws (naming `caller`) and answers false when emit_guards (gen_emit_guards.h) refuses the
+// signal `query` here: one GTK or WebKit runs itself, or a widget not in the state its handler
+// needs.
 bool emit_allowed(GObject *obj, const GSignalQuery &query, const char *caller) {
-  const auto *rule = std::ranges::find_if(emit_rules, [&query](const EmitRule &r) {
-    return query.itype == r.owner() && g_strcmp0(query.signal_name, r.signal) == 0;
+  const auto *refusal = std::ranges::find_if(emit_guards, [&](const EmitGuard &guard) {
+    return guard.arg == 0 && guards(guard, query) &&
+           (guard.run_by != nullptr || !guard.fits(obj, nullptr));
   });
-  if (rule == std::ranges::end(emit_rules)) return true;
-  const char *owner = g_type_name(query.itype);
-  if (rule->needs == EmitNeeds::Gtk || rule->needs == EmitNeeds::WebKit) {
+  if (refusal == std::ranges::end(emit_guards)) return true;
+  if (refusal->run_by != nullptr) {
     zend_throw_exception_ex(spl_ce_LogicException, 0, "%s: %s::%s is run by %s (%s), not emitted",
-                            caller, owner, query.signal_name,
-                            rule->needs == EmitNeeds::Gtk ? "GTK" : "WebKit", rule->hint);
-    return false;
+                            caller, refusal->owner, refusal->signal, refusal->run_by,
+                            refusal->text);
+  } else {
+    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s: %s::%s needs the widget %s", caller,
+                            refusal->owner, refusal->signal, refusal->text);
   }
-  const char *needed = unmet_need(obj, rule->needs);
-  if (needed == nullptr) return true;
-  zend_throw_exception_ex(spl_ce_LogicException, 0, "%s: %s::%s needs the widget %s", caller, owner,
-                          query.signal_name, needed);
   return false;
 }
 

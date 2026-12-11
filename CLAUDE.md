@@ -687,7 +687,7 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   in the stub with `/** @implementation-alias Gtk4\<Interface>::m */` — gen_stub emits a
   `ZEND_MALIAS`, no per-class C++. `G_TYPE_POINTER` is unsupported on purpose.
 - `gen/` — `gir.php` (the GIR generator: per-namespace stubs, `src/<Ns>/<Class>.cpp`, `gen_minit.inc`,
-  `gen_minit_defs.inc`, `gen_prototypes.h`, vfunc thunks, smoke tests, example skeletons,
+  `gen_minit_defs.inc`, `gen_prototypes.h`, `gen_emit_guards.h`, vfunc thunks, smoke tests, example skeletons,
   `report.md`, the map's status column via `map-status.php`, and `docs/INVENTORY.md` - every
   registered class by namespace with a link to its upstream documentation, `gen/gir/inventory.php`)
   with its inputs `allowlist.txt`, `handwritten.txt`, `skip.txt`, `ctor-props.txt`, `smoke-skip.txt`
@@ -743,7 +743,9 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   whose `clicked` needs a realized widget). It refuses with a `LogicException` what ended the process
   when emitted by hand: the signals GTK runs itself while it changes state (`realize`, `map`, `show`,
   `window-added`, `startup`, ...) and keybinding signals outside the state their handlers need -
-  `emit_rules` in `src/core/gsignal.cpp`, filled from what RobustnessTest's signal sweep found.
+  `EMIT_GUARDS` in `gen/gir/config.php` (generated into `src/gen_emit_guards.h`, run by
+  `src/core/gsignal.cpp`), filled from what RobustnessTest's signal sweep found; it also checks the
+  arguments a class handler trusts (an iterator of this buffer, a page of this notebook).
 - Actions: `GSimpleAction` + `GtkApplication::add_action()`; GVariant parameters/states are plain
   PHP values (a `Gtk4\GVariant` handle where the inferred type would be wrong; a `state` property
   write converts to the action's state type like `set_state()` does).
