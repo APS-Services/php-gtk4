@@ -103,6 +103,34 @@ final class CallableCycleTest extends GtkTestCase
         self::assertNull($kept);
     }
 
+    /**
+     * The same when the collector frees the parent first: the child handle that holds it as owner
+     * (get_first_child()) goes with it, and its own `destroy` handler, garbage too, must not run
+     * when the parent's dispose destroys the child (found in review).
+     */
+    public function testADestroyHandlerOfACollectedChildDoesNotRun(): void
+    {
+        $ran = 0;
+        $kept = null;
+        $box = new GtkBox(GtkOrientation::Vertical, 0);
+        $box->append(new GtkButton());
+        $child = $box->get_first_child();
+        self::assertInstanceOf(GtkButton::class, $child);
+        $child->connect('destroy', static function () use ($child, &$ran, &$kept): void {
+            $ran++;
+            $kept = $child;
+        });
+        $gone = [\WeakReference::create($box), \WeakReference::create($child)];
+        unset($child, $box);
+
+        gc_collect_cycles();
+
+        self::assertNull($gone[0]->get());
+        self::assertNull($gone[1]->get());
+        self::assertSame(0, $ran);
+        self::assertNull($kept);
+    }
+
     /** A handler disconnected, or a draw func replaced, is no longer the object's to report. */
     public function testAReplacedCallbackAndADisconnectedHandlerAreLetGo(): void
     {
