@@ -22,10 +22,12 @@ ZEND_METHOD(Gtk4_GtkTreeListModel, __construct) {
   // busy while it runs: the root, the one model GTK may iterate for it before the tree exists
   // (autoexpand); the tree and the child models are refused because they feed it
   Callback *cb = callback_new(&fci.function_name, "GtkTreeListModel::__construct", root_o);
-  GtkTreeListModel *model =
-      gtk_tree_list_model_new(G_LIST_MODEL(root_o), passthrough ? TRUE : FALSE,
-                              autoexpand ? TRUE : FALSE, create_model_func, cb,
-                              create_model_func_free);
+  auto *tf = g_new0(TreeFunc, 1);
+  tf->cb = cb;
+  GtkTreeListModel *model = gtk_tree_list_model_new(
+      G_LIST_MODEL(root_o), passthrough ? TRUE : FALSE, autoexpand ? TRUE : FALSE,
+      create_model_func, tf, create_model_func_free);
+  tf->tree = G_OBJECT(model);
   g_object_set_data(G_OBJECT(model), CREATE_FUNC_KEY, cb);
   teardown_track_notified(cb, G_OBJECT(model), create_model_func_clear);
   attach_new(object_from_zval(ZEND_THIS), G_OBJECT(model));
