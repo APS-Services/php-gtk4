@@ -298,7 +298,9 @@ zend_object *create_object(zend_class_entry *ce) {
 // in turn name each other: `seen` stops the walk where it comes round. When the collector frees
 // `o`, every dependent is garbage of the same collection (each holds a reference to `o`): its
 // callables go before anything is detached, as in free_obj(), so the dispose that follows (the
-// parent's destroys the child) runs no handler that is garbage itself.
+// parent's destroys the child) runs no handler that is garbage itself. Releasing a callable can
+// release the last reference to a dependent (one GTK does not hold, a stack's pages): each is
+// kept for the walk and let go at its end, where its own free_obj() finds nothing left to do.
 void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen,
                        bool collected) {
   seen.insert(o);
@@ -306,13 +308,19 @@ void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &
   if (it == GTK4_G(dependents).end()) return;
   std::vector<Object *> dependents;  // a copy: detach() runs GTK code that may change it
   for (Object *dep : it->second) {
-    if (dep->obj != nullptr && !seen.contains(&dep->std)) dependents.push_back(dep);
+    if (dep->obj != nullptr && !seen.contains(&dep->std)) {
+      dependents.push_back(dep);
+      if (collected) GC_ADDREF(&dep->std);
+    }
   }
   for (Object *dep : dependents) {
-    if (seen.contains(&dep->std)) continue;  // reached through an earlier sibling meanwhile
-    if (collected && dep->toggled) teardown_drop_callables_of(dep->obj);
-    detach_dependents(&dep->std, seen, collected);
-    detach(dep);
+    // not when reached through an earlier sibling meanwhile
+    if (!seen.contains(&dep->std)) {
+      if (collected && dep->toggled) teardown_drop_callables_of(dep->obj);
+      detach_dependents(&dep->std, seen, collected);
+      detach(dep);
+    }
+    if (collected && GC_DELREF(&dep->std) == 0) zend_objects_store_del(&dep->std);
   }
 }
 
