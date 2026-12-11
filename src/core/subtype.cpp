@@ -206,10 +206,12 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
   }
   const std::string method = property_accessor("get_", pspec->name);
   zval zself;
-  zend_function *fn =
-      EG(exception) == nullptr ? property_accessor_of(obj, method, pspec, &zself) : nullptr;
+  zend_function *fn = property_accessor_of(obj, method, pspec, &zself);
   if (fn == nullptr) return;
   const zend_class_entry *ce = Z_OBJCE(zself);  // the origin string is built only on an exception
+  // a throw on its way out is parked for the call, as in a vfunc thunk: GTK asking while PHP
+  // unwinds still gets the object's answer, not the type's zero
+  const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
@@ -225,6 +227,7 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
   zval_ptr_dtor(&zself);
   if (EG(exception) != nullptr)
     report_pending_exception((std::string(ZSTR_VAL(ce->name)) + "::" + method).c_str());
+  put_back_exception(set_aside);
 }
 
 // GObjectClass.set_property for the same properties: the PHP setter of the same name gets the
@@ -236,10 +239,10 @@ void iface_set_property(GObject *obj, guint /*id*/, const GValue *value, GParamS
   }
   const std::string method = property_accessor("set_", pspec->name);
   zval zself;
-  zend_function *fn =
-      EG(exception) == nullptr ? property_accessor_of(obj, method, pspec, &zself) : nullptr;
+  zend_function *fn = property_accessor_of(obj, method, pspec, &zself);
   if (fn == nullptr) return;
   const zend_class_entry *ce = Z_OBJCE(zself);  // the origin string is built only on an exception
+  const SetAsideException set_aside = set_aside_exception();  // as in iface_get_property()
   zval arg;
   to_php(value, &arg);
   zval ret;
@@ -250,6 +253,7 @@ void iface_set_property(GObject *obj, guint /*id*/, const GValue *value, GParamS
   zval_ptr_dtor(&zself);
   if (EG(exception) != nullptr)
     report_pending_exception((std::string(ZSTR_VAL(ce->name)) + "::" + method).c_str());
+  put_back_exception(set_aside);
 }
 
 // class_init: the properties of every interface the PHP class adds (GAction's name/state/...,

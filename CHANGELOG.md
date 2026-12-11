@@ -167,76 +167,12 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   the length as points.
 - `parent::vfunc_insert_text()` from a `GtkEntryBuffer` subclass throws a `ValueError` for a position past the
   end of the text. It inserted past the text and ended the process; the public method clamps the position.
-- `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
-  another GTK or clang-format than the generated files were made with, and clang-tidy without the
-  WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without
-  clang-format skips instead of ending `ci.sh` without a message, the compiler warning gate builds in the C
-  locale (a localized gcc no longer slips past it), and `gen/gir.php` refuses to write unformatted C++ when
-  it finds no clang-format. `cpp-lint.yml` pins clang-format 20 for the generator gate too.
-- A widget can no longer be put inside itself or inside one of its own descendants:
-  `$box->append($box)`, `$window->set_child($window)`, `$button->child = $button`, `$a->set_parent($b)` with
-  `$b` inside `$a` and the same through every other container method throw a `LogicException`, and a
-  `GtkBuilder` document that does it (a window naming itself as its `child`, two buttons as each other's
-  `child`) is a `ValueError` from `add_from_string()` and its siblings. GTK hung or ended the process on each.
-- A `catch` inside a signal handler or main loop callback catches what its `try` threw also when a GTK object
-  is freed on the way (a local of the function that threw): the release took the exception for one its
-  `__destruct` threw, so it was reported as uncaught and the `catch` never ran.
-- With `G_DEBUG=fatal-criticals` or `fatal-warnings` set, GLib's message is printed before GLib ends the
-  process; it ended with a bare `Trace/breakpoint trap`. `docs/INSTALL.md` says what the variable does here.
-- `gtk4.diagnostics=off` no longer drops an exception that a signal handler or callback threw and nothing
-  caught: `off` silences GLib's messages, and php-gtk4's own reports (an uncaught handler exception, a handler
-  that is no longer callable, ...) stay `E_WARNING`s.
-- A GLib critical under `gtk4.diagnostics=fatal` inside a signal handler or main loop callback ends the script
-  the way `exit()` does, after its `Fatal error`: the loops quit and unwind instead of being jumped over, so
-  the shutdown functions find them stopped. The exit status is still 255; as after `exit()`, destructors
-  run too.
-- CSS nested more than 256 levels deep (`calc(calc(...))`, blocks inside blocks) is a `ValueError` from
-  `GtkCssProvider::load_from_string()` and `load_from_bytes()`, and so is a render node file nested that
-  deep from `GskRenderNode::deserialize()`: GTK's parser recursed once per level and deep enough text ended
-  the process. Brackets inside strings, comments and `url()` do not count. `load_from_bytes()` and
-  `deserialize()` also refuse data ending in an incomplete UTF-8 character, which made GTK read past the
-  end and never return. Stylesheets GTK reads itself (`load_from_path()`, `@import`) and nesting GTK builds
-  from CSS variables are not covered; `SECURITY.md` says what that means for untrusted stylesheets.
-
-- A signal handler or callback that captures the object it is installed on
-  (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
-  ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from
-  an owner (a web view's find controller, a session's cookie manager) and objects GLib's worker threads
-  release. A `destroy` handler of a widget collected this way does not run: it went with the widget.
-- `GtkShortcutTrigger::parse_string()` answers `null` for a string without a key (`''`, `'<Control>'`), as for
-  any other string that names no trigger. It answered a `GtkKeyvalTrigger` with keyval 0, which never fires.
-- `WebKitNetworkSession::get_itp_summary()` and `WebKitWebsiteDataManager::get_itp_summary()` throw a
-  `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
-  process aborted over the question, and every ephemeral session of the application silently lost its
-  cookies and storage.
-- A `GtkLabel` that held a selection (`select_region()`) gives the display's primary selection up when it
-  goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
-  the next thing to take the selection (another label, a web view copying text) crashed the process, at a
-  point far from the label.
-- `GtkSnapshot` calls in an order that made GTK end the process now throw a `LogicException`: a `pop()` or
-  `restore()` without its `push_*()` or `save()` (a blend, mask or cross-fade takes two `pop()`s), and any
-  call after `to_node()`/`to_paintable()`. A `pop()` across an unrestored `save()`, and the other way round,
-  which GTK only warned about, is refused the same way. In `vfunc_snapshot()` (and a paintable's
-  `snapshot()`) PHP may pop only what it pushed there and may not finish the snapshot, and the same holds
-  while `snapshot_child()`, `GdkPaintable::snapshot()` or a `parent::vfunc_snapshot()` draws into one (a
-  draw func that captured it); GTK's own snapshot kept past its frame refuses every call. A finished
-  snapshot passed to `snapshot_child()` or `GdkPaintable::snapshot()` is a `LogicException` too, a PHP
-  subclass of `GdkSnapshot` a `TypeError`.
-  A blend whose two images are both empty, which GTK also ended the process over, now gives a blend node.
-- An unsigned 64-bit value above `PHP_INT_MAX` where PHP declares an `int` (a `guint64`, `gulong` or `gsize`
-  return, property or signal argument) throws an `OverflowException` instead of arriving as a negative int,
-  which a write of the same type then refused; `var_dump()` shows its digits. A GVariant `t` above it, which
-  crosses as `mixed`, becomes a float (as PHP turns any int that overflows; D-Bus services use `UINT64_MAX`
-  for "unlimited"), and a dictionary key its digits. An int for an enum has to be a value the enum declares
-  (`ValueError`), whether it is passed to `emit()`, written to a property, or returned from a `vfunc_*()` or
-  a signal handler: `99` reached GTK as it was and `2**32 + 1` became `1`. Flags a PHP class answers GTK with
-  (`get_flags()` of a `GdkPaintable` written in PHP) have to stay within the type's bits. A GVariant type
-  string with a null byte (`"s\0junk"`, which GLib read as `s`) is refused like any other string with one.
-  A `vfunc_*()` or interface getter declared `function &()` answers GTK with its value: an interface
-  property read through it was `null`. A finite float beyond the C `float` range still becomes ±INF where a
-  parameter or property is a `float`, as it always did.
-- `GtkShortcutTrigger::parse_string()` answers `null` for a string without a key (`''`, `'<Control>'`), as for
-  any other string that names no trigger. It answered a `GtkKeyvalTrigger` with keyval 0, which never fires.
+- An object exported on D-Bus whose method handler throws before it answers, or returns without answering
+  and keeps no reference to the invocation (with a warning), now replies `org.freedesktop.DBus.Error.Failed`
+  at once; the caller used to wait for its timeout, and the invocation leaked. The properties of a GTK
+  interface a PHP class implements (`GtkOrientable`'s `orientation`) reach the PHP getter and setter even
+  while a throw is on its way out, as the vfuncs do; GTK used to read the type's zero then, and the write was
+  lost.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an
