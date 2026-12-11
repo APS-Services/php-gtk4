@@ -83,6 +83,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   config is gone and `./update-deps.sh` only reports what Renovate cannot see, the Windows PHP devel
   packs and the vendored `gen/gen_stub.php`. The Windows GTK rebuild reads gvsbuild's recipe at a pinned
   commit and installs meson and ninja with pip's hash checking.
+- php-gtk4 is CLI only, and now enforces it: under any SAPI but `cli` and `phpdbg` (FPM, Apache, CGI, the
+  built-in web server) the module loads inactive, with a startup warning and no classes or constants,
+  instead of putting GLib's log writer and GTK into a server process. It does not fail to load, which would
+  stop a server that has the extension enabled for every SAPI from starting.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.
@@ -113,6 +117,18 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   `$b` inside `$a` and the same through every other container method throw a `LogicException`, and a
   `GtkBuilder` document that does it (a window naming itself as its `child`, two buttons as each other's
   `child`) is a `ValueError` from `add_from_string()` and its siblings. GTK hung or ended the process on each.
+- A `catch` inside a signal handler or main loop callback catches what its `try` threw also when a GTK object
+  is freed on the way (a local of the function that threw): the release took the exception for one its
+  `__destruct` threw, so it was reported as uncaught and the `catch` never ran.
+- With `G_DEBUG=fatal-criticals` or `fatal-warnings` set, GLib's message is printed before GLib ends the
+  process; it ended with a bare `Trace/breakpoint trap`. `docs/INSTALL.md` says what the variable does here.
+- `gtk4.diagnostics=off` no longer drops an exception that a signal handler or callback threw and nothing
+  caught: `off` silences GLib's messages, and php-gtk4's own reports (an uncaught handler exception, a handler
+  that is no longer callable, ...) stay `E_WARNING`s.
+- A GLib critical under `gtk4.diagnostics=fatal` inside a signal handler or main loop callback ends the script
+  the way `exit()` does, after its `Fatal error`: the loops quit and unwind instead of being jumped over, so
+  the shutdown functions find them stopped. The exit status is still 255; as after `exit()`, destructors
+  run too.
 - A signal handler or callback that captures the object it is installed on
   (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
   ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from
