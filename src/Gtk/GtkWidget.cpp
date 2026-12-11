@@ -4,7 +4,6 @@
 #include "core/object.h"
 #include "core/enums.h"
 #include "core/collections.h"
-#include "core/variant.h"
 #include "core/boxed.h"
 #include "core/subtype.h"
 #include "core/error.h"

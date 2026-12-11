@@ -242,7 +242,8 @@ only as true as the code behind it, and every new element is checked against the
   concrete implementation that can come back is bound — `wrap()` answers with the nearest
   registered *class*, so an unbound one silently yields a value that does not implement it. Fix
   that by adding the class to `gen/allowlist.txt`, never by weakening the signature.
-  `TypeDeclarationTest` calls every arg-less getter and compares.
+  `TypeDeclarationTest` calls every arg-less getter, and every getter whose arguments it can
+  supply, and compares.
 - **Convert at the boundary, do not coerce.** Anything crossing PHP → C goes through the shared
   checks in `src/php_gtk4.h` — `check_utf8` (no NUL, valid UTF-8; not for `GBytes`, which is
   binary, nor for a `filename`, which is bytes), `check_range<T>` (a `zend_long` is 64-bit and
@@ -442,7 +443,8 @@ ZTS builds are supported: all per-request state is in the module globals (`src/c
 process-wide statics allowed. GTK itself stays single-threaded (`assert_gui_thread()`); CI builds
 and tests NTS and ZTS on both platforms. Coverage has a floor
 (`COVERAGE_MIN_LINES`, default 80). `RobustnessTest` calls every method with garbage arguments;
-`TypeDeclarationTest` calls every arg-less getter and asserts the value matches the declared
+`TypeDeclarationTest` calls every arg-less getter (and every `get_`/`is_`/`has_` whose arguments
+are null, false, an enum case or a `GtkInstances` instance) and asserts the value matches the declared
 type (PHP never verifies an internal function's return type, so a wrong declaration is
 invisible: `get_delegate(): ?GtkEditable` once answered with a bare `GtkWidget` because
 the concrete class was unbound — bind the class, never weaken the signature);

@@ -72,6 +72,14 @@ const TYPE_MACROS = [
     'WebKit.NetworkProxySettings' => ['WEBKIT_TYPE_NETWORK_NETWORK_PROXY_SETTINGS', 'WEBKIT_NETWORK_PROXY_SETTINGS'],
 ];
 
+/** The header a GType macro is defined in, where it is not one GTK's headers bring (Header). */
+const TYPE_MACRO_HEADERS = [
+    'cairo.Surface' => '<cairo-gobject.h>',
+    'cairo.Context' => '<cairo-gobject.h>',
+    'Gsk.RoundedRect' => '"Gsk/GskRoundedRectType.h"',
+    'Pango.Rectangle' => '"Pango/PangoRectangleType.h"',
+];
+
 /**
  * Boxed records whose GIR lists fields the C header keeps private (an opaque struct): no field
  * properties, no constructor from fields - methods only.

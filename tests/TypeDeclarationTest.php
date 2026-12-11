@@ -25,6 +25,38 @@ use ReflectionNamedType;
  */
 final class TypeDeclarationTest extends GtkTestCase
 {
+    /**
+     * What GTK refuses with a CRITICAL in testGettersWithSuppliableArgumentsReturnWhatTheyDeclare():
+     * an argument of the right type that does not belong - a widget that is no child of the
+     * container, an iterator of another buffer, GtkUnit::None, a text window without a gutter.
+     * Each is a guard the binding lacks (docs/TODO.md; CHILD_PARAMS and ARG_PRECONDITIONS in
+     * gen/gir/config.php are where they go), pinned here per class so that a new one fails the
+     * sweep and a fixed one has to be taken out (expectsGtkCritical() asserts both ways).
+     */
+    private const array UNGUARDED = [
+        \Gtk4\GtkFixed::class => ['gtk_fixed_get_child_position', 'gtk_fixed_get_child_transform'],
+        \Gtk4\GtkNotebook::class => [
+            'gtk_notebook_get_menu_label',
+            'gtk_notebook_get_tab_detachable',
+            'gtk_notebook_get_tab_reorderable',
+        ],
+        \Gtk4\GtkOverlay::class => [
+            'gtk_layout_manager_get_layout_child',
+            'gtk_overlay_layout_child_get_clip_overlay',
+            'gtk_overlay_layout_child_get_measure',
+        ],
+        \Gtk4\GtkPageSetup::class => ['Unsupported unit'],
+        \Gtk4\GtkPaperSize::class => ['Unsupported unit'],
+        \Gtk4\GtkPrintSettings::class => ['Unsupported unit'],
+        \Gtk4\GtkTextBuffer::class => ['gtk_text_buffer_get_slice', 'gtk_text_buffer_get_text'],
+        \Gtk4\GtkTextIter::class => ['_gtk_text_btree_get_text'],
+        \Gtk4\GtkTextView::class => [
+            'gtk_text_view_get_gutter',
+            'gtk_text_view_get_iter_location',
+            'gtk_text_view_get_line_yrange',
+        ],
+    ];
+
     /** Releases the owners {@see GtkInstances} pinned for the handles it handed out. */
     protected function tearDown(): void
     {
@@ -65,50 +97,125 @@ final class TypeDeclarationTest extends GtkTestCase
             );
         }
 
-        $checked = 0;
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if (!$this->isSafeGetter($method, $class)) {
-                continue;
+            if ($this->isSafeGetter($method, $class) && $method->getNumberOfParameters() === 0) {
+                $this->assertAnswersAsDeclared($object, $method, []);
             }
-            $declared = $method->getReturnType();
-            if (!$declared instanceof ReflectionNamedType || $declared->getName() === 'void') {
-                continue;
-            }
-            try {
-                $value = $method->invoke($object);
-            } catch (\Throwable) {
-                continue;   // refusing to answer is fine; answering with the wrong type is not
-            }
-            $checked++;
-            // Reachability check for GtkInstances::UNREACHABLE: that list says which classes no
-            // test can produce an instance of, and a getter handing one out is the proof that a
-            // reason has gone stale (a later wave binding GtkWidget::get_settings() would make
-            // GtkStyleProviderObject reachable, say). The claims are prose; this is the check.
-            if (is_object($value)) {
-                self::assertArrayNotHasKey(
-                    $value::class,
-                    GtkInstances::UNREACHABLE,
-                    sprintf('%s::%s() hands out a class GtkInstances calls unreachable', $class, $method->getName()),
-                );
-            }
-            self::assertTrue(
-                $this->satisfies($value, $declared),
-                sprintf(
-                    '%s::%s() declares %s%s but returned %s',
-                    $class,
-                    $method->getName(),
-                    $declared->allowsNull() && $declared->getName() !== 'mixed' ? '?' : '',
-                    $declared->getName(),
-                    get_debug_type($value),
-                ),
-            );
         }
         // The finding is the assertion inside the loop. There is nothing true left to assert
         // here - a class whose getters all refuse to answer checks nothing and is not wrong to -
         // so count the pass rather than dress a tautology up as an assertion (the hostile sweep
         // in RobustnessTest ends the same way).
         $this->addToAssertionCount(1);
-        unset($checked);
+    }
+
+    /**
+     * The `get_*`/`is_*`/`has_*` methods the sweep above leaves out because they take arguments,
+     * wherever every argument is one this test can supply without inventing a meaning: null where
+     * null is allowed, false, an enum's first case, or an instance {@see GtkInstances} builds. GIR
+     * is wrong about nullability often enough that gen/gir/config.php keeps NULLABLE_RETURNS by
+     * hand, and a getter with an argument was a promise nothing checked.
+     *
+     * @param class-string $class
+     */
+    #[DataProvider('instantiableClasses')]
+    public function testGettersWithSuppliableArgumentsReturnWhatTheyDeclare(string $class): void
+    {
+        $reflection = new ReflectionClass($class);
+        $object = $this->construct($reflection);
+        if ($object === null) {
+            self::markTestSkipped("$class has no instance this test can build");
+        }
+        foreach (self::UNGUARDED[$class] ?? [] as $critical) {
+            $this->expectsGtkCritical($critical);
+        }
+        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            if (
+                !$this->isSafeGetter($method, $class) || $method->getNumberOfParameters() === 0
+                || preg_match('/^(get|is|has)_/', $method->getName()) !== 1
+            ) {
+                continue;
+            }
+            $arguments = $this->suppliableArguments($method);
+            if ($arguments !== null) {
+                $this->assertAnswersAsDeclared($object, $method, $arguments);
+            }
+        }
+        $this->addToAssertionCount(1);   // as above: the findings are the assertions in the loop
+    }
+
+    /** @param list<mixed> $arguments */
+    private function assertAnswersAsDeclared(object $object, ReflectionMethod $method, array $arguments): void
+    {
+        $declared = $method->getReturnType();
+        if (!$declared instanceof ReflectionNamedType || $declared->getName() === 'void') {
+            return;
+        }
+        try {
+            $value = $method->invokeArgs($object, $arguments);
+        } catch (\Throwable) {
+            return;   // refusing to answer is fine; answering with the wrong type is not
+        }
+        $class = $method->getDeclaringClass()->getName();
+        // Reachability check for GtkInstances::UNREACHABLE: that list says which classes no
+        // test can produce an instance of, and a getter handing one out is the proof that a
+        // reason has gone stale (a later wave binding GtkWidget::get_settings() would make
+        // GtkStyleProviderObject reachable, say). The claims are prose; this is the check.
+        if (is_object($value)) {
+            self::assertArrayNotHasKey(
+                $value::class,
+                GtkInstances::UNREACHABLE,
+                sprintf('%s::%s() hands out a class GtkInstances calls unreachable', $class, $method->getName()),
+            );
+        }
+        self::assertTrue(
+            $this->satisfies($value, $declared),
+            sprintf(
+                '%s::%s() declares %s%s but returned %s',
+                $class,
+                $method->getName(),
+                $declared->allowsNull() && $declared->getName() !== 'mixed' ? '?' : '',
+                $declared->getName(),
+                get_debug_type($value),
+            ),
+        );
+    }
+
+    /**
+     * The required arguments of $method, where each is one that means nothing in particular:
+     * null where allowed, false, an enum's first case, an instance {@see GtkInstances} builds.
+     * Null when one is not (a number or a string would be an index or a name the object lacks).
+     *
+     * @return list<mixed>|null
+     */
+    private function suppliableArguments(ReflectionMethod $method): ?array
+    {
+        $arguments = [];
+        foreach ($method->getParameters() as $parameter) {
+            if ($parameter->isOptional()) {
+                break;
+            }
+            $type = $parameter->getType();
+            if (!$type instanceof ReflectionNamedType) {
+                return null;
+            }
+            if ($type->allowsNull()) {
+                $arguments[] = null;
+                continue;
+            }
+            $name = $type->getName();
+            $argument = match (true) {
+                $name === 'bool' => false,
+                enum_exists($name) => (new ReflectionEnum($name)->getCases()[0] ?? null)?->getValue(),
+                class_exists($name) => GtkInstances::make($name),
+                default => null,
+            };
+            if ($argument === null) {
+                return null;
+            }
+            $arguments[] = $argument;
+        }
+        return $arguments;
     }
 
     /**
@@ -158,32 +265,35 @@ final class TypeDeclarationTest extends GtkTestCase
 
     /**
      * A method that promises an interface must return something implementing it. wrap() answers
-     * with the nearest registered class, so an unbound implementation silently breaks the
-     * promise - which is why the concrete class has to be in gen/allowlist.txt.
+     * with the nearest registered class, or with the interface's generated `*Object` fallback, so
+     * an interface no registered class implements is a promise no value can keep - which is why
+     * the concrete class has to be in gen/allowlist.txt. Checked per declaring method.
      */
     public function testEveryInterfaceReturnTypeIsSatisfiable(): void
     {
-        $interfaces = [];
-        foreach (new ReflectionExtension('gtk4')->getClasses() as $class) {
-            if ($class->isInterface()) {
-                $interfaces[$class->getName()] = true;
+        $classes = new ReflectionExtension('gtk4')->getClasses();
+        $implemented = [];
+        foreach ($classes as $class) {
+            if (!$class->isInterface()) {
+                $implemented += array_fill_keys($class->getInterfaceNames(), true);
             }
         }
-        self::assertNotSame([], $interfaces);
-
-        $declaring = 0;
-        foreach (new ReflectionExtension('gtk4')->getClasses() as $class) {
+        $declaring = [];
+        $unsatisfiable = [];
+        foreach ($classes as $class) {
             foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
                 $type = $method->getReturnType();
-                if (!$type instanceof ReflectionNamedType || !isset($interfaces[$type->getName()])) {
+                if (!$type instanceof ReflectionNamedType || !interface_exists($type->getName())) {
                     continue;
                 }
-                $declaring++;
+                $declaring[] = $where = "{$class->getName()}::{$method->getName()}(): {$type->getName()}";
+                if (!isset($implemented[$type->getName()])) {
+                    $unsatisfiable[] = $where;
+                }
             }
         }
-        // Not a behaviour assertion on its own: it keeps the count visible, because every one
-        // of these is a promise the getter sweep above has to be able to check.
-        self::assertGreaterThan(0, $declaring, 'no method declares an interface return type');
+        self::assertNotSame([], $declaring, 'no method declares an interface return type');
+        self::assertSame([], $unsatisfiable, 'interface return types no registered class implements');
     }
 
     private function satisfies(mixed $value, ReflectionNamedType $declared): bool
@@ -267,7 +377,7 @@ final class TypeDeclarationTest extends GtkTestCase
         if ($method->getDeclaringClass()->getName() !== $class) {
             return false;   // inherited: checked on the class that declares it
         }
-        if ($method->getNumberOfParameters() !== 0 || $method->isConstructor() || $method->isStatic()) {
+        if ($method->isConstructor() || $method->isStatic()) {
             return false;
         }
         // vfunc_*() refuse a direct call, and the loop drivers would block the suite.

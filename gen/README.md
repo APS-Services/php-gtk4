@@ -16,18 +16,25 @@
   class, `src/Gtk/Gtk.stub.php` the *generated* per-namespace stub (same in `src/Gdk/`); the
   `GENERATED` header is the only distinction. An enum-only namespace (`src/Pango/`) has just the
   stub and its arginfo, no `.cpp`.
-- `gir.php` — the GIR generator (gen/README.md), one program in ten files: `gir.php`
+- `gir.php` — the GIR generator (gen/README.md), one program in eleven files: `gir.php`
   itself (`Generator`'s state, the pipeline and the CLI) plus `gir/config.php` (what is read, what
   is in scope, the per-member tables), `gir/model.php` (`Type`/`Param`/`Func`/`Node` and the naming
   helpers), `gir/loader.php` (the .gir files parsed into that model, `Gir::locate()`),
   `gir/type-map.php` (`TypeSet`: what is in scope; `TypeMap`: what a GIR type becomes in PHP, the
-  ZPP line, the conversions both ways), `gir/writer.php` (clang-format, write-only-on-change, the
+  ZPP line, the conversions both ways), `gir/plan.php` (what the type map hands the emitters, as
+  readonly values: a `ParamPlan` per parameter with its conversion, its early returns as
+  `Refusal`s and what the callee takes over, an `OutPlan` per out parameter, a `ReturnPlan` that
+  places the call - a `CallSite` - into the result handling, the `Header`s each one's code uses,
+  and a stub method's `Signature`), `gir/writer.php` (clang-format, write-only-on-change, the
   file list `report.md` prints), and the four emitters as traits of `Generator`:
   `gir/emit-class.php` (a GObject class, a GIR *fundamental* class onto `core/fundamental` -
   `emitFundamental()` - and the shared `method()`), `gir/emit-record.php` (boxed
   records, enums and flags), `gir/emit-vfunc.php` (thunks, installers and the native
-  `vfunc_*()`), `gir/emit-tests.php` (the smoke test and the example skeleton).
-  `GeneratorTypeMapTest` pins the mappings one at a time; the `gen` stage proves the whole output.
+  `vfunc_*()`), `gir/emit-tests.php` (the smoke test and the example skeleton). The emitters
+  assemble plans and never edit the C they get back; a class includes the core headers its plans
+  declare, and only hand-written overrides are searched for the identifiers that need one.
+  `GeneratorTypeMapTest` pins the mappings and `GeneratorPlanTest` the plans one at a time; the
+  `gen` stage proves the whole output.
   `gir.php` is still where a member's *fate* is decided - skip, override, emit. `php gen/gir.php --install` (what
   `./ci.sh --only=gen` runs and checks) reads the installed GIR files (`gir1.2-gtk-4.0`), takes
   `allowlist.txt` (+ parents, and the enums kept signatures use), and writes per GIR namespace

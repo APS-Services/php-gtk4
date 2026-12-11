@@ -71,6 +71,13 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- The generator hands its emitters a typed plan (`gen/gir/plan.php`) instead of C text they had to search
+  and rewrite: a parameter's conversion, early returns and clean-up, the call as a value of its own, the
+  core headers the code uses and a stub method's signature. The generated bindings are unchanged; five
+  files lose a core header they included only because a name contained `variant`, `enum_` or
+  `wrap_cairo`, and `gen/report.md` no longer lists PHP-subclass constructors for boxed records,
+  which are final. `GeneratorPlanTest` pins the plans, and `TypeDeclarationTest` now also checks the
+  getters whose arguments it can supply.
 - The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
   and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
   The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds

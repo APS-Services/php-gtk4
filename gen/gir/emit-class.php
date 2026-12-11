@@ -23,23 +23,17 @@ trait EmitsClasses
     }
 
     /**
-     * @return list<array{name: string, static: bool, params: list<array{type: string, optional: bool}>, ret: string}>
+     * The stub's method block and the public methods in it, in stub order.
+     *
+     * @param list<array{string, ?Signature}> $stubMethods text, and the signature of a public method
+     * @return array{string, list<Signature>}
      */
-    private static function stubMethods(string $stub): array
+    private static function stubBlock(array $stubMethods): array
     {
-        preg_match_all('/public (static )?function (\w+)\(([^)]*)\)(?:: ([^\s;{]+))?/', $stub, $ms, PREG_SET_ORDER);
-        $out = [];
-        foreach ($ms as $m) {
-            $params = [];
-            if (trim($m[3]) !== '') {
-                foreach (explode(',', $m[3]) as $p) {
-                    preg_match('/^\s*(\S+) \$\w+( = .*)?$/', trim($p), $pm);
-                    $params[] = ['type' => $pm[1] ?? 'mixed', 'optional' => isset($pm[2])];
-                }
-            }
-            $out[] = ['name' => $m[2], 'static' => $m[1] !== '', 'params' => $params, 'ret' => $m[4] ?? 'void'];
-        }
-        return $out;
+        return [
+            implode("\n", array_column($stubMethods, 0)),
+            array_values(array_filter(array_column($stubMethods, 1), fn(?Signature $s): bool => $s !== null)),
+        ];
     }
 
     /**
@@ -74,6 +68,9 @@ trait EmitsClasses
 
         $stubMethods = [];
         $cppMethods = [];
+        $needs = $this->typeMap->macroNeeds($n);  // PHPGTK_SELF and the registration name it
+        $handWritten = '';
+        $subclassOnly = false;  // `new` works on a PHP subclass only (abstract in GTK)
         $seenNames = [];
         $overrides = $this->overrides[$n->qname()] ?? [];
         // An interface with vfuncs can be implemented from PHP (core/subtype): its PHP interface
@@ -98,24 +95,29 @@ trait EmitsClasses
             if ($m === null) {
                 continue;
             }
-            [$phpName, $stubM, $cppM] = $m;
+            [$phpName, $stubM, $cppM, $methodNeeds, $sig] = $m;
             if (isset($seenNames[$phpName])) {
                 $this->skip($n, $f->name, "PHP name $phpName already taken");
                 continue;
             }
             $seenNames[$phpName] = true;
             if ($declares($phpName)) {
-                $stubMethods[] = $stubM;
+                $stubMethods[] = [$stubM, $sig];
             }
             $cppMethods[] = $cppM;
+            array_push($needs, ...$methodNeeds);
         }
         foreach ($overrides as $phpName => $o) {
             $seenNames[$phpName] = true;
             // an interface declares, it does not implement: `;` instead of `{}` in the stub
             if ($declares($phpName)) {
-                $stubMethods[] = $n->kind === 'interface' ? preg_replace('/ \{\}\n$/', ";\n", $o['stub']) : $o['stub'];
+                $stubMethods[] = [
+                    $n->kind === 'interface' ? substr($o['stub'], 0, -strlen(" {}\n")) . ";\n" : $o['stub'],
+                    $o['sig'],
+                ];
             }
             $cppMethods[] = $o['cpp'];
+            $handWritten .= $o['cpp'];
         }
         if ($n->kind === 'class' && !isset($seenNames['__construct'])) {
             $seenNames['__construct'] = true;
@@ -129,10 +131,12 @@ trait EmitsClasses
                 $this->skip($n, '__construct', 'skip.txt: ' . $this->skipList[$n->qname() . '.__construct']);
             }
             if (!$n->abstract && !$notSubclassable) {
+                $needs[] = Header::Subtype;
                 // Concrete, but GIR's `new` was unusable (varargs: gtk_alert_dialog_new(format, ...)):
                 // g_object_new() with default properties, PHP subclasses through subtype_new().
-                array_unshift($stubMethods, "    /** A $php with default properties (GTK's own constructor is "
-                    . "varargs-only; set the properties afterwards). */\n    public function __construct() {}\n");
+                array_unshift($stubMethods, ["    /** A $php with default properties (GTK's own constructor is "
+                    . "varargs-only; set the properties afterwards). */\n    public function __construct() {}\n",
+                    new Signature('__construct', [], null)]);
                 array_unshift($cppMethods, "/**\n * Gtk4\\$php::__construct()\n *\n"
                     . " * A $php with default properties (GTK's own constructor is varargs-only; set the\n"
                     . " * properties afterwards).\n */\n"
@@ -145,19 +149,22 @@ trait EmitsClasses
                     . "    obj = static_cast<GObject *>(g_object_new($typeMacro, nullptr));\n  }\n"
                     . '  ' . ($isRoot ? 'attach' : 'attach_new') . "(object_from_zval(ZEND_THIS), obj);\n}\n\n");
             } elseif ($n->final || $notSubclassable) {
-                array_unshift($stubMethods, "    /** $php $why: instances come from GTK, never from `new`. */\n"
-                    . "    private function __construct() {}\n");
+                array_unshift($stubMethods, ["    /** $php $why: instances come from GTK, never from `new`. */\n"
+                    . "    private function __construct() {}\n", null]);
                 array_unshift($cppMethods, "/**\n * Gtk4\\$php::__construct()\n *\n"
                     . " * $php $why: instances come from GTK, never from `new`.\n */\n"
                     . "ZEND_METHOD({$this->ceName($php)}, __construct) {\n"
                     . "  // Private: never called (object_init_ex() in wrap() skips constructors).\n"
                     . "  ZEND_PARSE_PARAMETERS_NONE();\n}\n\n");
             } else {
+                $needs[] = Header::Subtype;
                 // public (a PHP subclass without its own constructor inherits it): `new GtkWidget()`
                 // throws, `new MyWidget()` (a PHP subclass, its own GType through core/subtype.h)
                 // works - that is how a widget is written in PHP.
-                array_unshift($stubMethods, "    /** $php $why: `new` only works on a PHP subclass "
-                    . "(which gets its own GType). */\n    public function __construct() {}\n");
+                $subclassOnly = true;
+                array_unshift($stubMethods, ["    /** $php $why: `new` only works on a PHP subclass "
+                    . "(which gets its own GType). */\n    public function __construct() {}\n",
+                    new Signature('__construct', [], null)]);
                 array_unshift($cppMethods, "/**\n * Gtk4\\$php::__construct()\n *\n"
                     . " * $php $why: `new` only works on a PHP subclass (which gets its own GType).\n */\n"
                     . "ZEND_METHOD({$this->ceName($php)}, __construct) {\n"
@@ -205,18 +212,14 @@ trait EmitsClasses
                     continue;
                 }
                 $seenNames[$phpName] = true;
-                $ifaceOverride = $this->overrides[$in->qname()][$phpName] ?? null;
-                if ($ifaceOverride !== null) {
-                    preg_match('/function (\w+\(.*\)(?:: [^\s{]+)?)/', $ifaceOverride['stub'], $sm);
-                    $sig = $sm[1] ?? null;
-                } else {
-                    $sig = $this->typeMap->stubSignature($in, $f, $phpName);
-                }
+                // an overridden interface method carries its own signature
+                $sig = $this->overrides[$in->qname()][$phpName]['sig']
+                    ?? $this->typeMap->stubSignature($in, $f, $phpName);
                 if ($sig === null) {
                     continue;
                 }
-                $stubMethods[] = "    /** @implementation-alias Gtk4\\$iface::$phpName */\n"
-                    . "    public function $sig {}\n";
+                $stubMethods[] = ["    /** @implementation-alias Gtk4\\$iface::$phpName */\n"
+                    . "    public function {$sig->declaration()} {}\n", $sig];
             }
         }
 
@@ -228,9 +231,10 @@ trait EmitsClasses
             $this->skip($n, 'vfuncs', 'skip.txt: ' . $this->skipList[$n->qname() . '.vfuncs']);
         }
         if (($n->kind === 'class' && !$n->final || $n->kind === 'interface') && $n->vfuncs !== [] && !$noVfuncs) {
-            [$vStub, $vCpp, $vReg] = $this->emitVfuncs($n, $typeMacro, $castMacro, $seenNames);
+            [$vStub, $vCpp, $vReg, $vNeeds] = $this->emitVfuncs($n, $typeMacro, $castMacro, $seenNames);
             array_push($stubMethods, ...$vStub);
             array_push($cppMethods, ...$vCpp);
+            array_push($needs, ...$vNeeds);
             if ($vReg !== '') {
                 $cppMethods[] = $vReg;
                 $protos[] = "void register_vfuncs_{$php}();";
@@ -292,13 +296,14 @@ trait EmitsClasses
         if ($ifaces !== []) {
             $decl .= ($n->kind === 'interface' ? ' extends ' : ' implements ') . implode(', ', $ifaces);
         }
-        $stub = $head . "$decl\n{\n" . implode("\n", $stubMethods) . "}\n";
-        $this->classInfo[$php] = ['node' => $n, 'stub' => $stub];
+        [$block, $sigs] = self::stubBlock($stubMethods);
+        $stub = $head . "$decl\n{\n" . $block . "}\n";
+        $this->classInfo[$php] = ['node' => $n, 'methods' => $sigs, 'subclassOnly' => $subclassOnly];
 
         // ---- cpp
         $joined = implode('', $cppMethods);
         $prelude = $this->preludes[$n->qname()] ?? '';
-        $includes = $this->coreIncludes($n, ['"php_gtk4.h"', '"core/object.h"'], $joined, $prelude);
+        $includes = $this->coreIncludes($n, ['"php_gtk4.h"', '"core/object.h"'], $needs, $handWritten, $prelude);
         $cpp = "// GENERATED by gen/gir.php from {$n->qname()} - do not edit (gen/overrides, gen/skip.txt).\n"
             . "// Gtk4\\$php\n"
             . implode("\n", array_map(fn($i) => "#include $i", $includes)) . "\n\nusing namespace phpgtk;\n\n"
@@ -360,19 +365,14 @@ trait EmitsClasses
                     }
                     $phpName = $f->shadows ?? $f->name;
                     // an overridden interface method carries its own signature (as above)
-                    $fbOverride = $this->overrides[$fbSource->qname()][$phpName] ?? null;
-                    if ($fbOverride !== null) {
-                        preg_match('/function (\w+\(.*\)(?:: [^\s{]+)?)/', $fbOverride['stub'], $sm);
-                        $sig = $sm[1] ?? null;
-                    } else {
-                        $sig = $this->typeMap->stubSignature($fbSource, $f, $phpName);
-                    }
+                    $sig = $this->overrides[$fbSource->qname()][$phpName]['sig']
+                        ?? $this->typeMap->stubSignature($fbSource, $f, $phpName);
                     if ($sig === null || isset($fbSeen[$phpName])) {
                         continue;
                     }
                     $fbSeen[$phpName] = true;
                     $fbMethods[] = "    /** @implementation-alias Gtk4\\$fbPhp::$phpName */\n"
-                        . "    public function $sig {}\n";
+                        . "    public function {$sig->declaration()} {}\n";
                 }
             }
             $fbDoc = $fbBaseQ === null
@@ -396,41 +396,28 @@ trait EmitsClasses
     }
 
     /**
-     * Which core headers a class needs is decided by the identifiers its emitted code uses - code
-     * lines only (comments and docblocks stripped, so a docblock mentioning "variant" pulls nothing
-     * in), and nothing the class prelude already includes.
+     * The include block of a class: $includes, the header of a conditional namespace, and the
+     * headers its generated methods declare they use ($needs) or its hand-written overrides
+     * name ($handWritten, Header::usedBy()) - in Header's order, and nothing the class prelude
+     * already includes.
      *
      * @param list<string> $includes
+     * @param list<Header> $needs
      * @return list<string>
      */
-    private function coreIncludes(Node $n, array $includes, string $joined, string $prelude): array
+    private function coreIncludes(Node $n, array $includes, array $needs, string $handWritten, string $prelude): array
     {
-        $code = preg_replace('#^\s*(//|/\*|\*).*$#m', '', $joined) ?? '';
         // A conditional namespace's C API is not part of gtk.h (CONDITIONAL_NAMESPACES): its
         // header follows php_gtk4.h, before the core headers that may use its types.
         $own = CONDITIONAL_NAMESPACES[$n->ns]['include'] ?? null;
         if ($own !== null && !in_array($own, $includes, true)) {
             array_splice($includes, 1, 0, [$own]);
         }
-        foreach (
-            ['enum_' => '"core/enums.h"', 'strv_' => '"core/collections.h"', 'glist_to_php' => '"core/collections.h"',
-                'gslist_to_php' => '"core/collections.h"', 'gptrarray_to_php' => '"core/collections.h"',
-                'throw_gerror' => '"core/gerror.h"', 'gerror_from_php' => '"core/gerror.h"',
-                'variant' => '"core/variant.h"', 'wrap_boxed' => '"core/boxed.h"',
-                'unwrap_boxed' => '"core/boxed.h"', 'boxed_class_for_type' => '"core/boxed.h"',
-                'wrap_fundamental' => '"core/fundamental.h"', 'unwrap_fundamental' => '"core/fundamental.h"',
-                'fundamental_class_for_type' => '"core/fundamental.h"', 'fundamental_self' => '"core/fundamental.h"',
-                'fundamental_adopt' => '"core/fundamental.h"',
-                'wrap_cairo' => '"Cairo/CairoContext.h"', 'wrap_param_spec' => '"core/paramspec.h"',
-                'subtype_' => '"core/subtype.h"', 'report_pending_exception' => '"core/error.h"',
-                'assert_gui_thread' => '"core/mainloop.h"', 'RunningLoop' => '"core/mainloop.h"',
-                'callback_new' => '"core/callback.h"', 'CAIRO_GOBJECT_TYPE' => '<cairo-gobject.h>',
-                'PHPGTK_TYPE_GSK_ROUNDED_RECT' => '"Gsk/GskRoundedRectType.h"',
-                'PHPGTK_TYPE_PANGO_RECTANGLE' => '"Pango/PangoRectangleType.h"',
-                'std::array' => '<array>'] as $needle => $inc
-        ) {
+        $needs = [...$needs, ...Header::usedBy($handWritten)];
+        foreach (Header::cases() as $header) {
+            $inc = $header->value;
             if (
-                str_contains($code, $needle) && !in_array($inc, $includes, true)
+                in_array($header, $needs, true) && !in_array($inc, $includes, true)
                 && !str_contains($prelude, "#include $inc")
             ) {
                 $includes[] = $inc;
@@ -447,11 +434,9 @@ trait EmitsClasses
      * fundamental_adopt() arm), no properties, no signals, no PHP subclassing (the class is final
      * unless an emitted class derives from it, and then its constructor is private).
      *
-     * @param array<mixed> $minit
-     * @param array<mixed> $protos
-     * @return array{string, string} stub section, cpp text - both empty when not generated
      * @param list<string> $minit
      * @param list<string> $protos
+     * @return array{string, string} stub section, cpp text - both empty when not generated
      */
     private function emitFundamental(Node $n, array &$minit, array &$protos): array
     {
@@ -469,6 +454,8 @@ trait EmitsClasses
 
         $stubMethods = [];
         $cppMethods = [];
+        $needs = $this->typeMap->macroNeeds($n);  // the registration names the GType macro
+        $handWritten = '';
         $seenNames = [];
         $overrides = $this->overrides[$n->qname()] ?? [];
         // fundamental_self() throws on a handle that never got an instance (a constructor that
@@ -491,25 +478,27 @@ trait EmitsClasses
             if ($m === null) {
                 continue;
             }
-            [$phpName, $stubM, $cppM] = $m;
+            [$phpName, $stubM, $cppM, $methodNeeds, $sig] = $m;
             if (isset($seenNames[$phpName])) {
                 $this->skip($n, $f->name, "PHP name $phpName already taken");
                 continue;
             }
             $seenNames[$phpName] = true;
-            $stubMethods[] = $stubM;
+            $stubMethods[] = [$stubM, $sig];
             $cppMethods[] = $cppM;
+            array_push($needs, ...$methodNeeds);
         }
         foreach ($overrides as $phpName => $o) {
             $seenNames[$phpName] = true;
-            $stubMethods[] = $o['stub'];
+            $stubMethods[] = [$o['stub'], $o['sig']];
             $cppMethods[] = $o['cpp'];
+            $handWritten .= $o['cpp'];
         }
         $ce = $this->ceName($php);
         if (!isset($seenNames['__construct'])) {
             $why = $n->abstract ? 'is abstract in GTK' : 'has no constructor in GTK';
-            array_unshift($stubMethods, "    /** $php $why: instances come from GTK, never from `new`. */\n"
-                . "    private function __construct() {}\n");
+            array_unshift($stubMethods, ["    /** $php $why: instances come from GTK, never from `new`. */\n"
+                . "    private function __construct() {}\n", null]);
             array_unshift($cppMethods, "/**\n * Gtk4\\$php::__construct()\n *\n"
                 . " * $php $why: instances come from GTK, never from `new`.\n */\n"
                 . "ZEND_METHOD($ce, __construct) {\n"
@@ -530,8 +519,9 @@ trait EmitsClasses
             . " * instance wraps to the same handle while PHP holds it, and there is no PHP subclassing.\n"
             . " *\n * @not-serializable\n */\n";
         $decl = ($isBase ? '' : 'final ') . "class $php" . ($parentPhp !== null ? " extends $parentPhp" : '');
-        $stub = $head . "$decl\n{\n" . implode("\n", $stubMethods) . "}\n";
-        $this->classInfo[$php] = ['node' => $n, 'stub' => $stub];
+        [$block, $sigs] = self::stubBlock($stubMethods);
+        $stub = $head . "$decl\n{\n" . $block . "}\n";
+        $this->classInfo[$php] = ['node' => $n, 'methods' => $sigs, 'subclassOnly' => false];
 
         // ---- cpp: the ref/unref pair as the registry's untyped RefFn/UnrefFn, and the registration
         $registration = "namespace {\n\n// $refFn() as the fundamental registry's RefFn.\n"
@@ -548,7 +538,8 @@ trait EmitsClasses
         $includes = $this->coreIncludes(
             $n,
             ['"php_gtk4.h"', '"core/fundamental.h"', '"core/object.h"'],
-            $joined,
+            $needs,
+            $handWritten,
             $prelude,
         );
         $cpp = "// GENERATED by gen/gir.php from {$n->qname()} - do not edit (gen/overrides, gen/skip.txt).\n"
@@ -636,8 +627,9 @@ trait EmitsClasses
     /**
      * @param list<string> $vfuncPre lines for a native vfunc_<name>() method (after `self`)
      * @param list<string> $vfuncChecked its empty-slot answer, emitted after the argument checks
-     * @param list<array>|null $presetOuts out mappings replacing the mapped ones
-     * @return array{string, string, string}|null php name, stub method, cpp method
+     * @param list<OutPlan>|null $presetOuts out mappings replacing the mapped ones
+     * @return array{string, string, string, list<Header>, Signature}|null php name, stub method,
+     *         cpp method, the headers the cpp method uses, the stub method's signature
      */
     private function method(
         Node $n,
@@ -676,17 +668,13 @@ trait EmitsClasses
         }
 
         // ---- stub signature (hidden entries - a callback's user_data - are not PHP parameters)
-        $visible = array_values(array_filter($ins, fn($p) => !($p['hidden'] ?? false)));
-        $sigParams = [];
-        foreach ($visible as $p) {
-            $sigParams[] = $p['phpType'] . ' $' . $p['phpName'] . ($p['default'] !== null ? ' = ' . $p['default'] : '');
-        }
+        $visible = array_values(array_filter($ins, fn(ParamPlan $p): bool => !$p->hidden));
         $static = $f->kind !== 'method' && $phpName !== '__construct';
-        $retType = $phpName === '__construct' ? '' : ': ' . $retMap['phpType'];
+        $signature = $this->typeMap->signature($phpName, $ins, $phpName === '__construct' ? null : $retMap, $static);
         $doc = docSummary($f->doc);
         $docTags = [];
-        if (isset($retMap['docType'])) {
-            $docTags[] = '@return ' . $retMap['docType'];
+        if ($retMap->docType !== null) {
+            $docTags[] = '@return ' . $retMap->docType;
         }
         $stubDoc = '';
         $dl = docLines($doc, '    ');
@@ -696,7 +684,7 @@ trait EmitsClasses
             $stubDoc = "    /**\n" . implode("\n", $dl) . ($dl !== [] && $docTags !== [] ? "\n     *\n" : '')
                 . implode("\n", array_map(fn($t) => "     * $t", $docTags)) . "\n     */\n";
         }
-        $sig = "$phpName(" . implode(', ', $sigParams) . ")$retType";
+        $sig = $signature->declaration();
         $body = $n->kind === 'interface' ? ";\n" : " {}\n";
         $stub = $stubDoc . '    public ' . ($static ? 'static ' : '') . "function $sig" . $body;
 
@@ -713,9 +701,9 @@ trait EmitsClasses
         }
         $lines[] = ' */';
         $lines[] = "ZEND_METHOD({$this->ceName($php)}, $phpName) {";
-        $required = count(array_filter($visible, fn($p) => $p['default'] === null));
+        $required = count(array_filter($visible, fn(ParamPlan $p): bool => $p->default === null));
         foreach ($visible as $p) {
-            $lines[] = '  ' . $p['decl'];
+            $lines[] = '  ' . $p->decl;
         }
         if ($visible === []) {
             $lines[] = '  ZEND_PARSE_PARAMETERS_NONE();';
@@ -723,11 +711,11 @@ trait EmitsClasses
             $lines[] = "  ZEND_PARSE_PARAMETERS_START($required, " . count($visible) . ')';
             $optionalOpened = false;
             foreach ($visible as $p) {
-                if ($p['default'] !== null && !$optionalOpened) {
+                if ($p->default !== null && !$optionalOpened) {
                     $lines[] = '  Z_PARAM_OPTIONAL';
                     $optionalOpened = true;
                 }
-                $lines[] = '  ' . $p['zpp'];
+                $lines[] = '  ' . $p->zpp;
             }
             $lines[] = '  ZEND_PARSE_PARAMETERS_END();';
         }
@@ -743,33 +731,30 @@ trait EmitsClasses
         // The callbacks are made after every check below, and what a callee takes over (a
         // transfer-full reference or copy, 'own') right before the call: neither can fail, and a
         // check that throws after them would have to give them back. What the other conversions
-        // allocated, a later conversion or check that throws releases itself ($released: the
-        // parameter's 'post', as the normal path does after the call, and its 'abort', what the
-        // callee would have freed), from the line on that has made it.
+        // allocated, a later refusal releases itself ($released: the parameter's 'post', as the
+        // normal path does after the call, and its 'abort', what the callee would have freed);
+        // a parameter's own from the refusal on that its plan marks (Refusal::$releasesCleanup).
         $released = [];
         foreach ($ins as $p) {
-            if (isset($p['cbVar'])) {
+            if ($p->callback !== null) {
                 continue;
             }
-            $own = array_map(
-                fn(string $l): string => "    $l",
-                [...self::linesOf($p, 'post'), ...self::linesOf($p, 'abort')],
-            );
-            $seen = '';
-            assert(is_array($p['pre']));
-            foreach ($p['pre'] as $l) {
-                assert(is_string($l));
-                $ready = array_values(array_filter($own, fn(string $r): bool => self::madeBy($r, $seen, $l)));
-                array_push($lines, ...self::releasingOnThrow('  ' . $l, [...$released, ...$ready]));
-                $seen .= "$l\n";
+            $cleanup = [...$p->post, ...$p->abort];
+            foreach ($p->pre as $l) {
+                $rendered = $l instanceof Refusal
+                    ? $l->lines([...$released, ...($l->releasesCleanup ? $cleanup : [])])
+                    : [$l];
+                array_push($lines, ...array_map(fn(string $x): string => "  $x", $rendered));
             }
-            array_push($released, ...$own);
+            array_push($released, ...$cleanup);
         }
+        // the same releases inside a top-level `if` block of the method
+        $releasedInBlock = array_map(fn(string $l): string => "    $l", $released);
         foreach (ARG_PRECONDITIONS[$f->cid] ?? [] as $i => [$argNum, $predicate, $wording]) {
             // a named bool rather than `if (!(a || b))`: clang-tidy would rewrite the latter
             $lines[] = "  const bool precondition_$i = $predicate;";
             $lines[] = "  if (!precondition_$i) {";
-            array_push($lines, ...$released);
+            array_push($lines, ...$releasedInBlock);
             $lines[] = "    zend_argument_value_error($argNum, \"$wording\");";
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
@@ -778,7 +763,7 @@ trait EmitsClasses
             [$predicate, $wording] = SELF_PRECONDITIONS[$f->cid];
             $lines[] = "  const bool state_holds = $predicate;";
             $lines[] = '  if (!state_holds) {';
-            array_push($lines, ...$released);
+            array_push($lines, ...$releasedInBlock);
             $lines[] = '    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): ' . $wording . '",';
             $lines[] = '                            ZSTR_VAL(EX(func)->common.function_name));';
             $lines[] = '    RETURN_THROWS();';
@@ -788,7 +773,7 @@ trait EmitsClasses
             $parent = SELF_UNPARENTED_OR[$f->cid] . '_o';
             $lines[] = '  if (gtk_widget_get_parent(GTK_WIDGET(self)) != nullptr &&';
             $lines[] = "      gtk_widget_get_parent(GTK_WIDGET(self)) != GTK_WIDGET($parent)) {";
-            array_push($lines, ...$released);
+            array_push($lines, ...$releasedInBlock);
             $lines[] = '    zend_throw_exception_ex(spl_ce_LogicException, 0,';
             $lines[] = '                            "%s(): this %s already has a parent, and not the one given",';
             $lines[] = '                            ZSTR_VAL(EX(func)->common.function_name),';
@@ -796,47 +781,34 @@ trait EmitsClasses
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
-        foreach ($ins as $p) {
-            if (isset($p['cbVar'])) {
-                assert(is_array($p['pre']));
-                foreach ($p['pre'] as $l) {
-                    assert(is_string($l));
-                    $lines[] = '  ' . $l;
-                }
-            }
-        }
         $owned = [];
-        foreach ($ins as $p) {
-            array_push($owned, ...self::linesOf($p, 'own'));
-        }
         $posts = [];
         foreach ($ins as $p) {
-            assert(is_array($p['post']));
-            foreach ($p['post'] as $l) {
-                assert(is_string($l));
-                $posts[] = $l;
+            if ($p->callback !== null) {
+                foreach ($p->pre as $l) {
+                    $lines[] = '  ' . (is_string($l) ? $l : throw new \LogicException('a callable is never refused'));
+                }
             }
+            array_push($owned, ...$p->own);
+            array_push($posts, ...$p->post);
         }
         // A native vfunc's empty-slot answer goes here, after every argument check: a slot GTK
         // left NULL is a no-op, but the arguments still have to be what the slot would take. It
         // returns early, so what the conversions allocated (a GError) is released there too.
         if ($vfuncChecked !== []) {
-            $aborts = array_merge(...array_map(fn($p) => self::linesOf($p, 'abort'), $ins));
-            $released = array_map(fn($l) => "  $l", [...$posts, ...$aborts]);
-            $vfuncChecked = [$vfuncChecked[0], ...$released, ...array_slice($vfuncChecked, 1)];
+            $aborts = array_merge(...array_map(fn(ParamPlan $p): array => $p->abort, $ins));
+            $releasedHere = array_map(fn(string $l): string => "  $l", [...$posts, ...$aborts]);
+            $vfuncChecked = [$vfuncChecked[0], ...$releasedHere, ...array_slice($vfuncChecked, 1)];
         }
         array_push($lines, ...array_map(fn($l) => "  $l", $vfuncChecked));
         foreach ($outs as $o) {
-            $lines[] = $o['kind'] === 'boxed'
-                ? "  {$o['ctype']} {$o['name']}{};"
-                : "  {$o['ctype']} {$o['name']} = {$o['init']};";
+            $lines[] = '  ' . $o->decl();
         }
         // The C call keeps GIR's parameter order: out parameters are not necessarily
         // trailing (gtk_text_view_get_iter_at_position(self, &iter, &trailing, x, y)).
-        // Entries without a position (a vfunc's presetOuts) stay behind the ins.
         $ordered = array_merge(
-            array_map(fn($p) => ['pos' => $p['pos'] ?? PHP_INT_MAX, 'carg' => $p['carg']], $ins),
-            array_map(fn($o) => ['pos' => $o['pos'] ?? PHP_INT_MAX, 'carg' => $o['arg']], $outs),
+            array_map(fn(ParamPlan $p): array => ['pos' => $p->pos, 'carg' => $p->carg], $ins),
+            array_map(fn(OutPlan $o): array => ['pos' => $o->pos, 'carg' => "&{$o->name}"], $outs),
         );
         usort($ordered, fn($a, $b) => $a['pos'] <=> $b['pos']);
         foreach ($ordered as $e) {
@@ -846,42 +818,35 @@ trait EmitsClasses
             $lines[] = '  GError *error = nullptr;';
             $callArgs[] = '&error';
         }
-        $call = $f->cid . '(' . implode(', ', $callArgs) . ')';
-        $subtype = $phpName === '__construct' && $posts === [] && !$n->fundamental
+        // only a GObject class has PHP subclasses with GTypes of their own (records and
+        // fundamentals are final)
+        $subtype = $phpName === '__construct' && $posts === [] && $n->kind === 'class' && !$n->fundamental
             ? $this->subtypeCall($n, $f, $ins) : null;
-        $body = $retMap['lines']($call, $isRoot, $subtype);
+        // What the callee takes over is taken right before it is called: on a PHP subclass the
+        // constructor goes through g_object_new(), which copies or refs the values itself.
         // A pending Throwable (Rethrow mode, a callback threw inside the call) propagates by
         // itself once this method returns - Zend checks EG(exception) after every internal
         // call - so no explicit check; only parameter clean-up has to run right after the call.
-        if ($posts !== []) {
-            $body = self::spliceCall($body, $call, $posts, $f->ret->ctype);
-        }
-        // What the callee takes over is taken right before it is called: on a PHP subclass the
-        // constructor goes through g_object_new(), which copies or refs the values itself.
-        if ($owned !== []) {
-            assert(is_array($body));
-            $at = null;
-            $callLine = '';
-            foreach ($body as $i => $l) {
-                assert(is_string($l));
-                if (str_contains($l, $call)) {
-                    [$at, $callLine] = [$i, $l];
-                    break;
-                }
-            }
-            if ($at === null) {
-                throw new \LogicException("{$f->cid}: no call to take the transferred arguments over in");
-            }
-            preg_match('/^\s*/', $callLine, $indent);
-            $body = [...array_slice($body, 0, $at), ...array_map(fn($l) => ($indent[0] ?? '') . $l, $owned),
-                ...array_slice($body, $at)];
-        }
-        foreach ($body as $l) {
+        $call = new CallSite(
+            $f->cid . '(' . implode(', ', $callArgs) . ')',
+            $f->ret->ctype,
+            before: $owned,
+            after: $posts,
+            subtype: $subtype,
+            isRoot: $isRoot,
+        );
+        foreach ($retMap->body($call) as $l) {
             $lines[] = '  ' . $l;
         }
         $lines[] = '}';
-        $trampolines = implode('', array_map(fn($p) => $p['trampoline'] ?? '', $ins));
-        return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n"];
+        $trampolines = implode('', array_map(fn(ParamPlan $p): string => $p->trampoline, $ins));
+        $needs = [
+            ...array_merge([], ...array_map(fn(ParamPlan $p): array => $p->needs, $ins)),
+            ...array_merge([], ...array_map(fn(OutPlan $o): array => $o->needs, $outs)),
+            ...$retMap->needs,
+            ...($subtype !== null ? [Header::Subtype] : []),
+        ];
+        return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n", $needs, $signature];
     }
 
     /** Whether $n is a GtkWidget or derives from one (its constructors need a display). */
@@ -900,10 +865,9 @@ trait EmitsClasses
      * the class (by name, `_` -> `-`) or mapped in gen/ctor-props.txt; otherwise a PHP subclass
      * of this class cannot be built through `new` (reported, plain wrapper subclass as before).
      *
-     * @param list<array<string, mixed>> $ins
-     * @return array{call: string}|null
+     * @param list<ParamPlan> $ins
      */
-    private function subtypeCall(Node $n, Func $f, array $ins): ?array
+    private function subtypeCall(Node $n, Func $f, array $ins): ?string
     {
         $props = [];
         for ($q = $n->qname(); $q !== null; $q = $this->gir->types[$q]->parent ?? null) {
@@ -915,14 +879,14 @@ trait EmitsClasses
                 $props[$p['name']] = true;
             }
             foreach ($node->implements as $i) {  // interface properties (GtkOrientable::orientation)
-                foreach (($this->gir->types[$i] ?? null)?->props ?? [] as $p) {
+                foreach ($this->gir->types[$i]->props ?? [] as $p) {
                     $props[$p['name']] = true;
                 }
             }
         }
         $args = [];
         foreach ($ins as $p) {
-            $name = $p['phpName'];
+            $name = $p->phpName;
             $prop = $this->ctorProps[$n->qname()][$name] ?? str_replace('_', '-', $name);
             if (!isset($props[$prop])) {
                 $this->skip($n, 'PHP subclasses', "constructor argument $name is not a construct property "
@@ -930,102 +894,9 @@ trait EmitsClasses
                 return null;
             }
             $args[] = "\"$prop\"";
-            $args[] = $p['carg'];
+            $args[] = $p->carg;
         }
         $args[] = 'nullptr';
-        return ['call' => 'subtype_new(ZEND_THIS, ' . implode(', ', $args) . ')'];
-    }
-
-    /**
-     * Rewrite the result-handling lines so that the C call happens once (hoisted into a
-     * local when it sits inside an expression) and parameter clean-up (g_bytes_unref,
-     * g_strfreev, ...) runs right after it, before any early return.
-     *
-     * @param list<string> $body
-     * @param list<string> $posts
-     * @return list<string>
-     */
-    private static function spliceCall(array $body, string $call, array $posts, ?string $ctype): array
-    {
-        // The C return type from GIR ("GtkWidget*", "gboolean"); `auto` only when GIR has none.
-        $decl = $ctype !== null && $ctype !== '' ? preg_replace('/\s*\*$/', ' *', $ctype) : 'auto ';
-        $decl = str_ends_with($decl, '*') || str_ends_with($decl, ' ') ? $decl : "$decl ";
-        $out = [];
-        $done = false;
-        foreach ($body as $i => $line) {
-            if (!$done && str_contains($line, $call)) {
-                $done = true;
-                if (preg_match('/^[\w\s\*<>:]+ \w+ = ' . preg_quote($call, '/') . ';$/', $line) || $line === "$call;") {
-                    // already a statement: keep it, clean up right after
-                    $out[] = $line;
-                    array_push($out, ...$posts);
-                    continue;
-                }
-                // expression context: hoist
-                $out[] = "{$decl}call_result = $call;";
-                array_push($out, ...$posts);
-                $line = str_replace($call, 'call_result', $line);
-            }
-            $out[] = $line;
-        }
-        return $out;
-    }
-
-    /**
-     * The C lines a converted parameter lists under $key ('pre', 'post', 'abort', 'own').
-     *
-     * @param array<mixed> $p
-     * @return list<string>
-     */
-    private static function linesOf(array $p, string $key): array
-    {
-        $lines = $p[$key] ?? [];
-        assert(is_array($lines) && array_is_list($lines));
-        return array_map(static function (mixed $l): string {
-            assert(is_string($l));
-            return $l;
-        }, $lines);
-    }
-
-    /**
-     * Whether release line $release can run on an early return in $line: every local it names
-     * has been assigned in $seen (the parameter's lines before), and $line is not that local's
-     * own null check.
-     */
-    private static function madeBy(string $release, string $seen, string $line): bool
-    {
-        preg_match_all('/\b([a-z_][a-z0-9_]*)\b(?!\s*\()/', $release, $m);
-        foreach (array_diff($m[1], ['if', 'nullptr']) as $local) {
-            if (preg_match('/\b' . $local . '\s*=[^=]/', $seen) !== 1 || str_contains($line, "$local == nullptr")) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * A conversion line with its early return releasing what the conversions before it allocated:
-     * `if (...) RETURN_THROWS();` becomes a block, a bare `RETURN_THROWS();` gets the releases in
-     * front. $released is indented for a block at the method's top level (four spaces).
-     *
-     * @param list<string> $released
-     * @return list<string>
-     */
-    private static function releasingOnThrow(string $line, array $released): array
-    {
-        if ($released === [] || !str_contains($line, 'RETURN_THROWS();')) {
-            return [$line];
-        }
-        $extra = static fn(string $indent): array => array_map(
-            static fn(string $l): string => $indent . substr($l, 4),
-            $released,
-        );
-        if (preg_match('/^(\s*)RETURN_THROWS\(\);$/', $line, $m) === 1) {
-            return [...$extra($m[1]), $line];
-        }
-        if (preg_match('/^(\s*)(\S.*) RETURN_THROWS\(\);$/', $line, $m) === 1) {
-            return ["$m[1]$m[2] {", ...$extra("$m[1]  "), "$m[1]  RETURN_THROWS();", "$m[1]}"];
-        }
-        throw new \LogicException("cannot release before the early return in: $line");
+        return 'subtype_new(ZEND_THIS, ' . implode(', ', $args) . ')';
     }
 }
