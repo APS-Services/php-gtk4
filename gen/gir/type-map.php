@@ -405,7 +405,7 @@ final class TypeMap
         }
         if ($t->name === 'GLib.VariantType' && $v->retTransfer === 'none') {
             return [['decl' => 'const GVariantType *result = nullptr;', 'default' => 'nullptr'],
-                ['if (Z_TYPE(ret) == IS_STRING) {',
+                ['if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {',
                     "  result = subtype_keep_variant_type(G_OBJECT(self), \"$origin\", \"{$v->name}\", Z_STRVAL(ret));",
                     '}'], 'result'];
         }
@@ -423,6 +423,17 @@ final class TypeMap
         if ($node->kind === 'enum' && $node->gtypeName !== null && $this->types->known($t->name)) {
             return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
                 ['gint v = 0;', "if (enum_from_php(&ret, $typeMacro, &v)) result = static_cast<$ct>(v);"], 'result'];
+        }
+        if (($node->kind === 'enum' || $node->kind === 'bitfield') && $node->gtypeName !== null) {
+            // an int the type declares (members, or bits of its mask), as for an argument
+            $check = $node->kind === 'bitfield' ? 'check_flags' : 'check_enum_member';
+            return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
+                ['if (Z_TYPE(ret) != IS_LONG) {',
+                    "  zend_type_error(\"%s(): Return value must be of type int, %s returned\", \"$origin\",",
+                    '                  zend_zval_value_name(&ret));',
+                    "} else if (phpgtk::$check($typeMacro, Z_LVAL(ret), 0)) {",
+                    "  result = static_cast<$ct>(Z_LVAL(ret));",
+                    '}'], 'result'];
         }
         if ($node->kind === 'enum' || $node->kind === 'bitfield') {
             return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
@@ -873,6 +884,8 @@ final class TypeMap
                 'zpp' => 'Z_PARAM_STR' . ($nullable ? '_OR_NULL' : '') . "($name)",
                 'pre' => ["GVariantType *{$name}_t = nullptr;",
                     "if ($name != nullptr) {",
+                    // GLib reads a type string up to the first NUL: "s\0junk" was "s"
+                    "  if (!phpgtk::check_utf8($name, $argNum)) RETURN_THROWS();",
                     "  if (!g_variant_type_string_is_valid(ZSTR_VAL($name))) {",
                     "    zend_argument_value_error($argNum, \"must be a valid GVariant type string, "
                     . "\\\"%s\\\" given\", ZSTR_VAL($name));",
@@ -1379,6 +1392,13 @@ final class TypeMap
             return ['phpType' => 'float', 'lines' => fn(string $call) => $f->throws
                 ? ["const double value = $call;", ...$throwCheck('error != nullptr'), 'RETURN_DOUBLE(value);']
                 : ["RETURN_DOUBLE($call);"]];
+        }
+        if (in_array($t->name, ['guint64', 'gulong', 'gsize'], true)) {
+            // one above PHP_INT_MAX has no PHP int: an OverflowException, not a negative number
+            return ['phpType' => 'int', 'lines' => fn(string $call) => $f->throws
+                ? ["const guint64 value = $call;", ...$throwCheck('error != nullptr'),
+                    'phpgtk::unsigned_to_php(value, return_value);']
+                : ["phpgtk::unsigned_to_php($call, return_value);"]];
         }
         if (preg_match(INT_TYPES, $t->name)) {
             return ['phpType' => 'int', 'lines' => fn(string $call) => $f->throws

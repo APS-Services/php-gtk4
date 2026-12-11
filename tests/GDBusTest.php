@@ -665,6 +665,10 @@ final class GDBusTest extends GtkTestCase
         $this->assertThrows(\TypeError::class, 'must be a list', fn() => $ping(['a' => 1], null));
         $this->assertThrows(\ValueError::class, 'tuple type', fn() => $ping(['a'], 's'));
         $this->assertThrows(\TypeError::class, '(s)', fn() => $ping(null, '(s)'));
+        // GLib reads a type string up to its first NUL: "(s)\0junk" passed as (s)
+        $this->assertThrows(\ValueError::class, 'null byte', fn() => $ping(['a'], "(s)\0junk"));
+        $reply = fn(string $type) => $conn->call_sync($dbus, '/', $dbus, 'Ping', null, $type, 0, -1, null);
+        $this->assertThrows(\ValueError::class, 'null byte', fn() => $reply("()\0junk"));
         $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
         $register = fn() => $conn->register_object('not a path', $info, fn() => null);
         $this->assertThrows(\ValueError::class, 'object path', $register);

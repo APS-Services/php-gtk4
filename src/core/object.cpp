@@ -490,6 +490,15 @@ HashTable *get_debug_info(zend_object *o, int *is_temp) {
     g_object_get_property(self->obj, specs[i]->name, &v);
     zval z;
     to_php(&v, &z);
+    const GType f = G_TYPE_FUNDAMENTAL(specs[i]->value_type);
+    if (EG(exception) != nullptr && (f == G_TYPE_UINT64 || f == G_TYPE_ULONG)) {
+      // a guint64 above PHP_INT_MAX, which reading it refuses (OverflowException): a dump shows
+      // its digits instead of ending in the middle
+      zend_clear_exception();
+      gchar *text = g_strdup_value_contents(&v);
+      ZVAL_STRING(&z, text);
+      g_free(text);
+    }
     g_value_unset(&v);
     zend_hash_str_update(ht, specs[i]->name, strlen(specs[i]->name), &z);
   }

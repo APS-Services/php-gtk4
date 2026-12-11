@@ -626,7 +626,7 @@ ZEND_METHOD(Gtk4_WebKitWebView, get_network_session) {
 ZEND_METHOD(Gtk4_WebKitWebView, get_page_id) {
   ZEND_PARSE_PARAMETERS_NONE();
   WebKitWebView *self = PHPGTK_SELF(WebKitWebView, WEBKIT_TYPE_WEB_VIEW);
-  RETURN_LONG(static_cast<zend_long>(webkit_web_view_get_page_id(self)));
+  phpgtk::unsigned_to_php(webkit_web_view_get_page_id(self), return_value);
 }
 
 /**
@@ -1627,6 +1627,7 @@ gboolean vfunc_thunk_authenticate(WebKitWebView *self, WebKitAuthenticationReque
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -1693,6 +1694,7 @@ gboolean vfunc_thunk_context_menu(WebKitWebView *self, WebKitContextMenu *contex
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -1756,6 +1758,7 @@ GtkWidget *vfunc_thunk_create(WebKitWebView *self, WebKitNavigationAction *navig
   GtkWidget *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, GTK_TYPE_WIDGET);
       result = o != nullptr ? GTK_WIDGET(o) : nullptr;
@@ -1797,6 +1800,7 @@ gboolean vfunc_thunk_decide_policy(WebKitWebView *self, WebKitPolicyDecision *de
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -1830,6 +1834,7 @@ gboolean vfunc_thunk_enter_fullscreen(WebKitWebView *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);
@@ -1895,6 +1900,7 @@ gboolean vfunc_thunk_leave_fullscreen(WebKitWebView *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);
@@ -1969,6 +1975,7 @@ gboolean vfunc_thunk_load_failed(WebKitWebView *self, WebKitLoadEvent load_event
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2015,6 +2022,7 @@ gboolean vfunc_thunk_load_failed_with_tls_errors(WebKitWebView *self, const gcha
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2090,6 +2098,7 @@ gboolean vfunc_thunk_permission_request(WebKitWebView *self,
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2125,6 +2134,7 @@ gboolean vfunc_thunk_print(WebKitWebView *self, WebKitPrintOperation *print_oper
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2163,6 +2173,7 @@ gboolean vfunc_thunk_query_permission_state(WebKitWebView *self,
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2289,6 +2300,7 @@ gboolean vfunc_thunk_run_color_chooser(WebKitWebView *self, WebKitColorChooserRe
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2325,6 +2337,7 @@ gboolean vfunc_thunk_run_file_chooser(WebKitWebView *self, WebKitFileChooserRequ
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2361,6 +2374,7 @@ gboolean vfunc_thunk_script_dialog(WebKitWebView *self, WebKitScriptDialog *dial
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2398,6 +2412,7 @@ gboolean vfunc_thunk_show_notification(WebKitWebView *self, WebKitNotification *
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2437,6 +2452,7 @@ gboolean vfunc_thunk_show_option_menu(WebKitWebView *self, WebKitOptionMenu *men
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2505,6 +2521,7 @@ gboolean vfunc_thunk_user_message_received(WebKitWebView *self, WebKitUserMessag
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2538,6 +2555,7 @@ gboolean vfunc_thunk_web_process_crashed(WebKitWebView *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);

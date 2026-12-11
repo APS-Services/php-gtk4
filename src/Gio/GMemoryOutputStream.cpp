@@ -47,7 +47,7 @@ ZEND_METHOD(Gtk4_GMemoryOutputStream, new_resizable) {
 ZEND_METHOD(Gtk4_GMemoryOutputStream, get_data_size) {
   ZEND_PARSE_PARAMETERS_NONE();
   GMemoryOutputStream *self = PHPGTK_SELF(GMemoryOutputStream, G_TYPE_MEMORY_OUTPUT_STREAM);
-  RETURN_LONG(static_cast<zend_long>(g_memory_output_stream_get_data_size(self)));
+  phpgtk::unsigned_to_php(g_memory_output_stream_get_data_size(self), return_value);
 }
 
 /**
@@ -59,7 +59,7 @@ ZEND_METHOD(Gtk4_GMemoryOutputStream, get_data_size) {
 ZEND_METHOD(Gtk4_GMemoryOutputStream, get_size) {
   ZEND_PARSE_PARAMETERS_NONE();
   GMemoryOutputStream *self = PHPGTK_SELF(GMemoryOutputStream, G_TYPE_MEMORY_OUTPUT_STREAM);
-  RETURN_LONG(static_cast<zend_long>(g_memory_output_stream_get_size(self)));
+  phpgtk::unsigned_to_php(g_memory_output_stream_get_size(self), return_value);
 }
 
 /**

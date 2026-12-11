@@ -326,9 +326,10 @@ final class MarshalTest extends GtkTestCase
     }
 
     /**
-     * The 64-bit integers, both ways - GTK itself has no property or signal of either type, so
-     * WebKit's are where the arms get exercised: page-id is a guint64 read and
-     * Download::received-data carries a guint64 argument.
+     * The 64-bit integers, both ways - GTK has no signal of either type, and its few 64-bit
+     * properties sit on classes php-gtk4 does not bind (GtkMediaStream, GdkDeviceTool,
+     * GdkDmabufTextureBuilder), so WebKit's are where the arms get exercised: page-id is a guint64
+     * read and Download::received-data carries a guint64 argument.
      */
     public function testTheWideIntegersTravelBothWays(): void
     {
@@ -348,6 +349,30 @@ final class MarshalTest extends GtkTestCase
 
         $this->expectException(\ValueError::class);
         $download->emit('received-data', -1);
+    }
+
+    /**
+     * A guint64 above PHP_INT_MAX has no PHP int: it used to read as a negative one (2**63 as
+     * PHP_INT_MIN), which a guint64 write refuses (check_range). GdkDeviceTool's serial is
+     * construct-only, so only GtkBuilder can set it that high. var_dump() shows its digits.
+     */
+    public function testAnUnsignedValueAbovePhpIntMaxIsRefusedNotNegative(): void
+    {
+        $builder = new \Gtk4\GtkBuilder();
+        $builder->add_from_string('<interface><object class="GdkDeviceTool" id="t">'
+            . '<property name="serial">9223372036854775808</property>'
+            . '<property name="hardware-id">' . PHP_INT_MAX . '</property></object></interface>');
+        $tool = $builder->get_object('t');
+        self::assertNotNull($tool);
+        self::assertSame(PHP_INT_MAX, $tool->get_property('hardware-id'), 'the top of the PHP range still fits');
+
+        ob_start();
+        var_dump($tool);
+        self::assertStringContainsString('9223372036854775808', (string) ob_get_clean(), 'a dump does not throw');
+
+        $this->expectException(\OverflowException::class);
+        $this->expectExceptionMessage('9223372036854775808 does not fit a PHP int');
+        $tool->get_property('serial');
     }
 
     /**

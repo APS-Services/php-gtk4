@@ -351,7 +351,8 @@ display, and calls `Gtk::init()` once.
   string, `default-width` int, `resizable` bool, `opacity` double, `halign` enum, `display`
   object; `css-classes` for GStrv, `GSimpleAction:state` for GVariant, `notify` for GParamSpec,
   a legacy controller's `event` for a null fundamental, `GtkDropTarget::drop` for GValue, and
-  WebKit's `page-id` and `received-data` for the 64-bit integers, which nothing in GTK carries).
+  WebKit's `page-id` and `received-data` for the 64-bit integers (GTK's own sit on classes php-gtk4
+  does not bind), and a GtkBuilder-made `GdkDeviceTool`'s `serial` for a guint64 above PHP_INT_MAX).
   Add a case when the marshaller learns a type - `GBytes`, `GType` and the narrow integers have
   no carrier PHP can reach and are the arms still untested.
 - `tests/scripts/stress.php` (not PHPUnit) churns handles/signals/exceptions/lifetimes N rounds and

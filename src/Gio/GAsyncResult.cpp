@@ -59,6 +59,7 @@ GObject *vfunc_thunk_get_source_object(GAsyncResult *self) {
   GObject *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, G_TYPE_OBJECT);
       result = o != nullptr ? G_OBJECT(o) : nullptr;

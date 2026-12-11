@@ -5,7 +5,8 @@
 
 namespace phpgtk {
 
-// GValue -> zval. On an unsupported GType throws (TypeError) and sets rv to null.
+// GValue -> zval. Throws and sets rv to null on an unsupported GType (TypeError) and on an
+// unsigned 64-bit value above PHP_INT_MAX (OverflowException, unsigned_to_php()).
 void to_php(const GValue *v, zval *rv);
 // Whether to_php() can convert a value of this GType (var_dump() skips the fields it cannot).
 bool to_php_supported(GType type);

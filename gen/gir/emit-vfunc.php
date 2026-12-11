@@ -267,6 +267,7 @@ trait EmitsVfuncs
         $l[] = "  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, $argc, $argvExpr);";
         if ($resultConv !== []) {
             $l[] = '  if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {';
+            $l[] = '    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference';
             foreach ($resultConv as $c) {
                 $l[] = "    $c";
             }

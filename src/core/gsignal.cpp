@@ -17,7 +17,9 @@ namespace phpgtk {
 struct PhpClosure {
   GClosure closure;  // must be first
   zval callable;     // keeps the handler alive
-  zend_string *signal_name;
+  // GLib-allocated: the shell, and with it this name, can outlive the request's Zend heap (a
+  // GtkBuilder closure GTK still holds when RSHUTDOWN released its callable)
+  char *signal_name;
   zend_fcall_info_cache fcc;  // the callable resolved once (php_closure_new), see there
   bool resolved;
   GThread *owner;     // the thread that made it: only there may its PHP half be released
@@ -60,7 +62,7 @@ struct Orphan {
   GClosure *closure;  // freed by now: only a key to untrack
   gulong handler_id;
   zval callable;
-  zend_string *signal_name;
+  char *signal_name;
   GThread *owner;
 };
 // Guards orphans(): the worker pushes, the closure's own thread takes.
@@ -89,7 +91,7 @@ void closure_finalize(gpointer, GClosure *c) {
   }
   teardown_untrack_closure(c);
   zval_ptr_dtor(&pc->callable);
-  zend_string_release(pc->signal_name);
+  g_free(pc->signal_name);
 }
 
 // The handler's arguments: on the stack for the signals there are (GTK's widest takes five),
@@ -100,7 +102,7 @@ constexpr guint inline_args = 8;
 void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GValue *params,
                      gpointer, gpointer) {
   auto *pc = reinterpret_cast<PhpClosure *>(c);
-  const char *origin = ZSTR_VAL(pc->signal_name);
+  const char *origin = pc->signal_name;
   // The emission sees the return type's zero (false, 0, null), as if the handler had answered
   // it: for GDBusAuthObserver::allow-mechanism that refuses the mechanism.
   if (!on_request_thread()) {
@@ -408,7 +410,7 @@ GClosure *php_closure_new(zval *callable, zend_string *origin) {
   closure_reap_orphans();
   auto *pc = reinterpret_cast<PhpClosure *>(g_closure_new_simple(sizeof(PhpClosure), nullptr));
   own_callable(&pc->callable, callable);
-  pc->signal_name = zend_string_copy(origin);
+  pc->signal_name = g_strdup(ZSTR_VAL(origin));
   pc->owner = g_thread_self();
   pc->handler_id = 0;
   // Resolve the callable now, not per emission. The cache points at what `callable` already
@@ -442,7 +444,7 @@ void closure_reap_orphans() {
   for (Orphan &o : mine) {
     teardown_untrack_closure(o.closure, o.handler_id);
     zval_ptr_dtor(&o.callable);
-    zend_string_release(o.signal_name);
+    g_free(o.signal_name);
   }
 }
 

@@ -822,6 +822,10 @@ final class GdkGrabBrokenEvent extends GdkEvent
  * signals take and hand out. Opaque and compared by identity: the same sequence is the same
  * handle (`===`) while PHP holds it. Never constructed.
  *
+ * A handle is only a name: neither php-gtk4 nor GTK reads through it (GTK looks sequences up as
+ * keys), so keeping one past the end of its touch is safe. GTK may give the same value to a later
+ * touch, though, and the old handle then names that one.
+ *
  * @link https://docs.gtk.org/gdk4/struct.EventSequence.html
  * @not-serializable
  */

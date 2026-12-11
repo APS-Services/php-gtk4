@@ -31,7 +31,8 @@ zend_class_entry *enum_class_for_type(GType type);
 
 // gint -> case object (or long if the type is not registered / value unknown).
 void enum_to_php(GType type, gint value, zval *rv);
-// case object of the matching class, or int -> gint. Returns false (TypeError thrown) otherwise.
+// case object of the matching class, or an int the type declares -> gint. Returns false otherwise
+// (TypeError for another type, ValueError for an int that is no member).
 bool enum_from_php(zval *value, GType type, gint *out);
 
 }  // namespace phpgtk

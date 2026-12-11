@@ -22,6 +22,10 @@ ZEND_METHOD(Gtk4_GSimpleAction, __construct) {
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   GVariantType *parameter_type_t = nullptr;
   if (parameter_type != nullptr) {
+    if (!phpgtk::check_utf8(parameter_type, 2)) {
+      if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
+      RETURN_THROWS();
+    }
     if (!g_variant_type_string_is_valid(ZSTR_VAL(parameter_type))) {
       zend_argument_value_error(2, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(parameter_type));
@@ -59,6 +63,10 @@ ZEND_METHOD(Gtk4_GSimpleAction, new_stateful) {
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   GVariantType *parameter_type_t = nullptr;
   if (parameter_type != nullptr) {
+    if (!phpgtk::check_utf8(parameter_type, 2)) {
+      if (parameter_type_t != nullptr) g_variant_type_free(parameter_type_t);
+      RETURN_THROWS();
+    }
     if (!g_variant_type_string_is_valid(ZSTR_VAL(parameter_type))) {
       zend_argument_value_error(2, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(parameter_type));

@@ -1316,6 +1316,7 @@ GtkTextBuffer *vfunc_thunk_create_buffer(GtkTextView *self) {
   GtkTextBuffer *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, GTK_TYPE_TEXT_BUFFER);
       result = o != nullptr ? GTK_TEXT_BUFFER(o) : nullptr;
@@ -1421,6 +1422,7 @@ gboolean vfunc_thunk_extend_selection(GtkTextView *self, GtkTextExtendSelection 
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);

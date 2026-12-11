@@ -310,7 +310,7 @@ ZEND_METHOD(Gtk4_JSCValue, array_buffer_get_data) {
 ZEND_METHOD(Gtk4_JSCValue, array_buffer_get_size) {
   ZEND_PARSE_PARAMETERS_NONE();
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
-  RETURN_LONG(static_cast<zend_long>(jsc_value_array_buffer_get_size(self)));
+  phpgtk::unsigned_to_php(jsc_value_array_buffer_get_size(self), return_value);
 }
 
 /**
@@ -706,7 +706,7 @@ ZEND_METHOD(Gtk4_JSCValue, typed_array_get_buffer) {
 ZEND_METHOD(Gtk4_JSCValue, typed_array_get_length) {
   ZEND_PARSE_PARAMETERS_NONE();
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
-  RETURN_LONG(static_cast<zend_long>(jsc_value_typed_array_get_length(self)));
+  phpgtk::unsigned_to_php(jsc_value_typed_array_get_length(self), return_value);
 }
 
 /**
@@ -717,7 +717,7 @@ ZEND_METHOD(Gtk4_JSCValue, typed_array_get_length) {
 ZEND_METHOD(Gtk4_JSCValue, typed_array_get_offset) {
   ZEND_PARSE_PARAMETERS_NONE();
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
-  RETURN_LONG(static_cast<zend_long>(jsc_value_typed_array_get_offset(self)));
+  phpgtk::unsigned_to_php(jsc_value_typed_array_get_offset(self), return_value);
 }
 
 /**
@@ -728,7 +728,7 @@ ZEND_METHOD(Gtk4_JSCValue, typed_array_get_offset) {
 ZEND_METHOD(Gtk4_JSCValue, typed_array_get_size) {
   ZEND_PARSE_PARAMETERS_NONE();
   JSCValue *self = PHPGTK_SELF(JSCValue, JSC_TYPE_VALUE);
-  RETURN_LONG(static_cast<zend_long>(jsc_value_typed_array_get_size(self)));
+  phpgtk::unsigned_to_php(jsc_value_typed_array_get_size(self), return_value);
 }
 
 /**

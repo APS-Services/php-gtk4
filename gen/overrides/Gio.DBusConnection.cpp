@@ -248,6 +248,7 @@ void dbus_call_ready(GObject *source_object, GAsyncResult *res, gpointer data) {
 GVariant *dbus_body(zval *parameters, zend_string *signature, uint32_t arg_num, uint32_t sig_arg) {
   GVariantType *type = nullptr;
   if (signature != nullptr) {
+    if (!phpgtk::check_utf8(signature, sig_arg)) return nullptr;
     if (!g_variant_type_string_is_valid(ZSTR_VAL(signature))) {
       zend_argument_value_error(sig_arg, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(signature));

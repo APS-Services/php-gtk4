@@ -126,6 +126,10 @@ ZEND_METHOD(Gtk4_GMenuItem, get_attribute_value) {
   if (!phpgtk::check_utf8(attribute, 1)) RETURN_THROWS();
   GVariantType *expected_type_t = nullptr;
   if (expected_type != nullptr) {
+    if (!phpgtk::check_utf8(expected_type, 2)) {
+      if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+      RETURN_THROWS();
+    }
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
       zend_argument_value_error(2, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(expected_type));

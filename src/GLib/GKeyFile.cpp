@@ -476,13 +476,12 @@ ZEND_METHOD(Gtk4_GKeyFile, get_uint64) {
   if (!phpgtk::check_utf8(group_name, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(key, 2)) RETURN_THROWS();
   GError *error = nullptr;
-  const auto value = static_cast<zend_long>(
-      g_key_file_get_uint64(self, ZSTR_VAL(group_name), ZSTR_VAL(key), &error));
+  const guint64 value = g_key_file_get_uint64(self, ZSTR_VAL(group_name), ZSTR_VAL(key), &error);
   if (error != nullptr) {
     throw_gerror(error);
     RETURN_THROWS();
   }
-  RETURN_LONG(value);
+  phpgtk::unsigned_to_php(value, return_value);
 }
 
 /**

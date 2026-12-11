@@ -344,6 +344,7 @@ void vfunc_thunk_get_layout_offsets(GtkScale *self, int *x, int *y) {
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_ARRAY) {
       if (zval *e0 = zend_hash_index_find(Z_ARRVAL(ret), 0); e0 != nullptr && x != nullptr) {
         *x = phpgtk::check_range<int>(zval_get_long(e0), 0) ? static_cast<int>(zval_get_long(e0))
