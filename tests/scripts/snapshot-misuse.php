@@ -19,6 +19,7 @@ use Gtk4\GObject;
 use Gtk4\GrapheneRect;
 use Gtk4\GskBlendMode;
 use Gtk4\GskMaskMode;
+use Gtk4\GskRoundedRect;
 use Gtk4\Gtk;
 use Gtk4\GtkBox;
 use Gtk4\GtkDrawingArea;
@@ -198,6 +199,16 @@ try {
         case 'draw-after-to-node':
             $s->to_node();
             $red($s);
+            break;
+        case 'border-after-to-node':
+            // append_border() is an override: its hook is hand-written
+            $s->to_node();
+            $ink = new GdkRGBA('#000000');
+            $s->append_border(
+                new GskRoundedRect(GrapheneRect::alloc()->init(0.0, 0.0, 4.0, 4.0)),
+                [1.0, 1.0, 1.0, 1.0],
+                [$ink, $ink, $ink, $ink],
+            );
             break;
         case 'child-into-finished':
             $s->to_node();
