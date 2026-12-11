@@ -142,7 +142,7 @@ final class SnapshotTest extends GtkTestCase
     {
         $noPush = 'LogicException: pop(): nothing PHP pushed is left to pop';
         $finished = 'is finished - to_node()/to_paintable() took its nodes';
-        $callers = 'LogicException: to_node(): the snapshot belongs to the caller of this vfunc';
+        $callers = 'LogicException: to_node(): the snapshot is lent out - only whoever lent it can finish it';
         return [
             'a pop without its push' => ['pop-without-push', [$noPush]],
             'a pop too many' => ['pop-twice', [$noPush]],
@@ -176,6 +176,12 @@ final class SnapshotTest extends GtkTestCase
             'to_node() in a paintable\'s snapshot()' => ['to-node-in-paintable', [$callers, 'to_node: ok']],
             'a pop in a paintable\'s snapshot() of what its caller pushed' => ['pop-in-paintable-below-callers-push',
                 [$noPush, 'to_node: ok']],
+            'to_node() in a draw func while snapshot_child() draws' => ['to-node-in-draw-func',
+                [$callers, 'to_node: ok']],
+            'a pop in a draw func of what PHP pushed before snapshot_child()' => [
+                'pop-in-draw-func-of-what-php-pushed',
+                [$noPush, 'to_node: ok'],
+            ],
             'GTK\'s snapshot kept past its frame' => ['kept-after-frame',
                 ['LogicException: append_color(): the snapshot was lent to a vfunc that has returned']],
             'a blend of two empty images' => ['empty-blend', ['node: Gtk4\\GskBlendNode']],

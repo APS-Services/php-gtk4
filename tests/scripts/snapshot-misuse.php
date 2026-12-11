@@ -21,6 +21,7 @@ use Gtk4\GskBlendMode;
 use Gtk4\GskMaskMode;
 use Gtk4\Gtk;
 use Gtk4\GtkBox;
+use Gtk4\GtkDrawingArea;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkPicture;
 use Gtk4\GtkSnapshot;
@@ -108,16 +109,16 @@ $paintable = static fn(\Closure $paint) => new class ($paint) extends GObject im
     }
 };
 
-// Paint a widget the way a parent does, through a snapshot of its own on which the caller has
-// already pushed an opacity (and pops it afterwards) where $pushFirst says so.
-$paint = static function (GtkWidget $widget, bool $pushFirst = false): void {
+// Paint a widget the way a parent does, through a snapshot of its own (or $snapshot) on which the
+// caller has already pushed an opacity (and pops it afterwards) where $pushFirst says so.
+$paint = static function (GtkWidget $widget, bool $pushFirst = false, ?GtkSnapshot $snapshot = null): void {
     $box = new GtkBox(GtkOrientation::Vertical, 0);
     $box->append($widget);
     $window = new GtkWindow();
     $window->set_child($box);
     $window->present();
     $box->allocate(40, 40);
-    $snapshot = new GtkSnapshot();
+    $snapshot ??= new GtkSnapshot();
     if ($pushFirst) {
         $snapshot->push_opacity(0.5);
     }
@@ -133,6 +134,22 @@ $paint = static function (GtkWidget $widget, bool $pushFirst = false): void {
 $s = new GtkSnapshot();
 $red = static function (GtkSnapshot $s): void {
     $s->append_color(new GdkRGBA('#ff0000'), GrapheneRect::alloc()->init(0.0, 0.0, 4.0, 4.0));
+};
+
+// A drawing area whose draw func, which GTK calls while snapshot_child() draws, runs $draw on
+// $s - the snapshot the case hands snapshot_child() - and reports what it refused.
+$drawing = static function (\Closure $draw) use ($s): GtkDrawingArea {
+    $area = new GtkDrawingArea();
+    $area->set_content_width(4);
+    $area->set_content_height(4);
+    $area->set_draw_func(static function () use ($draw, $s): void {
+        try {
+            $draw($s);
+        } catch (\LogicException $e) {
+            echo $e::class, ': ', $e->getMessage(), "\n";
+        }
+    });
+    return $area;
 };
 
 try {
@@ -267,6 +284,16 @@ try {
                 $s->push_blend(GskBlendMode::Multiply);
                 throw new \RuntimeException('drawing failed');
             }));
+            break;
+        case 'to-node-in-draw-func':
+            $paint($drawing(static function (GtkSnapshot $s): void {
+                $s->to_node();
+            }), false, $s);
+            break;
+        case 'pop-in-draw-func-of-what-php-pushed':
+            $paint($drawing(static function (GtkSnapshot $s): void {
+                $s->pop();
+            }), true, $s);
             break;
         case 'kept-after-frame':
             // a real frame: GTK makes the window's snapshot, lends it to the widget and frees it
