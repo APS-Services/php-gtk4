@@ -64,8 +64,8 @@ ZEND_METHOD(Gtk4_WebKitWebsiteData, get_size) {
   ZEND_PARSE_PARAMETERS_END();
   WebKitWebsiteData *self = PHPGTK_BOXED_SELF(WebKitWebsiteData);
   if (!phpgtk::check_flags(WEBKIT_TYPE_WEBSITE_DATA_TYPES, types, 1)) RETURN_THROWS();
-  RETURN_LONG(static_cast<zend_long>(
-      webkit_website_data_get_size(self, static_cast<WebKitWebsiteDataTypes>(types))));
+  phpgtk::unsigned_to_php(
+      webkit_website_data_get_size(self, static_cast<WebKitWebsiteDataTypes>(types)), return_value);
 }
 
 /**

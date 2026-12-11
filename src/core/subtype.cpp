@@ -247,6 +247,7 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     GValue converted = G_VALUE_INIT;
     if (to_gvalue(&ret, G_VALUE_TYPE(value), &converted)) {
       g_value_copy(&converted, value);

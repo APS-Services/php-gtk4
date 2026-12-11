@@ -936,7 +936,7 @@ ZEND_METHOD(Gtk4_GdkPixbuf, get_bits_per_sample) {
 ZEND_METHOD(Gtk4_GdkPixbuf, get_byte_length) {
   ZEND_PARSE_PARAMETERS_NONE();
   GdkPixbuf *self = PHPGTK_SELF(GdkPixbuf, GDK_TYPE_PIXBUF);
-  RETURN_LONG(static_cast<zend_long>(gdk_pixbuf_get_byte_length(self)));
+  phpgtk::unsigned_to_php(gdk_pixbuf_get_byte_length(self), return_value);
 }
 
 /**

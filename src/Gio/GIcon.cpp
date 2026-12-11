@@ -94,6 +94,7 @@ gboolean vfunc_thunk_equal(GIcon *self, GIcon *icon2) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -126,6 +127,7 @@ guint vfunc_thunk_hash(GIcon *self) {
   guint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
       result = static_cast<guint>(Z_LVAL(ret));
     }
@@ -159,6 +161,7 @@ GVariant *vfunc_thunk_serialize(GIcon *self) {
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, nullptr);
       if (result != nullptr) g_variant_ref_sink(result);  // transfer full

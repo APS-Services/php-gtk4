@@ -10,7 +10,8 @@
 
 namespace phpgtk {
 
-// Whether to_php() can convert a value of this GType (used to skip fields in var_dump()).
+// Whether to_php() can convert a value of this GType (used to skip fields in var_dump()); a value
+// of it may still be out of range (unsigned_to_php()).
 bool to_php_supported(GType t) {
   if (t == G_TYPE_GTYPE) return true;
   switch (G_TYPE_FUNDAMENTAL(t)) {
@@ -72,13 +73,13 @@ void to_php(const GValue *v, zval *rv) {
       ZVAL_LONG(rv, g_value_get_long(v));
       return;
     case G_TYPE_ULONG:
-      ZVAL_LONG(rv, static_cast<zend_long>(g_value_get_ulong(v)));
+      unsigned_to_php(g_value_get_ulong(v), rv);
       return;
     case G_TYPE_INT64:
       ZVAL_LONG(rv, g_value_get_int64(v));
       return;
     case G_TYPE_UINT64:
-      ZVAL_LONG(rv, static_cast<zend_long>(g_value_get_uint64(v)));
+      unsigned_to_php(g_value_get_uint64(v), rv);
       return;
     case G_TYPE_ENUM:
       enum_to_php(t, g_value_get_enum(v), rv);
@@ -380,7 +381,7 @@ bool to_gvalue_property(zval *pv, GObject *obj, GParamSpec *spec, GValue *out) {
   return to_gvalue(pv, spec->value_type, out);
 }
 
-// zval -> GValue of type `t`. Returns false (TypeError thrown, *out unset) on failure.
+// zval -> GValue of type `t`. Returns false (exception thrown, *out unset) on failure.
 bool to_gvalue(zval *pv, GType t, GValue *out) {
   g_value_init(out, t);
   if (t == G_TYPE_GTYPE) {  // not a fundamental; a type name, as GListStore's constructor takes it
@@ -443,6 +444,9 @@ bool to_gvalue(zval *pv, GType t, GValue *out) {
       return true;
     }
     case G_TYPE_FLOAT: {
+      // A finite double beyond float's range becomes +-INF here, as in a generated gfloat
+      // parameter without a PARAM_DOMAINS bound; a property write then meets its GParamSpec's
+      // range (property_value_in_range), which refuses it.
       double d = 0;
       if (!as_double(pv, t, &d)) {
         g_value_unset(out);
@@ -534,6 +538,11 @@ bool to_gvalue(zval *pv, GType t, GValue *out) {
         return true;
       }
       if (t == G_TYPE_VARIANT_TYPE) {  // a type string, as the GAction getters take it
+        // GLib reads it up to the first NUL ("s\0junk" was "s"): refused like any GTK string
+        if (Z_TYPE_P(pv) == IS_STRING && !check_utf8(Z_STR_P(pv), 0)) {
+          g_value_unset(out);
+          return false;
+        }
         if (Z_TYPE_P(pv) != IS_STRING || g_variant_type_string_is_valid(Z_STRVAL_P(pv)) == FALSE) {
           g_value_unset(out);
           zend_type_error("expected a GVariant type string for GVariantType, %s given",
