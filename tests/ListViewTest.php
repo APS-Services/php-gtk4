@@ -66,9 +66,7 @@ final class ListViewTest extends GtkTestCase
         $win->set_default_size(200, 200);
         $win->set_child($widget);
         $win->present();
-        for ($i = 0; $i < 40; $i++) {
-            GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static fn(): bool => $widget->get_width() > 0);
     }
 
     public function testFactoryBuildsTheRowsOfAListView(): void

@@ -69,6 +69,12 @@ classes automatically and must not be edited for one.
   trailing `// NOLINT`. Don't reorder includes.
 - Markdown wraps at 110 columns, emphasis with `*asterisks*`.
 - Read docs/DESIGN.md and `docs/TODO.md` before touching `src/core/`.
+- A change to a lifetime mechanism in `src/core/` (refs and holds, owner references, closures, callbacks,
+  sources, teardown) extends `tests/scripts/stress.php` in the same PR: it is the only script LSan and
+  valgrind check for leaks.
+- A test waits for something to happen with `GtkTestCase::pumpUntil()`, never with a `sleep`, a fixed
+  pause or a count of main-loop iterations. Running a few iterations to drain work that is already queued
+  (an idle) is no wait.
 
 ## Running the checks
 

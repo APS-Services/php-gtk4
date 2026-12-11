@@ -9,7 +9,6 @@ use Gtk4\GdkColorspace;
 use Gtk4\GdkPixbuf;
 use Gtk4\GError;
 use Gtk4\GInputStream;
-use Gtk4\GLib;
 use Gtk4\GMemoryInputStream;
 
 /**
@@ -96,10 +95,9 @@ final class GInputStreamTest extends GtkTestCase
             $got = $source->read_bytes_finish($result);
         });
 
-        $deadline = microtime(true) + 5.0;
-        while ($got === null && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static function () use (&$got): bool {
+            return $got !== null;
+        });
         self::assertSame('stream', $got);
     }
 

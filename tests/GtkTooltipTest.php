@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
-use Gtk4\GLib;
 use Gtk4\GtkBox;
 use Gtk4\GtkLabel;
 use Gtk4\GtkOrientation;
@@ -37,18 +36,12 @@ final class GtkTooltipTest extends GtkTestCase
         $win->set_default_size(200, 200);
         $win->set_child($box);
         $win->present();
-        $deadline = microtime(true) + 3.0;
-        $nextMove = 0.0;
-        $x = 90;
-        while (!$until() && microtime(true) < $deadline) {
+        $deadline = microtime(true) + 20.0;   // a deadline only a failing test reaches
+        for ($x = 90; !$until() && microtime(true) < $deadline; $x++) {
             // GTK asks once the pointer has rested for its hover delay (500 ms), which every motion
             // restarts: move, then leave it a full second before moving again
-            if (microtime(true) >= $nextMove) {
-                XInput::move($x++, 90);
-                $nextMove = microtime(true) + 1.0;
-            }
-            GLib::main_context_iteration(false);
-            usleep(2000);
+            XInput::move($x, 90);
+            self::pumpUntil($until, 1.0);
         }
     }
 

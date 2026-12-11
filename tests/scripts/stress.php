@@ -285,7 +285,6 @@ $nested = new GMainLoop();
 GLib::idle_add(function (): bool {
     GLib::timeout_add(0, fn() => throw new RuntimeException('nested 1'));
     GLib::timeout_add(0, fn() => throw new RuntimeException('nested 2'));
-    usleep(2000);
     Gtk::testing_iterate_nested(2);
     return false;
 });

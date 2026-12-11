@@ -6,7 +6,6 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GApplicationFlags;
 use Gtk4\GdkModifierType;
-use Gtk4\GLib;
 use Gtk4\GSimpleAction;
 use Gtk4\GtkApplication;
 use Gtk4\GtkButton;
@@ -50,16 +49,6 @@ final class ShortcutControllerTest extends GtkTestCase
         $app->add_action($action);
 
         return $app;
-    }
-
-    /** Iterate the main context for $seconds or until $until() says so. */
-    private static function pump(float $seconds, callable $until): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (microtime(true) < $deadline && !$until()) {
-            GLib::main_context_iteration(false);
-            usleep(2000);
-        }
     }
 
     public function testACallbackActionGetsTheWidgetAndTheArgumentsAndAnswersHandled(): void
@@ -447,15 +436,13 @@ final class ShortcutControllerTest extends GtkTestCase
         $win->set_child($button);
         $win->present();
         XInput::move(100, 100);
-        self::pump(2.0, static fn(): bool => $win->get_mapped());
-        self::assertTrue($win->get_mapped());
+        self::assertTrue(self::pumpUntil(static fn(): bool => $win->get_mapped() && $win->is_active()));
         self::assertTrue($button->grab_focus());
-        self::pump(0.25, static fn(): bool => false);
         self::assertTrue($button->is_focus(), 'the window gives the key to the button');
 
         XInput::key(self::KEY_B);
         XInput::key(self::KEY_A);
-        self::pump(2.0, static function () use (&$fired): bool {
+        self::pumpUntil(static function () use (&$fired): bool {
             return $fired !== [];
         });
         self::assertCount(1, $fired, 'only the trigger\'s key fired it');
