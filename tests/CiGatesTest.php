@@ -108,4 +108,44 @@ final class CiGatesTest extends TestCase
         self::assertNotSame(0, $status, "unformatted output came back: $out");
         self::assertStringContainsString('no clang-format found', $out);
     }
+
+    /**
+     * A config.h older than config.m4 comes from an earlier configure: the cpp-lint stage configures
+     * again instead of linting against it. It reused any config.h, so once config.m4 started defining
+     * PHP_GTK4_VERSION a checkout configured before linted against a header without it and clang-tidy
+     * stopped ./ci.sh at an undeclared identifier. A current one is kept (configure is not free).
+     */
+    public function testTheLintStageReconfiguresAConfigHOlderThanConfigM4(): void
+    {
+        $ci = (string) file_get_contents(self::ROOT . '/ci.sh');
+        $found = preg_match('/^ensure_config_h\(\) \{\n.*?^\}\n/ms', $ci, $m);
+        self::assertSame(1, $found, 'ci.sh has no ensure_config_h()');
+        // the function alone, in a directory of its own with a configure that only leaves a mark
+        $dir = self::ROOT . '/.ci/ensure-config-h-' . bin2hex(random_bytes(4));
+        $run = static function () use ($dir, $m): bool {
+            file_put_contents("$dir/.ci/configure.args", 'the build\'s');
+            $script = 'step() { :; }; fail() { echo "fail: $*"; exit 1; }; PHPIZE=true; PHP_CONFIG=php-config'
+                . "\n{$m[0]}ensure_config_h";
+            exec(sprintf('cd %s && bash -c %s 2>&1', escapeshellarg($dir), escapeshellarg($script)), $out, $code);
+            self::assertSame(0, $code, implode("\n", $out));
+            $configured = is_file("$dir/configured");
+            $configured && unlink("$dir/configured");
+            return $configured;
+        };
+        try {
+            mkdir("$dir/.ci", 0o777, true);
+            file_put_contents("$dir/configure", "#!/bin/sh\ntouch configured\n");
+            chmod("$dir/configure", 0o755);
+            touch("$dir/config.m4", time());
+            touch("$dir/config.h", time() - 60);
+            self::assertTrue($run(), 'a config.h older than config.m4 was linted against');
+            // that configure's Makefile is not the build's: the next build must not go incremental
+            self::assertFileDoesNotExist("$dir/.ci/configure.args");
+            touch("$dir/config.h", time() + 60);
+            self::assertFalse($run(), 'a current config.h was configured again');
+            self::assertFileExists("$dir/.ci/configure.args");
+        } finally {
+            exec('rm -rf ' . escapeshellarg($dir));
+        }
+    }
 }

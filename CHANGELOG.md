@@ -1,9 +1,8 @@
 # Changelog
 
 All notable changes to php-gtk4. Format: [Keep a Changelog](https://keepachangelog.com/),
-versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root and is
-mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./ci.sh --only=version`
-— see docs/RELEASING.md.
+versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root, which
+`configure` builds into the module — see docs/RELEASING.md.
 
 ## [Unreleased]
 
@@ -93,6 +92,9 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   that PHP's `open_basedir` and `disable_functions` do not restrict what GTK, GIO and WebKit do. The header
   of `stubs/gtk4.php` states that its docblock text comes from the libraries' documentation under their
   licences (LGPL-2.1-or-later for GTK and GLib), as `THIRD-PARTY-NOTICES.md` details.
+- Building from source reads the version from `VERSION` at configure time; `src/php_gtk4.h` and
+  `src/gtk4.stub.php` no longer carry a copy, and `./ci.sh` has no `version` stage any more (a bump is an edit
+  of `VERSION` alone). `configure` refuses a `VERSION` that is not `X.Y.Z` or `X.Y.Z-dev`.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.
