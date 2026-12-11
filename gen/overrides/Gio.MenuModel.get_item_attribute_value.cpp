@@ -20,6 +20,7 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_attribute_value) {
   if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
   GVariantType *expected_type_t = nullptr;
   if (expected_type != nullptr) {
+    if (!phpgtk::check_utf8(expected_type, 3)) RETURN_THROWS();
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
       zend_argument_value_error(3, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(expected_type));

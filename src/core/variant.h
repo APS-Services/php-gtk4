@@ -1,5 +1,6 @@
 // GVariant <-> PHP values. Variants are mapped to plain values, not handles:
-//   b -> bool; y n q i u x t h -> int; d -> float; s o g -> string;
+//   b -> bool; y n q i u x t h -> int (a `t` above PHP_INT_MAX -> float); d -> float;
+//   s o g -> string;
 //   v -> the inner value; m<T> -> null or T; a<T> -> list; a{s*} -> assoc array;
 //   tuples -> list.
 // PHP -> GVariant needs a type: either an explicit GVariantType (the action's

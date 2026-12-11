@@ -81,7 +81,7 @@ ZEND_METHOD(Gtk4_WebKitDownload, get_estimated_progress) {
 ZEND_METHOD(Gtk4_WebKitDownload, get_received_data_length) {
   ZEND_PARSE_PARAMETERS_NONE();
   WebKitDownload *self = PHPGTK_SELF(WebKitDownload, WEBKIT_TYPE_DOWNLOAD);
-  RETURN_LONG(static_cast<zend_long>(webkit_download_get_received_data_length(self)));
+  phpgtk::unsigned_to_php(webkit_download_get_received_data_length(self), return_value);
 }
 
 /**

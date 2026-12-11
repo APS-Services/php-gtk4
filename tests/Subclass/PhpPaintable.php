@@ -16,10 +16,13 @@ use Gtk4\GtkSnapshot;
  * and routes every slot GTK asks about - size, flags, and the drawing itself - to these
  * methods. Drives tests/PhpPaintableTest.php.
  */
-final class PhpPaintable extends GObject implements GdkPaintable
+class PhpPaintable extends GObject implements GdkPaintable
 {
     /** @var list<string> slot names in call order */
     public array $calls = [];
+
+    /** What get_flags() answers: GdkPaintableFlags bits, or not (PhpPaintableTest). */
+    public int $flags = 0;
 
     public function get_current_image(): GdkPaintable
     {
@@ -32,7 +35,7 @@ final class PhpPaintable extends GObject implements GdkPaintable
     {
         $this->calls[] = 'get_flags';
 
-        return 0;
+        return $this->flags;
     }
 
     public function get_intrinsic_aspect_ratio(): float

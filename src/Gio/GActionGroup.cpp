@@ -588,6 +588,7 @@ gboolean vfunc_thunk_get_action_enabled(GActionGroup *self, const gchar *action_
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -629,7 +630,8 @@ const GVariantType *vfunc_thunk_get_action_parameter_type(GActionGroup *self,
   const GVariantType *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    if (Z_TYPE(ret) == IS_STRING) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
+    if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_variant_type(G_OBJECT(self), "GActionGroup::get_action_parameter_type",
                                          "get_action_parameter_type", Z_STRVAL(ret));
     }
@@ -673,6 +675,7 @@ GVariant *vfunc_thunk_get_action_state(GActionGroup *self, const gchar *action_n
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(
           &ret, g_action_group_get_action_state_type(G_ACTION_GROUP(self), action_name));
@@ -717,6 +720,7 @@ GVariant *vfunc_thunk_get_action_state_hint(GActionGroup *self, const gchar *act
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, nullptr);
       if (result != nullptr) g_variant_ref_sink(result);  // transfer full
@@ -762,7 +766,8 @@ const GVariantType *vfunc_thunk_get_action_state_type(GActionGroup *self,
   const GVariantType *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    if (Z_TYPE(ret) == IS_STRING) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
+    if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_variant_type(G_OBJECT(self), "GActionGroup::get_action_state_type",
                                          "get_action_state_type", Z_STRVAL(ret));
     }
@@ -806,6 +811,7 @@ gboolean vfunc_thunk_has_action(GActionGroup *self, const gchar *action_name) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -839,6 +845,7 @@ gchar **vfunc_thunk_list_actions(GActionGroup *self) {
   char **result = g_new0(char *, 1);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     char **list = Z_TYPE(ret) == IS_ARRAY ? strv_from_php(&ret) : nullptr;
     if (list != nullptr) {
       g_free(static_cast<void *>(result));

@@ -201,6 +201,22 @@ final class KeyFileTest extends GtkTestCase
     }
 
     /** A key that is not there is a GError, not a null. */
+    /**
+     * get_uint64() of a value above PHP_INT_MAX has no PHP int: it used to come back negative
+     * (2**64 - 1 as -1). An OverflowException instead; PHP_INT_MAX still is an int.
+     */
+    public function testAnUnsignedValueAbovePhpIntMaxIsRefusedNotNegative(): void
+    {
+        $file = new GKeyFile();
+        $file->set_value('Limits', 'top', (string) PHP_INT_MAX);
+        $file->set_value('Limits', 'over', '18446744073709551615');
+        self::assertSame(PHP_INT_MAX, $file->get_uint64('Limits', 'top'));
+
+        $this->expectException(\OverflowException::class);
+        $this->expectExceptionMessage('18446744073709551615 does not fit a PHP int');
+        $file->get_uint64('Limits', 'over');
+    }
+
     public function testAMissingKeyIsAGError(): void
     {
         $file = new GKeyFile();

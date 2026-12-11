@@ -35,9 +35,18 @@ void variant_to_php(GVariant *v, zval *rv) {
     case G_VARIANT_CLASS_INT64:
       ZVAL_LONG(rv, g_variant_get_int64(v));
       return;
-    case G_VARIANT_CLASS_UINT64:
-      ZVAL_LONG(rv, static_cast<zend_long>(g_variant_get_uint64(v)));
+    case G_VARIANT_CLASS_UINT64: {
+      // above PHP_INT_MAX a float, as PHP itself (and json_decode()) turns an int that overflows:
+      // D-Bus services use UINT64_MAX for "unlimited" (systemd's MemoryMax), and a throw would
+      // lose the whole reply around it - a `t` value is `mixed` on the PHP side, never an `int`
+      const guint64 u = g_variant_get_uint64(v);
+      if (u <= static_cast<guint64>(ZEND_LONG_MAX)) {
+        ZVAL_LONG(rv, static_cast<zend_long>(u));
+      } else {
+        ZVAL_DOUBLE(rv, static_cast<double>(u));
+      }
       return;
+    }
     case G_VARIANT_CLASS_HANDLE:
       ZVAL_LONG(rv, g_variant_get_handle(v));
       return;
@@ -84,6 +93,13 @@ void variant_to_php(GVariant *v, zval *rv) {
             gsize len = 0;
             const char *str = g_variant_get_string(key, &len);
             zend_symtable_str_update(Z_ARRVAL_P(rv), str, len, &zv);
+          } else if (key_class == G_VARIANT_CLASS_UINT64 &&
+                     g_variant_get_uint64(key) > static_cast<guint64>(ZEND_LONG_MAX)) {
+            // no int key holds it, and a float key would truncate: its digits, as PHP keeps a
+            // numeric string beyond PHP_INT_MAX
+            gchar *digits = g_strdup_printf("%" G_GUINT64_FORMAT, g_variant_get_uint64(key));
+            zend_symtable_str_update(Z_ARRVAL_P(rv), digits, strlen(digits), &zv);
+            g_free(digits);
           } else {
             zval zk;
             variant_to_php(key, &zk);

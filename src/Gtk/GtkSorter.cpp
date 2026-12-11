@@ -97,6 +97,7 @@ GtkOrdering vfunc_thunk_compare(GtkSorter *self, gpointer item1, gpointer item2)
   GtkOrdering result = static_cast<GtkOrdering>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
     if (enum_from_php(&ret, GTK_TYPE_ORDERING, &v)) result = static_cast<GtkOrdering>(v);
   }
@@ -129,6 +130,7 @@ GtkSorterOrder vfunc_thunk_get_order(GtkSorter *self) {
   GtkSorterOrder result = static_cast<GtkSorterOrder>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
     if (enum_from_php(&ret, GTK_TYPE_SORTER_ORDER, &v)) result = static_cast<GtkSorterOrder>(v);
   }

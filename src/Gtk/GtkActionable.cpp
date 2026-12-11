@@ -109,6 +109,7 @@ const char *vfunc_thunk_get_action_name(GtkActionable *self) {
   const char *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_string(G_OBJECT(self), "get_action_name", Z_STRVAL(ret));
     }
@@ -143,6 +144,7 @@ GVariant *vfunc_thunk_get_action_target_value(GtkActionable *self) {
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = subtype_keep_variant(G_OBJECT(self), "get_action_target_value",
                                     php_to_variant(&ret, nullptr));

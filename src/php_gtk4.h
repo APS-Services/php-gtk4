@@ -112,6 +112,23 @@ inline bool check_range(zend_long v, uint32_t arg) {
   return true;
 }
 
+// The reverse direction for an unsigned 64-bit C value where PHP declares an int (a guint64,
+// gulong or gsize return, property or signal argument). PHP ints are signed: one above
+// PHP_INT_MAX used to arrive negative - a wrong number, and one check_range() refuses on the way
+// back. An OverflowException instead (rv null), so both directions carry 0 .. PHP_INT_MAX. A
+// GVariant `t`, which crosses as `mixed`, becomes a float instead (core/variant).
+inline void unsigned_to_php(guint64 value, zval *rv) {
+  if (value <= static_cast<guint64>(ZEND_LONG_MAX)) {
+    ZVAL_LONG(rv, static_cast<zend_long>(value));
+    return;
+  }
+  ZVAL_NULL(rv);
+  zend_throw_exception_ex(spl_ce_OverflowException, 0,
+                          "%" G_GUINT64_FORMAT
+                          " does not fit a PHP int (PHP_INT_MAX is " ZEND_LONG_FMT ")",
+                          value, ZEND_LONG_MAX);
+}
+
 // Zend's weak (coercive) conversion of a non-long / non-double / non-bool zval, as a non-strict
 // caller's argument gets it. null is refused here, before Zend sees it: Zend accepts null for an
 // internal function's scalar parameter with a deprecation, and looks up the argument info of

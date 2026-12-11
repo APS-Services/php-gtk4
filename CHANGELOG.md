@@ -123,6 +123,18 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
   the next thing to take the selection (another label, a web view copying text) crashed the process, at a
   point far from the label.
+- An unsigned 64-bit value above `PHP_INT_MAX` where PHP declares an `int` (a `guint64`, `gulong` or `gsize`
+  return, property or signal argument) throws an `OverflowException` instead of arriving as a negative int,
+  which a write of the same type then refused; `var_dump()` shows its digits. A GVariant `t` above it, which
+  crosses as `mixed`, becomes a float (as PHP turns any int that overflows; D-Bus services use `UINT64_MAX`
+  for "unlimited"), and a dictionary key its digits. An int for an enum has to be a value the enum declares
+  (`ValueError`), whether it is passed to `emit()`, written to a property, or returned from a `vfunc_*()` or
+  a signal handler: `99` reached GTK as it was and `2**32 + 1` became `1`. Flags a PHP class answers GTK with
+  (`get_flags()` of a `GdkPaintable` written in PHP) have to stay within the type's bits. A GVariant type
+  string with a null byte (`"s\0junk"`, which GLib read as `s`) is refused like any other string with one.
+  A `vfunc_*()` or interface getter declared `function &()` answers GTK with its value: an interface
+  property read through it was `null`. A finite float beyond the C `float` range still becomes ±INF where a
+  parameter or property is a `float`, as it always did.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

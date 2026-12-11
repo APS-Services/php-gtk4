@@ -96,6 +96,7 @@ ZEND_METHOD(Gtk4_GVariant, __construct) {
   Z_PARAM_STR(type)
   Z_PARAM_ZVAL(value)
   ZEND_PARSE_PARAMETERS_END();
+  if (!check_utf8(type, 1)) RETURN_THROWS();  // GLib reads it up to the first NUL
   if (!g_variant_type_string_is_valid(ZSTR_VAL(type)) ||
       !g_variant_type_is_definite(G_VARIANT_TYPE(ZSTR_VAL(type)))) {
     zend_argument_value_error(1, "must be a definite GVariant type string, \"%s\" given",

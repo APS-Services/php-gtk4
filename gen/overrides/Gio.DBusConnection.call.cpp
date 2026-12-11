@@ -59,6 +59,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, call) {
   if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 8)) RETURN_THROWS();  // -1: GLib's default
   GVariantType *reply_type_t = nullptr;
   if (reply_type != nullptr) {
+    if (!phpgtk::check_utf8(reply_type, 6)) RETURN_THROWS();
     if (!g_variant_type_string_is_valid(ZSTR_VAL(reply_type))) {
       zend_argument_value_error(6, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(reply_type));

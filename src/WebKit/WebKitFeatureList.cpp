@@ -68,7 +68,7 @@ ZEND_METHOD(Gtk4_WebKitFeatureList, get) {
 ZEND_METHOD(Gtk4_WebKitFeatureList, get_length) {
   ZEND_PARSE_PARAMETERS_NONE();
   WebKitFeatureList *self = PHPGTK_BOXED_SELF(WebKitFeatureList);
-  RETURN_LONG(static_cast<zend_long>(webkit_feature_list_get_length(self)));
+  phpgtk::unsigned_to_php(webkit_feature_list_get_length(self), return_value);
 }
 
 namespace phpgtk {

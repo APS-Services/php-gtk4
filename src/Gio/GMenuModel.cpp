@@ -113,6 +113,7 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_attribute_value) {
   if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
   GVariantType *expected_type_t = nullptr;
   if (expected_type != nullptr) {
+    if (!phpgtk::check_utf8(expected_type, 3)) RETURN_THROWS();
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
       zend_argument_value_error(3, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(expected_type));
@@ -191,6 +192,7 @@ GVariant *vfunc_thunk_get_item_attribute_value(GMenuModel *self, gint item_index
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, nullptr);
       if (result != nullptr) g_variant_ref_sink(result);  // transfer full
@@ -235,6 +237,7 @@ GMenuModel *vfunc_thunk_get_item_link(GMenuModel *self, gint item_index, const g
   GMenuModel *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, G_TYPE_MENU_MODEL);
       result = o != nullptr ? G_MENU_MODEL(o) : nullptr;
@@ -271,6 +274,7 @@ gint vfunc_thunk_get_n_items(GMenuModel *self) {
   gint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<gint>(Z_LVAL(ret), 0)) {
       result = static_cast<gint>(Z_LVAL(ret));
     }
@@ -304,6 +308,7 @@ gboolean vfunc_thunk_is_mutable(GMenuModel *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);
@@ -353,6 +358,10 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attribute_value) {
   if (!phpgtk::check_utf8(attribute, 2)) RETURN_THROWS();
   GVariantType *expected_type_t = nullptr;
   if (expected_type != nullptr) {
+    if (!phpgtk::check_utf8(expected_type, 3)) {
+      if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+      RETURN_THROWS();
+    }
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
       zend_argument_value_error(3, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(expected_type));
