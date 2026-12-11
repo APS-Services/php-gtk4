@@ -102,6 +102,9 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- A PHP method that returns by reference (`public function &get_name(): string`) and implements a GTK
+  interface or overrides a vfunc is read like one that returns a value: a property getter's answer used to
+  be a `TypeError`, and an int, flags, string, list or object answer reached GTK as the type's zero.
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without
@@ -123,6 +126,15 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
   the next thing to take the selection (another label, a web view copying text) crashed the process, at a
   point far from the label.
+- An int for an enum property or signal argument has to be a value the enum declares: one beyond 32 bits
+  (`(1 << 32) | 3`) used to arrive as `GtkAlign::Center`, now it is a `ValueError`. A PHP
+  `GdkPaintable::get_flags()` answering bits the flags type does not have is reported like a throw and GTK
+  gets no flags, where the value used to reach GDK cut to 32 bits. An object exported on D-Bus whose method
+  handler throws before it answers, or returns without answering and keeps no reference to the invocation
+  (with a warning), now replies `org.freedesktop.DBus.Error.Failed` at once; the caller used to wait for
+  its timeout, and the invocation leaked. The properties of a GTK interface a PHP class implements
+  (`GtkOrientable`'s `orientation`) reach the PHP getter and setter even while a throw is on its way out, as
+  the vfuncs do; GTK used to read the type's zero then, and the write was lost.
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.
 - `add_action()` on a `GApplication`/`GtkApplication` or a `GtkApplicationWindow` throws a `ValueError` for an

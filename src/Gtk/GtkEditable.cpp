@@ -447,6 +447,7 @@ GtkEditable *vfunc_thunk_get_delegate(GtkEditable *self) {
   ZVAL_UNDEF(&ret);
   GtkEditable *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, GTK_TYPE_EDITABLE);
@@ -482,6 +483,7 @@ gboolean vfunc_thunk_get_selection_bounds(GtkEditable *self, int *start_pos, int
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_ARRAY) {
       result = TRUE;
@@ -527,6 +529,7 @@ const char *vfunc_thunk_get_text(GtkEditable *self) {
   ZVAL_UNDEF(&ret);
   const char *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_string(G_OBJECT(self), "get_text", Z_STRVAL(ret));

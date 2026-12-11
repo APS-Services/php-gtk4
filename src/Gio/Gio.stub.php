@@ -939,8 +939,12 @@ class GDBusConnection extends GObject
      * to the property's signature from `$interface_info`; for `$set_property`, `string
      * $property_name, mixed $value` returning whether it was accepted. A handler left null makes
      * GLib answer that part itself (properties through `$method_call` as
-     * `org.freedesktop.DBus.Properties` calls). The id is for {@see unregister_object()}; an object
-     * still registered at request shutdown is unregistered then.
+     * `org.freedesktop.DBus.Properties` calls). A `$method_call` may answer later through an
+     * invocation it keeps; one that throws before it answered, or returns without answering and
+     * keeps no reference to the invocation (with a warning), replies
+     * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). The id is for
+     * {@see unregister_object()}; an object still registered at request shutdown is unregistered
+     * then.
      *
      * @throws GError If the path is taken on this connection
      */

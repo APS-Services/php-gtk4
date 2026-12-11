@@ -234,6 +234,7 @@ gboolean vfunc_thunk_get_enabled(GAction *self) {
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
@@ -265,6 +266,7 @@ const gchar *vfunc_thunk_get_name(GAction *self) {
   ZVAL_UNDEF(&ret);
   const char *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_string(G_OBJECT(self), "get_name", Z_STRVAL(ret));
@@ -299,6 +301,7 @@ const GVariantType *vfunc_thunk_get_parameter_type(GAction *self) {
   ZVAL_UNDEF(&ret);
   const GVariantType *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_STRING) {
       result = subtype_keep_variant_type(G_OBJECT(self), "GAction::get_parameter_type",
@@ -333,6 +336,7 @@ GVariant *vfunc_thunk_get_state(GAction *self) {
   ZVAL_UNDEF(&ret);
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, g_action_get_state_type(G_ACTION(self)));
@@ -368,6 +372,7 @@ GVariant *vfunc_thunk_get_state_hint(GAction *self) {
   ZVAL_UNDEF(&ret);
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, nullptr);
@@ -403,6 +408,7 @@ const GVariantType *vfunc_thunk_get_state_type(GAction *self) {
   ZVAL_UNDEF(&ret);
   const GVariantType *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_STRING) {
       result = subtype_keep_variant_type(G_OBJECT(self), "GAction::get_state_type",

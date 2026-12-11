@@ -51,10 +51,13 @@ void enums_verify() {
       auto *c = static_cast<zend_class_constant *>(Z_PTR_P(const_zv));
       if (Z_TYPE(c->value) != IS_LONG) continue;
       const zend_long v = Z_LVAL(c->value);
-      if (v != 0 && g_flags_get_first_value(klass, static_cast<guint>(v)) == nullptr) {
-        php_error_docref(
-            nullptr, E_ERROR, "php-gtk4: %s::%s = %ld is not a value of the C flags %s",
-            ZSTR_VAL(ce->name), ZSTR_VAL(key), static_cast<long>(v), g_type_name(type));
+      // only bits the C type declares: g_flags_get_first_value() found a value as soon as
+      // one declared value's bits were all in it, whatever other bits came along, and the
+      // cast dropped everything above bit 31
+      if (v < 0 || (static_cast<guint64>(v) & ~static_cast<guint64>(klass->mask)) != 0) {
+        php_error_docref(nullptr, E_ERROR,
+                         "php-gtk4: %s::%s = " ZEND_LONG_FMT " is not a value of the C flags %s",
+                         ZSTR_VAL(ce->name), ZSTR_VAL(key), v, g_type_name(type));
       }
     }
     ZEND_HASH_FOREACH_END();
@@ -92,10 +95,11 @@ void enums_verify() {
         continue;
       }
       const zend_long v = Z_LVAL_P(value);
-      if (g_enum_get_value(klass, static_cast<gint>(v)) == nullptr) {
-        php_error_docref(nullptr, E_ERROR, "php-gtk4: %s::%s = %ld does not exist in the C enum %s",
-                         ZSTR_VAL(ce->name), ZSTR_VAL(key), static_cast<long>(v),
-                         g_type_name(type));
+      if (v < klass->minimum || v > klass->maximum ||
+          g_enum_get_value(klass, static_cast<gint>(v)) == nullptr) {
+        php_error_docref(nullptr, E_ERROR,
+                         "php-gtk4: %s::%s = " ZEND_LONG_FMT " does not exist in the C enum %s",
+                         ZSTR_VAL(ce->name), ZSTR_VAL(key), v, g_type_name(type));
       }
     }
     ZEND_HASH_FOREACH_END();
@@ -162,6 +166,8 @@ bool enum_from_php(zval *value, GType type, gint *out) {
                     zend_zval_value_name(value));
     return false;
   }
+  // a value the type declares, not one truncated to 32 bits: 2**32 + 3 was GTK_ALIGN_CENTER
+  if (!check_enum_member(type, Z_LVAL_P(value), 0)) return false;
   *out = static_cast<gint>(Z_LVAL_P(value));
   return true;
 }

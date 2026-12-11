@@ -181,6 +181,7 @@ GdkPaintable *vfunc_thunk_get_current_image(GdkPaintable *self) {
   ZVAL_UNDEF(&ret);
   GdkPaintable *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, GDK_TYPE_PAINTABLE);
@@ -217,8 +218,11 @@ GdkPaintableFlags vfunc_thunk_get_flags(GdkPaintable *self) {
   ZVAL_UNDEF(&ret);
   GdkPaintableFlags result = static_cast<GdkPaintableFlags>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    result = static_cast<GdkPaintableFlags>(zval_get_long(&ret));
+    if (Z_TYPE(ret) == IS_LONG && phpgtk::check_flags(GDK_TYPE_PAINTABLE_FLAGS, Z_LVAL(ret), 0)) {
+      result = static_cast<GdkPaintableFlags>(Z_LVAL(ret));
+    }
   }
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -249,6 +253,7 @@ double vfunc_thunk_get_intrinsic_aspect_ratio(GdkPaintable *self) {
   ZVAL_UNDEF(&ret);
   double result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     result = zval_get_double(&ret);
   }
@@ -282,6 +287,7 @@ int vfunc_thunk_get_intrinsic_height(GdkPaintable *self) {
   ZVAL_UNDEF(&ret);
   int result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<int>(Z_LVAL(ret), 0)) {
       result = static_cast<int>(Z_LVAL(ret));
@@ -317,6 +323,7 @@ int vfunc_thunk_get_intrinsic_width(GdkPaintable *self) {
   ZVAL_UNDEF(&ret);
   int result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<int>(Z_LVAL(ret), 0)) {
       result = static_cast<int>(Z_LVAL(ret));

@@ -720,10 +720,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   that is no Throwable: never the handler's or a warning's business, it goes the `Rethrow` way in
   both modes and nothing replaces it (`ExitTest`, one child process per case, since the process
   ending is the assertion).
-  A vfunc thunk *parks* a Throwable that is already pending (`set_aside_exception()` /
-  `put_back_exception()` from `core/error` around the call, what Zend does around a `__destruct()`;
-  PHP 8.6 removed `zend_exception_save()`/`_restore()`): Zend refuses to run PHP while one is in
-  flight, and answering GTK with the slot's default instead is a lie about the object — a
+  A vfunc thunk (and an interface property thunk) *parks* a Throwable that is already pending
+  (`set_aside_exception()` / `put_back_exception()` from `core/error` around the call, what Zend does
+  around a `__destruct()`; PHP 8.6 removed `zend_exception_save()`/`_restore()`): Zend refuses to run
+  PHP while one is in flight, and answering GTK with the slot's default instead is a lie about the object — a
   `GListModel` that says "0 items" because PHP happens to be unwinding leaves `GtkListView`'s item
   manager holding rows GTK believes gone, which a GTK built with assertions aborts on.
   Non-signal callbacks go through `src/core/callback.*` with the installing method as origin;

@@ -7,6 +7,7 @@ namespace PhpGtk4\Tests;
 use Gtk4\GAction;
 use Gtk4\GApplication;
 use Gtk4\GApplicationFlags;
+use Gtk4\GObject;
 use PhpGtk4\Tests\Subclass\PhpAction;
 
 /**
@@ -138,6 +139,56 @@ final class PhpActionTest extends GtkTestCase
         self::assertSame('n', $action->name);
         $action->name = 'renamed';
         self::assertSame('renamed', $action->get_property('name'));
+    }
+
+    /** A getter that is a function &() hands back a reference, read like a plain return. */
+    public function testAGetterReturningByReferenceAnswersTheProperty(): void
+    {
+        $action = new class extends GObject implements GAction {
+            public string $label = 'by-reference';
+
+            public function activate(mixed $parameter = null): void
+            {
+                unset($parameter);  // never activated
+            }
+
+            public function change_state(mixed $value = null): void
+            {
+                unset($value);  // stateless
+            }
+
+            public function get_enabled(): bool
+            {
+                return true;
+            }
+
+            public function &get_name(): string
+            {
+                return $this->label;
+            }
+
+            public function get_parameter_type(): ?string
+            {
+                return null;
+            }
+
+            public function get_state(): mixed
+            {
+                return null;
+            }
+
+            public function get_state_hint(): mixed
+            {
+                return null;
+            }
+
+            public function get_state_type(): ?string
+            {
+                return null;
+            }
+        };
+
+        self::assertSame('by-reference', $action->get_property('name'));
     }
 
     public function testAnInvalidTypeStringAsAPropertyIsATypeError(): void

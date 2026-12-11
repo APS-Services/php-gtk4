@@ -425,8 +425,17 @@ final class TypeMap
                 ['gint v = 0;', "if (enum_from_php(&ret, $typeMacro, &v)) result = static_cast<$ct>(v);"], 'result'];
         }
         if ($node->kind === 'enum' || $node->kind === 'bitfield') {
+            // checked like an argument of the type (php_gtk4.h): GdkPaintable::get_flags()
+            // answering 2**40 reached GDK truncated to 0, bits beyond the type's mask unchecked
+            $check = match (true) {
+                $node->gtypeName === null => 'phpgtk::check_range<' . ($node->kind === 'bitfield' ? 'guint' : 'gint')
+                    . '>(Z_LVAL(ret), 0)',
+                $node->kind === 'bitfield' => "phpgtk::check_flags($typeMacro, Z_LVAL(ret), 0)",
+                default => "phpgtk::check_enum_member($typeMacro, Z_LVAL(ret), 0)",
+            };
             return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
-                ["result = static_cast<$ct>(zval_get_long(&ret));"], 'result'];
+                ["if (Z_TYPE(ret) == IS_LONG && $check) {", "  result = static_cast<$ct>(Z_LVAL(ret));", '}'],
+                'result'];
         }
         if (in_array($node->kind, ['class', 'interface'], true) && $this->phpTypeOfNode($t->name) !== null) {
             $ref = $v->retTransfer === 'full' ? ['if (result != nullptr) g_object_ref(result);  // transfer full'] : [];
