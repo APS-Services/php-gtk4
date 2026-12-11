@@ -485,11 +485,13 @@ const NEEDS_DISPLAY = [
 /**
  * Preconditions over the *arguments* GLib asserts with g_return_if_fail() after the type check -
  * a position past the end, a minimum above the maximum, a name nothing answers to - as
- * `<C identifier>` -> a list of [argument number, the C predicate that has to hold, the
- * ValueError's wording]. The predicate sees every parsed parameter by its name (a `zend_long`,
- * a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`) and `self`.
- * Every line retired an entry from tests/robustness-criticals.txt; GTK's own assertion, which the
- * pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors.
+ * `<C identifier>` (or `klass-><slot>` for the native `vfunc_<slot>()` of a class-struct slot, which
+ * every class struct with that slot gets) -> a list of [argument number, the C predicate that has
+ * to hold, the ValueError's wording]. The predicate sees every parsed parameter by its name (a
+ * `zend_long`, a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`)
+ * and `self`, in a native vfunc also `klass` (the native class struct). Most lines retired an entry
+ * from tests/robustness-criticals.txt and mirror GTK's own assertion, which the pin report
+ * (GTK4_PIN_REPORT) prints; the rest guard what GLib does not check at all and say so.
  */
 const ARG_PRECONDITIONS = [
     // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
@@ -642,8 +644,66 @@ const ARG_PRECONDITIONS = [
         'must not be past the end of the store']],
     'g_list_store_remove' => [[1, 'position < g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must be the position of an item']],
-    'g_menu_remove' => [[1, 'position >= 0 && position < g_menu_model_get_n_items(G_MENU_MODEL(self))',
-        'must be the position of an item']],
+    // GMenu's own count: a PHP override of get_n_items() may claim more (GLib's CRITICAL then).
+    'g_menu_remove' => [[1, 'position >= 0 && position < G_MENU_MODEL_CLASS(subtype_native_class(G_OBJECT(self)))'
+        . '->get_n_items(G_MENU_MODEL(self))', 'must be the position of an item']],
+    // A menu that contains itself, directly or through other menus: a GtkPopoverMenu showing it
+    // recursed until SIGSEGV, or aborted in GTK's menu tracker. menu_reaches() and item_reaches()
+    // (gen/overrides/Gio.Menu.cpp) walk the links, the ones a PHP subclass' get_item_link()
+    // answers included. A GMenuItem is copied into the menu, so the insertion is where a loop
+    // closes (an override that answers with its own menu needs no insertion: not caught here).
+    'g_menu_append_submenu' => [[2, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_prepend_submenu' => [[2, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_insert_submenu' => [[3, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_append_section' => [[2, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_prepend_section' => [[2, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_insert_section' => [[3, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_append_item' => [[1, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it']],
+    'g_menu_prepend_item' => [[1, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it']],
+    'g_menu_insert_item' => [[2, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it']],
+    // items-changed has to describe the model as it is now: a GtkListView or a menu tracker trusts
+    // the counts, and a range the model does not have was a SIGSEGV or an abort there. Only native
+    // models have the method (a PHP class implementing GListModel emits the signal, which
+    // items_change_fits() in core/gsignal checks the same way), and a native model announces its
+    // own changes: a script can only re-announce an unchanged range.
+    'g_list_model_items_changed' => [
+        [1, 'position <= g_list_model_get_n_items(self)', 'must not be past the end of the model (get_n_items())'],
+        [3, 'position + added <= g_list_model_get_n_items(self)',
+            'plus $position must not pass the end of the model (get_n_items())'],
+        [2, 'removed == added',
+            'must equal $added: this model announces its own changes, only an unchanged range can be re-announced'],
+    ],
+    // Its counts are gint, so check_range() lets a negative one through: each is refused here. A PHP
+    // subclass of GMenu that answers get_n_items() itself (vfunc_get_n_items()) announces its own
+    // changes like a model PHP implements; if that answer threw, the call is refused and throws
+    // that exception.
+    'g_menu_model_items_changed' => [
+        [1, 'position >= 0 && position <= g_menu_model_get_n_items(self) && EG(exception) == nullptr',
+            'must be a position in the menu, from 0 to get_n_items()'],
+        [3, 'added >= 0 && position + added <= g_menu_model_get_n_items(self) && EG(exception) == nullptr',
+            'must not be negative, and $position plus it must not pass the end of the menu (get_n_items())'],
+        [2, 'removed >= 0', 'must not be negative'],
+        [2, 'removed == added || phpgtk::php_counts_menu(G_OBJECT(self))',
+            'must equal $added: this menu announces its own changes, only an unchanged range can be re-announced'],
+    ],
+    // The native query slots below a PHP subclass of GMenu (parent::vfunc_get_item_link() from an
+    // override) index GMenu's item array without a bound: asking for an item GMenu does not store
+    // (an override of get_n_items() may claim more) reads past it - a SIGSEGV, or the abort of
+    // g_menu_model_real_*'s g_assert_not_reached(). Keyed by the native method's slot, which only
+    // GMenuModelClass has.
+    'klass->get_item_link' => [[1, 'item_index >= 0 && item_index < klass->get_n_items(self)',
+        'must be the position of an item the menu stores (parent::vfunc_get_n_items())']],
+    'klass->get_item_attribute_value' => [[1, 'item_index >= 0 && item_index < klass->get_n_items(self)',
+        'must be the position of an item the menu stores (parent::vfunc_get_n_items())']],
     'g_cancellable_disconnect' => [[1, 'handler_id == 0 || g_signal_handler_is_connected(G_OBJECT(self), '
         . 'static_cast<gulong>(handler_id))', 'is not a connected handler id']],
     'g_application_bind_busy_property' => [[2, 'phpgtk::has_boolean_property(object_o, ZSTR_VAL(property))',
@@ -691,6 +751,23 @@ const ARG_PRECONDITIONS = [
     // finds an anchor's.
     'gtk_text_buffer_get_iter_at_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
         'is not a mark in this buffer']],
+    // GTK checks neither a moved nor a deleted mark's buffer: it unlinks the mark from this
+    // buffer's tree while the other one still counts it, and freeing that one ends the process
+    // (gtktextbtree.c: `g_hash_table_size (tree->mark_table) == 0`). The view's two scroll calls
+    // only CRITICAL on it; move_mark_onscreen() moves it like move_mark().
+    'gtk_text_buffer_delete_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
+        'is not a mark in this buffer']],
+    'gtk_text_buffer_move_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
+        'is not a mark in this buffer']],
+    'gtk_text_view_move_mark_onscreen' => [[1,
+        'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self)',
+        'is not a mark in this view\'s buffer']],
+    'gtk_text_view_scroll_mark_onscreen' => [[1,
+        'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self)',
+        'is not a mark in this view\'s buffer']],
+    'gtk_text_view_scroll_to_mark' => [[1,
+        'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self)',
+        'is not a mark in this view\'s buffer']],
     'gtk_text_buffer_get_iter_at_child_anchor' => [[1, 'anchor_in_buffer(GTK_TEXT_CHILD_ANCHOR(anchor_o), self)',
         'is not an anchor in this buffer']],
     'gtk_text_view_add_child_at_anchor' => [[2,

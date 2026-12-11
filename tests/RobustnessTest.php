@@ -580,6 +580,10 @@ final class RobustnessTest extends GtkTestCase
         if ($target instanceof \Gtk4\GtkNotebook && $signal === 'switch-page' && $valid[0] instanceof \Gtk4\GtkWidget) {
             $target->append_page($valid[0], null);   // it switches to one of its own pages
         }
+        $model = $target instanceof \Gtk4\GListModel || $target instanceof \Gtk4\GMenuModel;
+        if ($signal === 'items-changed' && $model) {
+            $valid = [0, 0, 0];   // the counts have to fit the model: nothing changed fits every one
+        }
         foreach (self::SIGNALS_NOT_EMITTED as $owner => $signals) {
             if ($target instanceof $owner && isset($signals[$signal])) {
                 $this->sweeping = '';
