@@ -102,6 +102,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Fixed
 
+- Every length getter of `GtkPageSetup`, `GtkPaperSize` and `GtkPrintSettings` (`get_top_margin()`,
+  `get_width()`, `get_paper_width()`, ...) and `GtkPaperSize::set_size()` refuse `GtkUnit::None` with a
+  `ValueError`, as the other length setters already did: GTK has no unit to convert with, warned and took
+  the length as points.
 - `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
   another GTK or clang-format than the generated files were made with, and clang-tidy without the
   WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without

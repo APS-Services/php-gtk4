@@ -126,6 +126,45 @@ final class PrintTest extends GtkTestCase
         self::assertSame(GtkPageOrientation::Landscape, $copy->get_orientation());
     }
 
+    /**
+     * GtkUnit::None is no unit to convert a length with: GTK warns "Unsupported unit" and goes on
+     * in points, in a getter as in a setter. A print operation's unit is no
+     * conversion but where its drawing happens, and there None is GTK's default (device pixels).
+     */
+    public function testALengthRefusesGtkUnitNone(): void
+    {
+        $setup = new GtkPageSetup();
+        $paper = GtkPaperSize::new_custom('ticket', 'Ticket', 80.0, 200.0, GtkUnit::Mm);
+        $settings = new GtkPrintSettings();
+        $calls = [
+            'GtkPageSetup::get_top_margin' => fn(): float => $setup->get_top_margin(GtkUnit::None),
+            'GtkPageSetup::get_page_width' => fn(): float => $setup->get_page_width(GtkUnit::None),
+            'GtkPageSetup::get_paper_height' => fn(): float => $setup->get_paper_height(GtkUnit::None),
+            'GtkPageSetup::set_left_margin' => fn() => $setup->set_left_margin(1.0, GtkUnit::None),
+            'GtkPaperSize::get_width' => fn(): float => $paper->get_width(GtkUnit::None),
+            'GtkPaperSize::get_default_bottom_margin' => fn(): float
+                => $paper->get_default_bottom_margin(GtkUnit::None),
+            'GtkPaperSize::set_size' => fn() => $paper->set_size(1.0, 1.0, GtkUnit::None),
+            'GtkPaperSize::new_custom' => fn(): GtkPaperSize
+                => GtkPaperSize::new_custom('x', 'X', 1.0, 1.0, GtkUnit::None),
+            'GtkPrintSettings::get_paper_width' => fn(): float => $settings->get_paper_width(GtkUnit::None),
+            'GtkPrintSettings::set_length' => fn() => $settings->set_length('margin', 1.0, GtkUnit::None),
+        ];
+        foreach ($calls as $what => $call) {
+            try {
+                $call();
+                self::fail("$what took GtkUnit::None");
+            } catch (\ValueError $e) {
+                self::assertStringContainsString('must not be GtkUnit::None', $e->getMessage(), $what);
+            }
+        }
+
+        $operation = new GtkPrintOperation();
+        $operation->set_unit(GtkUnit::Mm);
+        $operation->set_unit(GtkUnit::None);
+        self::assertSame(GtkUnit::None, $operation->unit);
+    }
+
     public function testExportingAPdfRunsTheWholePipeline(): void
     {
         $op = new GtkPrintOperation();
