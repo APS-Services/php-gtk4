@@ -129,7 +129,8 @@ ZEND_METHOD(Gtk4_PangoGlyphString, get_width) {
 }
 
 /**
- * public function set_size(int $new_len): void
+ * Gtk4\PangoGlyphString::set_size(int $new_len): void
+ *
  * Resize the glyph string to $new_len glyphs.
  *
  * Pango reallocates and leaves the new entries as the allocator left them, so a string that

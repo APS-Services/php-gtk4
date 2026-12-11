@@ -274,7 +274,7 @@ final class ArgumentGuardTest extends GtkTestCase
     /**
      * A negative index is `g_error("Byte index -1 is off the end of the line")` inside GTK,
      * which aborts the process - the two methods that take one are guarded by hand
-     * (gen/overrides/Gtk.TextIter.set_line_index.cpp and .set_line_offset.cpp).
+     * (gen/overrides/Gtk.TextIter.set_line_index.pre.cpp and .set_line_offset.pre.cpp).
      *
      * @param callable(\Gtk4\GtkTextIter): void $call
      */

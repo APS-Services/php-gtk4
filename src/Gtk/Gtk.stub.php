@@ -3319,6 +3319,15 @@ class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
     /** Retrieves whether the text in $entry is visible. */
     public function get_visibility(): bool {}
 
+    /**
+     * Take the keyboard focus without selecting the text, or false when the widget cannot.
+     *
+     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
+     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
+     * `grab_focus()` itself checks first and simply returns false, so this matches it.
+     */
+    public function grab_focus_without_selecting(): bool {}
+
     /** Indicates that some progress is made, but you don’t know how much. */
     public function progress_pulse(): void {}
 
@@ -3405,15 +3414,6 @@ class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
      * `set_invisible_char`.
      */
     public function unset_invisible_char(): void {}
-
-    /**
-     * Take the keyboard focus without selecting the text, or false when the widget cannot.
-     *
-     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
-     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
-     * `grab_focus()` itself checks first and simply returns false, so this matches it.
-     */
-    public function grab_focus_without_selecting(): bool {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -4803,6 +4803,17 @@ class GtkGesture extends GtkEventController
      */
     public function get_bounding_box(): ?GdkRectangle {}
 
+    /**
+     * The centre of the box containing every active touch, or null when the gesture is not active.
+     *
+     * GTK walks the gesture's last event to find it, and with no sequence in flight that event is
+     * NULL - `gdk_event_get_event_type()` then CRITICALs before the call answers false. Asking the
+     * gesture whether it is active first keeps GTK out of it; the answer is the same null.
+     *
+     * @return array{float, float}|null
+     */
+    public function get_bounding_box_center(): ?array {}
+
     /** Returns the logical `GdkDevice` that is currently operating on $gesture. */
     public function get_device(): ?GdkDevice {}
 
@@ -4857,17 +4868,6 @@ class GtkGesture extends GtkEventController
 
     /** Separates $gesture into an isolated group. */
     public function ungroup(): void {}
-
-    /**
-     * The centre of the box containing every active touch, or null when the gesture is not active.
-     *
-     * GTK walks the gesture's last event to find it, and with no sequence in flight that event is
-     * NULL - `gdk_event_get_event_type()` then CRITICALs before the call answers false. Asking the
-     * gesture whether it is active first keeps GTK out of it; the answer is the same null.
-     *
-     * @return array{float, float}|null
-     */
-    public function get_bounding_box_center(): ?array {}
 }
 
 /**
@@ -6049,6 +6049,14 @@ class GtkLayoutManager extends GObject
      */
     public function allocate(GtkWidget $widget, int $width, int $height, int $baseline): void {}
 
+    /**
+     * Retrieves the request mode of $manager.
+     *
+     * GTK reads the mode off the widget the manager was set on: without one it is a
+     * `g_return_val_if_fail` that tells PHP nothing and answers with the first enum value.
+     */
+    public function get_request_mode(): GtkSizeRequestMode {}
+
     /** Retrieves the `GtkWidget` using the given `GtkLayoutManager`. */
     public function get_widget(): ?GtkWidget {}
 
@@ -6069,14 +6077,6 @@ class GtkLayoutManager extends GObject
      * `g_return_val_if_fail` that answers NULL, which the declared return type does not allow.
      */
     public function get_layout_child(GtkWidget $child): GtkLayoutChild {}
-
-    /**
-     * Retrieves the request mode of $manager.
-     *
-     * GTK reads the mode off the widget the manager was set on: without one it is a
-     * `g_return_val_if_fail` that tells PHP nothing and answers with the first enum value.
-     */
-    public function get_request_mode(): GtkSizeRequestMode {}
 
     /**
      * Native `allocate` (LayoutManagerClass.allocate): the GTK implementation below any PHP
@@ -8069,11 +8069,31 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
      */
     public function get_offset(): array {}
 
+    /**
+     * The rectangle the popover points at, or null when it points at its parent as a whole.
+     *
+     * GTK falls back to the bounds of the popover's parent widget when no rectangle was set, so
+     * without a parent it computes the bounds of NULL and CRITICALs before answering. A popover
+     * with no parent has nothing to point at, which is the same precondition `popup()` already
+     * refuses.
+     */
+    public function get_pointing_to(): ?GdkRectangle {}
+
     /** Returns the preferred position of $popover. */
     public function get_position(): GtkPositionType {}
 
     /** Pops $popover down. */
     public function popdown(): void {}
+
+    /**
+     * Pop the popover up.
+     *
+     * A popover needs a parent widget: without one GTK asks GDK for a popup surface whose
+     * parent is NULL and crashes there ("gdk_surface_new_popup: assertion 'GDK_IS_SURFACE
+     * (parent)' failed", then SIGSEGV). Set the parent first - GtkMenuButton and
+     * GtkWidget::set_parent() both do it.
+     */
+    public function popup(): void {}
 
     /** Allocate a size for the `GtkPopover`. */
     public function present(): void {}
@@ -8107,26 +8127,6 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
 
     /** Sets the preferred position for $popover to appear. */
     public function set_position(GtkPositionType $position): void {}
-
-    /**
-     * The rectangle the popover points at, or null when it points at its parent as a whole.
-     *
-     * GTK falls back to the bounds of the popover's parent widget when no rectangle was set, so
-     * without a parent it computes the bounds of NULL and CRITICALs before answering. A popover
-     * with no parent has nothing to point at, which is the same precondition `popup()` already
-     * refuses.
-     */
-    public function get_pointing_to(): ?GdkRectangle {}
-
-    /**
-     * Pop the popover up.
-     *
-     * A popover needs a parent widget: without one GTK asks GDK for a popup surface whose
-     * parent is NULL and crashes there ("gdk_surface_new_popup: assertion 'GDK_IS_SURFACE
-     * (parent)' failed", then SIGSEGV). Set the parent first - GtkMenuButton and
-     * GtkWidget::set_parent() both do it.
-     */
-    public function popup(): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -8534,11 +8534,27 @@ class GtkPrintOperation extends GObject
     /** Cancels a running print operation. */
     public function cancel(): void {}
 
+    /**
+     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
+     * is waiting.
+     */
+    public function draw_page_finish(): void {}
+
     /** Returns the default page setup. */
     public function get_default_page_setup(): ?GtkPageSetup {}
 
     /** Gets whether page setup selection combos are embedded */
     public function get_embed_page_setup(): bool {}
+
+    /**
+     * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
+     * signal reports the same result); a LogicException when the last run did not end in one.
+     *
+     * GTK asserts when there is no error to propagate, so the binding asks first.
+     *
+     * @throws GError the error of the failed operation
+     */
+    public function get_error(): void {}
 
     /** Gets whether there is a selection. */
     public function get_has_selection(): bool {}
@@ -8572,6 +8588,12 @@ class GtkPrintOperation extends GObject
 
     /** Makes $default_page_setup the default page setup for $op. */
     public function set_default_page_setup(?GtkPageSetup $default_page_setup): void {}
+
+    /**
+     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
+     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
+     */
+    public function set_defer_drawing(): void {}
 
     /** Embed page size combo box and orientation combo box into page setup page. */
     public function set_embed_page_setup(bool $embed): void {}
@@ -8619,22 +8641,6 @@ class GtkPrintOperation extends GObject
     public function set_use_full_page(bool $full_page): void {}
 
     /**
-     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
-     * is waiting.
-     */
-    public function draw_page_finish(): void {}
-
-    /**
-     * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
-     * signal reports the same result); a LogicException when the last run did not end in one.
-     *
-     * GTK asserts when there is no error to propagate, so the binding asks first.
-     *
-     * @throws GError the error of the failed operation
-     */
-    public function get_error(): void {}
-
-    /**
      * Runs the print operation: ACTION_PRINT_DIALOG shows the print dialog (over $parent), ACTION_PRINT
      * prints straight away with the current settings, ACTION_PREVIEW shows the preview, ACTION_EXPORT
      * writes the pages to the file set_export_filename() named - without any dialog. Blocks until the
@@ -8643,12 +8649,6 @@ class GtkPrintOperation extends GObject
      * An export without a file name is a LogicException here, where GTK would only complain.
      */
     public function run(GtkPrintOperationAction $action, ?GtkWindow $parent): GtkPrintOperationResult {}
-
-    /**
-     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
-     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
-     */
-    public function set_defer_drawing(): void {}
 
     /**
      * Native `begin_print` (PrintOperationClass.begin_print): the GTK implementation below any PHP
@@ -10056,9 +10056,6 @@ class GtkShortcut extends GObject
     /** Gets the trigger used to trigger $self. */
     public function get_trigger(): ?GtkShortcutTrigger {}
 
-    /** Sets the new trigger for $self to be $trigger. */
-    public function set_trigger(?GtkShortcutTrigger $trigger): void {}
-
     /**
      * Sets the new action for $self to be $action.
      *
@@ -10074,6 +10071,9 @@ class GtkShortcut extends GObject
      * them to the signal unchecked.
      */
     public function set_arguments(mixed $args = null): void {}
+
+    /** Sets the new trigger for $self to be $trigger. */
+    public function set_trigger(?GtkShortcutTrigger $trigger): void {}
 }
 
 /**
@@ -10083,6 +10083,15 @@ class GtkShortcutAction extends GObject
 {
     /** GtkShortcutAction is abstract in GTK: instances come from GTK, never from `new`. */
     private function __construct() {}
+
+    /**
+     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
+     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
+     *
+     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
+     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
+     */
+    public static function parse_string(string $string): ?GtkShortcutAction {}
 
     /** Prints the given action into a human-readable string. */
     public function to_string(): string {}
@@ -10098,15 +10107,6 @@ class GtkShortcutAction extends GObject
      * $args: GTK would pass them to the signal unchecked (emit() checks them).
      */
     public function activate(int $flags, GtkWidget $widget, mixed $args = null): bool {}
-
-    /**
-     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
-     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
-     *
-     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
-     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
-     */
-    public static function parse_string(string $string): ?GtkShortcutAction {}
 }
 
 /**
@@ -10180,6 +10180,14 @@ class GtkShortcutTrigger extends GObject
     private function __construct() {}
 
     /**
+     * Tries to parse the given string into a trigger.
+     *
+     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
+     * deeper, and a long enough string overflowed the stack.
+     */
+    public static function parse_string(string $string): ?GtkShortcutTrigger {}
+
+    /**
      * The types of $trigger1 and $trigger2 are `gconstpointer` only to allow use of this function
      * as a `GCompareFunc`.
      */
@@ -10199,14 +10207,6 @@ class GtkShortcutTrigger extends GObject
 
     /** Checks if the given $event triggers $self. */
     public function trigger(GdkEvent $event, bool $enable_mnemonics): GdkKeyMatch {}
-
-    /**
-     * Tries to parse the given string into a trigger.
-     *
-     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
-     * deeper, and a long enough string overflowed the stack.
-     */
-    public static function parse_string(string $string): ?GtkShortcutTrigger {}
 }
 
 /**
@@ -11601,6 +11601,15 @@ class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
     public function get_visibility(): bool {}
 
     /**
+     * Take the keyboard focus without selecting the text, or false when the widget cannot.
+     *
+     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
+     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
+     * `grab_focus()` itself checks first and simply returns false, so this matches it.
+     */
+    public function grab_focus_without_selecting(): bool {}
+
+    /**
      * If $activates is `true`, pressing Enter will activate the default widget for the window
      * containing $self.
      */
@@ -11650,15 +11659,6 @@ class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
 
     /** Unsets the invisible char. */
     public function unset_invisible_char(): void {}
-
-    /**
-     * Take the keyboard focus without selecting the text, or false when the widget cannot.
-     *
-     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
-     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
-     * `grab_focus()` itself checks first and simply returns false, so this matches it.
-     */
-    public function grab_focus_without_selecting(): bool {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -11948,6 +11948,20 @@ class GtkTextBuffer extends GObject
     /** Inserts a child widget anchor into the text buffer at $iter. */
     public function insert_child_anchor(GtkTextIter $iter, GtkTextChildAnchor $anchor): void {}
 
+    /**
+     * Inserts $len bytes of $text at $iter like `insert`, but only if the location is
+     * editable ($default_editable decides where no tag says). Pass -1 for all of $text; a
+     * given count must end on a UTF-8 character boundary.
+     */
+    public function insert_interactive(GtkTextIter $iter, string $text, int $len, bool $default_editable): bool {}
+
+    /**
+     * Inserts $len bytes of $text at the cursor like `insert_interactive`, but only if the
+     * cursor position is editable. Pass -1 for all of $text; a given count must end on a
+     * UTF-8 character boundary.
+     */
+    public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool {}
+
     /** Inserts an image into the text buffer at $iter. */
     public function insert_paintable(GtkTextIter $iter, GdkPaintable $paintable): void {}
 
@@ -12014,20 +12028,6 @@ class GtkTextBuffer extends GObject
      * position as the insertion point.
      */
     public function insert_at_cursor(string $text, int $len = -1): void {}
-
-    /**
-     * Inserts $len bytes of $text at $iter like `insert`, but only if the location is
-     * editable ($default_editable decides where no tag says). Pass -1 for all of $text; a
-     * given count must end on a UTF-8 character boundary.
-     */
-    public function insert_interactive(GtkTextIter $iter, string $text, int $len, bool $default_editable): bool {}
-
-    /**
-     * Inserts $len bytes of $text at the cursor like `insert_interactive`, but only if the
-     * cursor position is editable. Pass -1 for all of $text; a given count must end on a
-     * UTF-8 character boundary.
-     */
-    public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool {}
 
     /**
      * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
@@ -12471,6 +12471,19 @@ final class GtkTextIter
     /** Moves iterator $iter to the start of the line $line_number. */
     public function set_line(int $line_number): void {}
 
+    /**
+     * Moves $iter within its line, to the given byte index. The index counts from the start of
+     * the line and must land on a UTF-8 character boundary; one past the end of the line is
+     * clamped by GTK, a negative one is a `g_error()` that would end the process.
+     */
+    public function set_line_index(int $byte_on_line): void {}
+
+    /**
+     * Moves $iter within its line, to the given character offset. One past the end of the line
+     * is clamped by GTK, a negative offset is a `g_error()` that would end the process.
+     */
+    public function set_line_offset(int $char_on_line): void {}
+
     /** Sets $iter to point to $char_offset. */
     public function set_offset(int $char_offset): void {}
 
@@ -12500,19 +12513,6 @@ final class GtkTextIter
 
     /** Gets whether a range with $tag applied to it begins or ends at $iter. */
     public function toggles_tag(?GtkTextTag $tag): bool {}
-
-    /**
-     * Moves $iter within its line, to the given byte index. The index counts from the start of
-     * the line and must land on a UTF-8 character boundary; one past the end of the line is
-     * clamped by GTK, a negative one is a `g_error()` that would end the process.
-     */
-    public function set_line_index(int $byte_on_line): void {}
-
-    /**
-     * Moves $iter within its line, to the given character offset. One past the end of the line
-     * is clamped by GTK, a negative offset is a `g_error()` that would end the process.
-     */
-    public function set_line_offset(int $char_on_line): void {}
 }
 
 /**
@@ -12769,6 +12769,9 @@ class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
     /** Returns the default editability of the `GtkTextView`. */
     public function get_editable(): bool {}
 
+    /** Gets the menu model that gets added to the context menu or `null` if none has been set. */
+    public function get_extra_menu(): ?GMenuModel {}
+
     /** Gets a `GtkWidget` that has previously been set as gutter. */
     public function get_gutter(GtkTextWindowType $win): ?GtkWidget {}
 
@@ -12974,13 +12977,6 @@ class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
      * @return array{int, int}
      */
     public function window_to_buffer_coords(GtkTextWindowType $win, int $window_x, int $window_y): array {}
-
-    /**
-     * Gets the menu model added to the context menu, or `null` if none has been set. (GTK's
-     * documentation says "or NULL" but the 4.14 GIR annotation misses the nullable; declared
-     * here so the type stays true.)
-     */
-    public function get_extra_menu(): ?GMenuModel {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -13920,6 +13916,13 @@ class GtkWidget extends GObject implements GtkAccessible
     /** Creates and initializes child widgets defined in templates. */
     public function init_template(): void {}
 
+    /**
+     * Inserts $group into $widget.
+     *
+     * Passing `null` removes the group inserted under $name.
+     */
+    public function insert_action_group(string $name, ?GActionGroup $group): void {}
+
     /** Inserts $widget into the child widget list of $parent. */
     public function insert_after(GtkWidget $parent, ?GtkWidget $previous_sibling): void {}
 
@@ -14152,13 +14155,6 @@ class GtkWidget extends GObject implements GtkAccessible
      * at all when both are 0, which is what GTK's own containers pass for a child at the origin).
      */
     public function allocate(int $width, int $height, int $baseline = -1, int $x = 0, int $y = 0): void {}
-
-    /**
-     * Inserts $group into $widget.
-     *
-     * Passing `null` removes the group inserted under $name.
-     */
-    public function insert_action_group(string $name, ?GActionGroup $group): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}

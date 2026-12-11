@@ -1622,9 +1622,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gdk.Clipboard`: set_value
 - `Gdk.ContentFormats`: __construct, contain_gtype, get_gtypes, get_mime_types
 - `Gdk.ContentProvider`: get_value, new_for_value
-- `Gdk.Display`: open
-- `Gdk.Paintable`: compute_concrete_size
-- `Gdk.Surface`: destroy
 - `Gdk.Texture`: download
 - `Gdk.TextureDownloader`: download_bytes
 - `Gdk.Toplevel`: set_icon_list
@@ -1632,16 +1629,13 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `GdkPixbuf.PixbufAnimation`: get_iter
 - `GdkPixbuf.PixbufAnimationIter`: advance
 - `Gio.Action`: activate
-- `Gio.ActionGroup`: activate_action, change_action_state, get_action_enabled, get_action_parameter_type, get_action_state, get_action_state_hint, get_action_state_type, has_action, list_actions
-- `Gio.ActionMap`: add_action
-- `Gio.Application`: get_dbus_connection, get_dbus_object_path, get_is_remote, run
-- `Gio.DBusConnection`: bus_get_sync, call, call_sync, emit_signal, export_action_group, register_object, signal_subscribe
-- `Gio.DBusMethodInvocation`: return_dbus_error, return_gerror, return_value
+- `Gio.ActionGroup`: activate_action
+- `Gio.Application`: run
+- `Gio.DBusConnection`: bus_get_sync, call, call_sync, emit_signal, register_object, signal_subscribe
+- `Gio.DBusMethodInvocation`: return_value
 - `Gio.DBusProxy`: call, call_sync
 - `Gio.ListStore`: __construct
-- `Gio.MenuModel`: get_item_attribute_value, get_item_link
 - `Gio.SimpleAction`: set_state
-- `Gio.Task`: propagate_boolean, propagate_int, return_boolean, return_error, return_int
 - `Graphene.Rect`: inset, normalize, offset
 - `Gsk.BorderNode`: __construct, get_widths
 - `Gsk.ConicGradientNode`: __construct, get_color_stops
@@ -1664,40 +1658,57 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.DrawingArea`: set_draw_func
 - `Gtk.DropTarget`: __construct, get_gtypes, get_value, set_gtypes
 - `Gtk.DropTargetAsync`: get_formats
-- `Gtk.Entry`: grab_focus_without_selecting
 - `Gtk.EntryBuffer`: __construct
-- `Gtk.EventControllerKey`: get_group
 - `Gtk.FileFilter`: new_from_gvariant
 - `Gtk.FlowBox`: bind_model, set_filter_func, set_sort_func
-- `Gtk.Gesture`: get_bounding_box_center
-- `Gtk.IconTheme`: set_theme_name
-- `Gtk.LayoutManager`: get_layout_child, get_request_mode
+- `Gtk.LayoutManager`: get_layout_child
 - `Gtk.ListBox`: bind_model, set_filter_func, set_header_func, set_sort_func
 - `Gtk.MenuButton`: set_create_popup_func
-- `Gtk.Popover`: get_pointing_to, popup
-- `Gtk.PrintOperation`: draw_page_finish, get_error, run, set_defer_drawing
+- `Gtk.PrintOperation`: run
 - `Gtk.PrintSettings`: get_page_ranges, set_page_ranges
 - `Gtk.Scale`: set_format_value_func
-- `Gtk.SelectionModel`: selection_changed
-- `Gtk.Shortcut`: set_action, set_arguments
-- `Gtk.ShortcutAction`: activate, parse_string
-- `Gtk.ShortcutTrigger`: parse_string
+- `Gtk.ShortcutAction`: activate
 - `Gtk.Snapshot`: append_border
-- `Gtk.Text`: grab_focus_without_selecting
-- `Gtk.TextBuffer`: insert, insert_at_cursor, insert_interactive, insert_interactive_at_cursor, insert_markup, set_text
-- `Gtk.TextIter`: set_line_index, set_line_offset
-- `Gtk.TextView`: get_extra_menu
+- `Gtk.TextBuffer`: insert, insert_at_cursor, insert_markup, set_text
 - `Gtk.TreeListModel`: __construct
-- `Gtk.Widget`: activate_action, allocate, insert_action_group
+- `Gtk.Widget`: activate_action, allocate
 - `JavaScriptCore.Value`: constructor_call, function_call, object_invoke_method
-- `Pango.GlyphString`: set_size
 - `WebKit.CookieManager`: set_persistent_storage
-- `WebKit.NetworkSession`: get_cookie_manager
 - `WebKit.ScriptDialog`: close
 - `WebKit.WebContext`: register_uri_scheme
 - `WebKit.WebResource`: get_data_finish
 - `WebKit.WebView`: __construct
 - `WebKit.WebsiteDataManager`: remove
+
+## Pre/post hooks in effect
+
+- `Gdk.Display`: open (pre)
+- `Gdk.Paintable`: compute_concrete_size (pre)
+- `Gdk.Surface`: destroy (pre)
+- `Gio.ActionGroup`: change_action_state (pre), get_action_enabled (pre), get_action_parameter_type (pre), get_action_state (pre), get_action_state_hint (pre), get_action_state_type (pre), has_action (pre), list_actions (pre)
+- `Gio.ActionMap`: add_action (pre)
+- `Gio.Application`: get_dbus_connection (pre), get_dbus_object_path (pre), get_is_remote (pre)
+- `Gio.DBusConnection`: export_action_group (post+pre)
+- `Gio.DBusMethodInvocation`: return_dbus_error (pre), return_gerror (pre)
+- `Gio.MenuModel`: get_item_attribute_value (pre), get_item_link (pre)
+- `Gio.Task`: propagate_boolean (pre), propagate_int (pre), return_boolean (post+pre), return_error (post+pre), return_error_if_cancelled (post+pre), return_int (post+pre)
+- `Gtk.Entry`: grab_focus_without_selecting (pre)
+- `Gtk.EventControllerKey`: get_group (pre)
+- `Gtk.Gesture`: get_bounding_box_center (pre)
+- `Gtk.IconTheme`: set_theme_name (pre)
+- `Gtk.LayoutManager`: get_request_mode (pre)
+- `Gtk.Popover`: get_pointing_to (pre), popup (pre)
+- `Gtk.PrintOperation`: draw_page_finish (pre), get_error (pre), set_defer_drawing (post+pre)
+- `Gtk.SelectionModel`: selection_changed (pre)
+- `Gtk.Shortcut`: set_action (pre), set_arguments (pre)
+- `Gtk.ShortcutAction`: parse_string (pre)
+- `Gtk.ShortcutTrigger`: parse_string (pre)
+- `Gtk.Text`: grab_focus_without_selecting (pre)
+- `Gtk.TextBuffer`: insert_interactive (pre), insert_interactive_at_cursor (pre)
+- `Gtk.TextIter`: set_line_index (pre), set_line_offset (pre)
+- `Gtk.Widget`: insert_action_group (post+pre)
+- `Pango.GlyphString`: set_size (post+pre)
+- `WebKit.NetworkSession`: get_cookie_manager (post)
 
 ## Emitted files
 

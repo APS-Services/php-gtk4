@@ -363,7 +363,7 @@ bool refuse_dead(Object *self, zend_string *member) {
 
 // The one property whose getter asserts a state: g_application_get_is_remote() before
 // register() is a GLib CRITICAL. The method says so with a LogicException
-// (gen/overrides/Gio.Application.get_is_remote.cpp); the property read must not say less.
+// (gen/overrides/Gio.Application.get_is_remote.pre.cpp); the property read must not say less.
 bool is_remote_unanswerable(const Object *self, const GParamSpec *spec) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
   return strcmp(spec->name, "is-remote") == 0 && G_IS_APPLICATION(self->obj) &&

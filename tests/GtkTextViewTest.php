@@ -12,7 +12,7 @@ use Gtk4\GtkWrapMode;
 /**
  * GtkTextView beyond the smoke round trips: the buffer it displays, wrap mode as a real
  * enum, editability, scrolling to a mark, and the nullable extra-menu the GIR annotation
- * misses (gen/overrides/Gtk.TextView.get_extra_menu).
+ * misses (`NULLABLE_RETURNS` in gen/gir/config.php).
  */
 final class GtkTextViewTest extends GtkTestCase
 {

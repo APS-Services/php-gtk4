@@ -151,6 +151,8 @@ const NULLABLE_RETURNS = [
     'gtk_print_dialog_get_print_settings' => 'NULL until set_print_settings()',
     'gtk_print_operation_get_default_page_setup' => 'NULL until set_default_page_setup()',
     'gtk_print_operation_get_print_settings' => 'NULL until set_print_settings()',
+    // GTK's documentation says "or NULL"; GIR (4.14 to 4.18 at least) misses the nullable
+    'gtk_text_view_get_extra_menu' => 'NULL until set_extra_menu()',
     // priv->widget is NULL until gtk_event_controller_set_widget(); a controller that has not
     // been handed to gtk_widget_add_controller() yet answers NULL, and PHP can hold one.
     'gtk_event_controller_get_widget' => 'NULL until the controller is added to a widget',
@@ -268,10 +270,11 @@ const RETURNS_HOLD_SELF = [
  * back, read in its dispose: the result outliving its owner ended the process when PHP dropped
  * it. The handle also gives up its toggle reference (object_borrow_from_owner(), core/object.h),
  * which would close a cycle through C that nothing collects before request shutdown. Final
- * classes only. WebKitNetworkSession::get_cookie_manager() is an override and does the same.
+ * classes only.
  */
 const RETURNS_OWNED_BY_SELF = [
     'webkit_web_view_get_find_controller' => 'the find controller\'s dispose reads its web view',
+    'webkit_network_session_get_cookie_manager' => 'the cookie manager\'s dispose reads its session',
 ];
 
 /**
