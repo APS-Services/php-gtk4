@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Full gate before anything leaves the machine: what CI runs (minus sanitizers).
-# The steps pre-commit already ran on this exact tree (version, stubs, clang-format,
+# The steps pre-commit already ran on this exact tree (generated files, stubs, clang-format,
 # markdownlint, php-cs-fixer) are skipped when its stamp matches HEAD;
 # a --no-verify commit or a dirty tree gets the whole thing.
 #
@@ -23,8 +23,8 @@ fi
 
 stamp="$(git rev-parse --git-dir)/gtk4-precommit-tree"
 if [[ -f "$stamp" && "$(cat "$stamp")" == "$(git rev-parse HEAD^{tree})" && -z "$(git status --porcelain --untracked-files=no)" ]]; then
-    echo "pre-push: pre-commit already verified tree $(git rev-parse --short HEAD^{tree}) - skipping version, stubs, clang-format, markdownlint, PHP style"
-    ./ci.sh --skip="version,gen,stubs,md-lint,format,style$extra"
+    echo "pre-push: pre-commit already verified tree $(git rev-parse --short HEAD^{tree}) - skipping gen, stubs, clang-format, markdownlint, PHP style"
+    ./ci.sh --skip="gen,stubs,md-lint,format,style$extra"
 else
     ./ci.sh ${extra:+--skip="${extra#,}"}
 fi

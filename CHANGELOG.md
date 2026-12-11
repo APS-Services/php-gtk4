@@ -1,9 +1,8 @@
 # Changelog
 
 All notable changes to php-gtk4. Format: [Keep a Changelog](https://keepachangelog.com/),
-versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root and is
-mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./ci.sh --only=version`
-— see docs/RELEASING.md.
+versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root, which
+`configure` builds into the module — see docs/RELEASING.md.
 
 ## [Unreleased]
 
@@ -83,6 +82,9 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   config is gone and `./update-deps.sh` only reports what Renovate cannot see, the Windows PHP devel
   packs and the vendored `gen/gen_stub.php`. The Windows GTK rebuild reads gvsbuild's recipe at a pinned
   commit and installs meson and ninja with pip's hash checking.
+- Building from source reads the version from `VERSION` at configure time; `src/php_gtk4.h` and
+  `src/gtk4.stub.php` no longer carry a copy, and `./ci.sh` has no `version` stage any more (a bump is an edit
+  of `VERSION` alone). `configure` refuses a `VERSION` that is not `X.Y.Z` or `X.Y.Z-dev`.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.

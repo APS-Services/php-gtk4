@@ -47,6 +47,3 @@ What is here, by the rule above:
 | `diagnostics-modes`, `diagnostics-stderr` | the mode an `--INI--` picks before the first line runs, and `gtk4.diagnostics=stderr`, whose whole output *is* the process' stderr |
 | `diagnostics-off-ini` | `gtk4.diagnostics=off` in an `--INI--`, which PHP's ini scanner turns into the empty string long before the extension sees it |
 | `vfunc-unbound-warning` | a warning emitted once per GType, at the registration only a fresh process still has ahead of it |
-
-Every `.phpt` in this directory has a row above - `DocsTest::testPhptReadmeListsEveryTest()`
-fails on one that does not.

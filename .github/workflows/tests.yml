@@ -309,7 +309,7 @@ jobs:
         run: ./ci.sh --only=test -- --log-junit phpunit-junit.xml --log-events-text phpunit-events.txt --display-warnings
 
       # With GL off WebKit answers a snapshot with a GError and the test skips; on llvmpipe it must
-      # render, and WebKitWebViewTest fails instead of skipping (WorkflowsTest pins this step).
+      # render, and WebKitWebViewTest fails instead of skipping.
       - name: Run WebKitWebViewTest on the GL renderer
         run: GTK4_TEST_GL=1 ./tests/run.sh --filter WebKitWebViewTest
 

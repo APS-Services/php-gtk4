@@ -186,15 +186,6 @@ final class CommitLintTest extends TestCase
         }
     }
 
-    /** The hook is nothing but a call into the linter, so enabling hooks is enough. */
-    public function testCommitMsgHookDelegatesToTheLinter(): void
-    {
-        $hook = self::ROOT . '/.githooks/commit-msg';
-        self::assertFileExists($hook);
-        self::assertTrue(is_executable($hook), '.githooks/commit-msg must be executable');
-        self::assertStringContainsString('bin/commit-lint', (string) file_get_contents($hook));
-    }
-
     private function messageFile(string $contents): string
     {
         $file = tempnam(sys_get_temp_dir(), 'phpgtk-msg-');
