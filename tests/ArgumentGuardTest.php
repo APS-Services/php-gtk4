@@ -1034,6 +1034,42 @@ final class ArgumentGuardTest extends GtkTestCase
         self::assertSame($store, $sort->get_model(), 'a refused model changes nothing');
     }
 
+    /**
+     * A tree's expanded rows hold child models GTK listens to as well, so a child model built on the
+     * tree is the same cycle (a SIGSEGV): refused in set_model() and the `model` property when the
+     * row was expanded first, and the row stays a leaf when it is expanded afterwards.
+     */
+    public function testATreeRowsChildrenCannotBeBuiltOnTheTree(): void
+    {
+        $root = new \Gtk4\GtkStringList(['a']);
+        $sort = new \Gtk4\GtkSortListModel(null, null);
+        $tree = new \Gtk4\GtkTreeListModel($root, false, false, static fn(\Gtk4\GObject $item) => $sort);
+        $tree->get_row(0)?->set_expanded(true);   // the row's children are $sort
+        try {
+            $sort->set_model($tree);
+            self::fail('set_model() took the tree whose expanded row holds the model itself');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString('must not be this model or a model built on it', $e->getMessage());
+        }
+        try {
+            $sort->model = $tree;
+            self::fail('the model property took the tree whose expanded row holds the model itself');
+        } catch (\Throwable $e) {   // a property write: no @throws for PHPStan to see
+            self::assertInstanceOf(\ValueError::class, $e, $e->getMessage());
+        }
+        self::assertNull($sort->get_model(), 'a refused model changes nothing');
+
+        // the other order: the model wraps the tree first, the row is expanded afterwards
+        $late = new \Gtk4\GtkSortListModel(null, null);
+        $later = new \Gtk4\GtkTreeListModel($root, false, false, static fn(\Gtk4\GObject $item) => $late);
+        $late->set_model($later);
+        $captured = $this->captureHandlerException(static fn() => $later->get_row(0)?->set_expanded(true));
+        self::assertNotNull($captured, 'the create function\'s answer was refused');
+        self::assertStringContainsString('a model built on this tree', $captured[0]);
+        self::assertSame(1, $later->get_n_items(), 'the row stays a leaf');
+        self::assertSame(1, $late->get_n_items());
+    }
+
     /** The same for an accessible parent: the object itself or one of its descendants is a cycle. */
     public function testAnAccessibleParentIsNoDescendant(): void
     {
