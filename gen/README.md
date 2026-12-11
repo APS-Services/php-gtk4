@@ -54,6 +54,20 @@
     first line is the stub declaration (`public function x(...): T`); replaces the generated
     method or adds one GIR does not have (`Gtk.Box.get_children.cpp`). On an interface
     (`Gio.Action.activate.cpp`) it replaces the one shared implementation.
+  - `overrides/<Ns>.<Type>.<method>.pre.cpp` / `.post.cpp` — code spliced into the *generated*
+    method, for a guard or a bookkeeping line that needs no copy of the body (and so keeps every
+    generated check, `check_display()` included). `.pre` runs after argument parsing and every
+    generated check, before the callbacks are made and the C function is called; it sees the
+    parsed and converted parameters (`self`, `<param>_o` for an object). When the conversions
+    allocated something, the generator releases it before each `RETURN_THROWS()` of the hook, and
+    refuses any other way out of it. `.post` runs right after the C call and the parameters'
+    clean-up, before the generated result handling (so it tests the C result, `call_result` or
+    the local the generated method names, for NULL itself); for a `GError` function only after
+    the error check. Locals `.pre` declares are in scope there (`Pango.GlyphString.set_size`).
+    `.post` is refused on `__construct` (no single call to follow). An optional leading docblock
+    (in either file) replaces GIR's summary as the method's doc. A hook next to a full override
+    of the same method, or one for a method nothing generates, stops the generator.
+    (`Gio.Task.return_int.pre.cpp` + `.post.cpp`, `Gtk.Popover.popup.pre.cpp`.)
   - `overrides/<Ns>.<Type>.cpp` — the class prelude: includes and file-static helpers (callback
     trampolines) emitted verbatim before the methods (`Gtk.CustomFilter.cpp`);
   - `NULLABLE_RETURNS` in `gir/config.php` — C identifier -> reason, for returns GIR calls
@@ -74,7 +88,8 @@
   (`GtkBuilder`'s `add_*()`, the dialogs, what asks GDK about a portal). They and every constructor of a
   `GtkWidget` descendant call `check_display()` (`src/php_gtk4.h`) right after argument parsing: an
   `\Error` before `Gtk::init()` or after one that returned false, where GTK would dereference a NULL
-  `GtkSettings` or abort. An override of one of them calls it itself (the generator cannot add it there).
+  `GtkSettings` or abort. A full override of one of them calls it itself (the generator cannot add it
+  there); a pre hook keeps the generated call.
 - `CHILD_PARAMS` / `SELF_UNPARENTED_OR` — widget parameters GTK requires in a place (a child of
   `$this`, a page of the notebook, a child of another parameter; `$this` unparented or under the
   given parent): a `LogicException` naming the argument, where GTK would CRITICAL and do nothing.
