@@ -18,6 +18,8 @@
 #include <cstring>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -227,14 +229,19 @@ void ensure_php_scope(GtkBuilder *builder) {
 //   bind-source) may become one, so it counts as one;
 // - a <child> of an object that is no GtkBuildable (a g_assert() in GTK);
 // - a GtkNamedAction or GtkSignalAction without its name, and an action value `action()` or
-//   `signal()` that builds one (g_assert()s in its constructor).
+//   `signal()` that builds one (g_assert()s in its constructor);
+// - a widget inside itself: an object that is a <child> of another one, or the value (inline or by
+//   id, an initial value of a bound property too) of a property that puts it inside its owner
+//   (property_places_widget(), php_gtk4.h), that ends up containing itself - a window as its own
+//   `child` ended the process, two buttons as each other's `child` hung it.
 // A GtkBuilderListItemFactory's `bytes` is a document of its own, which GTK parses whenever the
 // factory sets up an item - with GTK's own C scope, which calls whatever C function a name in it
 // leads to. So it is checked the same way, and it may hold no type-func, <signal> or <closure>,
 // and only type names this builder's scope resolves (registering them, so the C scope finds them
 // without a guess). Classes resolve as GTK resolves them, a type-func included
 // (scope_type_from_function()). Markup GLib cannot parse is left to GTK, which stops at the same
-// place with its own GError.
+// place with its own GError - after it has built what comes before, so that part is checked (a
+// forward reference GTK sets only after a clean parse is refused all the same).
 // shortcut: a resource (add_from_resource(), a factory's `resource`) is not checked - PHP cannot
 // register one (GResource is unbound) - and translatable text is checked as written, not as a
 // translation catalogue the application installs renders it; check both if either becomes PHP's.
@@ -254,6 +261,10 @@ class UiCheck {
     GMarkupParseContext *context =
         g_markup_parse_context_new(&parser, G_MARKUP_TREAT_CDATA_AS_TEXT, this, nullptr);
     g_markup_parse_context_parse(context, markup, static_cast<gssize>(length), nullptr);
+    // after a markup error too: GTK may have closed a cycle in the part before it
+    if (refused.reason.empty()) {
+      if (const int line = inside_itself()) refuse(nullptr, "a widget inside itself", line);
+    }
     g_markup_parse_context_free(context);
     return refused;
   }
@@ -261,9 +272,11 @@ class UiCheck {
  private:
   struct Frame {
     std::string element;
+    std::string id;                     // <object>/<template>: the name GTK files it under
     GType type = G_TYPE_INVALID;        // <object>/<template>: the class GTK will build
     GType value_type = G_TYPE_INVALID;  // <property>/<binding>/<constant>: the value's type
     std::string name;                   // <property>/<binding>: the property it sets
+    bool places = false;                // <property>: puts the widget it names inside its owner
     bool collect = false;               // <property>/<constant>: its text is the value
     bool bound = false;                 // <binding>, bind-source: the value comes at run time
     std::string text;
@@ -290,6 +303,10 @@ class UiCheck {
   Refusal refused;
   // in a factory's document: the first type name this builder's scope did not resolve
   mutable std::string unresolved;
+  // object id -> what it is placed inside (an enclosing object, or one whose property it is set
+  // to), each with the line that does it
+  std::unordered_map<std::string, std::vector<std::pair<std::string, int>>> containers;
+  int anonymous = 0;  // <object>s without an id so far
 
   static const char *attribute(const char **names, const char **values, const char *name) {
     for (; *names != nullptr; names++, values++) {
@@ -341,7 +358,8 @@ class UiCheck {
     return is(element, "object") && (stack.empty() || !stack.back().internal);
   }
 
-  // the innermost <object> (a list store whose <columns>/<data> the current element is part of)
+  // the innermost <object>: a list store whose <columns>/<data> the current element is part of, or
+  // the owner a <child> or placing <property> puts its <object> in
   Frame *owning_object() {
     const auto it = std::ranges::find(stack.rbegin(), stack.rend(), "object", &Frame::element);
     return it != stack.rend() ? &*it : nullptr;
@@ -355,6 +373,7 @@ class UiCheck {
     if (GParamSpec *pspec = g_object_class_find_property(klass, name)) {
       frame.value_type = G_PARAM_SPEC_VALUE_TYPE(pspec);
       frame.name = g_param_spec_get_name(pspec);
+      frame.places = phpgtk::property_places_widget(pspec);
     }
     g_type_class_unref(klass);  // a static type's class outlives the reference
   }
@@ -375,6 +394,8 @@ class UiCheck {
   // GMarkupParser.start_element
   static void start(GMarkupParseContext *context, const char *element, const char **names,
                     const char **values, gpointer data, GError **error) {
+    // GTK reads through a <placeholder> (start_element()/end_element() skip it), and so does this
+    if (is(element, "placeholder")) return;
     auto *self = static_cast<UiCheck *>(data);
     Frame frame;
     frame.element = element;
@@ -410,6 +431,14 @@ class UiCheck {
         return;
       }
       frame.type = G_TYPE_IS_OBJECT(type) ? type : G_TYPE_INVALID;
+      // the name GTK files it under (gtkbuilderparser.c), which the document may use: its id, a
+      // template's class, or ___object_N___ counting the <object>s without an id
+      const char *id = attribute(names, values, is(element, "template") ? "class" : "id");
+      frame.id = id != nullptr ? id : "___object_" + std::to_string(++self->anonymous) + "___";
+      // inside its owner as a <child> or as the value of a property that places it
+      const Frame *outer = self->owning_object();
+      if (outer != nullptr && (self->stack.back().element == "child" || self->stack.back().places))
+        self->containers[frame.id].emplace_back(outer->id, frame.line);
       if (g_type_is_a(frame.type, GTK_TYPE_NAMED_ACTION)) frame.required = "action-name";
       if (g_type_is_a(frame.type, GTK_TYPE_SIGNAL_ACTION)) frame.required = "signal-name";
       if (!self->stack.empty() && self->stack.back().element == "property") {
@@ -512,7 +541,8 @@ class UiCheck {
   }
 
   // GMarkupParser.end_element
-  static void end(GMarkupParseContext *, const char *, gpointer data, GError **error) {
+  static void end(GMarkupParseContext *, const char *element, gpointer data, GError **error) {
+    if (is(element, "placeholder")) return;
     auto *self = static_cast<UiCheck *>(data);
     const Frame frame = std::move(self->stack.back());
     self->stack.pop_back();
@@ -546,6 +576,11 @@ class UiCheck {
     }
     if (frame.name.empty() || stack.empty()) return;  // a <constant>
     Frame &owner = stack.back();
+    // the text is an object's id; a bound one too, which GTK sets before the binding takes over
+    if (frame.places && !frame.has_child && !stripped(frame.text).empty()) {
+      for (const std::string &id : {frame.text, stripped(frame.text)})
+        containers[id].emplace_back(owner.id, frame.line);
+    }
     if (owner.required != nullptr && frame.name == owner.required)
       owner.required_set = !frame.text.empty();
     if (g_type_is_a(owner.type, GTK_TYPE_SHORTCUT) && frame.name == "action") {
@@ -571,6 +606,35 @@ class UiCheck {
       Refusal inner = UiCheck(builder, depth + 1).refusal(frame.text.data(), frame.text.size());
       if (!inner.reason.empty()) refuse(error, std::move(inner.reason), frame.line, inner.where);
     }
+  }
+
+  // The line of a placement that closes a cycle in `containers` (an object inside itself), 0 when
+  // none does: a depth-first walk outwards, iterative because a document may nest deeply.
+  int inside_itself() const {
+    std::unordered_map<std::string, int> state;  // 1: on the current path, 2: done
+    for (const auto &entry : containers) {
+      const std::string &start = entry.first;
+      if (state[start] != 0) continue;
+      state[start] = 1;
+      std::vector<std::pair<const std::string *, std::size_t>> path{{&start, 0}};
+      while (!path.empty()) {
+        auto &[node, next] = path.back();
+        const auto it = containers.find(*node);
+        if (it == containers.end() || next == it->second.size()) {
+          state[*node] = 2;
+          path.pop_back();
+          continue;
+        }
+        const auto &[outer, line] = it->second[next++];
+        int &seen = state[outer];
+        if (seen == 1) return line;
+        if (seen == 0) {
+          seen = 1;
+          path.emplace_back(&outer, 0);
+        }
+      }
+    }
+    return 0;
   }
 
   static std::string stripped(const std::string &text) {

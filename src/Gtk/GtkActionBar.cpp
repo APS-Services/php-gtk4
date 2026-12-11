@@ -62,6 +62,12 @@ ZEND_METHOD(Gtk4_GtkActionBar, pack_end) {
   GtkActionBar *self = PHPGTK_SELF(GtkActionBar, GTK_TYPE_ACTION_BAR);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_action_bar_pack_end(self, GTK_WIDGET(child_o));
 }
 
@@ -78,6 +84,12 @@ ZEND_METHOD(Gtk4_GtkActionBar, pack_start) {
   GtkActionBar *self = PHPGTK_SELF(GtkActionBar, GTK_TYPE_ACTION_BAR);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_action_bar_pack_start(self, GTK_WIDGET(child_o));
 }
 
@@ -94,6 +106,12 @@ ZEND_METHOD(Gtk4_GtkActionBar, remove) {
   GtkActionBar *self = PHPGTK_SELF(GtkActionBar, GTK_TYPE_ACTION_BAR);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_action_bar_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -112,6 +130,13 @@ ZEND_METHOD(Gtk4_GtkActionBar, set_center_widget) {
   if (center_widget != nullptr) {
     center_widget_o = unwrap(center_widget, GTK_TYPE_WIDGET);
     if (center_widget_o == nullptr) RETURN_THROWS();
+  }
+  if (center_widget_o != nullptr &&
+      phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(center_widget_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($center_widget) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
   }
   gtk_action_bar_set_center_widget(
       self, center_widget_o != nullptr ? GTK_WIDGET(center_widget_o) : nullptr);
