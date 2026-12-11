@@ -1682,7 +1682,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.Shortcut`: set_action, set_arguments
 - `Gtk.ShortcutAction`: activate, parse_string
 - `Gtk.ShortcutTrigger`: parse_string
-- `Gtk.Snapshot`: append_border
+- `Gtk.Snapshot`: append_border, push_blend
 - `Gtk.Text`: grab_focus_without_selecting
 - `Gtk.TextBuffer`: insert, insert_at_cursor, insert_interactive, insert_interactive_at_cursor, insert_markup, set_text
 - `Gtk.TextIter`: set_line_index, set_line_offset

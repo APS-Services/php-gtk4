@@ -10424,9 +10424,6 @@ class GtkSnapshot extends GdkSnapshot
      */
     public function pop(): void {}
 
-    /** Blends together two images with the given blend mode. */
-    public function push_blend(GskBlendMode $blend_mode): void {}
-
     /** Blurs an image. */
     public function push_blur(float $radius): void {}
 
@@ -10510,6 +10507,16 @@ class GtkSnapshot extends GdkSnapshot
      * GIR takes two fixed-size C arrays; PHP lists of exactly four are the same thing.
      */
     public function append_border(GskRoundedRect $outline, array $widths, array $colors): void {}
+
+    /**
+     * Blends together two images with the given blend mode: what is drawn until the first pop() is the
+     * bottom image, what is drawn until the second pop() the top one.
+     *
+     * The bottom image starts with an empty container node: GTK aborts on a blend whose two images are
+     * both empty, and whoever closes it - PHP, GTK after a vfunc_snapshot() threw, to_node() or the
+     * snapshot's own disposal - cannot tell beforehand.
+     */
+    public function push_blend(GskBlendMode $blend_mode): void {}
 }
 
 /**

@@ -26,6 +26,9 @@ final class PaintedWidget extends GtkWidget
     /** True once the cairo half of a snapshot has run to completion. */
     public bool $cairoDrawn = false;
 
+    /** Draw inside a save() and a push_opacity() of its own, undone before returning. */
+    public bool $wrapInEffects = false;
+
     /** @return array{int, int, int, int} */
     public function vfunc_measure(GtkOrientation $orientation, int $for_size): array
     {
@@ -36,6 +39,10 @@ final class PaintedWidget extends GtkWidget
     {
         $this->snapshots++;
         $this->lastWidth = $this->get_width();
+        if ($this->wrapInEffects) {
+            $snapshot->save();
+            $snapshot->push_opacity(0.5);
+        }
 
         $bounds = GrapheneRect::alloc()->init(0.0, 0.0, (float) $this->lastWidth, 40.0);
         $snapshot->append_color(new GdkRGBA('#3584e4'), $bounds);
@@ -45,5 +52,9 @@ final class PaintedWidget extends GtkWidget
         $cr->rectangle(0, 0, 10, 10);
         $cr->fill();
         $this->cairoDrawn = true;
+        if ($this->wrapInEffects) {
+            $snapshot->pop();
+            $snapshot->restore();
+        }
     }
 }

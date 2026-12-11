@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 494e1ddaab6fe532331fac116e32785e3f7504a7 */
+ * Stub hash: 213e9179bb2a89fbc08a55bc00138f701464ec2d */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -6367,10 +6367,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkSnapshot_pop arginfo_class_Gtk4_GtkAboutDialog_realize
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkSnapshot_push_blend, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, blend_mode, Gtk4\\GskBlendMode, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkSnapshot_push_blur, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, radius, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
@@ -6466,6 +6462,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkSnapshot_append_bo
 	ZEND_ARG_OBJ_INFO(0, outline, Gtk4\\GskRoundedRect, 0)
 	ZEND_ARG_TYPE_INFO(0, widths, IS_ARRAY, 0)
 	ZEND_ARG_TYPE_INFO(0, colors, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkSnapshot_push_blend, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, blend_mode, Gtk4\\GskBlendMode, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkSortListModel___construct, 0, 0, 0)
@@ -10601,7 +10601,6 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_stroke);
 ZEND_METHOD(Gtk4_GtkSnapshot, append_texture);
 ZEND_METHOD(Gtk4_GtkSnapshot, perspective);
 ZEND_METHOD(Gtk4_GtkSnapshot, pop);
-ZEND_METHOD(Gtk4_GtkSnapshot, push_blend);
 ZEND_METHOD(Gtk4_GtkSnapshot, push_blur);
 ZEND_METHOD(Gtk4_GtkSnapshot, push_clip);
 ZEND_METHOD(Gtk4_GtkSnapshot, push_color_matrix);
@@ -10625,6 +10624,7 @@ ZEND_METHOD(Gtk4_GtkSnapshot, transform_matrix);
 ZEND_METHOD(Gtk4_GtkSnapshot, translate);
 ZEND_METHOD(Gtk4_GtkSnapshot, translate_3d);
 ZEND_METHOD(Gtk4_GtkSnapshot, append_border);
+ZEND_METHOD(Gtk4_GtkSnapshot, push_blend);
 ZEND_METHOD(Gtk4_GtkSortListModel, __construct);
 ZEND_METHOD(Gtk4_GtkSortListModel, get_incremental);
 ZEND_METHOD(Gtk4_GtkSortListModel, get_model);
@@ -14299,7 +14299,6 @@ static const zend_function_entry class_Gtk4_GtkSnapshot_methods[] = {
 	ZEND_ME(Gtk4_GtkSnapshot, append_texture, arginfo_class_Gtk4_GtkSnapshot_append_texture, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, perspective, arginfo_class_Gtk4_GtkSnapshot_perspective, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, pop, arginfo_class_Gtk4_GtkSnapshot_pop, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkSnapshot, push_blend, arginfo_class_Gtk4_GtkSnapshot_push_blend, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, push_blur, arginfo_class_Gtk4_GtkSnapshot_push_blur, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, push_clip, arginfo_class_Gtk4_GtkSnapshot_push_clip, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, push_color_matrix, arginfo_class_Gtk4_GtkSnapshot_push_color_matrix, ZEND_ACC_PUBLIC)
@@ -14323,6 +14322,7 @@ static const zend_function_entry class_Gtk4_GtkSnapshot_methods[] = {
 	ZEND_ME(Gtk4_GtkSnapshot, translate, arginfo_class_Gtk4_GtkSnapshot_translate, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, translate_3d, arginfo_class_Gtk4_GtkSnapshot_translate_3d, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkSnapshot, append_border, arginfo_class_Gtk4_GtkSnapshot_append_border, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkSnapshot, push_blend, arginfo_class_Gtk4_GtkSnapshot_push_blend, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

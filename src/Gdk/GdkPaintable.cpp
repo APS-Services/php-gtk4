@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
 using namespace phpgtk;
@@ -104,6 +105,8 @@ ZEND_METHOD(Gtk4_GdkPaintable, snapshot) {
   GdkPaintable *self = PHPGTK_SELF(GdkPaintable, GDK_TYPE_PAINTABLE);
   GObject *snapshot_o = unwrap(snapshot, GDK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 1)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   gdk_paintable_snapshot(self, GDK_SNAPSHOT(snapshot_o), width, height);
 }
 
@@ -348,6 +351,7 @@ void vfunc_thunk_snapshot(GdkPaintable *self, GdkSnapshot *snapshot, double widt
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
+  const SnapshotLoan snapshot_loan(G_OBJECT(snapshot));
   std::array<zval, 3> args{};
   zval *argv = args.data();
   wrap(snapshot != nullptr ? G_OBJECT(snapshot) : nullptr, &argv[0]);
