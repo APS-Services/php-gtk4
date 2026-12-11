@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "marshal.h"
 #include "object.h"
+#include "subtype.h"
 #include "teardown.h"
 
 #include <algorithm>
@@ -204,13 +205,55 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
   return true;
 }
 
+// items-changed (position, removed, added) on a GListModel or GMenuModel, checked like the
+// items_changed() methods (ARG_PRECONDITIONS, gen/gir/config.php): a GtkListView or menu tracker
+// trusts the counts, and a range the model does not have was a SIGSEGV or an abort there. The
+// model holds at least `position + added` items now; one GTK implements announces its own
+// changes, so only an unchanged range (removed == added) can be re-announced - a model or menu
+// whose count PHP answers may have changed. False with a ValueError (or the exception PHP's
+// get_n_items() threw) pending, numbered as emit()'s argument.
+bool items_change_fits(GObject *obj, const GSignalQuery &query, const GValue *params) {
+  const bool list = query.itype == G_TYPE_LIST_MODEL;  // guint counts; a GMenuModel's are gint
+  auto count = [&](guint i) -> gint64 {
+    return list ? gint64{g_value_get_uint(&params[i])} : gint64{g_value_get_int(&params[i])};
+  };
+  const std::array<gint64, 3> counts{count(0), count(1), count(2)};  // position, removed, added
+  for (guint i = 0; i < counts.size(); i++) {
+    if (counts.at(i) < 0) {
+      zend_argument_value_error(i + 2, "must not be negative");
+      return false;
+    }
+  }
+  const auto [position, removed, added] = counts;
+  const gint64 n_items = list ? gint64{g_list_model_get_n_items(G_LIST_MODEL(obj))}
+                              : gint64{g_menu_model_get_n_items(G_MENU_MODEL(obj))};
+  if (EG(exception) != nullptr) return false;  // a get_n_items() PHP answers threw
+  if (position + added > n_items) {
+    zend_argument_value_error(4,
+                              "plus argument #2 (the position) must not pass the end of the "
+                              "model (%" G_GINT64_FORMAT " items)",
+                              n_items);
+    return false;
+  }
+  const bool php_counts =
+      list ? php_implements(G_OBJECT_TYPE(obj), G_TYPE_LIST_MODEL) : php_counts_menu(obj);
+  if (removed != added && !php_counts) {
+    zend_argument_value_error(3,
+                              "must equal argument #4 (the added count): this model announces "
+                              "its own changes, only an unchanged range can be re-announced");
+    return false;
+  }
+  return true;
+}
+
 // Arguments a class handler trusts its emitter with, where GTK's own emitters only ever pass
 // what fits: a current iterator of the buffer the signal is on (GtkTextBuffer's handlers edit
 // through it: another buffer's iterator was a SIGSEGV, a stale one a GTK warning), a page of the
 // notebook (switch-page looked the child up and used the miss), a step GtkFlowBox::move-cursor
 // handles (any other is an abort), a sequence the gesture tracks (GtkGesture's
 // begin/update/end/cancel/sequence-state-changed: GtkGestureLongPress::update read the point of an
-// untracked one uninitialised). False with a ValueError pending, numbered as emit()'s argument.
+// untracked one uninitialised), the counts of an items-changed (items_change_fits()). False with a
+// ValueError pending, numbered as emit()'s argument.
 bool arguments_fit_handler(GObject *obj, const GSignalQuery &query, const GValue *params) {
   const bool text_buffer = g_type_is_a(G_OBJECT_TYPE(obj), GTK_TYPE_TEXT_BUFFER) != FALSE;
   for (guint i = 0; i < query.n_params && text_buffer; i++) {
@@ -231,6 +274,11 @@ bool arguments_fit_handler(GObject *obj, const GSignalQuery &query, const GValue
       zend_argument_value_error(i + 2, "must be an iterator of this GtkTextBuffer");
       return false;
     }
+  }
+  if ((query.itype == G_TYPE_LIST_MODEL || query.itype == G_TYPE_MENU_MODEL) &&
+      g_strcmp0(query.signal_name, "items-changed") == 0 &&
+      !items_change_fits(obj, query, params)) {
+    return false;
   }
   if (query.itype == GTK_TYPE_NOTEBOOK && g_strcmp0(query.signal_name, "switch-page") == 0) {
     auto *child = static_cast<GtkWidget *>(g_value_get_object(&params[0]));
