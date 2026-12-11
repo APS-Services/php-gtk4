@@ -29,7 +29,8 @@
 //            parked is chained onto it as `previous`. Whatever is still parked at
 //            request shutdown goes to the handler / an E_WARNING, never nowhere.
 //
-// exit() - and a fatal error that unwinds like one, an exhausted memory limit - is
+// exit() - and a fatal error that unwinds like one, an exhausted memory limit or a
+// gtk4.diagnostics=fatal report - is
 // neither mode's business: the engine carries it in EG(exception) as an internal
 // object that is no Throwable, and the script is ending. It goes the Rethrow way in
 // both modes (pending or parked, the loops quit) without the handler or a warning,

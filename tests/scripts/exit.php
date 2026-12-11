@@ -1,13 +1,14 @@
 <?php
 
 /**
- * exit() - or a fatal error that unwinds the same way, an exhausted memory limit - inside PHP
+ * exit() - or a fatal error that unwinds the same way, an exhausted memory limit or a GLib critical
+ * under gtk4.diagnostics=fatal (ExitTest passes the ini) - inside PHP
  * that GTK called: the process has to end there, with the script's exit code, in either
  * exception mode. Run by ExitTest as `exit.php <where> <how> <mode>`.
  *
  *   where  signal | idle | iteration | nested | nested-after-throw | nested-before-throw | vfunc
  *          | vfunc-after-exit | handler (the exception handler is what ends the script)
- *   how    exit | memory | fatal
+ *   how    exit | memory | fatal | critical
  *   mode   log | rethrow
  */
 
@@ -19,6 +20,7 @@ use Gtk4\GApplicationFlags;
 use Gtk4\GLib;
 use Gtk4\GMainLoop;
 use Gtk4\Gtk;
+use Gtk4\GtkEntry;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkWidget;
 use Gtk4\GtkWindow;
@@ -57,6 +59,13 @@ $end = static function () use ($how): never {
     if ($how === 'fatal') {
         // a compile error does not unwind: the engine jumps straight out of the GLib frames
         eval('function declared_twice() {} function declared_twice() {}');
+    }
+    if ($how === 'critical') {
+        // here, not at the top: a Gtk::init() before would give the one context iteration its source
+        if (!Gtk::init()) {
+            exit(77);
+        }
+        new GtkEntry()->get_chars(1, 0);  // GTK refuses end < start: an E_ERROR in fatal mode
     }
     exit(7);
 };

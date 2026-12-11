@@ -16,8 +16,9 @@ Module name is **`gtk4`** everywhere: `config.m4`, `zend_module_entry` in `src/g
 Hard constraints:
 
 - **CLI only.** php-gtk4 runs desktop applications from `php script.php`; web SAPIs (FPM, Apache,
-  CGI) are not a target and never a design consideration. ZTS is built and tested because it is a
-  PHP build flavour, not because of any multi-threaded server use.
+  CGI) are not a target and never a design consideration; under any SAPI but `cli`/`phpdbg` MINIT
+  leaves the module inactive (a startup warning, no classes or constants; `ExtensionTest`). ZTS is built and
+  tested because it is a PHP build flavour, not because of any multi-threaded server use.
 
 - **PHP 8.5+ only** — 8.5 and 8.6 in the CI matrix; **locally only 8.6 is built/tested** (`ci.sh`,
   `tests/run.sh` and `bin/php-gtk4` default to it, `buildall.sh` has 8.5 disabled — `ONLY=8.5 ./buildall.sh`
@@ -557,7 +558,8 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
 ## Architecture
 
 - `src/core/` — the runtime. `object` (`struct Object { GObject *obj; bool held; zend_object std; }`,
-  the object handlers: `free_obj`, no clone, `read/write/has_property` mapping `$obj->prop`
+  the object handlers: `free_obj`, and `dtor_obj` on a class with a `__destruct` (thrown where no PHP code
+  runs, it goes to the exception boundary), no clone, `read/write/has_property` mapping `$obj->prop`
   (underscores → dashes) to GObject properties unless the PHP class declares a property of that
   name - a declared property is the author's and wins (a `GtkWindow` subclass may have its own
   `$title`; GTK's stays reachable through `get_title()`), `get_debug_info` for `var_dump`; a **toggle ref** +
@@ -599,8 +601,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   report runs none and goes at once).
   Each entry carries the file/line it was recorded at, so `zend_error_at()` keeps the attribution.
   **`gtk4.diagnostics`** (`PHP_INI_ALL`) chooses: `warning` (default — both `E_WARNING`),
-  `fatal` (`CRITICAL` → `E_ERROR`), `stderr` (GLib's own writer), `off`.
-  php-gtk4's own reports go through `diagnostic()` and are *always* `E_WARNING` —
+  `fatal` (`CRITICAL` → `E_ERROR`, which ends the script by an unwind exit like `exit()`, never a
+  `longjmp` across GLib: `diagnostics-fatal-loop.phpt`), `stderr` (GLib's own writer), `off` (GLib's
+  messages only).
+  php-gtk4's own reports go through `diagnostic()` and are `E_WARNING` in every mode but `stderr` —
   `ExceptionMode::Log` promises GTK keeps running, so its report must not be what stops it),
   `boxed` (value-type handles: owned `g_boxed_copy`, clone/compare by value, fields as properties
   via per-class reader/writer; `GdkRGBA`, `GdkRectangle`; `GStrv` ↔ `list<string>` is a value
