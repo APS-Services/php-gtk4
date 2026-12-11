@@ -95,6 +95,10 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - Building from source reads the version from `VERSION` at configure time; `src/php_gtk4.h` and
   `src/gtk4.stub.php` no longer carry a copy, and `./ci.sh` has no `version` stage any more (a bump is an edit
   of `VERSION` alone). `configure` refuses a `VERSION` that is not `X.Y.Z` or `X.Y.Z-dev`.
+- The Linux module is built hardened whatever the compiler's defaults, the released `.so` and a build from
+  source (`pie install` too) alike: stack protector (`-fstack-protector-strong`), `-D_FORTIFY_SOURCE=3` (2 on
+  a compiler older than GCC 12 or Clang 9) and full RELRO (`-Wl,-z,relro,-z,now`). Before, it carried whatever
+  the build machine's compiler enabled by default.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.
