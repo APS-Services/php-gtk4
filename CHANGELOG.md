@@ -83,6 +83,10 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   config is gone and `./update-deps.sh` only reports what Renovate cannot see, the Windows PHP devel
   packs and the vendored `gen/gen_stub.php`. The Windows GTK rebuild reads gvsbuild's recipe at a pinned
   commit and installs meson and ninja with pip's hash checking.
+- The Linux module is built hardened whatever the compiler's defaults, the released `.so` and a build from
+  source (`pie install` too) alike: stack protector (`-fstack-protector-strong`), `-D_FORTIFY_SOURCE=3` (2 on
+  a compiler older than GCC 12 or Clang 9) and full RELRO (`-Wl,-z,relro,-z,now`). Before, it carried whatever
+  the build machine's compiler enabled by default.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.

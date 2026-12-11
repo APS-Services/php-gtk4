@@ -1,0 +1,79 @@
+name: Newest GTK
+
+# Every other Linux job builds on the GTK floor (4.14, Ubuntu 24.04) or Debian 13's 4.18 (tests.yml
+# `newer-gtk`); Windows runs gvsbuild's pinned GTK. The generated code binds the 4.14 API, so a new
+# GTK minor shows up first in the project's own gates: a deprecation warning fails the build, a new
+# note on stderr fails a phpt, a new CRITICAL (or one GTK dropped) fails RobustnessTest's pin
+# (tests/robustness-criticals.txt), a GTK fix turns a version workaround wrong, as GTK 4.22's
+# GskTextNode::get_color() fix would have (PangoFontTest). This runs the same build and suite on the
+# newest stable GTK a distribution ships - Arch Linux, rolling, with PHP from its own packages - once
+# a week, so a new minor turns this red before most distributions ship it. Not a required check and
+# not on every pull request: a red run here is a report about GTK (or Arch's newest GCC or PHP), not
+# about the change.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 1'   # Mondays, 04:41 UTC, apart from windows.yml's run
+  # A change to this file runs it, or it would first be tried on the next Monday.
+  pull_request:
+    paths:
+      - '.github/workflows/gtk-drift.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  newest-gtk:
+    name: Newest GTK (Arch Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: archlinux:latest
+    env:
+      PHP: php
+      PHP_CONFIG: php-config
+      PHPIZE: phpize
+      COMPOSER_ALLOW_SUPERUSER: 1
+    steps:
+      # autoconf: phpize needs it and Arch's php does not pull it in. ttf-dejavu: the image has no
+      # font, and the text tests shape glyphs. ffi: Arch builds it shared and leaves it commented out in
+      # php.ini; without it tests/XInput.php skips every test that needs real input, the event classes
+      # included. The keyring first: the image's may predate a packager's key, and the upgrade then fails.
+      - name: Install build deps
+        run: |
+          pacman -Sy --noconfirm --needed archlinux-keyring
+          pacman -Su --noconfirm --needed \
+            git gcc make autoconf pkgconf php composer gtk4 glib-networking \
+            xorg-server-xvfb xorg-xauth libxtst dbus ttf-dejavu
+          sed -i 's/^;extension=ffi$/extension=ffi/' /etc/php/php.ini
+          php -m | grep -qix ffi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Versions
+        run: |
+          {
+            echo "GTK $(pkg-config --modversion gtk4), GLib $(pkg-config --modversion glib-2.0)"
+            php -r 'echo "PHP ", PHP_VERSION, PHP_EOL;'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and load
+        run: |
+          # The checkout belongs to the runner's user, the container runs as root: ci.sh refuses a tree
+          # owned by someone else (and git would too), so hand it over first.
+          chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+          GTK4_CONFIGURE_ARGS= ./ci.sh --only=build,load
+
+      - name: Install PHPUnit
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run PHPUnit
+        run: ./ci.sh --only=test
+
+      - name: Run run-tests.php (tests/phpt)
+        if: ${{ !cancelled() }}
+        run: ./ci.sh --only=phpt

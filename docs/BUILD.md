@@ -53,6 +53,12 @@ Build metadata (git hash, date, enabled features) is baked in at configure time 
 
 Variants rebuild in place; `ci.sh` cleans with `bin/clean-build`, which keeps the finished `.so` files.
 
+Every build but the sanitizer and coverage variants is hardened, whatever the compiler's defaults:
+`-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3` (2 on a compiler older than GCC 12 or Clang 9; no effect
+against a debug PHP, whose `phpize` builds without optimization) and full RELRO (`-Wl,-z,relro,-z,now`), set
+in `config.m4`; `ci.sh --only=build` fails when the module lacks full RELRO or the stack protector. On
+Windows MSVC's defaults apply (`/GS`, ASLR, DEP).
+
 ### Rules that bite
 
 - **Editing `config.m4` requires re-running `phpize`** — `configure` is generated from it. `ci.sh`
