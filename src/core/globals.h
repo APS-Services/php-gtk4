@@ -36,6 +36,9 @@ struct TrackedHandler {
   // at any moment, so teardown asks this instead of trusting `instance`. Heap-allocated because a
   // GWeakRef is registered by address and the map's values are copied.
   GWeakRef *weak;
+  // The handler's callable while the instance's handle reports it to the cycle collector
+  // (teardown_callables_of()), nullptr for a threaded instance.
+  zval *callable;
 };
 // subtype.cpp: what a vfunc lookup is keyed by - the instance's PHP class and the slot, whose
 // name is the thunk's own string literal, so its address identifies it.
@@ -55,6 +58,7 @@ struct TrackedNotified {
   GObject *owner;
   void (*clear)(GObject *);
   void (*clear_keyed)(GObject *, gpointer);  // set instead of clear when the key is needed
+  zval *callable;  // what the owner's handle reports to the cycle collector, or nullptr
 };
 // diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
 // file/line that was executing when it arrived.
@@ -79,6 +83,8 @@ std::vector<zval> callback_graveyard;                 // callback_free() deferre
 std::unordered_map<GClosure *, phpgtk::TrackedHandler> closures;
 std::unordered_set<guint> sources;
 std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
+// The callables of the two maps above by the GObject that keeps them (teardown_callables_of()).
+std::unordered_map<GObject *, std::vector<zval *>> owned_callables;
 std::unordered_set<struct _PhpValue *> phpvalues;  // live PhpValue instances
 std::unordered_set<phpgtk::Object *> held;         // handles their GObject holds a ref on (toggle)
 std::unordered_set<phpgtk::Object *> owner_holders;  // handles with an `owner` (object_hold_owner)

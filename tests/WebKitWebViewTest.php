@@ -279,6 +279,27 @@ final class WebKitWebViewTest extends GtkTestCase
         self::assertNull($weak->get(), 'and lets it go: the view does not hold the handle in turn');
     }
 
+    /**
+     * The controller's handle holds a plain reference (it borrows from its view), so it can go
+     * while the controller and its handlers live on: a handler that captures the handle is not
+     * the collector's to free with it (issue 102 collects that cycle for every other handle).
+     */
+    public function testAFindControllerHandlerThatCapturesItSurvivesACollection(): void
+    {
+        $view = new WebKitWebView(WebKitNetworkSession::new_ephemeral());
+        $controller = $view->get_find_controller();
+        $seen = null;
+        $controller->connect('failed-to-find-text', static function () use ($controller, &$seen): void {
+            $seen = $controller->get_web_view();
+        });
+        unset($controller);
+
+        gc_collect_cycles();
+        $view->get_find_controller()->emit('failed-to-find-text');
+
+        self::assertSame($view, $seen);
+    }
+
     public function testASnapshotIsATexture(): void
     {
         $view = $this->loaded();

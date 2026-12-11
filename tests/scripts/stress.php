@@ -401,6 +401,50 @@ for ($i = 0; $i < $rounds; $i++) {
     $row = $name = null;
 }
 
+// callables that capture their own owner: a cycle through C the collector frees (the handle's
+// get_gc reports them) - half of them collected here, half left for request shutdown
+for ($i = 0; $i < $rounds; $i++) {
+    $button = new GtkButton();
+    $button->connect('clicked', function () use ($button): void {
+        $button->set_label('clicked');
+    });
+    $area = new Gtk4\GtkDrawingArea();
+    $area->set_draw_func(function () use ($area, $button): void {
+        $button->set_label((string) $area->get_content_width());
+    });
+    $filter = null;
+    $filter = new Gtk4\GtkCustomFilter(function () use (&$filter): bool {
+        return $filter !== null;
+    });
+    // dispose emits `destroy`: not for a pair the collector frees, whose handler goes first
+    $button->connect('destroy', function () use ($button, &$keep): void {
+        $keep[] = $button;
+    });
+    // the same for a child handle a collected parent takes along (it holds the box as owner)
+    $box = new Gtk4\GtkBox(Gtk4\GtkOrientation::Vertical, 0);
+    $box->append(new GtkButton());
+    $child = $box->get_first_child();
+    $child?->connect('destroy', function () use ($child, &$keep): void {
+        $keep[] = $child;
+    });
+    // and for one GTK does not hold (a stack's pages): dropping its handlers releases the handle
+    $stack = new Gtk4\GtkStack();
+    $stack->add_child(new Gtk4\GtkLabel('page'));
+    $pages = $stack->get_pages();
+    assert($pages instanceof GObject);
+    $pages->connect('items-changed', function () use ($pages, &$keep): void {
+        $keep[] = $pages;
+    });
+    $pages->connect('notify', function () use ($pages, &$keep): void {
+        $keep[] = $pages;
+    });
+    $button->emit('clicked');
+    unset($button, $area, $filter, $box, $child, $stack, $pages);
+    if ($i % 2 === 0) {
+        gc_collect_cycles();
+    }
+}
+
 Gtk::set_exception_mode(ExceptionMode::Log);
 $app = new GtkApplication(null, 1 << 5);
 $app->connect('activate', function (GtkApplication $a): void {
