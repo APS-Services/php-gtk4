@@ -12,7 +12,7 @@ namespace {
 struct Stack {
   std::string entries;    // innermost last: 'p' per pop() a push_*() owes, 's' per save()
   std::size_t floor = 0;  // entries below it are the caller's, which lent the snapshot to a vfunc
-  unsigned lent = 0;      // vfunc calls running with the snapshot
+  unsigned lent = 0;      // vfunc or C calls running with the snapshot lent
   bool own = true;        // PHP made it; one GTK made is only PHP's while lent
   bool finished = false;  // to_node()/to_paintable() emptied GTK's stack
 };
@@ -83,8 +83,7 @@ bool phpgtk::snapshot_step(GtkSnapshot *self, const char *method) {
     s.entries.append(m == "push_blend" || m == "push_mask" || m == "push_cross_fade" ? 2 : 1, 'p');
   } else if (m == "to_node" || m == "to_paintable") {
     if (s.lent > 0) {
-      return refuse(method,
-                    "the snapshot belongs to the caller of this vfunc - only it can finish it");
+      return refuse(method, "the snapshot is lent out - only whoever lent it can finish it");
     }
     s.finished = true;
   }
