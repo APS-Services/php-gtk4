@@ -37,7 +37,8 @@ inline bool shortcut_action_unnamed(std::string_view text) {
 }
 
 // write_property (core/object): the rule above for a GtkShortcut's `action`/`arguments` write of
-// `value`; true for every other property.
+// `value`, and a widget property refused that would put its owner inside itself (a
+// LogicException); true for every other property.
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller);
 

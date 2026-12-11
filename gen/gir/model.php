@@ -148,6 +148,17 @@ function macroParts(Gir $gir, Node $n): array
     return [strtoupper($prefix) . '_TYPE_' . $snake, strtoupper($prefix) . '_' . $snake];
 }
 
+/** Whether $n is a GtkWidget or derives from one. */
+function isWidget(Gir $gir, Node $n): bool
+{
+    for ($q = $n->qname(); $q !== null; $q = $gir->types[$q]->parent ?? null) {
+        if ($q === 'Gtk.Widget') {
+            return true;
+        }
+    }
+    return false;
+}
+
 function phpClass(Node $n): string
 {
     // the namespace's constants class carries the namespace's own name: Gdk::KEY_Return

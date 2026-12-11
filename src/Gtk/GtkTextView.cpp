@@ -67,6 +67,12 @@ ZEND_METHOD(Gtk4_GtkTextView, add_child_at_anchor) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
   const bool precondition_0 =
@@ -95,6 +101,12 @@ ZEND_METHOD(Gtk4_GtkTextView, add_overlay) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(xpos, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(ypos, 3)) RETURN_THROWS();
   gtk_text_view_add_overlay(self, GTK_WIDGET(child_o), static_cast<int>(xpos),
@@ -687,6 +699,12 @@ ZEND_METHOD(Gtk4_GtkTextView, move_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(xpos, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(ypos, 3)) RETURN_THROWS();
   gtk_text_view_move_overlay(self, GTK_WIDGET(child_o), static_cast<int>(xpos),
@@ -738,6 +756,12 @@ ZEND_METHOD(Gtk4_GtkTextView, remove) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_text_view_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -948,6 +972,12 @@ ZEND_METHOD(Gtk4_GtkTextView, set_gutter) {
   if (widget != nullptr) {
     widget_o = unwrap(widget, GTK_TYPE_WIDGET);
     if (widget_o == nullptr) RETURN_THROWS();
+  }
+  if (widget_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(widget_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #2 ($widget) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
   }
   const bool precondition_0 = win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM;
   if (!precondition_0) {
