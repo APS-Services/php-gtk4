@@ -134,17 +134,12 @@ if (PHP_GTK4 != "no") {
 	}
 	ADD_FLAG("CFLAGS_GTK4", inc_flags);
 
-	// ---- Version: ./VERSION is the single source of truth, src/php_gtk4.h mirrors it.
+	// ---- Version: ./VERSION is the single source of truth; it becomes PHP_GTK4_VERSION (config.m4 too).
 	var want = trim(file_get_contents(gtk4_src + "\\VERSION"));
-	if (want == "") {
-		ERROR("VERSION is missing or empty");
+	if (!/^\d+\.\d+\.\d+(-dev)?$/.test(want)) {
+		ERROR("VERSION must be X.Y.Z or X.Y.Z-dev, got '" + want + "'");
 	}
-	var hdr = file_get_contents(gtk4_src + "\\src\\php_gtk4.h");
-	m = hdr.match(new RegExp('#define PHP_GTK4_VERSION "([^"]*)"'));
-	if (m == null || m[1] != want) {
-		ERROR("version mismatch: VERSION is " + want + ", src/php_gtk4.h is " + (m ? m[1] : "?") +
-			"; run ./ci.sh --only=version --fix");
-	}
+	AC_DEFINE("PHP_GTK4_VERSION", want, "php-gtk4 version, from ./VERSION", true);
 	STDOUT.WriteLine("php-gtk4 version " + want);
 
 	// ---- Build metadata (what config.m4 bakes into PHPGTK_BUILD_INFO / PHPGTK_BUILD_FEATURES).

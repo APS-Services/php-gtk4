@@ -21,8 +21,9 @@ namespace Gtk4;
 /**
  * Extension version, version_compare()-friendly.
  * @var string
+ * @cvalue PHP_GTK4_VERSION
  */
-const VERSION = '0.7.0-dev';
+const VERSION = UNKNOWN;
 
 /**
  * "built <date>, git <hash>" of the loaded binary.

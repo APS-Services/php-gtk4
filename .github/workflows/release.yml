@@ -148,9 +148,8 @@ jobs:
       - name: Install PHPUnit
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      # version + gen + stubs + build + load + test + phpt. The version stage and
-      # config.m4 both assert ./VERSION == src/php_gtk4.h, and the load stage
-      # asserts the built .so reports it too.
+      # gen + stubs + build + load + test + phpt. configure reads ./VERSION into the
+      # binary, and ExtensionTest asserts the built .so reports it.
       #
       # Without cpp-lint: clang-tidy does not depend on the PHP version, so this matrix ran it
       # twice per merge, each time from a cold cache (30+ minutes since the WebKit namespaces

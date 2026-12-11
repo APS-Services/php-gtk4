@@ -12,11 +12,10 @@ final class ExtensionTest extends GtkTestCase
     public function testConstantsAreNamespaced(): void
     {
         self::assertSame(phpversion('gtk4'), \Gtk4\VERSION, 'stub constant and module version must agree');
-        // ./VERSION is the single source of truth for the release version
-        // (docs/RELEASING.md); everything else mirrors it, including this binary.
+        // ./VERSION reaches the binary at configure time (docs/RELEASING.md), so a module
+        // built before the last bump reports the old one.
         $file = trim((string) file_get_contents(__DIR__ . '/../VERSION'));
-        self::assertSame($file, \Gtk4\VERSION, './VERSION and the built module must agree');
-        self::assertMatchesRegularExpression('/^\d+\.\d+\.\d+(-dev)?$/', \Gtk4\VERSION);
+        self::assertSame($file, \Gtk4\VERSION, './VERSION and the built module must agree (reconfigure)');
         $build = \Gtk4\BUILD_INFO;
         $features = \Gtk4\FEATURES;
         self::assertMatchesRegularExpression(

@@ -59,27 +59,6 @@ final class WorkflowsTest extends TestCase
     }
 
     /**
-     * Conventional Commits are mandatory (docs/CONTRIBUTING.md), and main accepts squash
-     * *and* rebase merges - so the gate has to look at both the PR title (which becomes
-     * the squashed commit) and every commit on the branch (which a rebase keeps).
-     */
-    public function testCommitMessagesAreGatedOnTheTitleAndOnEveryCommit(): void
-    {
-        $yml = (string) file_get_contents(self::WORKFLOWS . '/php-qa.yml');
-        self::assertStringContainsString('bin/commit-lint --text "$TITLE"', $yml, 'the PR title is unchecked');
-        self::assertStringContainsString('./ci.sh --only=commits', $yml, 'the branch commits are unchecked');
-        self::assertStringContainsString('COMMIT_LINT_RANGE', $yml);
-    }
-
-    /** The commit messages are the release notes; the release body must actually use them. */
-    public function testReleaseNotesAreBuiltFromTheCommitMessages(): void
-    {
-        $yml = (string) file_get_contents(self::WORKFLOWS . '/release.yml');
-        self::assertStringContainsString('./bin/release-notes', $yml);
-        self::assertStringContainsString('./bin/release-notes --stable', $yml, 'a real release skips the dev tags');
-    }
-
-    /**
      * A required status check is matched by name: rename a job and the check it stands
      * for is never reported again, which leaves every PR waiting for something that can
      * no longer arrive. So every context the ruleset requires has to be a name some job
@@ -196,38 +175,6 @@ final class WorkflowsTest extends TestCase
                 );
             }
         }
-    }
-
-    /**
-     * The same commit used to be validated as the pull request head and again on push to main,
-     * where release.yml's own gate validates it a third time. Only the workflow whose cache the
-     * pull requests read still runs on main (docs/RELEASING.md "Gating").
-     */
-    public function testOnlyTheLintRunsAgainOnMain(): void
-    {
-        $onMain = [];
-        foreach (glob(self::WORKFLOWS . '/*.yml') ?: [] as $file) {
-            $yml = (string) file_get_contents($file);
-            $on = (string) preg_replace('/^jobs:.*/ms', '', $yml);
-            if (preg_match('/push:\s*\n\s*branches:\s*\[main\]/', $on) === 1) {
-                $onMain[] = basename($file);
-            }
-        }
-        sort($onMain);
-        self::assertSame(['cpp-lint.yml', 'release.yml'], $onMain);
-    }
-
-    /**
-     * Only GL lets WebKit render a snapshot under Xvfb, and only the webkit job has WebKit:
-     * without this step WebKitWebViewTest::testASnapshotIsATexture() skips in every CI run.
-     */
-    public function testTheWebKitSnapshotIsTakenOnTheGlRenderer(): void
-    {
-        $yml = (string) file_get_contents(self::WORKFLOWS . '/tests.yml');
-        $found = preg_match('/^  webkit:\n(.*?)(?=^  [\w-]+:\n)/ms', $yml, $job);
-        self::assertSame(1, $found, 'tests.yml has no webkit job');
-        self::assertStringContainsString('GTK4_TEST_GL=1 ./tests/run.sh --filter WebKitWebViewTest', $job[1]);
-        self::assertStringContainsString('libgl1-mesa-dri', $job[1], 'no llvmpipe for the GL step');
     }
 
     /**

@@ -50,18 +50,14 @@ if test "$PHP_GTK4" != "no"; then
   fi
   AC_DEFINE_UNQUOTED([PHPGTK_BUILD_FEATURES], ["$GTK4_FEATURES"], [Compiled-in optional features])
 
-  dnl ./VERSION is the single source of truth (docs/RELEASING.md); src/php_gtk4.h
-  dnl mirrors it via `./ci.sh --only=version --fix`. Refuse to build a module that
-  dnl would report a version nobody released.
-  AC_MSG_CHECKING([that src/php_gtk4.h matches ./VERSION])
+  dnl ./VERSION is the single source of truth (docs/RELEASING.md): it becomes PHP_GTK4_VERSION
+  dnl here, which is phpversion('gtk4') and Gtk4\VERSION. Refuse a file a release could not name.
+  AC_MSG_CHECKING([the php-gtk4 version in ./VERSION])
   gtk4_version=`tr -d ' \t\r\n' < "$srcdir/VERSION" 2>/dev/null`
-  gtk4_hdr_version=`sed -n -E 's/^#define PHP_GTK4_VERSION "(.*)"$/\1/p' "$srcdir/src/php_gtk4.h"`
-  if test -z "$gtk4_version"; then
-    AC_MSG_ERROR([./VERSION is missing or empty])
+  if ! echo "$gtk4_version" | grep -Eqx '[[0-9]]+\.[[0-9]]+\.[[0-9]]+(-dev)?'; then
+    AC_MSG_ERROR([./VERSION must be X.Y.Z or X.Y.Z-dev, got '$gtk4_version'])
   fi
-  if test "$gtk4_version" != "$gtk4_hdr_version"; then
-    AC_MSG_ERROR([version mismatch: ./VERSION is $gtk4_version, src/php_gtk4.h is $gtk4_hdr_version; run ./ci.sh --only=version --fix])
-  fi
+  AC_DEFINE_UNQUOTED([PHP_GTK4_VERSION], ["$gtk4_version"], [php-gtk4 version, from ./VERSION])
   AC_MSG_RESULT([$gtk4_version])
 
   dnl Build metadata baked in at configure time. The commit comes from ./.git-commit when this

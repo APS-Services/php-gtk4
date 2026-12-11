@@ -82,11 +82,12 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
   included. `bin/clean-build` removes this checkout's own build products only; `ci.sh` and
   `buildall.sh` use it before they reconfigure (`CleanBuildTest`). Variants
   (sanitize/coverage) rebuild in place and copy `modules/gtk4.so` to `gtk4-asan.so` / `gtk4-cov.so`.
-- **Version source of truth = `VERSION`** (repo root, one line, `X.Y.Z` or `X.Y.Z-dev`). Never edit
-  `PHP_GTK4_VERSION` (`src/php_gtk4.h`) or `const VERSION` (`src/gtk4.stub.php`) by hand — they are
-  mirrors written by `./ci.sh --only=version --fix`, checked by the `version` stage, again by
-  `config.m4` at configure time, again by the `load` stage against the built `.so`, and again by
-  `ExtensionTest`. Bumping the file is what triggers a release (docs/RELEASING.md).
+- **Version source of truth = `VERSION`** (repo root, one line, `X.Y.Z` or `X.Y.Z-dev`). There is no
+  mirror: `config.m4`/`config.w32` read it at configure time into `PHP_GTK4_VERSION` (config.h), which
+  `const VERSION` in `src/gtk4.stub.php` takes through `@cvalue`, and refuse any other shape;
+  `ExtensionTest` asserts the built `.so` reports it (a build from before the bump does not; `ci.sh`
+  reconfigures when `VERSION` differs from the last configure). Bumping the file is what triggers a
+  release (docs/RELEASING.md).
 - **API declaration = `src/gtk4.stub.php`.** `gen/gen_stub.php` (vendored from php-src) generates
   `src/gtk4_arginfo.h` (class entries, method tables, typed arginfo); `gen/ide-stub.php` generates
   `stubs/gtk4.php` for IDEs. Both generated files are committed; `./ci.sh --only=stubs` (and CI)
@@ -121,7 +122,7 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
 ## Lint, QA, build, test — `./ci.sh`
 
 One script, same stages as GitHub Actions: `commits` (Conventional Commits, `bin/commit-lint`) →
-`version` → `gen` (`gir.php --install` must reproduce
+`gen` (`gir.php --install` must reproduce
 the committed generated files — it regenerates in place even without `--fix` and fails on a diff,
 like `stubs`) → `stubs` → `cpp-lint` → `md-lint` → `php-qa` →
 `build` → `load` → `test` → `phpt` (php-src `run-tests.php` over `tests/phpt`), plus the opt-in `asan` (ASan+UBSan
@@ -144,7 +145,6 @@ from php's `dlopen()`, which the sanitizer runtime otherwise refuses — setup-p
 ./ci.sh --skip=tidy | --skip=format     # sub-steps of cpp-lint; --skip=stan | --skip=style for php-qa
 ./ci.sh --only=phpt                     # run-tests.php only (PHPT_TESTS=tests/phpt/x.phpt for one)
 ./ci.sh --only=md-lint --fix            # markdownlint over **/*.md, applying the fixable rules
-./ci.sh --only=version --fix            # rewrite the version mirrors from ./VERSION (then --only=stubs --fix)
 ```
 
 Env: `PHP`, `PHP_CONFIG`, `PHPIZE`, `JOBS` (default nproc, used by every tool), `CLANG_TIDY`,
@@ -294,7 +294,7 @@ display, and calls `Gtk::init()` once.
   meta tests (`ExtensionTest`, `StubsTest`, `ExampleTest`, `EveryClassTest`, `RobustnessTest`,
   `DeprecationTest` (no deprecated GIR member is bound), `DocsTest`,
   `HeaderNamesTest`, `WorkflowsTest`, `CommitLintTest`, `ReleaseNotesTest`,
-  `GeneratorIdempotenceTest`, `VscodeConfigTest`, `PiePackageTest`, `InventoryTest`
+  `GeneratorIdempotenceTest`, `PiePackageTest`, `InventoryTest`
   (`docs/INVENTORY.md` lists exactly the registered classes)). Every test that touches GTK
   extends `GtkTestCase`; the meta
   tests that never load a widget extend PHPUnit's `TestCase` directly. Fixtures that subclass GTK
@@ -429,10 +429,10 @@ display, and calls `Gtk::init()` once.
 
 `git config core.hooksPath .githooks` once per clone: `commit-msg` runs `bin/commit-lint` on the message
 (Conventional Commits are **mandatory** — they are the release notes, see below); `pre-commit` runs the
-fast checks (version, stubs,
+fast checks (generated files, stubs,
 PHP style without phpstan, clang-format, markdownlint) in one `ci.sh` call and stamps the tree hash in
 `.git/gtk4-precommit-tree`; `pre-push` runs `./ci.sh` and, when the stamp matches `HEAD^{tree}` and the
-tree is clean, skips exactly those steps (`--skip=version,stubs,md-lint,format,style`) — a `--no-verify`
+tree is clean, skips exactly those steps (`--skip=gen,stubs,md-lint,format,style`) — a `--no-verify`
 commit gets the full run. `--no-verify` skips once; `GTK4_PREPUSH=fast git push` keeps the checks but
 drops `build,load,test,phpt` (CI still runs them on the PR). The build and the C++ lint are both
 incremental, so the full gate on a push that changed no C++ is seconds, not minutes — measure before
@@ -446,7 +446,7 @@ and tests NTS and ZTS on both platforms. Coverage has a floor
 type (PHP never verifies an internal function's return type, so a wrong declaration is
 invisible: `get_delegate(): ?GtkEditable` once answered with a bare `GtkWidget` because
 the concrete class was unbound — bind the class, never weaken the signature);
-`DocsTest` guards CLAUDE.md sections and doc-mentioned paths; `CommitLintTest` and
+`DocsTest` guards doc-mentioned paths and the licence notices; `CommitLintTest` and
 `ReleaseNotesTest` pin every accepted/rejected commit shape and the grouping of the release body.
 `CHANGELOG.md` has the release
 checklist. **Renovate** (`.github/renovate.json5`) is the one dependency updater: composer, the
@@ -552,7 +552,7 @@ same lie.
 
 `.github/copilot-instructions.md` is a one-liner pointing at this file — keep project-wide
 conventions here only. `.github/ISSUE_TEMPLATE/` holds two issue forms (bug, feature) with the
-context fields marked required and blank issues disabled; `IssueTemplateTest` keeps them that way.
+context fields marked required and blank issues disabled.
 
 ## Architecture
 

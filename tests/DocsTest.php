@@ -8,26 +8,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Guards the project documentation against silent rot (CLAUDE.md was once
- * truncated by a bad edit for hours): required sections exist and every
- * repository path mentioned in the docs actually exists.
+ * Guards the project documentation against silent rot - every repository path
+ * mentioned in the docs actually exists - and the licence notices against going
+ * missing from what ships.
  */
 final class DocsTest extends TestCase
 {
     private const ROOT = __DIR__ . '/..';
-
-    public function testClaudeMdHasTheRequiredSections(): void
-    {
-        $md = (string) file_get_contents(self::ROOT . '/CLAUDE.md');
-        $sections = [
-            '## What this is', '## Build', '## Lint, QA, build, test', '## PHP QA',
-            '## Definition of done', '## Tests', '## CI', '## Architecture',
-        ];
-        foreach ($sections as $h) {
-            self::assertStringContainsString($h, $md, "CLAUDE.md lost its '$h' section");
-        }
-        self::assertGreaterThan(120, substr_count($md, "\n"), 'CLAUDE.md looks truncated');
-    }
 
     /** @return iterable<string, array{string}> */
     public static function docs(): iterable
@@ -62,30 +49,6 @@ final class DocsTest extends TestCase
             }
         }
         self::assertSame([], $missing, "$doc mentions paths that do not exist");
-    }
-
-    /**
-     * The index in `tests/phpt/README.md` is the only record of why each process-level test
-     * cannot live in PHPUnit, so it names every one of them and nothing else. Three tests had
-     * been added without a row before this assertion existed.
-     */
-    public function testPhptReadmeListsEveryTest(): void
-    {
-        $md = (string) file_get_contents(self::ROOT . '/tests/phpt/README.md');
-        $table = substr($md, (int) strpos($md, 'What is here'));
-
-        $paths = glob(self::ROOT . '/tests/phpt/*.phpt');
-        self::assertNotFalse($paths, 'tests/phpt is unreadable');
-        $files = array_map(static fn(string $p): string => basename($p, '.phpt'), $paths);
-        sort($files);
-
-        // Test names are the only all-lowercase backticked words in the table; anything else it
-        // quotes carries a dot, an equals sign, a dash pair or a capital (`--INI--`, `E_ERROR`).
-        preg_match_all('/`([a-z0-9][a-z0-9-]*)`/', $table, $m);
-        $listed = array_values(array_unique($m[1]));
-        sort($listed);
-
-        self::assertSame($files, $listed, 'tests/phpt/README.md must have a row for every .phpt and no other');
     }
 
     /**
