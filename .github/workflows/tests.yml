@@ -209,8 +209,8 @@ jobs:
       # Both downloads below are pinned and checked. Composer: Renovate moves version and hash together
       # (.github/renovate.json5, github-release-attachments of composer/composer, the same file as
       # getcomposer.org/download/<version>/composer.phar and its .sha256sum).
-      COMPOSER_VERSION: '2.11.3'
-      COMPOSER_SHA256: '04f8b003da4e3a2459056591fbfebd02b4dc3e5adeb158616b90cf55a65113ec'
+      COMPOSER_VERSION: '2.11.4'
+      COMPOSER_SHA256: '564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de'
       # packages.sury.org's keyring package 2025.11.18, hashed when it was pinned; a new keyring fails
       # here on purpose: check it and pin the new hash by hand.
       SURY_KEYRING_SHA256: '7511384559c9ddf1d5ce5f60be429ae9d4e7d01d9480d6f1b7a30c0810cf8b60'
