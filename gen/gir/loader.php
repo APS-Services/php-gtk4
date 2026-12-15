@@ -172,6 +172,12 @@ final class Gir
                     'doc' => self::doc($x, $p),
                 ];
             }
+            $signals = $x->query('glib:signal', $el);
+            foreach ($signals === false ? [] : $signals as $sig) {
+                assert($sig instanceof \DOMElement);
+                $params = $x->query('g:parameters/g:parameter', $sig);
+                $node->signals[$sig->getAttribute('name')] = $params === false ? 0 : $params->length;
+            }
             foreach ($x->query('g:member', $el) as $m) {
                 assert($m instanceof \DOMElement);
                 $node->members[] = [

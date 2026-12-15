@@ -13,7 +13,6 @@ use Gtk4\GdkToplevel;
 use Gtk4\GdkToplevelLayout;
 use Gtk4\GdkToplevelObject;
 use Gtk4\GdkToplevelState;
-use Gtk4\GLib;
 use Gtk4\GtkWindow;
 
 /**
@@ -30,9 +29,7 @@ final class GdkToplevelTest extends GtkTestCase
         $win = $this->win = $this->window();
         $win->set_default_size(120, 80);
         $win->present();
-        for ($i = 0; $i < 20; $i++) {
-            GLib::main_context_iteration(false);
-        }
+        self::pumpUntil(static fn(): bool => $win->get_mapped());
         $surface = $win->get_surface();
         self::assertInstanceOf(GdkToplevelObject::class, $surface);
         return $surface;
@@ -114,10 +111,7 @@ final class GdkToplevelTest extends GtkTestCase
         self::assertFalse($layout->equal(new GdkToplevelLayout()));
         self::assertTrue($layout->equal(clone $layout));
         $surface->present($layout);
-        for ($i = 0; $i < 20; $i++) {
-            GLib::main_context_iteration(false);
-        }
-        self::assertTrue($surface->get_mapped());
+        self::assertTrue(self::pumpUntil(static fn(): bool => $surface->get_mapped()));
     }
 
     public function testTheIconListIsAListOfTextures(): void

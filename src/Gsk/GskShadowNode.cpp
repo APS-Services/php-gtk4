@@ -34,7 +34,7 @@ ZEND_METHOD(Gtk4_GskShadowNode, get_n_shadows) {
   ZEND_PARSE_PARAMETERS_NONE();
   auto *self = static_cast<GskRenderNode *>(fundamental_self(execute_data));
   if (self == nullptr) RETURN_THROWS();
-  RETURN_LONG(static_cast<zend_long>(gsk_shadow_node_get_n_shadows(self)));
+  phpgtk::unsigned_to_php(gsk_shadow_node_get_n_shadows(self), return_value);
 }
 
 /**

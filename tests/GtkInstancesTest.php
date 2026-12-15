@@ -25,7 +25,7 @@ final class GtkInstancesTest extends GtkTestCase
      * them, so a gap cannot open without this number going up in the same diff, with its reason
      * next to it; a gap closed brings it down.
      */
-    private const SKIP_BUDGET = 41;
+    private const SKIP_BUDGET = 40;
 
     public function testTheSweepsSkipNoMoreThanTheirBudget(): void
     {
@@ -193,10 +193,7 @@ final class GtkInstancesTest extends GtkTestCase
         $wasOpen = !$connection->is_closed();
         GtkInstances::release();
         // close_sync() returns when the stream is closed; GDBus's worker sets the flag just after
-        $deadline = microtime(true) + 2;
-        while (!$connection->is_closed() && microtime(true) < $deadline) {
-            usleep(1000);
-        }
+        self::pumpUntil(static fn(): bool => $connection->is_closed());
         self::assertTrue($wasOpen, 'the factory hands out an open connection');
         self::assertTrue($connection->is_closed(), 'every sweep would leave a bus connection open behind it');
     }

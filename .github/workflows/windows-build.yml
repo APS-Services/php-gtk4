@@ -47,6 +47,10 @@ on:
         default: false
 
 env:
+  # The commit of GVSBUILD_VERSION's tag (below), where bin/build-gtk-windows.ps1 reads gvsbuild's GTK
+  # recipe: a tag can be moved, a commit cannot. Renovate moves it with GVSBUILD_VERSION (outside the
+  # VERSION..SHA256 span its other pattern matches, so the two replacements never overlap).
+  GVSBUILD_REF: '0362fd8b198f535b8ae7b6d59a86834ca7069b34' # 2026.8.0
   # https://github.com/wingtk/gvsbuild/releases - prebuilt GTK4_Gvsbuild_<ver>_x64.zip.
   # Bump here (the cache key follows); the asset is ~300 MB so it is cached per version.
   # Not 2026.10.0: its GTK 4.24.1 leaves the Windows IME message filter registered when a focused text
@@ -57,13 +61,26 @@ env:
   GVSBUILD_VERSION: '2026.8.0'
   # The archive every Windows binary is linked against, pinned by content: a release asset is
   # mutable by its owner, and this one is cached, so without the hash a replaced upload would be
-  # picked up once and reused for every later build. Renovate bumps both together; by hand (docs/BUILD.md):
+  # picked up once and reused for every later build. Renovate bumps all three GVSBUILD_* together; by
+  # hand (docs/BUILD.md):
   #   curl -s https://api.github.com/repos/wingtk/gvsbuild/releases/tags/<ver> \
   #     | jq -r '.assets[] | select(.name | test("GTK4")) | .digest'
   GVSBUILD_SHA256: '1f95a92d037f5292da05e6ab1037032ff21ddb7b20d4ac8e83e3674c864c07b0'
   GTK4_ROOT: C:\gtk
-  # php-src's Windows SDK (phpsdk-vs1x-x64.bat, nmake wrappers, deps handling).
-  PHP_SDK_REF: php-sdk-2.9.0  # a tag, never a branch: this shell builds what release.yml attests
+  # php-src's Windows SDK (phpsdk-vs1x-x64.bat, nmake wrappers, deps handling), pinned by commit: a tag
+  # can be moved, and this shell builds what release.yml attests. Renovate moves the commit and the tag
+  # in the comment together.
+  PHP_SDK_REF: 81b356186db123ce9cd65149cee4683211a59ebd # php-sdk-2.9.0
+  # The devel pack (headers, php8.lib, phpize.bat) each PHP minor and thread model is built against,
+  # pinned by version and content like gvsbuild: "<minor> <ts> <version> <sha256>", one line each. PHP
+  # keeps the ABI within a minor, so a pack keeps building for the newer patch releases setup-php
+  # installs (windows.php.net moves an old one to releases/archives/). A minor or thread model missing
+  # here fails the job. ./update-deps.sh --only=phpdevel reports newer packs with windows.php.net's hashes.
+  PHP_DEVEL_PACKS: |
+    8.5 nts 8.5.13 62fe45db847a0e659d03d80871afbfe4661d8758299495c4770235870b17d7f1
+    8.5 ts 8.5.13 771a2834aaa0ba1fd1385c7bc6df3c2873a294c0838e99a553f43208769ea744
+    8.6 nts 8.6.0 895120fe16aad81340c3dd3e928e55d4c198e7b86906e8e48089711559717e52
+    8.6 ts 8.6.0 fc344d4f447c53359781495f4b701ebef21539ba92dc7c7fd970d9fcce60950a
   # The Visual Studio each PHP minor is built with: php.exe loads only a module built for the same
   # series (its build id says VS17 or VS18) and linked with no newer MSVC than its core, so 8.6
   # (Visual Studio 2026) needs vs18 and 8.5 stays vs17. It is part of the devel pack's and the
@@ -93,12 +110,14 @@ jobs:
           tools: composer
           coverage: none
 
-      # The devel pack matching the exact php.exe setup-php installed: headers, php8.lib,
-      # phpize.bat and the configure scripts. releases.json lists the current one per branch.
+      # The devel pack of PHP_DEVEL_PACKS for this minor and thread model: headers, php8.lib,
+      # phpize.bat and the configure scripts. Verified before it is unpacked, like gvsbuild's archive.
       - name: PHP devel pack
         id: devel
         run: |
-          $ver = php -r 'echo PHP_VERSION;'
+          $pin = [regex]::Match($env:PHP_DEVEL_PACKS, "(?m)^$([regex]::Escape('${{ inputs.php }} ${{ inputs.ts }}')) +(\S+) +([0-9a-f]{64}) *$")
+          if (-not $pin.Success) { throw "PHP_DEVEL_PACKS has no pin for PHP ${{ inputs.php }} ${{ inputs.ts }}" }
+          $ver, $sha = $pin.Groups[1].Value, $pin.Groups[2].Value
           $ts = if ('${{ inputs.ts }}' -eq 'ts') { '' } else { '-nts' }
           $zip = "php-devel-pack-$ver$ts-Win32-$env:PHP_SDK_VS-x64.zip"
           $urls = @("https://downloads.php.net/~windows/releases/$zip",
@@ -109,14 +128,20 @@ jobs:
             try { Invoke-WebRequest -Uri $u -OutFile $zip -ErrorAction Stop; $ok = $true; break } catch { Write-Host "not at $u" }
           }
           if (-not $ok) { throw "no devel pack for PHP $ver ($zip)" }
+          $got = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $sha) { throw "devel pack hash mismatch: got $got, PHP_DEVEL_PACKS says $sha ($zip)" }
           Expand-Archive $zip -DestinationPath C:\php-devel
           $dir = (Get-ChildItem C:\php-devel -Directory | Select-Object -First 1).FullName
           "dir=$dir" >> $env:GITHUB_OUTPUT
-          Write-Host "devel pack: $dir"
+          Write-Host "devel pack: $dir ($got)"
           php -v
 
       - name: PHP SDK binary tools
-        run: git clone --depth 1 --branch $env:PHP_SDK_REF https://github.com/php/php-sdk-binary-tools C:\php-sdk
+        run: |
+          git init -q C:\php-sdk
+          git -C C:\php-sdk fetch -q --depth 1 https://github.com/php/php-sdk-binary-tools $env:PHP_SDK_REF
+          if ($LASTEXITCODE) { throw "php-sdk-binary-tools has no commit $env:PHP_SDK_REF" }
+          git -C C:\php-sdk checkout -q FETCH_HEAD
 
       # The hash is part of the key: bumping the pin can never resolve to the old tree. Restore and
       # save are apart: the tree is saved right after the download, before the patched gtk-4-1.dll
@@ -185,14 +210,14 @@ jobs:
           path: C:\gtk-patched
           # Per Visual Studio series: a DLL from a newer MSVC needs a newer Visual C++ runtime than
           # the PHP of a vs17 cell brings, so the cells of one series never take the other's
-          key: gtk-patched-${{ env.PHP_SDK_VS }}-${{ env.GVSBUILD_VERSION }}-${{ env.GVSBUILD_SHA256 }}-${{ hashFiles('.github/gtk-patches/*.patch', 'bin/build-gtk-windows.ps1') }}
+          key: gtk-patched-${{ env.PHP_SDK_VS }}-${{ env.GVSBUILD_VERSION }}-${{ env.GVSBUILD_SHA256 }}-${{ env.GVSBUILD_REF }}-${{ hashFiles('.github/gtk-patches/*.patch', 'bin/build-gtk-windows*') }}
 
       - name: Build the patched GTK
         if: steps.gtk-patched.outputs.cache-hit != 'true'
         run: |
           $vs = @{ vs17 = '[17.0,18.0)'; vs18 = '[18.0,19.0)' }[$env:PHP_SDK_VS]
           if (-not $vs) { throw "no Visual Studio range for $env:PHP_SDK_VS" }
-          bin\build-gtk-windows.ps1 -GtkRoot $env:GTK4_ROOT -GvsbuildVersion $env:GVSBUILD_VERSION -VsVersion $vs -Out C:\gtk-patched\gtk-4-1.dll
+          bin\build-gtk-windows.ps1 -GtkRoot $env:GTK4_ROOT -GvsbuildVersion $env:GVSBUILD_VERSION -GvsbuildCommit $env:GVSBUILD_REF -VsVersion $vs -Out C:\gtk-patched\gtk-4-1.dll
 
       - name: Save the patched GTK to the cache
         if: ${{ !inputs.publish-gtk && steps.gtk-patched.outputs.cache-hit != 'true' }}

@@ -170,6 +170,8 @@ final class TypeMap
         $tramp = 'cb_' . ($phpName === '__construct' ? $f->name : $phpName) . "_{$name}";
         $cbVar = "cb_$name";
         $origin = "$php::$phpName";
+        // a callback of an object GTK iterates while it runs marks that object busy (core/callback)
+        $busy = $f->kind === 'method' && in_array($n->qname(), ITERATED_BY_CALLBACKS, true) ? ', G_OBJECT(self)' : '';
         // --- the trampoline
         $cParams = [];
         $conv = [];
@@ -227,8 +229,8 @@ final class TypeMap
             'zpp' => 'Z_PARAM_FUNC' . ($nullable ? '_OR_NULL' : '') . "(fci_$name, fcc_$name)",
             'pre' => $nullable
                 ? ["Callback *$cbVar = ZEND_FCI_INITIALIZED(fci_$name)"
-                    . " ? callback_new(&fci_$name.function_name, \"$origin\") : nullptr;"]
-                : ["Callback *$cbVar = callback_new(&fci_$name.function_name, \"$origin\");"],
+                    . " ? callback_new(&fci_$name.function_name, \"$origin\"$busy) : nullptr;"]
+                : ["Callback *$cbVar = callback_new(&fci_$name.function_name, \"$origin\"$busy);"],
             'carg' => $nullable ? "$cbVar != nullptr ? $tramp : nullptr" : $tramp,
             'post' => $p->scope === 'call'
                 ? ["if ($cbVar != nullptr) {", "  callback_free($cbVar);", '  callback_drain();', '}']
@@ -405,7 +407,7 @@ final class TypeMap
         }
         if ($t->name === 'GLib.VariantType' && $v->retTransfer === 'none') {
             return [['decl' => 'const GVariantType *result = nullptr;', 'default' => 'nullptr'],
-                ['if (Z_TYPE(ret) == IS_STRING) {',
+                ['if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {',
                     "  result = subtype_keep_variant_type(G_OBJECT(self), \"$origin\", \"{$v->name}\", Z_STRVAL(ret));",
                     '}'], 'result'];
         }
@@ -424,9 +426,23 @@ final class TypeMap
             return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
                 ['gint v = 0;', "if (enum_from_php(&ret, $typeMacro, &v)) result = static_cast<$ct>(v);"], 'result'];
         }
-        if ($node->kind === 'enum' || $node->kind === 'bitfield') {
+        if (($node->kind === 'enum' || $node->kind === 'bitfield') && $node->gtypeName !== null) {
+            // an int the type declares (members, or bits of its mask), as for an argument
+            $check = $node->kind === 'bitfield' ? 'check_flags' : 'check_enum_member';
             return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
-                ["result = static_cast<$ct>(zval_get_long(&ret));"], 'result'];
+                ['if (Z_TYPE(ret) != IS_LONG) {',
+                    "  zend_type_error(\"%s(): Return value must be of type int, %s returned\", \"$origin\",",
+                    '                  zend_zval_value_name(&ret));',
+                    "} else if (phpgtk::$check($typeMacro, Z_LVAL(ret), 0)) {",
+                    "  result = static_cast<$ct>(Z_LVAL(ret));",
+                    '}'], 'result'];
+        }
+        if ($node->kind === 'enum' || $node->kind === 'bitfield') {
+            // no GType to ask: at least the C type's range, not a silent truncation (2**40 was 0)
+            $check = 'phpgtk::check_range<' . ($node->kind === 'bitfield' ? 'guint' : 'gint') . '>(Z_LVAL(ret), 0)';
+            return [['decl' => "$ct result = static_cast<$ct>(0);", 'default' => "static_cast<$ct>(0)"],
+                ["if (Z_TYPE(ret) == IS_LONG && $check) {", "  result = static_cast<$ct>(Z_LVAL(ret));", '}'],
+                'result'];
         }
         if (in_array($node->kind, ['class', 'interface'], true) && $this->phpTypeOfNode($t->name) !== null) {
             $ref = $v->retTransfer === 'full' ? ['if (result != nullptr) g_object_ref(result);  // transfer full'] : [];
@@ -596,7 +612,13 @@ final class TypeMap
                 $ins[] = $cb;
                 continue;
             }
-            $m = $this->inParam($p, $trailingNullable && $f->kind !== 'method', count($ins) + 1, $f->cid);
+            $m = $this->inParam(
+                $p,
+                $trailingNullable && $f->kind !== 'method',
+                count($ins) + 1,
+                $f->cid,
+                $f->kind === 'method' && isWidget($this->gir, $n),
+            );
             if ($m === null) {
                 return "parameter `{$p->name}` of type {$p->type->name}" . ($p->type->isArray ? ' (C array)' : '');
             }
@@ -747,9 +769,39 @@ final class TypeMap
             '  RETURN_THROWS();', '}'];
     }
 
-    /** @return array<string, mixed>|null */
-    public function inParam(Param $p, bool $trailingNullable, int $argNum = 0, ?string $cid = null): ?array
+    /**
+     * A widget parameter of a widget's method that would put a widget inside itself: the
+     * LogicException before the call when it is `$this` or one of its ancestors (or, for
+     * SELF_PLACED_UNDER, `$this` or one of its descendants). GTK walks the widget tree without a
+     * cycle check, so `$box->append($box)` hung and `$window->set_child($window)` ended the
+     * process. NOT_PLACED_PARAMS names the parameters that may be either.
+     *
+     * @return list<string>
+     */
+    private function cycleCheck(?string $cid, string $name, int $argNum, Node $type, bool $selfIsWidget): array
     {
+        $key = $cid . '.' . $name;
+        if (!$selfIsWidget || !isWidget($this->gir, $type) || isset(NOT_PLACED_PARAMS[$key])) {
+            return [];
+        }
+        [$outer, $inner, $relatives] = (SELF_PLACED_UNDER[(string) $cid] ?? null) === $name
+            ? ["GTK_WIDGET({$name}_o)", 'GTK_WIDGET(self)', 'descendants']
+            : ['GTK_WIDGET(self)', "GTK_WIDGET({$name}_o)", 'ancestors'];
+        return ["if ({$name}_o != nullptr && phpgtk::would_contain_itself($outer, $inner)) {",
+            '  zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): Argument #' . $argNum . ' ($' . $name
+                . ') is this %s or one of its ' . $relatives . '", '
+                . 'ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));',
+            '  RETURN_THROWS();', '}'];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function inParam(
+        Param $p,
+        bool $trailingNullable,
+        int $argNum = 0,
+        ?string $cid = null,
+        bool $selfIsWidget = false,
+    ): ?array {
         $t = $p->type;
         $name = $p->name;
         $r = ['phpName' => $name, 'default' => $trailingNullable ? 'null' : null, 'pre' => [], 'post' => []];
@@ -799,10 +851,13 @@ final class TypeMap
                     : ["zend_string *{$name}_abs = phpgtk::absolute_filename($name, $argNum);",
                         "if ({$name}_abs == nullptr) RETURN_THROWS();"]);
             }
-            // GLib's own predicate for the value (PARAM_VALIDATORS): a ValueError naming the
-            // argument, where GLib would g_return_if_fail() and do nothing. A filename is
-            // checked as the absolute path GTK will see.
+            // GLib's own predicate for the value (PARAM_VALIDATORS, else the first matching
+            // PARAM_VALIDATOR_RULES glob): a ValueError naming the argument, where GLib would
+            // g_return_if_fail() and do nothing. A filename is checked as the absolute path GTK will see.
             $validator = PARAM_VALIDATORS[$cid . '.' . $name] ?? null;
+            foreach (PARAM_VALIDATOR_RULES as $glob => $rule) {
+                $validator ??= fnmatch($glob, "$cid.$name") ? $rule : null;
+            }
             if ($validator !== null) {
                 [$predicate, $wording] = $validator;
                 $test = sprintf($predicate, "ZSTR_VAL($value)");
@@ -873,6 +928,8 @@ final class TypeMap
                 'zpp' => 'Z_PARAM_STR' . ($nullable ? '_OR_NULL' : '') . "($name)",
                 'pre' => ["GVariantType *{$name}_t = nullptr;",
                     "if ($name != nullptr) {",
+                    // GLib reads a type string up to the first NUL: "s\0junk" was "s"
+                    "  if (!phpgtk::check_utf8($name, $argNum)) RETURN_THROWS();",
                     "  if (!g_variant_type_string_is_valid(ZSTR_VAL($name))) {",
                     "    zend_argument_value_error($argNum, \"must be a valid GVariant type string, "
                     . "\\\"%s\\\" given\", ZSTR_VAL($name));",
@@ -1006,6 +1063,17 @@ final class TypeMap
                     "  if ({$name}_o == nullptr) RETURN_THROWS();", '}']
                 : ["GObject *{$name}_o = unwrap($name, $typeMacro);", "if ({$name}_o == nullptr) RETURN_THROWS();"];
             array_push($pre, ...$this->childCheck($cid, $name, $argNum));
+            array_push($pre, ...$this->cycleCheck($cid, $name, $argNum, $node, $selfIsWidget));
+            $argHook = STATEFUL_HANDLES[$t->name]['arg'] ?? null;
+            if ($argHook !== null) {
+                $pre[] = 'if (' . ($nullable ? "{$name}_o != nullptr && " : '')
+                    . "!$argHook({$name}_o, $argNum)) RETURN_THROWS();";
+            }
+            // lent for the whole call: GTK may run PHP with the object on its stack (a draw func)
+            $argLoan = STATEFUL_HANDLES[$t->name]['loan'] ?? null;
+            if ($argLoan !== null) {
+                $pre[] = "const $argLoan {$name}_loan({$name}_o);";
+            }
             return array_merge($r, [
                 // The callee takes this reference (GIR transfer full); the handle keeps its own.
                 // Taken right before the call ('own'), so no check after it has to give it back.
@@ -1379,6 +1447,13 @@ final class TypeMap
             return ['phpType' => 'float', 'lines' => fn(string $call) => $f->throws
                 ? ["const double value = $call;", ...$throwCheck('error != nullptr'), 'RETURN_DOUBLE(value);']
                 : ["RETURN_DOUBLE($call);"]];
+        }
+        if (in_array($t->name, ['guint64', 'gulong', 'gsize'], true)) {
+            // one above PHP_INT_MAX has no PHP int: an OverflowException, not a negative number
+            return ['phpType' => 'int', 'lines' => fn(string $call) => $f->throws
+                ? ["const guint64 value = $call;", ...$throwCheck('error != nullptr'),
+                    'phpgtk::unsigned_to_php(value, return_value);']
+                : ["phpgtk::unsigned_to_php($call, return_value);"]];
         }
         if (preg_match(INT_TYPES, $t->name)) {
             return ['phpType' => 'int', 'lines' => fn(string $call) => $f->throws

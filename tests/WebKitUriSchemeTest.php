@@ -6,7 +6,6 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GAsyncResult;
 use Gtk4\GError;
-use Gtk4\GLib;
 use Gtk4\GMemoryInputStream;
 use Gtk4\JSCValue;
 use Gtk4\WebKitLoadEvent;
@@ -33,16 +32,6 @@ final class WebKitUriSchemeTest extends GtkTestCase
     {
         parent::setUp();
         Features::requires('webkit');
-    }
-
-    /** Pump the main loop until $until() holds, at most $seconds (a web process has to start). */
-    private static function pump(callable $until, float $seconds = 20.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$until() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
     }
 
     /**
@@ -81,7 +70,7 @@ final class WebKitUriSchemeTest extends GtkTestCase
             return false;   // let WebKit show its error page, and finish the load
         });
         $view->load_uri($uri);
-        self::pump(static function () use (&$ended): bool {
+        self::pumpUntil(static function () use (&$ended): bool {
             return $ended !== null;
         });
         self::assertNotNull($ended, 'the load neither finished nor failed');
@@ -101,7 +90,7 @@ final class WebKitUriSchemeTest extends GtkTestCase
                 $answer = $e;
             }
         });
-        self::pump(static function () use (&$answer): bool {
+        self::pumpUntil(static function () use (&$answer): bool {
             return $answer !== null;
         });
         self::assertNotNull($answer, 'evaluate_javascript() never answered');
@@ -111,9 +100,9 @@ final class WebKitUriSchemeTest extends GtkTestCase
     /** The document title, once the web process has reported it (it lands after the load ends). */
     private static function title(WebKitWebView $view): string
     {
-        self::pump(static function () use ($view): bool {
+        self::pumpUntil(static function () use ($view): bool {
             return $view->get_title() !== '';
-        }, 5.0);
+        });
         return $view->get_title();
     }
 

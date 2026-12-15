@@ -1,9 +1,8 @@
 # Changelog
 
 All notable changes to php-gtk4. Format: [Keep a Changelog](https://keepachangelog.com/),
-versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root and is
-mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./ci.sh --only=version`
-— see docs/RELEASING.md.
+versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root, which
+`configure` builds into the module — see docs/RELEASING.md.
 
 ## [Unreleased]
 
@@ -71,6 +70,49 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
 
 ### Changed
 
+- The test suite waits for what it expects instead of for a fixed time: `GtkTestCase::pumpUntil()` runs the
+  main loop until the condition holds, in place of sleeps, fixed pauses and iteration counts that were too
+  short on a loaded runner, and of the dozen private copies of that loop the test classes had.
+- The check that every enum case and flags constant matches GTK's runs once when the module loads instead
+  of at the first request, and reads the values through the engine's enum table rather than the layout of
+  a constant's syntax tree, which PHP 8.6 had already changed once. A mismatch now stops PHP at startup.
+- Freeing a handle, and the cycle collector visiting one, no longer walks every handle that holds its owner
+  (a stack's pages, a widget's child from `get_first_child()`): an application that kept many of them made
+  `gc_collect_cycles()` quadratic. Owners keep their dependents in an index now.
+- Contributor tooling: the signals `emit()` refuses, and the arguments it checks for a class handler, are a
+  table in `gen/gir/config.php` (`EMIT_GUARDS`) the generator turns into `src/gen_emit_guards.h`, instead of
+  rules written into `src/core/gsignal.cpp`. A rule naming a signal or argument GIR does not have stops the
+  generator. What `emit()` refuses is unchanged.
+
+- The prebuilt Linux `.so` of a release is now the very file the test suite and phpt ran against, built NTS
+  and without the WebKit classes (`Gtk4\FEATURES` says `webkit=no`); WebKit and ZTS builds come from source.
+  The source tarball now carries build provenance too (`gh attestation verify`), and the Windows builds
+  are made from a PHP devel pack and PHP SDK pinned by content.
+
+- Contributor tooling has one tool per job. `php-qa` runs php-cs-fixer and phpstan: phpcs, which
+  disagreed with the fixer about the same code, and phplint, whose syntax check both already do, are gone
+  (the check is now `PHP QA (php-cs-fixer, phpstan, markdownlint)`). Renovate is the one dependency updater
+  (composer, npm, GitHub Actions, the Windows build tools and the hash-pinned downloads); the Dependabot
+  config is gone and `./update-deps.sh` only reports what Renovate cannot see, the Windows PHP devel
+  packs and the vendored `gen/gen_stub.php`. The Windows GTK rebuild reads gvsbuild's recipe at a pinned
+  commit and installs meson and ninja with pip's hash checking.
+- php-gtk4 is CLI only, and now enforces it: under any SAPI but `cli` and `phpdbg` (FPM, Apache, CGI, the
+  built-in web server) the module loads inactive, with a startup warning and no classes or constants,
+  instead of putting GLib's log writer and GTK into a server process. It does not fail to load, which would
+  stop a server that has the extension enabled for every SAPI from starting.
+- The docblocks of the WebKit calls that switch off a protection (`WebKitSettings::set_disable_web_security()`,
+  the TLS errors policy, developer extras, user scripts, URI schemes, ...) now carry a `Security:` warning
+  your IDE shows, and `SECURITY.md` explains them in "Loading untrusted content in a web view". It also says
+  that PHP's `open_basedir` and `disable_functions` do not restrict what GTK, GIO and WebKit do. The header
+  of `stubs/gtk4.php` states that its docblock text comes from the libraries' documentation under their
+  licences (LGPL-2.1-or-later for GTK and GLib), as `THIRD-PARTY-NOTICES.md` details.
+- Building from source reads the version from `VERSION` at configure time; `src/php_gtk4.h` and
+  `src/gtk4.stub.php` no longer carry a copy, and `./ci.sh` has no `version` stage any more (a bump is an edit
+  of `VERSION` alone). `configure` refuses a `VERSION` that is not `X.Y.Z` or `X.Y.Z-dev`.
+- The Linux module is built hardened whatever the compiler's defaults, the released `.so` and a build from
+  source (`pie install` too) alike: stack protector (`-fstack-protector-strong`), `-D_FORTIFY_SOURCE=3` (2 on
+  a compiler older than GCC 12 or Clang 9) and full RELRO (`-Wl,-z,relro,-z,now`). Before, it carried whatever
+  the build machine's compiler enabled by default.
 - The `vfunc_*()` methods of `PangoFont`, `PangoFontFace`, `PangoFontFamily`, `PangoFontMap`, `PangoFontset`
   and `GDBusProxy` are gone: none of these classes can be subclassed from PHP, so nothing could override or
   chain to them.
@@ -89,6 +131,78 @@ mirrored into `src/php_gtk4.h`, `src/gtk4.stub.php` and the built module by `./c
   releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
 
 ### Fixed
+
+- Four ways a model could end the process now throw a `ValueError` instead. A `GtkTextMark` of another
+  buffer (or a deleted one) is refused by `GtkTextBuffer::delete_mark()` and `move_mark()` and by
+  `GtkTextView::move_mark_onscreen()`, `scroll_mark_onscreen()` and `scroll_to_mark()`; deleting or moving
+  it used to abort when the other buffer was freed. A `GMenu` refuses a submenu, section or item that is
+  the menu itself or contains it (a `GtkPopoverMenu` showing such a menu crashed). On a `GMenu` subclass
+  whose `vfunc_get_n_items()` claims more items than it stores, `get_item_link()`,
+  `get_item_attribute_value()` and `remove()` refuse an item GMenu does not store wherever GMenu answers
+  the query, and so do `parent::vfunc_get_item_link()` and `parent::vfunc_get_item_attribute_value()` (a
+  crash before). And `items_changed()` -
+  or `emit('items-changed', ...)` - must describe the model as it is: no count negative, `$position +
+  $added` within `get_n_items()`, and on a model GTK implements (`GListStore`, `GtkStringList`, `GMenu`,
+  ...), which announces its own changes, `$removed` equal to `$added`, so only an unchanged range can be
+  re-announced (a `GMenu` subclass that answers `vfunc_get_n_items()` itself announces real changes).
+  A list view or menu shown over the model crashed on counts the model did not have.
+- `GTask::propagate_boolean()` returns `false` for a task whose result is `false`; it threw an `\Error`
+  ("no result and no error") instead. After `GTask::return_error_if_cancelled()` reported a
+  cancellation, `propagate_*()` throws it instead of a `LogicException` ("no result yet"), and a second
+  call is a `LogicException` instead of a GLib critical.
+- A sort, filter or create callback that changes what GTK is iterating for it - a `GtkListBox` or `GtkFlowBox`
+  emptied by its own sort, filter or header function, a `GtkStringList` spliced by the `GtkCustomFilter` of a
+  `GtkFilterListModel` over it, a `GtkTreeListRow` expanded by a filter over its tree, a `GtkSortListModel`
+  losing its sorter in the middle of a sort - no longer ends the process: the change throws a
+  `LogicException`, which reaches the exception handler like any throw from a callback. While a filter, sorter
+  or tree callback runs (or the callback of a box bound to a model), a list model something listens to or
+  wraps is off limits, also through a property write; models, filters and sorters the callback constructs
+  itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before.
+- `connect()` with a handler only `__call` answers (`[$object, 'anything']`) no longer leaks memory with every
+  connection.
+
+- Every length getter of `GtkPageSetup`, `GtkPaperSize` and `GtkPrintSettings` (`get_top_margin()`,
+  `get_width()`, `get_paper_width()`, ...) and `GtkPaperSize::set_size()` refuse `GtkUnit::None` with a
+  `ValueError`, as the other length setters already did: GTK has no unit to convert with, warned and took
+  the length as points.
+- `parent::vfunc_insert_text()` from a `GtkEntryBuffer` subclass throws a `ValueError` for a position past the
+  end of the text. It inserted past the text and ended the process; the public method clamps the position.
+- An object exported on D-Bus whose method handler throws before it answers, or returns without answering
+  and keeps no reference to the invocation (with a warning), now replies `org.freedesktop.DBus.Error.Failed`
+  at once; the caller used to wait for its timeout, and the invocation leaked. The properties of a GTK
+  interface a PHP class implements (`GtkOrientable`'s `orientation`) reach the PHP getter and setter even
+  while a throw is on its way out, as the vfuncs do; GTK used to read the type's zero then, and the write was
+  lost.
+- `./ci.sh` no longer passes a check it could not run when it runs in CI (`CI=true`): the `gen` stage on
+  another GTK or clang-format than the generated files were made with, and clang-tidy without the
+  WebKitGTK headers, now fail there; locally both stay a visible skip. The `gen` stage on a machine without
+  clang-format skips instead of ending `ci.sh` without a message, the compiler warning gate builds in the C
+  locale (a localized gcc no longer slips past it), and `gen/gir.php` refuses to write unformatted C++ when
+  it finds no clang-format. `cpp-lint.yml` pins clang-format 20 for the generator gate too.
+- A signal handler or callback that captures the object it is installed on
+  (`$area->set_draw_func(function () use ($area) { ... })`) no longer keeps that object until the request
+  ends: the cycle collector frees the pair once the script has dropped it. Not for handles that borrow from
+  an owner (a web view's find controller, a session's cookie manager) and objects GLib's worker threads
+  release. A `destroy` handler of a widget collected this way does not run: it went with the widget.
+- `GtkShortcutTrigger::parse_string()` answers `null` for a string without a key (`''`, `'<Control>'`), as for
+  any other string that names no trigger. It answered a `GtkKeyvalTrigger` with keyval 0, which never fires.
+- `WebKitNetworkSession::get_itp_summary()` and `WebKitWebsiteDataManager::get_itp_summary()` throw a
+  `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
+  process aborted over the question, and every ephemeral session of the application silently lost its
+  cookies and storage.
+- A `GtkLabel` that held a selection (`select_region()`) gives the display's primary selection up when it
+  goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
+  the next thing to take the selection (another label, a web view copying text) crashed the process, at a
+  point far from the label.
+- Calls that hung or ended the process are refused instead. `set_model()` on a `GtkFilterListModel`,
+  `GtkSortListModel`, `GtkSingleSelection`, `GtkMultiSelection` or `GtkNoSelection` with the model itself or a
+  model built on it, and the same `model` property write, are a `ValueError`, and so is
+  `set_accessible_parent()` with the object itself or one of its accessible descendants (GTK followed the
+  cycle forever). `GdkSurface::request_layout()` and `GdkToplevel::lower()` on a destroyed surface are a
+  `LogicException` (GDK ended the process on the X error), and so is `GTestDBus::up()` where there is no
+  `dbus-daemon` to start (GLib ended the process, on Windows always). A new test, `SequenceSweepTest`, found
+  them: it calls every method with the object itself and with an object holding it, every argument-less method
+  twice and after a finishing call, and every parser with deeply nested input.
 
 - A build from source regenerates a stale `*_arginfo.h` with the generator the project ships
   (`gen/gen_stub.php`), not the installed PHP's, whose output differs.

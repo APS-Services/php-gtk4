@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GAsyncResult;
-use Gtk4\GLib;
 use Gtk4\SoupCookie;
 use Gtk4\WebKitNetworkSession;
 use Gtk4\WebKitWebsiteData;
@@ -38,16 +37,6 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         return $this->session->get_website_data_manager();
     }
 
-    /** Pump the main loop until $until() holds, at most $seconds (a network process has to start). */
-    private static function pump(callable $until, float $seconds = 20.0): void
-    {
-        $deadline = microtime(true) + $seconds;
-        while (!$until() && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(1000);
-        }
-    }
-
     /**
      * A `GTimeSpan` is microseconds, and 0 means "everything, however old". The call is
      * asynchronous, so the answer is the finish() inside the callback.
@@ -68,7 +57,7 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
 
         // By reference: an arrow function would capture $cleared as it is now (null) and the
         // pump would never see the callback land.
-        self::pump(static function () use (&$cleared): bool {
+        self::pumpUntil(static function () use (&$cleared): bool {
             return $cleared !== null;
         });
         self::assertTrue($cleared, 'clear() never reported back');
@@ -89,7 +78,7 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
             },
         );
 
-        self::pump(static function () use (&$cleared): bool {
+        self::pumpUntil(static function () use (&$cleared): bool {
             return $cleared !== null;
         });
         self::assertTrue($cleared);
@@ -114,10 +103,58 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
                 $cleared = $m->clear_finish($result);
             },
         );
-        self::pump(static function () use (&$cleared): bool {
+        self::pumpUntil(static function () use (&$cleared): bool {
             return $cleared !== null;
         });
         self::assertTrue($cleared);
+    }
+
+    /**
+     * An ephemeral session keeps no ITP statistics, and asking for them once ITP was on aborted
+     * WebKit's network process (a release assertion in WebResourceLoadStatisticsStore): every
+     * ephemeral session lost its cookies and storage with it, some time after the call and with
+     * nothing reported - which is how WebKitCookieManagerTest lost a cookie on CI after the
+     * sweeps had made this call (issue 106). Both ways to ask are refused.
+     */
+    public function testAnEphemeralSessionRefusesTheItpSummary(): void
+    {
+        $this->session = WebKitNetworkSession::new_ephemeral();
+        $this->session->set_itp_enabled(true);
+
+        foreach ([$this->session, $this->session->get_website_data_manager()] as $asked) {
+            try {
+                $asked->get_itp_summary(null, null);
+                self::fail($asked::class . '::get_itp_summary() went through on an ephemeral session');
+            } catch (\LogicException $e) {
+                self::assertStringContainsString('ephemeral session keeps no ITP statistics', $e->getMessage());
+            }
+        }
+    }
+
+    /** A persistent session does keep them: the guard refuses the ephemeral one only. */
+    public function testAPersistentSessionAnswersTheItpSummary(): void
+    {
+        $profile = sys_get_temp_dir() . '/php-gtk4-itp-' . bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($profile, 0o700));
+        // the network process may still write there after the test; remove it at the very end
+        register_shutdown_function(static function () use ($profile): void {
+            exec('rm -rf ' . escapeshellarg($profile));
+        });
+        $this->session = new WebKitNetworkSession("$profile/data", "$profile/cache");
+        $this->session->set_itp_enabled(true);
+
+        $summary = null;
+        $this->session->get_website_data_manager()->get_itp_summary(null, static function (
+            WebKitWebsiteDataManager $m,
+            GAsyncResult $result,
+        ) use (&$summary): void {
+            $summary = $m->get_itp_summary_finish($result);
+        });
+        self::pumpUntil(static function () use (&$summary): bool {
+            return $summary !== null;
+        });
+
+        self::assertSame([], $summary, 'no third party was seen, and the question was answered');
     }
 
     /** The session has to outlive its managers, so it is held for the length of a test. */
@@ -141,7 +178,7 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         ) use (&$read): void {
             $read = $m->get_cookies_finish($result);
         });
-        self::pump(static function () use (&$read): bool {
+        self::pumpUntil(static function () use (&$read): bool {
             return $read !== null;
         });
         self::assertSame([], $read, 'the ephemeral store starts empty');
@@ -153,7 +190,7 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         ) use (&$added): void {
             $added = $m->add_cookie_finish($result);
         });
-        self::pump(static function () use (&$added): bool {
+        self::pumpUntil(static function () use (&$added): bool {
             return $added !== null;
         });
         self::assertTrue($added, 'add_cookie() never reported back');
@@ -170,7 +207,7 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         ) use (&$data): void {
             $data = $m->fetch_finish($result);
         });
-        self::pump(static function () use (&$data): bool {
+        self::pumpUntil(static function () use (&$data): bool {
             return $data !== null;
         });
         self::assertIsArray($data, 'fetch() never answered');
@@ -193,7 +230,7 @@ final class WebKitWebsiteDataManagerTest extends GtkTestCase
         ) use (&$removed): void {
             $removed = $m->remove_finish($result);
         });
-        self::pump(static function () use (&$removed): bool {
+        self::pumpUntil(static function () use (&$removed): bool {
             return $removed !== null;
         });
         self::assertIsBool($removed, 'remove() never reported back');

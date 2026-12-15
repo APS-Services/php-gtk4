@@ -17,6 +17,7 @@ using namespace phpgtk;
 #include "core/gerror.h"
 #include "core/error.h"
 #include "core/action.h"
+#include "core/diagnostics.h"
 
 #include <array>
 
@@ -159,7 +160,11 @@ void export_args(GDBusConnection *connection, const gchar *sender, const gchar *
 }
 
 // GDBusInterfaceMethodCallFunc: (connection, sender, path, iface, method, list parameters,
-// GDBusMethodInvocation) -> void. The handler answers through the invocation.
+// GDBusMethodInvocation) -> void. The handler answers through the invocation, now or later
+// through a handle it kept. One that threw (or could not run) before it answered, or returned
+// without answering and kept no handle, is a D-Bus error reply: the caller used to wait for its
+// timeout, and GLib's reference on the invocation leaked. The marker is the one the reply
+// methods set (Gio.DBusMethodInvocation.cpp).
 void method_call_trampoline(GDBusConnection *connection, const gchar *sender,
                             const gchar *object_path, const gchar *interface_name,
                             const gchar *method_name, GVariant *parameters,
@@ -171,9 +176,26 @@ void method_call_trampoline(GDBusConnection *connection, const gchar *sender,
   variant_to_php(parameters, &args[5]);
   wrap(G_OBJECT(invocation), &args[6]);
   zval retval;
-  callback_invoke(&e->method_call, 7, args.data(), &retval);
+  const bool ok = callback_invoke(&e->method_call, 7, args.data(), &retval);
   zval_ptr_dtor(&retval);
   for (zval &a : args) zval_ptr_dtor(&a);
+  // still alive after a reply consumed the reference handed here: GLib's idle source that
+  // dispatches the call (call_in_idle_cb) holds its own until this returns
+  const GQuark answered = g_quark_from_static_string("php-gtk4-invocation-answered");
+  if (g_object_get_qdata(G_OBJECT(invocation), answered) != nullptr) return;
+  // a handle PHP still holds can answer later; the D-Bus classes' handles hold a plain
+  // reference (object_threaded_type()), so with PHP's last reference the handle is gone
+  if (ok && object_handle(G_OBJECT(invocation)) != nullptr) return;
+  if (ok) {
+    diagnostic(
+        "%s: the handler returned without answering %s and kept no "
+        "GDBusMethodInvocation; the caller got org.freedesktop.DBus.Error.Failed",
+        e->method_call.origin, method_name);
+  }
+  g_object_set_qdata(G_OBJECT(invocation), answered, invocation);
+  // org.freedesktop.DBus.Error.Failed; consumes GLib's reference like any reply
+  g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+                                        "the handler of %s did not answer", method_name);
 }
 
 // GDBusInterfaceGetPropertyFunc: (connection, sender, path, iface, property) -> mixed, converted
@@ -256,6 +278,7 @@ void dbus_call_ready(GObject *source_object, GAsyncResult *res, gpointer data) {
 GVariant *dbus_body(zval *parameters, zend_string *signature, uint32_t arg_num, uint32_t sig_arg) {
   GVariantType *type = nullptr;
   if (signature != nullptr) {
+    if (!phpgtk::check_utf8(signature, sig_arg)) return nullptr;
     if (!g_variant_type_string_is_valid(ZSTR_VAL(signature))) {
       zend_argument_value_error(sig_arg, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(signature));
@@ -552,6 +575,43 @@ ZEND_METHOD(Gtk4_GDBusConnection, close_sync) {
     RETURN_THROWS();
   }
   RETURN_BOOL(ok);
+}
+
+/**
+ * Gtk4\GDBusConnection::export_action_group(string $object_path, GActionGroup $action_group): int
+ *
+ * Exports $action_group on $connection at $object_path.
+ *
+ * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
+ * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
+ * that names such a type later, from get_action_parameter_type(), has the answer refused (a
+ * ValueError for the exception handler) and its action described without a parameter.
+ */
+ZEND_METHOD(Gtk4_GDBusConnection, export_action_group) {
+  zend_string *object_path;
+  zval *action_group;
+  ZEND_PARSE_PARAMETERS_START(2, 2)
+  Z_PARAM_STR(object_path)
+  Z_PARAM_OBJECT_OF_CLASS(action_group, class_for_gtype(G_TYPE_ACTION_GROUP))
+  ZEND_PARSE_PARAMETERS_END();
+  GDBusConnection *self = PHPGTK_SELF(GDBusConnection, G_TYPE_DBUS_CONNECTION);
+  if (!phpgtk::check_utf8(object_path, 1)) RETURN_THROWS();
+  if (!(g_variant_is_object_path(ZSTR_VAL(object_path)))) {
+    zend_argument_value_error(1, "must be a D-Bus object path");
+    RETURN_THROWS();
+  }
+  GObject *action_group_o = unwrap(action_group, G_TYPE_ACTION_GROUP);
+  if (action_group_o == nullptr) RETURN_THROWS();
+  if (!group_exportable(G_ACTION_GROUP(action_group_o), 2)) RETURN_THROWS();
+  GError *error = nullptr;
+  const auto value = static_cast<zend_long>(g_dbus_connection_export_action_group(
+      self, ZSTR_VAL(object_path), G_ACTION_GROUP(action_group_o), &error));
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  mark_exported(action_group_o);
+  RETURN_LONG(value);
 }
 
 /**
@@ -971,6 +1031,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, call) {
   if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 8)) RETURN_THROWS();  // -1: GLib's default
   GVariantType *reply_type_t = nullptr;
   if (reply_type != nullptr) {
+    if (!phpgtk::check_utf8(reply_type, 6)) RETURN_THROWS();
     if (!g_variant_type_string_is_valid(ZSTR_VAL(reply_type))) {
       zend_argument_value_error(6, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(reply_type));
@@ -1066,6 +1127,7 @@ ZEND_METHOD(Gtk4_GDBusConnection, call_sync) {
   if (!phpgtk::check_domain(timeout_msec, -1, G_MAXINT, 8)) RETURN_THROWS();  // -1: GLib's default
   GVariantType *reply_type_t = nullptr;
   if (reply_type != nullptr) {
+    if (!phpgtk::check_utf8(reply_type, 6)) RETURN_THROWS();
     if (!g_variant_type_string_is_valid(ZSTR_VAL(reply_type))) {
       zend_argument_value_error(6, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(reply_type));
@@ -1163,42 +1225,6 @@ ZEND_METHOD(Gtk4_GDBusConnection, emit_signal) {
 }
 
 /**
- * public function export_action_group(string $object_path, GActionGroup $action_group): int
- * Exports $action_group on $connection at $object_path.
- *
- * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
- * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
- * that names such a type later, from get_action_parameter_type(), has the answer refused (a
- * ValueError for the exception handler) and its action described without a parameter.
- */
-ZEND_METHOD(Gtk4_GDBusConnection, export_action_group) {
-  zend_string *object_path;
-  zval *action_group;
-  ZEND_PARSE_PARAMETERS_START(2, 2)
-  Z_PARAM_STR(object_path)
-  Z_PARAM_OBJECT_OF_CLASS(action_group, class_for_gtype(G_TYPE_ACTION_GROUP))
-  ZEND_PARSE_PARAMETERS_END();
-  GDBusConnection *self = PHPGTK_SELF(GDBusConnection, G_TYPE_DBUS_CONNECTION);
-  if (!phpgtk::check_utf8(object_path, 1)) RETURN_THROWS();
-  if (!(g_variant_is_object_path(ZSTR_VAL(object_path)))) {
-    zend_argument_value_error(1, "must be a D-Bus object path");
-    RETURN_THROWS();
-  }
-  GObject *action_group_o = unwrap(action_group, G_TYPE_ACTION_GROUP);
-  if (action_group_o == nullptr) RETURN_THROWS();
-  if (!group_exportable(G_ACTION_GROUP(action_group_o), 2)) RETURN_THROWS();
-  GError *error = nullptr;
-  const auto value = static_cast<zend_long>(g_dbus_connection_export_action_group(
-      self, ZSTR_VAL(object_path), G_ACTION_GROUP(action_group_o), &error));
-  if (error != nullptr) {
-    throw_gerror(error);
-    RETURN_THROWS();
-  }
-  mark_exported(action_group_o);
-  RETURN_LONG(value);
-}
-
-/**
  * public function register_object(string $object_path, GDBusInterfaceInfo $interface_info,
  * ?callable $method_call, ?callable $get_property = null, ?callable $set_property = null): int
  * Registers callbacks for exported objects at object_path with the D-Bus interface that is
@@ -1212,8 +1238,12 @@ ZEND_METHOD(Gtk4_GDBusConnection, export_action_group) {
  * to the property's signature from `$interface_info`; for `$set_property`, `string
  * $property_name, mixed $value` returning whether it was accepted. A handler left null makes
  * GLib answer that part itself (properties through `$method_call` as
- * `org.freedesktop.DBus.Properties` calls). The id is for {@see unregister_object()}; an object
- * still registered at request shutdown is unregistered then.
+ * `org.freedesktop.DBus.Properties` calls). A `$method_call` may answer later through an
+ * invocation it keeps; one that throws before it answered, or returns without answering and
+ * keeps no reference to the invocation (with a warning), replies
+ * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). The id is for
+ * {@see unregister_object()}; an object still registered at request shutdown is unregistered
+ * then.
  *
  * @throws GError If the path is taken on this connection
  */

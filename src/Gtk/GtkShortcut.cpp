@@ -90,6 +90,67 @@ ZEND_METHOD(Gtk4_GtkShortcut, get_trigger) {
 }
 
 /**
+ * Gtk4\GtkShortcut::set_action(?GtkShortcutAction $action): void
+ *
+ * Sets the new action for $self to be $action.
+ *
+ * A signal action on a shortcut that has arguments is a LogicException: GTK would pass them to
+ * the signal unchecked.
+ */
+ZEND_METHOD(Gtk4_GtkShortcut, set_action) {
+  zval *action = nullptr;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(action, class_for_gtype(GTK_TYPE_SHORTCUT_ACTION))
+  ZEND_PARSE_PARAMETERS_END();
+  GtkShortcut *self = PHPGTK_SELF(GtkShortcut, GTK_TYPE_SHORTCUT);
+  GObject *action_o = nullptr;
+  if (action != nullptr) {
+    action_o = unwrap(action, GTK_TYPE_SHORTCUT_ACTION);
+    if (action_o == nullptr) RETURN_THROWS();
+  }
+  if (!signal_action_without_arguments(
+          action_o != nullptr ? GTK_SHORTCUT_ACTION(action_o) : nullptr,
+          gtk_shortcut_get_arguments(self) != nullptr, "set_action()")) {
+    RETURN_THROWS();
+  }
+  if (action_o != nullptr) g_object_ref(action_o);  // transfer full
+  gtk_shortcut_set_action(self, action_o != nullptr ? GTK_SHORTCUT_ACTION(action_o) : nullptr);
+}
+
+/**
+ * Gtk4\GtkShortcut::set_arguments(mixed $args = null): void
+ *
+ * Sets the arguments to pass when activating the shortcut.
+ *
+ * Arguments for a shortcut whose action is a signal action are a LogicException: GTK would pass
+ * them to the signal unchecked.
+ */
+ZEND_METHOD(Gtk4_GtkShortcut, set_arguments) {
+  zval *args = nullptr;
+  ZEND_PARSE_PARAMETERS_START(0, 1)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_ZVAL(args)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkShortcut *self = PHPGTK_SELF(GtkShortcut, GTK_TYPE_SHORTCUT);
+  GVariant *args_v = nullptr;
+  if (args != nullptr && Z_TYPE_P(args) != IS_NULL) {
+    args_v = php_to_variant(args, nullptr);
+    if (args_v == nullptr) RETURN_THROWS();
+    g_variant_ref_sink(args_v);
+  }
+  if (!signal_action_without_arguments(gtk_shortcut_get_action(self),
+                                       args != nullptr && Z_TYPE_P(args) != IS_NULL,
+                                       "set_arguments()")) {
+    {
+      if (args_v != nullptr) g_variant_unref(args_v);
+      RETURN_THROWS();
+    }
+  }
+  gtk_shortcut_set_arguments(self, args_v);
+  if (args_v != nullptr) g_variant_unref(args_v);
+}
+
+/**
  * Gtk4\GtkShortcut::set_trigger(?GtkShortcutTrigger $trigger): void
  *
  * Sets the new trigger for $self to be $trigger.
@@ -107,60 +168,4 @@ ZEND_METHOD(Gtk4_GtkShortcut, set_trigger) {
   }
   if (trigger_o != nullptr) g_object_ref(trigger_o);  // transfer full
   gtk_shortcut_set_trigger(self, trigger_o != nullptr ? GTK_SHORTCUT_TRIGGER(trigger_o) : nullptr);
-}
-
-/**
- * public function set_action(?GtkShortcutAction $action): void
- * Sets the new action for $self to be $action.
- *
- * A signal action on a shortcut that has arguments is a LogicException: GTK would pass them to
- * the signal unchecked.
- */
-ZEND_METHOD(Gtk4_GtkShortcut, set_action) {
-  zval *action = nullptr;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(action, class_for_gtype(GTK_TYPE_SHORTCUT_ACTION))
-  ZEND_PARSE_PARAMETERS_END();
-  GtkShortcut *self = PHPGTK_SELF(GtkShortcut, GTK_TYPE_SHORTCUT);
-  GObject *action_o = nullptr;
-  if (action != nullptr) {
-    action_o = unwrap(action, GTK_TYPE_SHORTCUT_ACTION);
-    if (action_o == nullptr) RETURN_THROWS();
-  }
-  auto *shortcut_action = action_o != nullptr ? GTK_SHORTCUT_ACTION(action_o) : nullptr;
-  if (!signal_action_without_arguments(shortcut_action, gtk_shortcut_get_arguments(self) != nullptr,
-                                       "set_action()")) {
-    RETURN_THROWS();
-  }
-  if (action_o != nullptr) g_object_ref(action_o);  // transfer full
-  gtk_shortcut_set_action(self, shortcut_action);
-}
-
-/**
- * public function set_arguments(mixed $args = null): void
- * Sets the arguments to pass when activating the shortcut.
- *
- * Arguments for a shortcut whose action is a signal action are a LogicException: GTK would pass
- * them to the signal unchecked.
- */
-ZEND_METHOD(Gtk4_GtkShortcut, set_arguments) {
-  zval *args = nullptr;
-  ZEND_PARSE_PARAMETERS_START(0, 1)
-  Z_PARAM_OPTIONAL
-  Z_PARAM_ZVAL(args)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkShortcut *self = PHPGTK_SELF(GtkShortcut, GTK_TYPE_SHORTCUT);
-  const bool has_args = args != nullptr && Z_TYPE_P(args) != IS_NULL;
-  if (!signal_action_without_arguments(gtk_shortcut_get_action(self), has_args,
-                                       "set_arguments()")) {
-    RETURN_THROWS();
-  }
-  GVariant *args_v = nullptr;
-  if (has_args) {
-    args_v = php_to_variant(args, nullptr);
-    if (args_v == nullptr) RETURN_THROWS();
-    g_variant_ref_sink(args_v);
-  }
-  gtk_shortcut_set_arguments(self, args_v);
-  if (args_v != nullptr) g_variant_unref(args_v);
 }

@@ -7,6 +7,11 @@
  *
  * Declarations only, never executed. Bodies contain a dummy `unset()` of
  * each parameter and a placeholder `return` so IDE analysers stay quiet.
+ *
+ * Licence: the declarations are MIT, like the rest of php-gtk4. The docblock text of the
+ * generated classes is derived from the API documentation of GTK, GLib and the other libraries
+ * bound here (their GIR data) and stays under those libraries' licences, LGPL-2.1-or-later for
+ * GTK and GLib, not MIT. THIRD-PARTY-NOTICES.md, which ships with this file, lists them per library.
  */
 namespace Gtk4;
 
@@ -14,7 +19,7 @@ namespace Gtk4;
  * Extension version, version_compare()-friendly.
  * @var string
  */
-const VERSION = '0.7.0-dev';
+const VERSION = '';
 /**
  * "built <date>, git <hash>" of the loaded binary.
  * @var string
@@ -1108,6 +1113,10 @@ final class GdkGrabBrokenEvent extends GdkEvent
  * what {@see GtkGesture::get_point()}, {@see GtkGesture::get_last_event()} and the gesture
  * signals take and hand out. Opaque and compared by identity: the same sequence is the same
  * handle (`===`) while PHP holds it. Never constructed.
+ *
+ * A handle is only a name: neither php-gtk4 nor GTK reads through it (GTK looks sequences up as
+ * keys), so keeping one past the end of its touch is safe. GTK may give the same value to a later
+ * touch, though, and the old handle then names that one.
  *
  * @link https://docs.gtk.org/gdk4/struct.EventSequence.html
  */
@@ -2738,6 +2747,17 @@ class GdkDisplay extends GObject
     {
         return null;
     }
+    /**
+     * Opens a display.
+     *
+     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
+     * called before gtk_init()"). After an init that returned false it may still open a display by name.
+     */
+    public static function open(?string $display_name = null): ?GdkDisplay
+    {
+        unset($display_name);
+        return null;
+    }
     /** Emits a short beep on $display */
     public function beep(): void
     {
@@ -2849,17 +2869,6 @@ class GdkDisplay extends GObject
         unset($keycode);
         unset($state);
         unset($group);
-        return null;
-    }
-    /**
-     * Opens a display.
-     *
-     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
-     * called before gtk_init()"). After an init that returned false it may still open a display by name.
-     */
-    public static function open(?string $display_name = null): ?GdkDisplay
-    {
-        unset($display_name);
         return null;
     }
 }
@@ -3544,6 +3553,19 @@ class GdkSurface extends GObject
     public function beep(): void
     {
     }
+    /**
+     * Destroys the window system resources associated with surface and decrements surface's
+     * reference count.
+     *
+     * The reference it decrements is the creator's: on a surface PHP built with
+     * {@see new_toplevel()} that is the handle's own, and GDK would finalize the object under the
+     * handle (every later use of it, or its release, then touched freed memory). The handle keeps
+     * its reference and the surface stays a valid, destroyed object - {@see is_destroyed()} says so -
+     * until the handle goes. A GtkWindow's surface is GTK's to destroy, not the script's.
+     */
+    public function destroy(): void
+    {
+    }
     /** Retrieves a `GdkCursor` pointer for the cursor currently set on the `GdkSurface`. */
     public function get_cursor(): ?GdkCursor
     {
@@ -3627,19 +3649,6 @@ class GdkSurface extends GObject
     {
         unset($device);
         unset($cursor);
-    }
-    /**
-     * Destroys the window system resources associated with surface and decrements surface's
-     * reference count.
-     *
-     * The reference it decrements is the creator's: on a surface PHP built with
-     * {@see new_toplevel()} that is the handle's own, and GDK would finalize the object under the
-     * handle (every later use of it, or its release, then touched freed memory). The handle keeps
-     * its reference and the surface stays a valid, destroyed object - {@see is_destroyed()} says so -
-     * until the handle goes. A GtkWindow's surface is GTK's to destroy, not the script's.
-     */
-    public function destroy(): void
-    {
     }
 }
 /**
@@ -7262,13 +7271,6 @@ interface GActionGroup
     /** Emits the #GActionGroup::action-state-changed signal on $action_group. */
     public function action_state_changed(string $action_name, mixed $state = null): void;
     /**
-     * Activate an action by name. $parameter is converted to the action's declared parameter type
-     * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
-     * value does not fit the type). On an application that is not registered yet it is a
-     * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
-     */
-    public function activate_action(string $action_name, mixed $parameter = null): void;
-    /**
      * Request for the state of the named action within $action_group to be changed to $value.
      *
      * A GApplication only has its actions once it is registered (from `startup` on); before
@@ -7343,6 +7345,13 @@ interface GActionGroup
      * @return list<string>
      */
     public function list_actions(): array;
+    /**
+     * Activate an action by name. $parameter is converted to the action's declared parameter type
+     * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
+     * value does not fit the type). On an application that is not registered yet it is a
+     * LogicException, as for the queries (GLib would refuse it with a CRITICAL).
+     */
+    public function activate_action(string $action_name, mixed $parameter = null): void;
 }
 /**
  * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
@@ -7424,10 +7433,6 @@ final class GActionGroupObject extends GObject implements GActionGroup
  */
 interface GActionMap
 {
-    /** Looks up the action with the name $action_name in $action_map. */
-    public function lookup_action(string $action_name): ?GAction;
-    /** Removes the named action from the action map. */
-    public function remove_action(string $action_name): void;
     /**
      * Adds an action to the $action_map.
      *
@@ -7436,6 +7441,10 @@ interface GActionMap
      * process describing it.
      */
     public function add_action(GAction $action): void;
+    /** Looks up the action with the name $action_name in $action_map. */
+    public function lookup_action(string $action_name): ?GAction;
+    /** Removes the named action from the action map. */
+    public function remove_action(string $action_name): void;
 }
 /**
  * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
@@ -7522,6 +7531,28 @@ class GApplication extends GObject implements GActionGroup, GActionMap
     {
         return null;
     }
+    /**
+     * The D-Bus connection the application registered on, or null when it has none.
+     *
+     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
+     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence - and
+     * a `GApplicationFlags::NON_UNIQUE` application never registers on D-Bus at all: null then,
+     * and {@see GDBusConnection::bus_get_sync()} is the way to the bus.
+     */
+    public function get_dbus_connection(): ?GDBusConnection
+    {
+        return null;
+    }
+    /**
+     * The D-Bus object path the application exports its actions on, or null when it has none.
+     *
+     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
+     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence.
+     */
+    public function get_dbus_object_path(): ?string
+    {
+        return null;
+    }
     /** Gets the flags for $application. */
     public function get_flags(): int
     {
@@ -7542,6 +7573,16 @@ class GApplication extends GObject implements GActionGroup, GActionMap
     }
     /** Checks if $application is registered. */
     public function get_is_registered(): bool
+    {
+        return false;
+    }
+    /**
+     * Whether this process is the remote end of an already-running primary instance.
+     *
+     * Only decided by registration; GLib CRITICALs when asked before that and answers false, which
+     * is indistinguishable from "this is the primary instance".
+     */
+    public function get_is_remote(): bool
     {
         return false;
     }
@@ -7653,38 +7694,6 @@ class GApplication extends GObject implements GActionGroup, GActionMap
     public function withdraw_notification(string $id): void
     {
         unset($id);
-    }
-    /**
-     * The D-Bus connection the application registered on, or null when it has none.
-     *
-     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
-     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence - and
-     * a `GApplicationFlags::NON_UNIQUE` application never registers on D-Bus at all: null then,
-     * and {@see GDBusConnection::bus_get_sync()} is the way to the bus.
-     */
-    public function get_dbus_connection(): ?GDBusConnection
-    {
-        return null;
-    }
-    /**
-     * The D-Bus object path the application exports its actions on, or null when it has none.
-     *
-     * GLib fills it in while registering, and CRITICALs when asked before that. Registration
-     * happens on `run()` / `register()`, so "not registered yet" is a state, not an absence.
-     */
-    public function get_dbus_object_path(): ?string
-    {
-        return null;
-    }
-    /**
-     * Whether this process is the remote end of an already-running primary instance.
-     *
-     * Only decided by registration; GLib CRITICALs when asked before that and answers false, which
-     * is indistinguishable from "this is the primary instance".
-     */
-    public function get_is_remote(): bool
-    {
-        return false;
     }
     /**
      * Run the application (emits `startup`, `activate`, ...) until the last window closes or
@@ -8140,6 +8149,20 @@ class GDBusConnection extends GObject
         unset($cancellable);
         return false;
     }
+    /**
+     * Exports $action_group on $connection at $object_path.
+     *
+     * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
+     * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
+     * that names such a type later, from get_action_parameter_type(), has the answer refused (a
+     * ValueError for the exception handler) and its action described without a parameter.
+     */
+    public function export_action_group(string $object_path, GActionGroup $action_group): int
+    {
+        unset($object_path);
+        unset($action_group);
+        return 0;
+    }
     /** Exports $menu on $connection at $object_path. */
     public function export_menu_model(string $object_path, GMenuModel $menu): int
     {
@@ -8350,20 +8373,6 @@ class GDBusConnection extends GObject
         return false;
     }
     /**
-     * Exports $action_group on $connection at $object_path.
-     *
-     * A group holding an action whose parameter type has no D-Bus form (a maybe type, `mi`) is a
-     * ValueError: GLib ended the process describing it to the first client that asked. A PHP group
-     * that names such a type later, from get_action_parameter_type(), has the answer refused (a
-     * ValueError for the exception handler) and its action described without a parameter.
-     */
-    public function export_action_group(string $object_path, GActionGroup $action_group): int
-    {
-        unset($object_path);
-        unset($action_group);
-        return 0;
-    }
-    /**
      * Registers callbacks for exported objects at object_path with the D-Bus interface that is
      * described in interface_info.
      *
@@ -8375,8 +8384,12 @@ class GDBusConnection extends GObject
      * to the property's signature from `$interface_info`; for `$set_property`, `string
      * $property_name, mixed $value` returning whether it was accepted. A handler left null makes
      * GLib answer that part itself (properties through `$method_call` as
-     * `org.freedesktop.DBus.Properties` calls). The id is for {@see unregister_object()}; an object
-     * still registered at request shutdown is unregistered then.
+     * `org.freedesktop.DBus.Properties` calls). A `$method_call` may answer later through an
+     * invocation it keeps; one that throws before it answered, or returns without answering and
+     * keeps no reference to the invocation (with a warning), replies
+     * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). The id is for
+     * {@see unregister_object()}; an object still registered at request shutdown is unregistered
+     * then.
      *
      * @throws GError If the path is taken on this connection
      */
@@ -9616,6 +9629,31 @@ class GMenuModel extends GObject
     private function __construct()
     {
     }
+    /**
+     * Queries the item at position $item_index in $model for the attribute specified by $attribute.
+     *
+     * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+     * items the answering implementation stores ends the process instead of raising. See the prelude.
+     */
+    public function get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed
+    {
+        unset($item_index);
+        unset($attribute);
+        unset($expected_type);
+        return null;
+    }
+    /**
+     * Queries the item at position $item_index in $model for the link specified by $link.
+     *
+     * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+     * items the answering implementation stores ends the process instead of raising. See the prelude.
+     */
+    public function get_item_link(int $item_index, string $link): ?GMenuModel
+    {
+        unset($item_index);
+        unset($link);
+        return null;
+    }
     /** Query the number of items in $model. */
     public function get_n_items(): int
     {
@@ -9632,31 +9670,6 @@ class GMenuModel extends GObject
         unset($position);
         unset($removed);
         unset($added);
-    }
-    /**
-     * Queries the item at position $item_index in $model for the attribute specified by $attribute.
-     *
-     * Generated but for the index check: GLib reads the item array unguarded, so an index outside
-     * the model ends the process instead of raising. See the prelude.
-     */
-    public function get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed
-    {
-        unset($item_index);
-        unset($attribute);
-        unset($expected_type);
-        return null;
-    }
-    /**
-     * Queries the item at position $item_index in $model for the link specified by $link.
-     *
-     * Generated but for the index check: GLib reads the item array unguarded, so an index outside
-     * the model ends the process instead of raising. See the prelude.
-     */
-    public function get_item_link(int $item_index, string $link): ?GMenuModel
-    {
-        unset($item_index);
-        unset($link);
-        return null;
     }
     /**
      * Native `get_item_attribute_value` (MenuModelClass.get_item_attribute_value): the GTK
@@ -10132,50 +10145,6 @@ class GTask extends GObject implements GAsyncResult
         return false;
     }
     /**
-     * Checks if $task's #GCancellable has been cancelled, and if so, sets $task's error
-     * accordingly and completes the task (see g_task_return_pointer() for more discussion of
-     * exactly what this means).
-     */
-    public function return_error_if_cancelled(): bool
-    {
-        return false;
-    }
-    /**
-     * Sets or clears $task's check-cancellable flag. If this is `true` (the default), then
-     * g_task_propagate_pointer(), etc, and g_task_had_error() will check the task's #GCancellable
-     * first, and if it has been cancelled, then they will consider the task to have returned an
-     * "Operation was cancelled" error (%G_IO_ERROR_CANCELLED), regardless of any other error or
-     * return value the task may have had.
-     */
-    public function set_check_cancellable(bool $check_cancellable): void
-    {
-        unset($check_cancellable);
-    }
-    /** Sets $task’s name, used in debugging and profiling. The name defaults to `null`. */
-    public function set_name(?string $name): void
-    {
-        unset($name);
-    }
-    /** Sets $task's priority. If you do not call this, it will default to %G_PRIORITY_DEFAULT. */
-    public function set_priority(int $priority): void
-    {
-        unset($priority);
-    }
-    /**
-     * Sets or clears $task's return-on-cancel flag. This is only meaningful for tasks run via
-     * g_task_run_in_thread() or g_task_run_in_thread_sync().
-     */
-    public function set_return_on_cancel(bool $return_on_cancel): bool
-    {
-        unset($return_on_cancel);
-        return false;
-    }
-    /** Sets $task’s name, used in debugging and profiling. */
-    public function set_static_name(?string $name): void
-    {
-        unset($name);
-    }
-    /**
      * The task's result, or a Gtk4\GError when it failed.
      *
      * A task has no result until something sets one; asking early is a GLib CRITICAL
@@ -10218,6 +10187,17 @@ class GTask extends GObject implements GAsyncResult
         unset($error);
     }
     /**
+     * Checks if $task's #GCancellable has been cancelled, and if so, sets $task's error accordingly
+     * and completes the task (see g_task_return_pointer() for more discussion of exactly what this
+     * means).
+     *
+     * A cancellation it reports is the task's result, like a return_*() call's (see the prelude).
+     */
+    public function return_error_if_cancelled(): bool
+    {
+        return false;
+    }
+    /**
      * Set the task's result and schedule its callback.
      *
      * Marks the task as having an answer so propagate_int() can tell it apart from a fresh one
@@ -10226,6 +10206,41 @@ class GTask extends GObject implements GAsyncResult
     public function return_int(int $result): void
     {
         unset($result);
+    }
+    /**
+     * Sets or clears $task's check-cancellable flag. If this is `true` (the default), then
+     * g_task_propagate_pointer(), etc, and g_task_had_error() will check the task's #GCancellable
+     * first, and if it has been cancelled, then they will consider the task to have returned an
+     * "Operation was cancelled" error (%G_IO_ERROR_CANCELLED), regardless of any other error or
+     * return value the task may have had.
+     */
+    public function set_check_cancellable(bool $check_cancellable): void
+    {
+        unset($check_cancellable);
+    }
+    /** Sets $task’s name, used in debugging and profiling. The name defaults to `null`. */
+    public function set_name(?string $name): void
+    {
+        unset($name);
+    }
+    /** Sets $task's priority. If you do not call this, it will default to %G_PRIORITY_DEFAULT. */
+    public function set_priority(int $priority): void
+    {
+        unset($priority);
+    }
+    /**
+     * Sets or clears $task's return-on-cancel flag. This is only meaningful for tasks run via
+     * g_task_run_in_thread() or g_task_run_in_thread_sync().
+     */
+    public function set_return_on_cancel(bool $return_on_cancel): bool
+    {
+        unset($return_on_cancel);
+        return false;
+    }
+    /** Sets $task’s name, used in debugging and profiling. */
+    public function set_static_name(?string $name): void
+    {
+        unset($name);
     }
     public function legacy_propagate_error(): bool
     {
@@ -13188,6 +13203,11 @@ class GskRenderNode
      * GIR takes an error callback next to the bytes; the first error it reports (line, column,
      * message) is what the ValueError says, so nothing has to be wired up to find out why a
      * `.node` file did not load.
+     *
+     * Text that nests blocks (`{`, `(`, `[`) more than 256 deep is a ValueError before GSK reads it:
+     * its parser recurses once per level and deep enough nesting ran it off the C stack. So is text
+     * ending in an incomplete UTF-8 character, which the parser read past the end over. A texture or
+     * font the text names by any URL but `data:` is read by GSK itself, with no such check.
      */
     public static function deserialize(string $bytes): GskRenderNode
     {
@@ -15872,9 +15892,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      * A file must be a regular file in markup form, not GTK's precompiled one.
      */
     public function add_from_file(string $filename): bool
@@ -15891,9 +15912,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      */
     public function add_from_string(string $buffer): bool
     {
@@ -15907,9 +15929,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      * A file must be a regular file in markup form, not GTK's precompiled one.
      */
     public function add_objects_from_file(string $filename, array $object_ids): bool
@@ -15927,9 +15950,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, an <object> of a class GTK cannot instantiate - also inside a
-     * GtkBuilderListItemFactory's own document, where no C symbol may be named either (no type-func,
-     * <signal> or <closure>). A type name resolves only through the get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
+     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
+     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
+     * get-type function GIR names for it.
      */
     public function add_objects_from_string(string $buffer, array $object_ids): bool
     {
@@ -17456,11 +17480,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     public function __construct()
     {
     }
-    /** Loads $data into $css_provider. */
-    public function load_from_bytes(string $data): void
-    {
-        unset($data);
-    }
     /** Loads the data contained in $file into $css_provider. */
     public function load_from_file(string $file): void
     {
@@ -17476,11 +17495,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     {
         unset($resource_path);
     }
-    /** Loads $string into $css_provider. */
-    public function load_from_string(string $string): void
-    {
-        unset($string);
-    }
     /** Loads a theme from the usual theme paths. */
     public function load_named(string $name, ?string $variant): void
     {
@@ -17491,6 +17505,27 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     public function to_string(): string
     {
         return '';
+    }
+    /**
+     * Loads $data into $css_provider.
+     *
+     * Checked like load_from_string(): CSS nested more than 256 blocks deep is a ValueError, and so
+     * is data ending in an incomplete UTF-8 character, which GTK's tokenizer read past the end over.
+     */
+    public function load_from_bytes(string $data): void
+    {
+        unset($data);
+    }
+    /**
+     * Loads $string into $css_provider.
+     *
+     * CSS nested more than 256 blocks deep (`(`, `name(`, `[`, `{`; not counting those in strings,
+     * comments or `url()`) is a ValueError: GTK's parser recurses once per level and deep enough text
+     * ran it off the stack. What GTK reads itself is not checked - load_from_path(), an `@import`.
+     */
+    public function load_from_string(string $string): void
+    {
+        unset($string);
     }
 }
 /**
@@ -18464,6 +18499,17 @@ class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
     {
         return false;
     }
+    /**
+     * Take the keyboard focus without selecting the text, or false when the widget cannot.
+     *
+     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
+     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
+     * `grab_focus()` itself checks first and simply returns false, so this matches it.
+     */
+    public function grab_focus_without_selecting(): bool
+    {
+        return false;
+    }
     /** Indicates that some progress is made, but you don’t know how much. */
     public function progress_pulse(): void
     {
@@ -18610,17 +18656,6 @@ class GtkEntry extends GtkWidget implements GtkAccessible, GtkEditable
      */
     public function unset_invisible_char(): void
     {
-    }
-    /**
-     * Take the keyboard focus without selecting the text, or false when the widget cannot.
-     *
-     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
-     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
-     * `grab_focus()` itself checks first and simply returns false, so this matches it.
-     */
-    public function grab_focus_without_selecting(): bool
-    {
-        return false;
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -20621,6 +20656,19 @@ class GtkGesture extends GtkEventController
     {
         return null;
     }
+    /**
+     * The centre of the box containing every active touch, or null when the gesture is not active.
+     *
+     * GTK walks the gesture's last event to find it, and with no sequence in flight that event is
+     * NULL - `gdk_event_get_event_type()` then CRITICALs before the call answers false. Asking the
+     * gesture whether it is active first keeps GTK out of it; the answer is the same null.
+     *
+     * @return array{float, float}|null
+     */
+    public function get_bounding_box_center(): ?array
+    {
+        return null;
+    }
     /** Returns the logical `GdkDevice` that is currently operating on $gesture. */
     public function get_device(): ?GdkDevice
     {
@@ -20708,19 +20756,6 @@ class GtkGesture extends GtkEventController
     /** Separates $gesture into an isolated group. */
     public function ungroup(): void
     {
-    }
-    /**
-     * The centre of the box containing every active touch, or null when the gesture is not active.
-     *
-     * GTK walks the gesture's last event to find it, and with no sequence in flight that event is
-     * NULL - `gdk_event_get_event_type()` then CRITICALs before the call answers false. Asking the
-     * gesture whether it is active first keeps GTK out of it; the answer is the same null.
-     *
-     * @return array{float, float}|null
-     */
-    public function get_bounding_box_center(): ?array
-    {
-        return null;
     }
 }
 /**
@@ -22206,12 +22241,6 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     {
         return 0.0;
     }
-    /** Selects a range of characters in the label, if the label is selectable. */
-    public function select_region(int $start_offset, int $end_offset): void
-    {
-        unset($start_offset);
-        unset($end_offset);
-    }
     /** Apply attributes to the label text. */
     public function set_attributes(?PangoAttrList $attrs): void
     {
@@ -22327,6 +22356,17 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     {
         unset($yalign);
     }
+    /**
+     * Selects a range of characters in the label, if the label is selectable.
+     *
+     * The selection is the display's primary selection while the label has it; the label gives it
+     * up when it goes, also one that was never shown.
+     */
+    public function select_region(int $start_offset, int $end_offset): void
+    {
+        unset($start_offset);
+        unset($end_offset);
+    }
     public function get_accessible_parent(): ?GtkAccessible
     {
         return null;
@@ -22429,6 +22469,16 @@ class GtkLayoutManager extends GObject
         unset($height);
         unset($baseline);
     }
+    /**
+     * Retrieves the request mode of $manager.
+     *
+     * GTK reads the mode off the widget the manager was set on: without one it is a
+     * `g_return_val_if_fail` that tells PHP nothing and answers with the first enum value.
+     */
+    public function get_request_mode(): GtkSizeRequestMode
+    {
+        return null;
+    }
     /** Retrieves the `GtkWidget` using the given `GtkLayoutManager`. */
     public function get_widget(): ?GtkWidget
     {
@@ -22459,16 +22509,6 @@ class GtkLayoutManager extends GObject
     public function get_layout_child(GtkWidget $child): GtkLayoutChild
     {
         unset($child);
-        return null;
-    }
-    /**
-     * Retrieves the request mode of $manager.
-     *
-     * GTK reads the mode off the widget the manager was set on: without one it is a
-     * `g_return_val_if_fail` that tells PHP nothing and answers with the first enum value.
-     */
-    public function get_request_mode(): GtkSizeRequestMode
-    {
         return null;
     }
     /**
@@ -25355,6 +25395,18 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
     {
         return [];
     }
+    /**
+     * The rectangle the popover points at, or null when it points at its parent as a whole.
+     *
+     * GTK falls back to the bounds of the popover's parent widget when no rectangle was set, so
+     * without a parent it computes the bounds of NULL and CRITICALs before answering. A popover
+     * with no parent has nothing to point at, which is the same precondition `popup()` already
+     * refuses.
+     */
+    public function get_pointing_to(): ?GdkRectangle
+    {
+        return null;
+    }
     /** Returns the preferred position of $popover. */
     public function get_position(): GtkPositionType
     {
@@ -25362,6 +25414,17 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
     }
     /** Pops $popover down. */
     public function popdown(): void
+    {
+    }
+    /**
+     * Pop the popover up.
+     *
+     * A popover needs a parent widget: without one GTK asks GDK for a popup surface whose
+     * parent is NULL and crashes there ("gdk_surface_new_popup: assertion 'GDK_IS_SURFACE
+     * (parent)' failed", then SIGSEGV). Set the parent first - GtkMenuButton and
+     * GtkWidget::set_parent() both do it.
+     */
+    public function popup(): void
     {
     }
     /** Allocate a size for the `GtkPopover`. */
@@ -25416,29 +25479,6 @@ class GtkPopover extends GtkWidget implements GtkAccessible, GtkNative
     public function set_position(GtkPositionType $position): void
     {
         unset($position);
-    }
-    /**
-     * The rectangle the popover points at, or null when it points at its parent as a whole.
-     *
-     * GTK falls back to the bounds of the popover's parent widget when no rectangle was set, so
-     * without a parent it computes the bounds of NULL and CRITICALs before answering. A popover
-     * with no parent has nothing to point at, which is the same precondition `popup()` already
-     * refuses.
-     */
-    public function get_pointing_to(): ?GdkRectangle
-    {
-        return null;
-    }
-    /**
-     * Pop the popover up.
-     *
-     * A popover needs a parent widget: without one GTK asks GDK for a popup surface whose
-     * parent is NULL and crashes there ("gdk_surface_new_popup: assertion 'GDK_IS_SURFACE
-     * (parent)' failed", then SIGSEGV). Set the parent first - GtkMenuButton and
-     * GtkWidget::set_parent() both do it.
-     */
-    public function popup(): void
-    {
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -26015,6 +26055,13 @@ class GtkPrintOperation extends GObject
     public function cancel(): void
     {
     }
+    /**
+     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
+     * is waiting.
+     */
+    public function draw_page_finish(): void
+    {
+    }
     /** Returns the default page setup. */
     public function get_default_page_setup(): ?GtkPageSetup
     {
@@ -26024,6 +26071,17 @@ class GtkPrintOperation extends GObject
     public function get_embed_page_setup(): bool
     {
         return false;
+    }
+    /**
+     * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
+     * signal reports the same result); a LogicException when the last run did not end in one.
+     *
+     * GTK asserts when there is no error to propagate, so the binding asks first.
+     *
+     * @throws GError the error of the failed operation
+     */
+    public function get_error(): void
+    {
     }
     /** Gets whether there is a selection. */
     public function get_has_selection(): bool
@@ -26079,6 +26137,13 @@ class GtkPrintOperation extends GObject
     public function set_default_page_setup(?GtkPageSetup $default_page_setup): void
     {
         unset($default_page_setup);
+    }
+    /**
+     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
+     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
+     */
+    public function set_defer_drawing(): void
+    {
     }
     /** Embed page size combo box and orientation combo box into page setup page. */
     public function set_embed_page_setup(bool $embed): void
@@ -26148,24 +26213,6 @@ class GtkPrintOperation extends GObject
         unset($full_page);
     }
     /**
-     * Signals that the page set_defer_drawing() held back is drawn; a LogicException when no page
-     * is waiting.
-     */
-    public function draw_page_finish(): void
-    {
-    }
-    /**
-     * Throws the GError behind a run() that answered GtkPrintOperationResult::Error (the `done`
-     * signal reports the same result); a LogicException when the last run did not end in one.
-     *
-     * GTK asserts when there is no error to propagate, so the binding asks first.
-     *
-     * @throws GError the error of the failed operation
-     */
-    public function get_error(): void
-    {
-    }
-    /**
      * Runs the print operation: ACTION_PRINT_DIALOG shows the print dialog (over $parent), ACTION_PRINT
      * prints straight away with the current settings, ACTION_PREVIEW shows the preview, ACTION_EXPORT
      * writes the pages to the file set_export_filename() named - without any dialog. Blocks until the
@@ -26178,13 +26225,6 @@ class GtkPrintOperation extends GObject
         unset($action);
         unset($parent);
         return null;
-    }
-    /**
-     * Sets up the operation to wait for draw_page_finish() before it goes on to the next page; only
-     * from a `draw-page` handler while GTK draws that page, once (a LogicException otherwise).
-     */
-    public function set_defer_drawing(): void
-    {
     }
     /**
      * Native `begin_print` (PrintOperationClass.begin_print): the GTK implementation below any PHP
@@ -28181,11 +28221,6 @@ class GtkShortcut extends GObject
     {
         return null;
     }
-    /** Sets the new trigger for $self to be $trigger. */
-    public function set_trigger(?GtkShortcutTrigger $trigger): void
-    {
-        unset($trigger);
-    }
     /**
      * Sets the new action for $self to be $action.
      *
@@ -28206,6 +28241,11 @@ class GtkShortcut extends GObject
     {
         unset($args);
     }
+    /** Sets the new trigger for $self to be $trigger. */
+    public function set_trigger(?GtkShortcutTrigger $trigger): void
+    {
+        unset($trigger);
+    }
 }
 /**
  * `GtkShortcutAction` encodes an action that can be triggered by a keyboard shortcut.
@@ -28215,6 +28255,18 @@ class GtkShortcutAction extends GObject
     /** GtkShortcutAction is abstract in GTK: instances come from GTK, never from `new`. */
     private function __construct()
     {
+    }
+    /**
+     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
+     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
+     *
+     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
+     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
+     */
+    public static function parse_string(string $string): ?GtkShortcutAction
+    {
+        unset($string);
+        return null;
     }
     /** Prints the given action into a human-readable string. */
     public function to_string(): string
@@ -28237,18 +28289,6 @@ class GtkShortcutAction extends GObject
         unset($widget);
         unset($args);
         return false;
-    }
-    /**
-     * Tries to parse the given string into an action: `nothing`, `activate`, `mnemonic-activate`,
-     * `action(NAME)` or `signal(NAME)`; null when $string is none of them.
-     *
-     * An empty NAME is null too: GTK builds the named or signal action anyway, and its constructor
-     * g_assert()s a non-empty name - a Gtk-ERROR that ends the process.
-     */
-    public static function parse_string(string $string): ?GtkShortcutAction
-    {
-        unset($string);
-        return null;
     }
 }
 /**
@@ -28383,6 +28423,9 @@ class GtkShortcutTrigger extends GObject
      *
      * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
      * deeper, and a long enough string overflowed the stack.
+     *
+     * A string with no key in it (`''`, `'<Control>'`) answers null like any other string that names
+     * no trigger: GTK parses it as an accelerator without a key, a trigger that can never fire.
      */
     public static function parse_string(string $string): ?GtkShortcutTrigger
     {
@@ -28712,11 +28755,6 @@ class GtkSnapshot extends GdkSnapshot
     public function pop(): void
     {
     }
-    /** Blends together two images with the given blend mode. */
-    public function push_blend(GskBlendMode $blend_mode): void
-    {
-        unset($blend_mode);
-    }
     /** Blurs an image. */
     public function push_blur(float $radius): void
     {
@@ -28855,6 +28893,18 @@ class GtkSnapshot extends GdkSnapshot
         unset($outline);
         unset($widths);
         unset($colors);
+    }
+    /**
+     * Blends together two images with the given blend mode: what is drawn until the first pop() is the
+     * bottom image, what is drawn until the second pop() the top one.
+     *
+     * The bottom image starts with an empty container node: GTK aborts on a blend whose two images are
+     * both empty, and whoever closes it - PHP, GTK after a vfunc_snapshot() threw, to_node() or the
+     * snapshot's own disposal - cannot tell beforehand.
+     */
+    public function push_blend(GskBlendMode $blend_mode): void
+    {
+        unset($blend_mode);
     }
 }
 /**
@@ -30379,6 +30429,17 @@ class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
         return false;
     }
     /**
+     * Take the keyboard focus without selecting the text, or false when the widget cannot.
+     *
+     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
+     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
+     * `grab_focus()` itself checks first and simply returns false, so this matches it.
+     */
+    public function grab_focus_without_selecting(): bool
+    {
+        return false;
+    }
+    /**
      * If $activates is `true`, pressing Enter will activate the default widget for the window
      * containing $self.
      */
@@ -30459,17 +30520,6 @@ class GtkText extends GtkWidget implements GtkAccessible, GtkEditable
     /** Unsets the invisible char. */
     public function unset_invisible_char(): void
     {
-    }
-    /**
-     * Take the keyboard focus without selecting the text, or false when the widget cannot.
-     *
-     * Focus belongs to a toplevel: GTK hands it to the widget's root, and a widget that is not in a
-     * window yet has none - `gtk_root_set_focus(NULL)` CRITICALs and the call answers false anyway.
-     * `grab_focus()` itself checks first and simply returns false, so this matches it.
-     */
-    public function grab_focus_without_selecting(): bool
-    {
-        return false;
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -30923,6 +30973,31 @@ class GtkTextBuffer extends GObject
         unset($iter);
         unset($anchor);
     }
+    /**
+     * Inserts $len bytes of $text at $iter like `insert`, but only if the location is
+     * editable ($default_editable decides where no tag says). Pass -1 for all of $text; a
+     * given count must end on a UTF-8 character boundary.
+     */
+    public function insert_interactive(GtkTextIter $iter, string $text, int $len, bool $default_editable): bool
+    {
+        unset($iter);
+        unset($text);
+        unset($len);
+        unset($default_editable);
+        return false;
+    }
+    /**
+     * Inserts $len bytes of $text at the cursor like `insert_interactive`, but only if the
+     * cursor position is editable. Pass -1 for all of $text; a given count must end on a
+     * UTF-8 character boundary.
+     */
+    public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool
+    {
+        unset($text);
+        unset($len);
+        unset($default_editable);
+        return false;
+    }
     /** Inserts an image into the text buffer at $iter. */
     public function insert_paintable(GtkTextIter $iter, GdkPaintable $paintable): void
     {
@@ -31045,31 +31120,6 @@ class GtkTextBuffer extends GObject
     {
         unset($text);
         unset($len);
-    }
-    /**
-     * Inserts $len bytes of $text at $iter like `insert`, but only if the location is
-     * editable ($default_editable decides where no tag says). Pass -1 for all of $text; a
-     * given count must end on a UTF-8 character boundary.
-     */
-    public function insert_interactive(GtkTextIter $iter, string $text, int $len, bool $default_editable): bool
-    {
-        unset($iter);
-        unset($text);
-        unset($len);
-        unset($default_editable);
-        return false;
-    }
-    /**
-     * Inserts $len bytes of $text at the cursor like `insert_interactive`, but only if the
-     * cursor position is editable. Pass -1 for all of $text; a given count must end on a
-     * UTF-8 character boundary.
-     */
-    public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool
-    {
-        unset($text);
-        unset($len);
-        unset($default_editable);
-        return false;
     }
     /**
      * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
@@ -31745,6 +31795,23 @@ final class GtkTextIter
     {
         unset($line_number);
     }
+    /**
+     * Moves $iter within its line, to the given byte index. The index counts from the start of
+     * the line and must land on a UTF-8 character boundary; one past the end of the line is
+     * clamped by GTK, a negative one is a `g_error()` that would end the process.
+     */
+    public function set_line_index(int $byte_on_line): void
+    {
+        unset($byte_on_line);
+    }
+    /**
+     * Moves $iter within its line, to the given character offset. One past the end of the line
+     * is clamped by GTK, a negative offset is a `g_error()` that would end the process.
+     */
+    public function set_line_offset(int $char_on_line): void
+    {
+        unset($char_on_line);
+    }
     /** Sets $iter to point to $char_offset. */
     public function set_offset(int $char_offset): void
     {
@@ -31792,23 +31859,6 @@ final class GtkTextIter
     {
         unset($tag);
         return false;
-    }
-    /**
-     * Moves $iter within its line, to the given byte index. The index counts from the start of
-     * the line and must land on a UTF-8 character boundary; one past the end of the line is
-     * clamped by GTK, a negative one is a `g_error()` that would end the process.
-     */
-    public function set_line_index(int $byte_on_line): void
-    {
-        unset($byte_on_line);
-    }
-    /**
-     * Moves $iter within its line, to the given character offset. One past the end of the line
-     * is clamped by GTK, a negative offset is a `g_error()` that would end the process.
-     */
-    public function set_line_offset(int $char_on_line): void
-    {
-        unset($char_on_line);
     }
 }
 /**
@@ -32140,6 +32190,11 @@ class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
     public function get_editable(): bool
     {
         return false;
+    }
+    /** Gets the menu model that gets added to the context menu or `null` if none has been set. */
+    public function get_extra_menu(): ?GMenuModel
+    {
+        return null;
     }
     /** Gets a `GtkWidget` that has previously been set as gutter. */
     public function get_gutter(GtkTextWindowType $win): ?GtkWidget
@@ -32486,15 +32541,6 @@ class GtkTextView extends GtkWidget implements GtkAccessible, GtkScrollable
         unset($window_x);
         unset($window_y);
         return [];
-    }
-    /**
-     * Gets the menu model added to the context menu, or `null` if none has been set. (GTK's
-     * documentation says "or NULL" but the 4.14 GIR annotation misses the nullable; declared
-     * here so the type stays true.)
-     */
-    public function get_extra_menu(): ?GMenuModel
-    {
-        return null;
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -33848,6 +33894,16 @@ class GtkWidget extends GObject implements GtkAccessible
     public function init_template(): void
     {
     }
+    /**
+     * Inserts $group into $widget.
+     *
+     * Passing `null` removes the group inserted under $name.
+     */
+    public function insert_action_group(string $name, ?GActionGroup $group): void
+    {
+        unset($name);
+        unset($group);
+    }
     /** Inserts $widget into the child widget list of $parent. */
     public function insert_after(GtkWidget $parent, ?GtkWidget $previous_sibling): void
     {
@@ -34222,16 +34278,6 @@ class GtkWidget extends GObject implements GtkAccessible
         unset($baseline);
         unset($x);
         unset($y);
-    }
-    /**
-     * Inserts $group into $widget.
-     *
-     * Passing `null` removes the group inserted under $name.
-     */
-    public function insert_action_group(string $name, ?GActionGroup $group): void
-    {
-        unset($name);
-        unset($group);
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -37968,6 +38014,10 @@ final class WebKitCookieManager extends GObject
      *
      * A LogicException on the manager of an ephemeral session, which keeps its cookies in memory
      * and has no persistent storage to set.
+     *
+     * Security: the file keeps the cookies unencrypted, login sessions included; put it where
+     * only the user can read it. See "Loading untrusted content in a web view" in php-gtk4's
+     * SECURITY.md.
      */
     public function set_persistent_storage(string $filename, WebKitCookiePersistentStorage $storage): void
     {
@@ -38122,12 +38172,21 @@ final class WebKitDownload extends GObject
     {
         return null;
     }
-    /** Sets the #WebKitDownload:allow-overwrite property. */
+    /**
+     * Sets the #WebKitDownload:allow-overwrite property. Security: `true` lets the download
+     * replace an existing file at its destination. See "Loading untrusted content in a web view"
+     * in php-gtk4's SECURITY.md.
+     */
     public function set_allow_overwrite(bool $allowed): void
     {
         unset($allowed);
     }
-    /** Sets the destination to which the downloaded file will be written. */
+    /**
+     * Sets the destination to which the downloaded file will be written. Security: the path is
+     * used as given; a file name taken from the server (the `decide-destination` signal's
+     * suggestion) is untrusted input. See "Loading untrusted content in a web view" in php-gtk4's
+     * SECURITY.md.
+     */
     public function set_destination(string $destination): void
     {
         unset($destination);
@@ -39198,7 +39257,11 @@ final class WebKitNetworkSession extends GObject
     {
         unset($settings);
     }
-    /** Ignore further TLS errors on the $host for the certificate present in $info. */
+    /**
+     * Ignore further TLS errors on the $host for the certificate present in $info. Security:
+     * trusts $certificate for $host whatever is wrong with it; pass only one the user accepted for
+     * that host. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function allow_tls_certificate_for_host(GTlsCertificate $certificate, string $host): void
     {
         unset($certificate);
@@ -39208,6 +39271,15 @@ final class WebKitNetworkSession extends GObject
     public function download_uri(string $uri): WebKitDownload
     {
         unset($uri);
+        return null;
+    }
+    /**
+     * Get the #WebKitCookieManager of $session.
+     *
+     * The manager keeps $session alive for as long as PHP holds it.
+     */
+    public function get_cookie_manager(): WebKitCookieManager
+    {
         return null;
     }
     /** Get whether Intelligent Tracking Prevention (ITP) is enabled or not. */
@@ -39279,19 +39351,15 @@ final class WebKitNetworkSession extends GObject
         unset($proxy_mode);
         unset($proxy_settings);
     }
-    /** Set the TLS errors policy of $session as $policy. */
+    /**
+     * Set the TLS errors policy of $session as $policy. Security: `WebKitTLSErrorsPolicy::Ignore`
+     * loads HTTPS pages whose certificate is invalid or forged, which leaves TLS without its
+     * point. Keep `Fail`, the default. See "Loading untrusted content in a web view" in php-gtk4's
+     * SECURITY.md.
+     */
     public function set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void
     {
         unset($policy);
-    }
-    /**
-     * Get the #WebKitCookieManager of $session.
-     *
-     * The manager keeps $session alive for as long as PHP holds it.
-     */
-    public function get_cookie_manager(): WebKitCookieManager
-    {
-        return null;
     }
 }
 /**
@@ -40240,7 +40308,11 @@ final class WebKitSettings extends GObject
     {
         return false;
     }
-    /** Set the #WebKitSettings:allow-file-access-from-file-urls property. */
+    /**
+     * Set the #WebKitSettings:allow-file-access-from-file-urls property. Security: `true` lets a
+     * page loaded from a `file://` URL read other local files. See "Loading untrusted content in a
+     * web view" in php-gtk4's SECURITY.md.
+     */
     public function set_allow_file_access_from_file_urls(bool $allowed): void
     {
         unset($allowed);
@@ -40255,7 +40327,11 @@ final class WebKitSettings extends GObject
     {
         unset($allowed);
     }
-    /** Set the #WebKitSettings:allow-universal-access-from-file-urls property. */
+    /**
+     * Set the #WebKitSettings:allow-universal-access-from-file-urls property. Security: `true`
+     * lets a page loaded from a `file://` URL read content from any origin. See "Loading untrusted
+     * content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function set_allow_universal_access_from_file_urls(bool $allowed): void
     {
         unset($allowed);
@@ -40290,7 +40366,11 @@ final class WebKitSettings extends GObject
     {
         unset($font_size);
     }
-    /** Set the #WebKitSettings:disable-web-security property. */
+    /**
+     * Set the #WebKitSettings:disable-web-security property. Security: `true` turns off the
+     * same-origin policy, so every page can read and script every other origin. For debugging
+     * only. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function set_disable_web_security(bool $disabled): void
     {
         unset($disabled);
@@ -40315,7 +40395,12 @@ final class WebKitSettings extends GObject
     {
         unset($enabled);
     }
-    /** Set the #WebKitSettings:enable-developer-extras property. */
+    /**
+     * Set the #WebKitSettings:enable-developer-extras property. Security: `true` gives whoever
+     * uses the application the Web Inspector, which runs script in any loaded page and reads its
+     * cookies and storage. For development only. See "Loading untrusted content in a web view" in
+     * php-gtk4's SECURITY.md.
+     */
     public function set_enable_developer_extras(bool $enabled): void
     {
         unset($enabled);
@@ -40873,7 +40958,11 @@ final class WebKitUserContentManager extends GObject
     {
         unset($filter);
     }
-    /** Adds a #WebKitUserScript to the given #WebKitUserContentManager. */
+    /**
+     * Adds a #WebKitUserScript to the given #WebKitUserContentManager. Security: the script runs
+     * with the full rights of every page it is injected into; never build its source from
+     * untrusted data. See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function add_script(WebKitUserScript $script): void
     {
         unset($script);
@@ -41080,7 +41169,11 @@ final class WebKitWebContext extends GObject
     {
         return null;
     }
-    /** Adds a path to be mounted in the sandbox. */
+    /**
+     * Adds a path to be mounted in the sandbox. Security: widens the web process sandbox, so web
+     * content (and an exploit in it) reaches $path; writable unless $read_only is `true`. See
+     * "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function add_path_to_sandbox(string $path, bool $read_only): void
     {
         unset($path);
@@ -41135,7 +41228,11 @@ final class WebKitWebContext extends GObject
     {
         unset($message);
     }
-    /** Set whether automation is allowed in $context. */
+    /**
+     * Set whether automation is allowed in $context. Security: `true` lets a WebDriver automation
+     * session control the web views of this context. For testing only. See "Loading untrusted
+     * content in a web view" in php-gtk4's SECURITY.md.
+     */
     public function set_automation_allowed(bool $allowed): void
     {
         unset($allowed);
@@ -41181,6 +41278,12 @@ final class WebKitWebContext extends GObject
      * registration of the same name, which is a `ValueError` here rather than a warning from
      * WebKit. Schemes WebKit reserves (http, https, file, ...) are refused by its network process
      * instead, and a handler that never finishes its request leaves the load hanging.
+     *
+     * Security: every page of the context, a remote one included, can request `$scheme://` URIs
+     * (an image, a link, a fetch) unless the scheme is registered with
+     * {@see WebKitSecurityManager::register_uri_scheme_as_local()}; check the request before the
+     * handler serves local files or private data. See "Loading untrusted content in a web view" in
+     * php-gtk4's SECURITY.md.
      */
     public function register_uri_scheme(string $scheme, callable $handler): void
     {

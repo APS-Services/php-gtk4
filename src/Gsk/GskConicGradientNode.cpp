@@ -46,7 +46,7 @@ ZEND_METHOD(Gtk4_GskConicGradientNode, get_n_color_stops) {
   ZEND_PARSE_PARAMETERS_NONE();
   auto *self = static_cast<GskRenderNode *>(fundamental_self(execute_data));
   if (self == nullptr) RETURN_THROWS();
-  RETURN_LONG(static_cast<zend_long>(gsk_conic_gradient_node_get_n_color_stops(self)));
+  phpgtk::unsigned_to_php(gsk_conic_gradient_node_get_n_color_stops(self), return_value);
 }
 
 /**

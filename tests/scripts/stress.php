@@ -184,6 +184,21 @@ for ($i = 0; $i < $rounds; $i++) {
     if ($i % 2 === 0) {
         $keep[] = $tree;     // outlives the loop: its create func is released at shutdown
     }
+    // A create func changing the root GTK is iterating for it: refused (core/callback's busy mark).
+    $refused = 0;
+    $before = $strings->get_n_items();
+    new GtkTreeListModel($strings, false, true, function (GObject $item) use ($strings, &$refused): null {
+        try {
+            $strings->remove(0);
+        } catch (LogicException) {
+            $refused++;
+        }
+        return null;
+    });
+    if ($refused === 0 || $strings->get_n_items() !== $before) {
+        fwrite(STDERR, "a change to the iterated root was not refused\n");
+        exit(1);
+    }
     // A shortcut's PHP callable: activated with arguments, throwing every third round, owned by a
     // controller on a widget; every other one outlives the loop and is released at shutdown.
     $shortcutTarget = new GtkButton();
@@ -221,6 +236,19 @@ for ($i = 0; $i < $rounds; $i++) {
     if ($i % 10 === 0) {
         gc_collect_cycles();
     }
+
+    // a snapshot's booked stack (qdata, freed with the snapshot): a blend with its empty node, a
+    // refused pop, the snapshot finished and dropped
+    $snapshot = new \Gtk4\GtkSnapshot();
+    $snapshot->push_blend(\Gtk4\GskBlendMode::Multiply);
+    $snapshot->pop();
+    $snapshot->pop();
+    try {
+        $snapshot->pop();
+    } catch (\LogicException) {
+        $snapshot->to_node();
+    }
+    unset($snapshot);
 
     // identity + object property round trip
     $other = new GtkWindow();
@@ -285,7 +313,6 @@ $nested = new GMainLoop();
 GLib::idle_add(function (): bool {
     GLib::timeout_add(0, fn() => throw new RuntimeException('nested 1'));
     GLib::timeout_add(0, fn() => throw new RuntimeException('nested 2'));
-    usleep(2000);
     Gtk::testing_iterate_nested(2);
     return false;
 });
@@ -399,6 +426,50 @@ for ($i = 0; $i < $rounds; $i++) {
     }
     $row->update_state(Gtk4\GtkAccessibleState::Checked, Gtk4\GtkAccessibleTristate::Mixed);
     $row = $name = null;
+}
+
+// callables that capture their own owner: a cycle through C the collector frees (the handle's
+// get_gc reports them) - half of them collected here, half left for request shutdown
+for ($i = 0; $i < $rounds; $i++) {
+    $button = new GtkButton();
+    $button->connect('clicked', function () use ($button): void {
+        $button->set_label('clicked');
+    });
+    $area = new Gtk4\GtkDrawingArea();
+    $area->set_draw_func(function () use ($area, $button): void {
+        $button->set_label((string) $area->get_content_width());
+    });
+    $filter = null;
+    $filter = new Gtk4\GtkCustomFilter(function () use (&$filter): bool {
+        return $filter !== null;
+    });
+    // dispose emits `destroy`: not for a pair the collector frees, whose handler goes first
+    $button->connect('destroy', function () use ($button, &$keep): void {
+        $keep[] = $button;
+    });
+    // the same for a child handle a collected parent takes along (it holds the box as owner)
+    $box = new Gtk4\GtkBox(Gtk4\GtkOrientation::Vertical, 0);
+    $box->append(new GtkButton());
+    $child = $box->get_first_child();
+    $child?->connect('destroy', function () use ($child, &$keep): void {
+        $keep[] = $child;
+    });
+    // and for one GTK does not hold (a stack's pages): dropping its handlers releases the handle
+    $stack = new Gtk4\GtkStack();
+    $stack->add_child(new Gtk4\GtkLabel('page'));
+    $pages = $stack->get_pages();
+    assert($pages instanceof GObject);
+    $pages->connect('items-changed', function () use ($pages, &$keep): void {
+        $keep[] = $pages;
+    });
+    $pages->connect('notify', function () use ($pages, &$keep): void {
+        $keep[] = $pages;
+    });
+    $button->emit('clicked');
+    unset($button, $area, $filter, $box, $child, $stack, $pages);
+    if ($i % 2 === 0) {
+        gc_collect_cycles();
+    }
 }
 
 Gtk::set_exception_mode(ExceptionMode::Log);

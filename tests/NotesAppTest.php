@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GApplicationFlags;
-use Gtk4\GLib;
 use Gtk4\GtkApplication;
 use Gtk4\GtkEntry;
 use Gtk4\GtkRevealer;
@@ -71,21 +70,6 @@ final class NotesAppTest extends GtkTestCase
         return new \ReflectionProperty(NotesWindow::class, $property)->getValue($window);
     }
 
-    /** Run the main loop until $done() holds or $ms have passed; false if it never held. */
-    private function pump(int $ms, callable $done): bool
-    {
-        $until = microtime(true) + $ms / 1000;
-        do {
-            while (GLib::main_context_iteration(false)) {
-            }
-            if ($done()) {
-                return true;
-            }
-            usleep(10_000);
-        } while (microtime(true) < $until);
-        return false;
-    }
-
     /** @return list<array<string, mixed>> */
     private function saved(): array
     {
@@ -148,7 +132,7 @@ final class NotesAppTest extends GtkTestCase
 
         // Nothing on disk yet: the autosave waits for the typing to stop.
         self::assertTrue(
-            $this->pump(3000, fn(): bool => in_array('Shopping', array_column($this->saved(), 'title'), true)),
+            self::pumpUntil(fn(): bool => in_array('Shopping', array_column($this->saved(), 'title'), true)),
             'the autosave timer wrote the note',
         );
         self::assertSame("milk\neggs", $this->savedRow('Shopping')['body'] ?? null);

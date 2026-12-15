@@ -32,10 +32,12 @@
   `./ci.sh --only=gen` runs and checks) reads the installed GIR files (`gir1.2-gtk-4.0`), takes
   `allowlist.txt` (+ parents, and the enums kept signatures use), and writes per GIR namespace
   `src/<Ns>/<Ns>.stub.php` and one `src/<Ns>/<Class>.cpp` per class, `src/gen_minit.inc` (the
-  registration block, parents first), `src/gen_prototypes.h` + `src/gen_arginfo.h`, an
+  registration block, parents first), `src/gen_prototypes.h` + `src/gen_arginfo.h`,
+  `src/gen_emit_guards.h` (`EMIT_GUARDS` from `gir/config.php`: what `emit()` refuses), an
   `examples/<Class>.php` skeleton for every class that has none yet (never overwritten) plus
   `examples/generated-sections.inc`, and `report.md` here (every skipped member with its reason).
-  `--out=gen/out` previews the same into a scratch directory. Output is clang-formatted. Inputs:
+  `--out=gen/out` previews the same into a scratch directory. Output is clang-formatted (`CLANG_FORMAT`,
+  else the newest installed; none is an error, never unformatted output). Inputs:
   - `allowlist.txt` — `Ns.Name` per line, the classes/enums of the wave;
   - `handwritten.txt` — types the generator must know as parents/parameter types but never
     emits (`GObject.Object`, the boxed and fundamental handles);
@@ -53,6 +55,20 @@
     first line is the stub declaration (`public function x(...): T`); replaces the generated
     method or adds one GIR does not have (`Gtk.Box.get_children.cpp`). On an interface
     (`Gio.Action.activate.cpp`) it replaces the one shared implementation.
+  - `overrides/<Ns>.<Type>.<method>.pre.cpp` / `.post.cpp` — code spliced into the *generated*
+    method, for a guard or a bookkeeping line that needs no copy of the body (and so keeps every
+    generated check, `check_display()` included). `.pre` runs after argument parsing and every
+    generated check, before the callbacks are made and the C function is called; it sees the
+    parsed and converted parameters (`self`, `<param>_o` for an object). When the conversions
+    allocated something, the generator releases it before each `RETURN_THROWS()` of the hook, and
+    refuses any other way out of it. `.post` runs right after the C call and the parameters'
+    clean-up, before the generated result handling (so it tests the C result, `call_result` or
+    the local the generated method names, for NULL itself); for a `GError` function only after
+    the error check. Locals `.pre` declares are in scope there (`Pango.GlyphString.set_size`).
+    `.post` is refused on `__construct` (no single call to follow). An optional leading docblock
+    (in either file) replaces GIR's summary as the method's doc. A hook next to a full override
+    of the same method, or one for a method nothing generates, stops the generator.
+    (`Gio.Task.return_int.pre.cpp` + `.post.cpp`, `Gtk.Popover.popup.pre.cpp`.)
   - `overrides/<Ns>.<Type>.cpp` — the class prelude: includes and file-static helpers (callback
     trampolines) emitted verbatim before the methods (`Gtk.CustomFilter.cpp`);
   - `NULLABLE_RETURNS` in `gir/config.php` — C identifier -> reason, for returns GIR calls
@@ -66,17 +82,39 @@
   - `ARG_PRECONDITIONS` — what GLib asserts about the *arguments* after the type check (a position
   past the end, a minimum above the maximum, a name nothing answers to): a C predicate over the
   parsed parameters and `$this`, emitted before the call as a `ValueError` naming the argument.
-- `PARAM_VALIDATORS` / `SELF_PRECONDITIONS` — a string parameter GLib validates with a predicate of
-  its own (an application id, an absolute resource path): a `ValueError` naming the argument; a
-  method whose object must be in a state (registered): a `LogicException`.
+  One rule needs no entry: a `GtkUnit` parameter refuses `GtkUnit::None` (but for
+  `GtkPrintOperation::set_unit()`), which GTK cannot convert a length with.
+- `PARAM_VALIDATOR_RULES` / `PARAM_VALIDATORS` / `SELF_PRECONDITIONS` — a string parameter GLib
+  validates with a predicate of its own: by rule where the parameter means the same everywhere (a
+  `g_dbus_*` `object_path`, any `detailed_action`), else per function (an application id, an absolute
+  resource path): a `ValueError` naming the argument; a method whose object must be in a state
+  (registered): a `LogicException`.
+- `ITERATED_BY_CALLBACKS` — the objects GTK iterates while a sort, filter, create or foreach callback
+  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them): every method the class
+  declares that is not a reader (`ITERATION_READERS`) asks `callback_allows_change()`
+  (`src/core/callback.cpp`) first, a `LogicException` while such a callback runs, and a callback one of
+  their methods takes marks `$this` busy (`callback_new(..., G_OBJECT(self))`). An override of such a
+  method asks itself; the generator fails when it does not. Property writes ask in `core/action`.
 - `NEEDS_DISPLAY` — functions that need GTK's default display without being a widget's constructor
-  (`GtkBuilder`'s `add_*()`, the dialogs, what asks GDK about a portal). They and every constructor of a
-  `GtkWidget` descendant call `check_display()` (`src/php_gtk4.h`) right after argument parsing: an
-  `\Error` before `Gtk::init()` or after one that returned false, where GTK would dereference a NULL
-  `GtkSettings` or abort. An override of one of them calls it itself (the generator cannot add it there).
+  or a dialog object's method that takes the parent window (`GtkBuilder`'s `add_*()`, what asks GDK
+  about a portal). They and those two call `check_display()` (`src/php_gtk4.h`) right after argument
+  parsing: an `\Error` before `Gtk::init()` or after one that returned false, where GTK would
+  dereference a NULL `GtkSettings` or abort. A full override of one of them calls it itself (the
+  generator cannot add it there); a pre hook keeps the generated call.
 - `CHILD_PARAMS` / `SELF_UNPARENTED_OR` — widget parameters GTK requires in a place (a child of
   `$this`, a page of the notebook, a child of another parameter; `$this` unparented or under the
   given parent): a `LogicException` naming the argument, where GTK would CRITICAL and do nothing.
+- `NOT_PLACED_PARAMS` / `SELF_PLACED_UNDER` — every widget parameter of a widget's method is refused
+  (`LogicException`) when it is `$this` or one of its ancestors, since GTK hangs or crashes on a widget
+  inside itself; the first table names the parameters that only point at a widget elsewhere (a mnemonic
+  widget, a switcher's stack) or ask whether it is a child (`get_page()`, `page_num()`, `remove_child()`),
+  the second the methods that put `$this` under the parameter (`set_parent()`), checked the other way
+  round. Property writes and GtkBuilder documents refuse only the properties that place the widget
+  (`phpgtk::property_places_widget()`).
+- `STATEFUL_HANDLES` — a type whose object is in a state GTK asserts on but cannot be asked about
+  (`GtkSnapshot`'s push/pop stack): hand-written hooks the generator calls before every method of
+  the class, for every parameter of the type (checked, and lent for the C call), and around every
+  vfunc that is handed one (`src/Gtk/GtkSnapshotStack.h`); a `LogicException` where GTK would abort.
 - `PARAM_DOMAINS` — `<C identifier>.<param>` -> `[min, max]` (`null` for an open end, a float
     bound for a float check), for parameters whose function accepts less than their type
     (`gtk_calendar_set_month()`: 0..11). GTK states these as `g_return_if_fail()` — a CRITICAL and

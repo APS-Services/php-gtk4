@@ -13,6 +13,7 @@ ZEND_METHOD(Gtk4_GtkFlowBox, bind_model) {
   Z_PARAM_FUNC_OR_NULL(fci, fcc)
   ZEND_PARSE_PARAMETERS_END();
   GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
   GObject *model_o = nullptr;
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_LIST_MODEL);
@@ -29,10 +30,13 @@ ZEND_METHOD(Gtk4_GtkFlowBox, bind_model) {
     zend_argument_value_error(2, "must be null when no model is given");
     RETURN_THROWS();
   }
+  // GTK iterates the model for the box's callbacks from now on, the create func's first rows
+  // inside bind_model() itself included (callback_invoke())
+  g_object_set_data(G_OBJECT(self), BOUND_MODEL_KEY, model_o);
   if (!ZEND_FCI_INITIALIZED(fci)) {
     gtk_flow_box_bind_model(self, nullptr, nullptr, nullptr, nullptr);
   } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::bind_model");
+    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::bind_model", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), flow_box_create_widget_func_clear);
     gtk_flow_box_bind_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
                             flow_box_create_widget_func, cb, flow_box_create_widget_func_free);

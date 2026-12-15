@@ -31,7 +31,6 @@ extern "C" {
 // ZTS is supported (per-request state is in module globals, core/globals.h);
 // GTK itself stays single-threaded - see assert_gui_thread().
 
-#define PHP_GTK4_VERSION "0.7.0-dev"
 #define PHP_GTK4_NAMESPACE "Gtk4"
 
 #ifndef PHPGTK_BUILD_INFO
@@ -41,10 +40,13 @@ extern "C" {
 #define PHPGTK_BUILD_FEATURES "webkit=no"
 #endif
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <type_traits>
+#include <unordered_set>
+#include <vector>
 
 extern zend_module_entry gtk4_module_entry;
 // NOLINTNEXTLINE(readability-identifier-naming) the name Zend's static-build glue expects
@@ -110,6 +112,23 @@ inline bool check_range(zend_long v, uint32_t arg) {
     return false;
   }
   return true;
+}
+
+// The reverse direction for an unsigned 64-bit C value where PHP declares an int (a guint64,
+// gulong or gsize return, property or signal argument). PHP ints are signed: one above
+// PHP_INT_MAX used to arrive negative - a wrong number, and one check_range() refuses on the way
+// back. An OverflowException instead (rv null), so both directions carry 0 .. PHP_INT_MAX. A
+// GVariant `t`, which crosses as `mixed`, becomes a float instead (core/variant).
+inline void unsigned_to_php(guint64 value, zval *rv) {
+  if (value <= static_cast<guint64>(ZEND_LONG_MAX)) {
+    ZVAL_LONG(rv, static_cast<zend_long>(value));
+    return;
+  }
+  ZVAL_NULL(rv);
+  zend_throw_exception_ex(spl_ce_OverflowException, 0,
+                          "%" G_GUINT64_FORMAT
+                          " does not fit a PHP int (PHP_INT_MAX is " ZEND_LONG_FMT ")",
+                          value, ZEND_LONG_MAX);
 }
 
 // Zend's weak (coercive) conversion of a non-long / non-double / non-bool zval, as a non-strict
@@ -272,6 +291,28 @@ inline bool is_detailed_action(const char *name) {
   return ok;
 }
 
+// The deepest nesting of blocks - `(`, a function's `name(`, `[`, `{` - that CSS-syntax text may
+// have before GTK parses it: a stylesheet (GtkCssProvider) or a serialized render node
+// (GskRenderNode::deserialize()). GTK's parser recurses once per level and has no limit of its own,
+// so text nested deeply enough ran it off the C stack. Measured with GTK 4.18 on Linux: calc()
+// crashed between 10 000 and 20 000 levels on the main thread's 8 MB stack and between 2 000 and
+// 5 000 inside a Fiber's default 2 MB one (`fiber.stack_size`; a smaller one crashes sooner),
+// nested render nodes between 20 000 and 40 000, and 5 000 and 10 000. Stylesheets nest a handful
+// of levels and a window's node tree, by estimate, well under a hundred, so 256 should refuse no
+// real input and leaves at least an eightfold margin inside a default Fiber. The ValueError's
+// wording repeats the number (gen/gir/config.php ARG_PRECONDITIONS; CssTest pins it).
+inline constexpr std::size_t max_css_nesting = 256;
+
+// `text` as the bytes GTK's CSS parser (a stylesheet, a render node) is handed, or nullptr with a
+// ValueError naming argument `arg` (core/css.cpp). Refused: text nested deeper than
+// max_css_nesting, read the way GTK's tokenizer reads it (a bracket inside a string, a comment, an
+// escape or an unquoted url() is none), and text ending in a cut-off UTF-8 sequence, which GTK's
+// tokenizer steps past the end of its buffer over and then never finds the end again. A NUL
+// follows the bytes in memory: the tokenizer peeks at the byte after the last in three places.
+// GdkRGBA::parse() and GskTransform::parse() use the same parser but did not crash on text nested
+// 100 000 deep (bare brackets and calc(), GTK 4.18), so they are not checked.
+GBytes *css_bytes(const zend_string *text, uint32_t arg);
+
 // A widget needs GTK's default display: GTK computes its initial style from the default
 // GtkSettings, which is NULL without one - a SIGSEGV, not a CRITICAL. There is none before
 // Gtk::init(), nor after one that returned false (gtk_is_initialized() is true even then);
@@ -300,10 +341,98 @@ inline bool anchor_in_buffer(GtkTextChildAnchor *anchor, GtkTextBuffer *buffer) 
   return gtk_text_iter_get_child_anchor(&back) == anchor;
 }
 
+// Whether `child` put inside `parent` would sit inside itself: it is `parent` or one of its
+// ancestors. GTK walks the widget tree without a cycle check, so that hung or ended the process.
+inline bool would_contain_itself(GtkWidget *parent, GtkWidget *child) {
+  return child == parent || gtk_widget_is_ancestor(parent, child) == TRUE;
+}
+
+// Whether a property puts the widget it is set to inside its owner (`child`, `titlebar`, a stack
+// page's `child`, ...): every widget-typed one but those that only name a widget elsewhere or pick
+// one it already holds (`visible-child`). The method side, NOT_PLACED_PARAMS in
+// gen/gir/config.php, is wider: it refuses every widget parameter not listed there.
+inline bool property_places_widget(const GParamSpec *spec) {
+  if (g_type_is_a(spec->value_type, GTK_TYPE_WIDGET) == FALSE) return false;
+  static constexpr std::array elsewhere{
+      "child-widget",    "default-widget", "focus-widget", "group",         "key-capture-widget",
+      "mnemonic-widget", "parent",         "stack",        "transient-for", "visible-child"};
+  return std::ranges::none_of(
+      elsewhere, [spec](const char *name) { return std::strcmp(name, spec->name) == 0; });
+}
+
 // g_application_bind_busy_property() asserts the property exists and is a boolean.
 inline bool has_boolean_property(GObject *object, const char *property) {
   GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(object), property);
   return spec != nullptr && spec->value_type == G_TYPE_BOOLEAN;
+}
+
+// Whether `model` is `self` or is built on it: through the `model` of the list models that wrap
+// another (a filter, sort or selection model) and the child models a GtkTreeListModel made for its
+// expanded rows, which GTK listens to as well. As `self`'s own model, GTK followed the cycle
+// forever (a hang, or a SIGSEGV through a tree's rows). Each model is looked at once.
+inline bool model_reaches(GObject *model, GObject *self) {
+  std::vector<GObject *> todo;  // each holds a reference
+  std::unordered_set<GObject *> seen;
+  auto visit = [&](GObject *reffed) {
+    if (seen.insert(reffed).second) {
+      todo.push_back(reffed);
+    } else {
+      g_object_unref(reffed);
+    }
+  };
+  if (model != nullptr) visit(G_OBJECT(g_object_ref(model)));
+  bool found = false;
+  while (!todo.empty()) {
+    GObject *at = todo.back();
+    todo.pop_back();
+    found = found || at == self;
+    if (!found) {
+      GParamSpec *spec = g_object_class_find_property(G_OBJECT_GET_CLASS(at), "model");
+      if (spec != nullptr && (spec->flags & G_PARAM_READABLE) != 0 &&
+          g_type_is_a(spec->value_type, G_TYPE_LIST_MODEL) == TRUE) {
+        GObject *inner = nullptr;
+        g_object_get(at, "model", &inner, nullptr);  // transfer full
+        if (inner != nullptr) visit(inner);
+      }
+      // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_TREE_LIST_MODEL() expansion
+      if (GTK_IS_TREE_LIST_MODEL(at)) {
+        const guint n = g_list_model_get_n_items(G_LIST_MODEL(at));
+        for (guint i = 0; i < n; i++) {
+          GtkTreeListRow *row = gtk_tree_list_model_get_row(GTK_TREE_LIST_MODEL(at), i);  // full
+          if (row == nullptr) continue;
+          GListModel *children = gtk_tree_list_row_get_children(row);  // transfer none
+          if (children != nullptr) visit(G_OBJECT(g_object_ref(children)));
+          g_object_unref(row);
+        }
+      }
+    }
+    g_object_unref(at);
+  }
+  return found;
+}
+
+// Whether g_test_dbus_up() finds the dbus-daemon it spawns (G_TEST_DBUS_DAEMON, else the one on
+// PATH): it asserts the spawn worked and ended the process where there is none (Windows).
+inline bool test_dbus_daemon_found() {
+  const char *daemon = g_getenv("G_TEST_DBUS_DAEMON");
+  gchar *path = g_find_program_in_path(daemon != nullptr ? daemon : "dbus-daemon");
+  const bool found = path != nullptr;
+  g_free(path);
+  return found;
+}
+
+// Whether `accessible` is `self` or has it as an accessible ancestor: as `self`'s accessible
+// parent, GTK walked the cycle forever.
+inline bool accessible_reaches(GtkAccessible *accessible, GtkAccessible *self) {
+  GtkAccessible *at = accessible != nullptr ? GTK_ACCESSIBLE(g_object_ref(accessible)) : nullptr;
+  while (at != nullptr && at != self) {
+    GtkAccessible *parent = gtk_accessible_get_accessible_parent(at);  // transfer full
+    g_object_unref(at);
+    at = parent;
+  }
+  if (at == nullptr) return false;
+  g_object_unref(at);
+  return true;
 }
 
 // A flags value must be a combination of the type's own bits: GLib otherwise rejects the

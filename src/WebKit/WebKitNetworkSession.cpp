@@ -100,7 +100,9 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_memory_pressure_settings) {
  * Gtk4\WebKitNetworkSession::allow_tls_certificate_for_host(GTlsCertificate $certificate, string
  * $host): void
  *
- * Ignore further TLS errors on the $host for the certificate present in $info.
+ * Ignore further TLS errors on the $host for the certificate present in $info. Security: trusts
+ * $certificate for $host whatever is wrong with it; pass only one the user accepted for that host.
+ * See "Loading untrusted content in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitNetworkSession, allow_tls_certificate_for_host) {
   zval *certificate;
@@ -132,6 +134,31 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, download_uri) {
   WebKitDownload *phpgtk_ret = webkit_network_session_download_uri(self, ZSTR_VAL(uri));
   wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
+}
+
+/**
+ * Gtk4\WebKitNetworkSession::get_cookie_manager(): WebKitCookieManager
+ *
+ * Get the #WebKitCookieManager of $session.
+ *
+ * The manager keeps $session alive for as long as PHP holds it.
+ */
+ZEND_METHOD(Gtk4_WebKitNetworkSession, get_cookie_manager) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  WebKitNetworkSession *self = PHPGTK_SELF(WebKitNetworkSession, WEBKIT_TYPE_NETWORK_SESSION);
+  WebKitCookieManager *call_result = webkit_network_session_get_cookie_manager(self);
+  // A manager does not say which session it belongs to: mark it for set_persistent_storage()
+  // (WebKit.CookieManager.set_persistent_storage.cpp reads the key), the only way PHP gets one.
+  if (call_result != nullptr && webkit_network_session_is_ephemeral(self)) {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) GINT_TO_POINTER() is how GLib tags qdata
+    gpointer mark = GINT_TO_POINTER(1);
+    g_object_set_qdata(G_OBJECT(call_result),
+                       g_quark_from_static_string("php-gtk4-ephemeral-session"), mark);
+  }
+  WebKitCookieManager *phpgtk_ret = call_result;
+  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  object_borrow_from_owner(return_value,
+                           ZEND_THIS);  // the cookie manager's dispose reads its session
 }
 
 /**
@@ -181,6 +208,13 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_summary) {
   if (cancellable != nullptr) {
     cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
     if (cancellable_o == nullptr) RETURN_THROWS();
+  }
+  const bool state_holds = webkit_network_session_is_ephemeral(self) == FALSE;
+  if (!state_holds) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): an ephemeral session keeps no ITP statistics",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
   }
   Callback *cb_callback =
       ZEND_FCI_INITIALIZED(fci_callback)
@@ -336,7 +370,10 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_proxy_settings) {
 /**
  * Gtk4\WebKitNetworkSession::set_tls_errors_policy(WebKitTLSErrorsPolicy $policy): void
  *
- * Set the TLS errors policy of $session as $policy.
+ * Set the TLS errors policy of $session as $policy. Security: `WebKitTLSErrorsPolicy::Ignore`
+ * loads HTTPS pages whose certificate is invalid or forged, which leaves TLS without its point.
+ * Keep `Fail`, the default. See "Loading untrusted content in a web view" in php-gtk4's
+ * SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitNetworkSession, set_tls_errors_policy) {
   zval *policy;
@@ -347,26 +384,4 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, set_tls_errors_policy) {
   gint policy_v = 0;
   if (!enum_from_php(policy, WEBKIT_TYPE_TLS_ERRORS_POLICY, &policy_v)) RETURN_THROWS();
   webkit_network_session_set_tls_errors_policy(self, static_cast<WebKitTLSErrorsPolicy>(policy_v));
-}
-
-/**
- * public function get_cookie_manager(): WebKitCookieManager
- * Get the #WebKitCookieManager of $session.
- *
- * The manager keeps $session alive for as long as PHP holds it.
- */
-ZEND_METHOD(Gtk4_WebKitNetworkSession, get_cookie_manager) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  WebKitNetworkSession *self = PHPGTK_SELF(WebKitNetworkSession, WEBKIT_TYPE_NETWORK_SESSION);
-  WebKitCookieManager *phpgtk_ret = webkit_network_session_get_cookie_manager(self);
-  // A manager does not say which session it belongs to: mark it for set_persistent_storage()
-  // (WebKit.CookieManager.set_persistent_storage.cpp reads the key), the only way PHP gets one.
-  if (phpgtk_ret != nullptr && webkit_network_session_is_ephemeral(self)) {
-    // NOLINTNEXTLINE(performance-no-int-to-ptr) GINT_TO_POINTER() is how GLib tags qdata
-    gpointer mark = GINT_TO_POINTER(1);
-    g_object_set_qdata(G_OBJECT(phpgtk_ret),
-                       g_quark_from_static_string("php-gtk4-ephemeral-session"), mark);
-  }
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
-  object_borrow_from_owner(return_value, ZEND_THIS);  // the manager's dispose reads its session
 }

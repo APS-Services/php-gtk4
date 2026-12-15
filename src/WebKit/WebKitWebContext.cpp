@@ -169,7 +169,9 @@ ZEND_METHOD(Gtk4_WebKitWebContext, get_default) {
 /**
  * Gtk4\WebKitWebContext::add_path_to_sandbox(string $path, bool $read_only): void
  *
- * Adds a path to be mounted in the sandbox.
+ * Adds a path to be mounted in the sandbox. Security: widens the web process sandbox, so web
+ * content (and an exploit in it) reaches $path; writable unless $read_only is `true`. See "Loading
+ * untrusted content in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitWebContext, add_path_to_sandbox) {
   zend_string *path;
@@ -302,7 +304,9 @@ ZEND_METHOD(Gtk4_WebKitWebContext, send_message_to_all_extensions) {
 /**
  * Gtk4\WebKitWebContext::set_automation_allowed(bool $allowed): void
  *
- * Set whether automation is allowed in $context.
+ * Set whether automation is allowed in $context. Security: `true` lets a WebDriver automation
+ * session control the web views of this context. For testing only. See "Loading untrusted content
+ * in a web view" in php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitWebContext, set_automation_allowed) {
   bool allowed;
@@ -430,6 +434,12 @@ ZEND_METHOD(Gtk4_WebKitWebContext, set_web_process_extensions_initialization_use
  * registration of the same name, which is a `ValueError` here rather than a warning from
  * WebKit. Schemes WebKit reserves (http, https, file, ...) are refused by its network process
  * instead, and a handler that never finishes its request leaves the load hanging.
+ *
+ * Security: every page of the context, a remote one included, can request `$scheme://` URIs
+ * (an image, a link, a fetch) unless the scheme is registered with
+ * {@see WebKitSecurityManager::register_uri_scheme_as_local()}; check the request before the
+ * handler serves local files or private data. See "Loading untrusted content in a web view" in
+ * php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitWebContext, register_uri_scheme) {
   zend_string *scheme;

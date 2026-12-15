@@ -8,6 +8,7 @@
 #include "core/subtype.h"
 #include <cairo-gobject.h>
 #include "Gsk/GskRoundedRectType.h"
+#include "Gtk/GtkSnapshotStack.h"
 
 using namespace phpgtk;
 
@@ -49,6 +50,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_cairo) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer bounds_b = unwrap_boxed(bounds, GRAPHENE_TYPE_RECT);
   if (bounds_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_cairo")) {
+    RETURN_THROWS();
+  }
   gpointer phpgtk_ret = gtk_snapshot_append_cairo(self, static_cast<graphene_rect_t *>(bounds_b));
   wrap_fundamental(CAIRO_GOBJECT_TYPE_CONTEXT, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) cairo_destroy(static_cast<cairo_t *>(phpgtk_ret));
@@ -72,6 +76,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_color) {
   if (color_b == nullptr) RETURN_THROWS();
   gpointer bounds_b = unwrap_boxed(bounds, GRAPHENE_TYPE_RECT);
   if (bounds_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_color")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_color(self, static_cast<GdkRGBA *>(color_b),
                             static_cast<graphene_rect_t *>(bounds_b));
 }
@@ -97,6 +104,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_fill) {
   if (!enum_from_php(fill_rule, GSK_TYPE_FILL_RULE, &fill_rule_v)) RETURN_THROWS();
   gpointer color_b = unwrap_boxed(color, GDK_TYPE_RGBA);
   if (color_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_fill")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_fill(self, static_cast<GskPath *>(path_b),
                            static_cast<GskFillRule>(fill_rule_v), static_cast<GdkRGBA *>(color_b));
 }
@@ -127,6 +137,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_inset_shadow) {
   if (outline_b == nullptr) RETURN_THROWS();
   gpointer color_b = unwrap_boxed(color, GDK_TYPE_RGBA);
   if (color_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_inset_shadow")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_inset_shadow(self, static_cast<GskRoundedRect *>(outline_b),
                                    static_cast<GdkRGBA *>(color_b), static_cast<float>(dx),
                                    static_cast<float>(dy), static_cast<float>(spread),
@@ -148,6 +161,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_layout) {
   if (layout_o == nullptr) RETURN_THROWS();
   gpointer color_b = unwrap_boxed(color, GDK_TYPE_RGBA);
   if (color_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_layout")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_layout(self, PANGO_LAYOUT(layout_o), static_cast<GdkRGBA *>(color_b));
 }
 
@@ -164,6 +180,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_node) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer node_f = unwrap_fundamental(node, GSK_TYPE_RENDER_NODE);
   if (node_f == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_node")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_node(self, static_cast<GskRenderNode *>(node_f));
 }
 
@@ -193,6 +212,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_outset_shadow) {
   if (outline_b == nullptr) RETURN_THROWS();
   gpointer color_b = unwrap_boxed(color, GDK_TYPE_RGBA);
   if (color_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_outset_shadow")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_outset_shadow(self, static_cast<GskRoundedRect *>(outline_b),
                                     static_cast<GdkRGBA *>(color_b), static_cast<float>(dx),
                                     static_cast<float>(dy), static_cast<float>(spread),
@@ -222,6 +244,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_scaled_texture) {
   if (!enum_from_php(filter, GSK_TYPE_SCALING_FILTER, &filter_v)) RETURN_THROWS();
   gpointer bounds_b = unwrap_boxed(bounds, GRAPHENE_TYPE_RECT);
   if (bounds_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_scaled_texture")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_scaled_texture(self, GDK_TEXTURE(texture_o),
                                      static_cast<GskScalingFilter>(filter_v),
                                      static_cast<graphene_rect_t *>(bounds_b));
@@ -248,6 +273,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_stroke) {
   if (stroke_b == nullptr) RETURN_THROWS();
   gpointer color_b = unwrap_boxed(color, GDK_TYPE_RGBA);
   if (color_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_stroke")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_stroke(self, static_cast<GskPath *>(path_b),
                              static_cast<GskStroke *>(stroke_b), static_cast<GdkRGBA *>(color_b));
 }
@@ -270,6 +298,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_texture) {
   if (texture_o == nullptr) RETURN_THROWS();
   gpointer bounds_b = unwrap_boxed(bounds, GRAPHENE_TYPE_RECT);
   if (bounds_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "append_texture")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_append_texture(self, GDK_TEXTURE(texture_o),
                               static_cast<graphene_rect_t *>(bounds_b));
 }
@@ -285,6 +316,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, perspective) {
   Z_PARAM_DOUBLE(depth)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "perspective")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_perspective(self, static_cast<float>(depth));
 }
 
@@ -297,23 +331,10 @@ ZEND_METHOD(Gtk4_GtkSnapshot, perspective) {
 ZEND_METHOD(Gtk4_GtkSnapshot, pop) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "pop")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_pop(self);
-}
-
-/**
- * Gtk4\GtkSnapshot::push_blend(GskBlendMode $blend_mode): void
- *
- * Blends together two images with the given blend mode.
- */
-ZEND_METHOD(Gtk4_GtkSnapshot, push_blend) {
-  zval *blend_mode;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_OBJECT_OF_CLASS(blend_mode, enum_class_for_type(GSK_TYPE_BLEND_MODE))
-  ZEND_PARSE_PARAMETERS_END();
-  GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
-  gint blend_mode_v = 0;
-  if (!enum_from_php(blend_mode, GSK_TYPE_BLEND_MODE, &blend_mode_v)) RETURN_THROWS();
-  gtk_snapshot_push_blend(self, static_cast<GskBlendMode>(blend_mode_v));
 }
 
 /**
@@ -327,6 +348,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_blur) {
   Z_PARAM_DOUBLE(radius)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "push_blur")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_blur(self, radius);
 }
 
@@ -343,6 +367,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_clip) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer bounds_b = unwrap_boxed(bounds, GRAPHENE_TYPE_RECT);
   if (bounds_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "push_clip")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_clip(self, static_cast<graphene_rect_t *>(bounds_b));
 }
 
@@ -364,6 +391,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_color_matrix) {
   if (color_matrix_b == nullptr) RETURN_THROWS();
   gpointer color_offset_b = unwrap_boxed(color_offset, GRAPHENE_TYPE_VEC4);
   if (color_offset_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "push_color_matrix")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_color_matrix(self, static_cast<graphene_matrix_t *>(color_matrix_b),
                                  static_cast<graphene_vec4_t *>(color_offset_b));
 }
@@ -379,6 +409,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_cross_fade) {
   Z_PARAM_DOUBLE(progress)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "push_cross_fade")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_cross_fade(self, progress);
 }
 
@@ -400,6 +433,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_fill) {
   if (path_b == nullptr) RETURN_THROWS();
   gint fill_rule_v = 0;
   if (!enum_from_php(fill_rule, GSK_TYPE_FILL_RULE, &fill_rule_v)) RETURN_THROWS();
+  if (!snapshot_step(self, "push_fill")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_fill(self, static_cast<GskPath *>(path_b),
                          static_cast<GskFillRule>(fill_rule_v));
 }
@@ -417,6 +453,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_mask) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gint mask_mode_v = 0;
   if (!enum_from_php(mask_mode, GSK_TYPE_MASK_MODE, &mask_mode_v)) RETURN_THROWS();
+  if (!snapshot_step(self, "push_mask")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_mask(self, static_cast<GskMaskMode>(mask_mode_v));
 }
 
@@ -431,6 +470,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_opacity) {
   Z_PARAM_DOUBLE(opacity)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "push_opacity")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_opacity(self, opacity);
 }
 
@@ -454,6 +496,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_repeat) {
     child_bounds_b = unwrap_boxed(child_bounds, GRAPHENE_TYPE_RECT);
     if (child_bounds_b == nullptr) RETURN_THROWS();
   }
+  if (!snapshot_step(self, "push_repeat")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_repeat(self, static_cast<graphene_rect_t *>(bounds_b),
                            static_cast<graphene_rect_t *>(child_bounds_b));
 }
@@ -471,6 +516,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_rounded_clip) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer bounds_b = unwrap_boxed(bounds, PHPGTK_TYPE_GSK_ROUNDED_RECT);
   if (bounds_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "push_rounded_clip")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_rounded_clip(self, static_cast<GskRoundedRect *>(bounds_b));
 }
 
@@ -491,6 +539,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_stroke) {
   if (path_b == nullptr) RETURN_THROWS();
   gpointer stroke_b = unwrap_boxed(stroke, GSK_TYPE_STROKE);
   if (stroke_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "push_stroke")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_push_stroke(self, static_cast<GskPath *>(path_b),
                            static_cast<GskStroke *>(stroke_b));
 }
@@ -504,6 +555,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, push_stroke) {
 ZEND_METHOD(Gtk4_GtkSnapshot, restore) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "restore")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_restore(self);
 }
 
@@ -520,6 +574,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, rotate) {
   Z_PARAM_DOUBLE(angle)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "rotate")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_rotate(self, static_cast<float>(angle));
 }
 
@@ -538,6 +595,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, rotate_3d) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer axis_b = unwrap_boxed(axis, GRAPHENE_TYPE_VEC3);
   if (axis_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "rotate_3d")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_rotate_3d(self, static_cast<float>(angle), static_cast<graphene_vec3_t *>(axis_b));
 }
 
@@ -549,6 +609,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, rotate_3d) {
 ZEND_METHOD(Gtk4_GtkSnapshot, save) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "save")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_save(self);
 }
 
@@ -565,6 +628,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, scale) {
   Z_PARAM_DOUBLE(factor_y)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "scale")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_scale(self, static_cast<float>(factor_x), static_cast<float>(factor_y));
 }
 
@@ -583,6 +649,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, scale_3d) {
   Z_PARAM_DOUBLE(factor_z)
   ZEND_PARSE_PARAMETERS_END();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "scale_3d")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_scale_3d(self, static_cast<float>(factor_x), static_cast<float>(factor_y),
                         static_cast<float>(factor_z));
 }
@@ -595,6 +664,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, scale_3d) {
 ZEND_METHOD(Gtk4_GtkSnapshot, to_node) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  if (!snapshot_step(self, "to_node")) {
+    RETURN_THROWS();
+  }
   gpointer phpgtk_ret = gtk_snapshot_to_node(self);
   wrap_fundamental(GSK_TYPE_RENDER_NODE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) gsk_render_node_unref(static_cast<GskRenderNode *>(phpgtk_ret));
@@ -615,6 +687,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, to_paintable) {
   if (size != nullptr) {
     size_b = unwrap_boxed(size, GRAPHENE_TYPE_SIZE);
     if (size_b == nullptr) RETURN_THROWS();
+  }
+  if (!snapshot_step(self, "to_paintable")) {
+    RETURN_THROWS();
   }
   GdkPaintable *phpgtk_ret =
       gtk_snapshot_to_paintable(self, static_cast<graphene_size_t *>(size_b));
@@ -638,6 +713,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, transform) {
     transform_b = unwrap_boxed(transform, GSK_TYPE_TRANSFORM);
     if (transform_b == nullptr) RETURN_THROWS();
   }
+  if (!snapshot_step(self, "transform")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_transform(self, static_cast<GskTransform *>(transform_b));
 }
 
@@ -654,6 +732,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, transform_matrix) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer matrix_b = unwrap_boxed(matrix, GRAPHENE_TYPE_MATRIX);
   if (matrix_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "transform_matrix")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_transform_matrix(self, static_cast<graphene_matrix_t *>(matrix_b));
 }
 
@@ -670,6 +751,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, translate) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer point_b = unwrap_boxed(point, GRAPHENE_TYPE_POINT);
   if (point_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "translate")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_translate(self, static_cast<graphene_point_t *>(point_b));
 }
 
@@ -686,6 +770,9 @@ ZEND_METHOD(Gtk4_GtkSnapshot, translate_3d) {
   GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
   gpointer point_b = unwrap_boxed(point, GRAPHENE_TYPE_POINT3D);
   if (point_b == nullptr) RETURN_THROWS();
+  if (!snapshot_step(self, "translate_3d")) {
+    RETURN_THROWS();
+  }
   gtk_snapshot_translate_3d(self, static_cast<graphene_point3d_t *>(point_b));
 }
 
@@ -709,8 +796,35 @@ ZEND_METHOD(Gtk4_GtkSnapshot, append_border) {
   std::array<float, 4> border_width{};
   std::array<GdkRGBA, 4> border_color{};
   if (!border_from_php(widths, 2, colors, 3, border_width, border_color)) RETURN_THROWS();
+  if (!snapshot_step(self, "append_border")) RETURN_THROWS();
   gtk_snapshot_append_border(
       self,
       static_cast<const GskRoundedRect *>(unwrap_boxed(outline, PHPGTK_TYPE_GSK_ROUNDED_RECT)),
       border_width.data(), border_color.data());
+}
+
+/**
+ * public function push_blend(GskBlendMode $blend_mode): void
+ * Blends together two images with the given blend mode: what is drawn until the first pop() is the
+ * bottom image, what is drawn until the second pop() the top one.
+ *
+ * The bottom image starts with an empty container node: GTK aborts on a blend whose two images are
+ * both empty, and whoever closes it - PHP, GTK after a vfunc_snapshot() threw, to_node() or the
+ * snapshot's own disposal - cannot tell beforehand.
+ */
+ZEND_METHOD(Gtk4_GtkSnapshot, push_blend) {
+  zval *blend_mode;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_OBJECT_OF_CLASS(blend_mode, enum_class_for_type(GSK_TYPE_BLEND_MODE))
+  ZEND_PARSE_PARAMETERS_END();
+  GtkSnapshot *self = PHPGTK_SELF(GtkSnapshot, GTK_TYPE_SNAPSHOT);
+  gint blend_mode_v = 0;
+  if (!enum_from_php(blend_mode, GSK_TYPE_BLEND_MODE, &blend_mode_v)) RETURN_THROWS();
+  if (!snapshot_step(self, "push_blend")) RETURN_THROWS();
+  gtk_snapshot_push_blend(self, static_cast<GskBlendMode>(blend_mode_v));
+  // shortcut: the empty node's 0x0 bounds at the origin join the bottom image's bounds; nothing is
+  // drawn there. Drop it once GTK (4.14 and 4.18 both assert) handles a blend of two empty images.
+  GskRenderNode *empty = gsk_container_node_new(nullptr, 0);
+  gtk_snapshot_append_node(self, empty);
+  gsk_render_node_unref(empty);
 }

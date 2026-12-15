@@ -10,6 +10,12 @@
  * registration of the same name, which is a `ValueError` here rather than a warning from
  * WebKit. Schemes WebKit reserves (http, https, file, ...) are refused by its network process
  * instead, and a handler that never finishes its request leaves the load hanging.
+ *
+ * Security: every page of the context, a remote one included, can request `$scheme://` URIs
+ * (an image, a link, a fetch) unless the scheme is registered with
+ * {@see WebKitSecurityManager::register_uri_scheme_as_local()}; check the request before the
+ * handler serves local files or private data. See "Loading untrusted content in a web view" in
+ * php-gtk4's SECURITY.md.
  */
 ZEND_METHOD(Gtk4_WebKitWebContext, register_uri_scheme) {
   zend_string *scheme;

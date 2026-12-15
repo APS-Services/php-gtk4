@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GCancellable;
 use Gtk4\GError;
 use Gtk4\GTask;
 
@@ -47,6 +48,31 @@ final class GTaskTest extends GtkTestCase
         }
         $task->return_int(1);
         self::assertSame(1, $task->propagate_int(), 'the refusals left the task without a result');
+    }
+
+    /** false is a result like true: once the task has one, only a GError makes propagate_boolean() throw. */
+    public function testPropagateBooleanReturnsAFalseResult(): void
+    {
+        $task = new GTask();
+        $task->return_boolean(false);
+        self::assertFalse($task->propagate_boolean());
+    }
+
+    /** return_error_if_cancelled() sets a result like return_*(): the cancellation error, then no second one. */
+    public function testReturnErrorIfCancelledIsTheTaskResult(): void
+    {
+        $cancellable = new GCancellable();
+        $cancellable->cancel();
+        $task = new GTask(null, $cancellable);
+        self::assertTrue($task->return_error_if_cancelled());
+        try {
+            $task->propagate_boolean();
+            self::fail('the cancellation must surface');
+        } catch (GError $e) {
+            self::assertSame(19, $e->getCode(), 'G_IO_ERROR_CANCELLED');
+        }
+        $this->expectException(\LogicException::class);
+        $task->return_error_if_cancelled();
     }
 
     public function testPropagateBooleanThrowsTheTaskError(): void

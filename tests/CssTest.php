@@ -13,6 +13,7 @@ use Gtk4\GtkCssSection;
 use Gtk4\GtkLabel;
 use Gtk4\GtkStyleProvider;
 use Gtk4\GtkStyleProviderPriority;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The CSS stack: GtkCssProvider (the stylesheet), GtkStyleProvider (what a display
@@ -255,5 +256,178 @@ final class CssTest extends GtkTestCase
     public function testOpeningAnUnknownDisplayReturnsNull(): void
     {
         self::assertNull(GdkDisplay::open('phpgtk-no-such-display:99'));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function textGtkDidNotSurvive(): iterable
+    {
+        $deep = 'must not nest blocks more than 256 deep';
+        $cut = 'must not end in an incomplete UTF-8 character';
+        yield 'load_from_string(), nested' => ['load_from_string', $deep];
+        yield 'load_from_bytes(), nested' => ['load_from_bytes', $deep];
+        yield 'GskRenderNode::deserialize(), whose text is CSS syntax, nested' => ['deserialize', $deep];
+        yield 'load_from_bytes(), cut off' => ['load_from_bytes-truncated', $cut];
+        yield 'GskRenderNode::deserialize(), cut off' => ['deserialize-truncated', $cut];
+    }
+
+    /**
+     * GTK's CSS parser recurses once per nested block, with no limit of its own: `calc(` 100 000
+     * deep (a stylesheet) or 100 000 nested `opacity { child: ... }` (a render node file) ran it
+     * off the C stack, a SIGSEGV. A multi-byte lead byte as the last byte made its tokenizer step
+     * past the end of the buffer, after which it never found the end: the call never returned.
+     * tests/scripts/css-parser.php runs each in a child process against a deadline, so a build
+     * without the checks fails this test rather than ending or stalling the suite.
+     */
+    #[DataProvider('textGtkDidNotSurvive')]
+    public function testTextGtkDidNotSurviveIsAValueError(string $entry, string $message): void
+    {
+        // GTK4_SO (tests/run.sh) or GTK4_DLL (tests/run.cmd) name the module under test.
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        // into a file, not a pipe: a read from a pipe blocks on Windows whatever it is told (ExitTest)
+        $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-css');
+        $child = proc_open(
+            [PHP_BINARY, '-n', '-dextension=' . $so, __DIR__ . '/scripts/css-parser.php', $entry],
+            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            $pipes,
+        );
+        self::assertIsResource($child);
+        $deadline = microtime(true) + 30.0;
+        do {
+            usleep(20_000);
+            $status = proc_get_status($child);
+        } while ($status['running'] && microtime(true) < $deadline);
+        if ($status['running']) {
+            proc_terminate($child, 9);
+        }
+        proc_close($child);
+        $out = (string) file_get_contents($log);
+        unlink($log);
+
+        self::assertFalse($status['running'], "the call never returned:\n$out");
+        self::assertSame(0, $status['exitcode'], "exit code {$status['exitcode']}:\n$out");
+        self::assertStringContainsString($message, $out);
+    }
+
+    /** A provider whose parsing errors go to a handler, which stops GTK's warning about them. */
+    private function quietProvider(): GtkCssProvider
+    {
+        $provider = new GtkCssProvider();
+        $errors = 0;
+        $provider->connect('parsing-error', function () use (&$errors): void {
+            $errors++;
+        });
+        return $provider;
+    }
+
+    public function testNestingUpToTheLimitIsAccepted(): void
+    {
+        $margin = fn(int $calcs): string => 'label { margin: ' . str_repeat('calc(', $calcs) . '1px'
+            . str_repeat(')', $calcs) . '; }';
+        $provider = $this->quietProvider();
+        $provider->load_from_string($margin(255));  // the rule's `{` and 255 calc() in it: 256 levels
+        self::assertStringContainsString('label', $provider->to_string());
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('must not nest blocks more than 256 deep');
+        $provider->load_from_string($margin(256));
+    }
+
+    /** The theme GTK ships, as GTK serializes it, passes. */
+    public function testAdwaitaIsAccepted(): void
+    {
+        $theme = new GtkCssProvider();
+        $theme->load_named('Adwaita', null);
+        $css = $theme->to_string();
+        self::assertGreaterThan(10_000, strlen($css));
+
+        $provider = $this->quietProvider();
+        $provider->load_from_string($css);
+        self::assertNotSame('', trim($provider->to_string()));
+    }
+
+    /**
+     * Brackets GTK does not read as blocks are not counted: inside a string, a comment, an
+     * unquoted url() or an escape, all of which may hold any number of them.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function bracketsThatOpenNothing(): iterable
+    {
+        yield 'a string' => ['label { font-family: "' . str_repeat('(', 1000) . '"; }'];
+        yield 'a comment' => ['/* ' . str_repeat('{', 1000) . ' */ label { color: red; }'];
+        yield 'an unquoted url' => ['label { background-image: url(' . str_repeat('{', 1000) . '); }'];
+        yield 'an escape' => ['label { font-family: ' . str_repeat('\\(', 1000) . '; }'];
+    }
+
+    #[DataProvider('bracketsThatOpenNothing')]
+    public function testBracketsGtkDoesNotNestAreNotCounted(string $css): void
+    {
+        $provider = $this->quietProvider();
+        $provider->load_from_string($css);
+        self::assertStringContainsString('label', $provider->to_string());
+    }
+
+    /**
+     * And the other way round: a closer GTK does not read as one does not hide a level - one in a
+     * string (also one a line break ended, or an escaped line break continued), a comment or an
+     * escape, one of the wrong kind, one in the strings after a quote a bad url() swallowed (a
+     * scanner that took that quote for a string would read every string after it inside out), and
+     * a `}` that GTK steps over as part of a multi-byte character.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function closersThatCloseNothing(): iterable
+    {
+        yield 'in a string' => [str_repeat('a { b: "}"; ', 300), false];
+        yield 'in a comment' => [str_repeat('a { /* } */ ', 300), false];
+        yield 'escaped' => [str_repeat('a { b: \\} ', 300), false];
+        yield 'of the wrong kind' => [str_repeat('a { ) ] ', 300), false];
+        yield 'after a bad url' => ['a { b: url(x") ' . str_repeat('c { d: "}" ', 300), false];
+        yield 'after a bad url with an escaped name' => ['a { b: u\\72 l(x") ' . str_repeat('c { d: "}" ', 300), false];
+        yield 'after a bad url with a line break in its name' => [
+            "a { b: u\\\nrl(x\") " . str_repeat('c { d: "}" ', 300),
+            false,
+        ];
+        yield 'in a string a line break ended' => [str_repeat("a { b: \"}\n", 300), false];
+        yield 'in a string an escaped line break continued' => [str_repeat("a { b: \"\\\n}\" ", 300), false];
+        yield 'inside a character' => [str_repeat("a { \xF0}}} ", 300), true];
+    }
+
+    /**
+     * Every opener GTK nests counts: a bare one, a function (also one named by an escape), and
+     * url( followed by a quote, which GTK reads as a function, not as an unquoted url.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function openersThatCount(): iterable
+    {
+        yield '(' => ['a { b: ' . str_repeat('(', 300)];
+        yield '[' => ['a { b: ' . str_repeat('[', 300)];
+        yield '{' => [str_repeat('a { ', 300)];
+        yield 'a function' => ['a { b: ' . str_repeat('-gtk-foo(', 300)];
+        yield 'a function named by an escape' => ['a { b: ' . str_repeat('\\61(', 300)];
+        yield 'url( and a quote' => ['a { b: ' . str_repeat('url("x" ', 300)];
+        yield 'url( and a space and a quote' => ['a { b: ' . str_repeat("url( 'x' ", 300)];
+    }
+
+    #[DataProvider('openersThatCount')]
+    public function testEveryOpenerGtkNestsCounts(string $css): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('must not nest blocks more than 256 deep');
+        new GtkCssProvider()->load_from_string($css);
+    }
+
+    #[DataProvider('closersThatCloseNothing')]
+    public function testClosersGtkDoesNotReadAsOnesHideNoLevel(string $css, bool $binary): void
+    {
+        $provider = new GtkCssProvider();
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('must not nest blocks more than 256 deep');
+        if ($binary) {
+            $provider->load_from_bytes($css);  // not UTF-8, which load_from_string() refuses
+        } else {
+            $provider->load_from_string($css);
+        }
     }
 }

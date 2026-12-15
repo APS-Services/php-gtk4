@@ -14,7 +14,7 @@ use Gtk4\GObject;
  * by the getters of the same name; on the PHP side they are the ordinary properties below.
  * Drives tests/PhpActionTest.php.
  */
-final class PhpAction extends GObject implements GAction
+class PhpAction extends GObject implements GAction
 {
     /** @var list<array{string, mixed}> slot name and argument, in call order */
     public array $calls = [];

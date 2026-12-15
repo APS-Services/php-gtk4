@@ -348,6 +348,14 @@ class GdkDisplay extends GObject
     /** Gets the default `GdkDisplay`. */
     public static function get_default(): ?GdkDisplay {}
 
+    /**
+     * Opens a display.
+     *
+     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
+     * called before gtk_init()"). After an init that returned false it may still open a display by name.
+     */
+    public static function open(?string $display_name = null): ?GdkDisplay {}
+
     /** Emits a short beep on $display */
     public function beep(): void {}
 
@@ -421,14 +429,6 @@ class GdkDisplay extends GObject
      * @return array{int, int, int, int}|null
      */
     public function translate_key(int $keycode, int $state, int $group): ?array {}
-
-    /**
-     * Opens a display.
-     *
-     * Only once GTK is initialised: before Gtk::init() GDK ends the process ("gdk_display_open() was
-     * called before gtk_init()"). After an init that returned false it may still open a display by name.
-     */
-    public static function open(?string $display_name = null): ?GdkDisplay {}
 }
 
 /**
@@ -993,6 +993,18 @@ class GdkSurface extends GObject
     /** Emits a short beep associated to $surface. */
     public function beep(): void {}
 
+    /**
+     * Destroys the window system resources associated with surface and decrements surface's
+     * reference count.
+     *
+     * The reference it decrements is the creator's: on a surface PHP built with
+     * {@see new_toplevel()} that is the handle's own, and GDK would finalize the object under the
+     * handle (every later use of it, or its release, then touched freed memory). The handle keeps
+     * its reference and the surface stays a valid, destroyed object - {@see is_destroyed()} says so -
+     * until the handle goes. A GtkWindow's surface is GTK's to destroy, not the script's.
+     */
+    public function destroy(): void {}
+
     /** Retrieves a `GdkCursor` pointer for the cursor currently set on the `GdkSurface`. */
     public function get_cursor(): ?GdkCursor {}
 
@@ -1046,18 +1058,6 @@ class GdkSurface extends GObject
 
     /** Sets a specific `GdkCursor` for a given device when it gets inside $surface. */
     public function set_device_cursor(GdkDevice $device, GdkCursor $cursor): void {}
-
-    /**
-     * Destroys the window system resources associated with surface and decrements surface's
-     * reference count.
-     *
-     * The reference it decrements is the creator's: on a surface PHP built with
-     * {@see new_toplevel()} that is the handle's own, and GDK would finalize the object under the
-     * handle (every later use of it, or its release, then touched freed memory). The handle keeps
-     * its reference and the surface stays a valid, destroyed object - {@see is_destroyed()} says so -
-     * until the handle goes. A GtkWindow's surface is GTK's to destroy, not the script's.
-     */
-    public function destroy(): void {}
 }
 
 /**

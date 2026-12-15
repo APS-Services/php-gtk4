@@ -180,7 +180,7 @@ final class RobustnessTest extends GtkTestCase
      * Only those two forms are understood, and anything else is a typo rather than a licence to
      * ignore the line - so it fails loudly.
      */
-    private static function conditionHolds(string $condition): bool
+    public static function conditionHolds(string $condition): bool
     {
         if (preg_match('/^gtk>=(\d+)\.(\d+)$/', $condition, $m) !== 1) {
             self::fail(sprintf(
@@ -493,7 +493,7 @@ final class RobustnessTest extends GtkTestCase
         'GApplicationCommandLine' => 'not bound: only GApplication makes one, for command-line',
         'GVariantDict' => 'not bound: only GApplication makes one, for handle-local-options',
         'GdkToplevelSize' => 'not bound: only GDK makes one, for GdkToplevel::compute-size',
-        'GdkDeviceTool' => 'not bound: a tablet tool only GDK makes, from real input',
+        'GdkDeviceTool' => 'not bound: a tablet tool, which GDK makes from real input',
         'GIOStream' => 'not bound: only a D-Bus server (GDBusServer, not bound either) authenticates a peer',
         'CairoRegion' => 'not bound: cairo_region_t has no PHP class',
         'GtkPrintOperationPreview' => 'not bound: only a print operation makes one, for preview',
@@ -580,6 +580,10 @@ final class RobustnessTest extends GtkTestCase
         if ($target instanceof \Gtk4\GtkNotebook && $signal === 'switch-page' && $valid[0] instanceof \Gtk4\GtkWidget) {
             $target->append_page($valid[0], null);   // it switches to one of its own pages
         }
+        $model = $target instanceof \Gtk4\GListModel || $target instanceof \Gtk4\GMenuModel;
+        if ($signal === 'items-changed' && $model) {
+            $valid = [0, 0, 0];   // the counts have to fit the model: nothing changed fits every one
+        }
         foreach (self::SIGNALS_NOT_EMITTED as $owner => $signals) {
             if ($target instanceof $owner && isset($signals[$signal])) {
                 $this->sweeping = '';
@@ -596,7 +600,7 @@ final class RobustnessTest extends GtkTestCase
         try {
             $target->emit($signal, ...$valid);   // what a script may mean: survived, or refused
         } catch (\LogicException $e) {
-            // refused by emit_rules (src/core/gsignal.cpp); a TypeError or ValueError here is a
+            // refused by EMIT_GUARDS (gen/gir/config.php); a TypeError or ValueError here is a
             // value the sweep got wrong or one the marshaller cannot convert, and fails the case
             self::assertStringStartsWith('emit(): ', $e->getMessage(), 'refused by something else');
         }
@@ -978,7 +982,8 @@ final class RobustnessTest extends GtkTestCase
         $this->addToAssertionCount(1);  // survived every hostile value
     }
 
-    private static function validValueFor(\ReflectionParameter $p): mixed
+    /** A value of $p's type that the method takes: SequenceSweepTest fills the other positions with it too. */
+    public static function validValueFor(\ReflectionParameter $p): mixed
     {
         $t = $p->getType();
         $name = $t instanceof ReflectionNamedType ? $t->getName() : 'mixed';

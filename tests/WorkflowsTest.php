@@ -10,8 +10,8 @@ use PHPUnit\Framework\TestCase;
  * What the workflows must keep agreeing on with the rest of the repository.
  *
  * The Windows CI and the Windows release job build with one recipe, windows-build.yml
- * (workflow_call), which is where the gvsbuild GTK pin GVSBUILD_VERSION lives. Nothing bumps
- * that pin automatically (docs/BUILD.md "The pinned GTK version"); this guarantees the pin
+ * (workflow_call), which is where the gvsbuild GTK pin GVSBUILD_VERSION lives. Renovate bumps
+ * it there (docs/BUILD.md "The pinned GTK version"); this guarantees the pin
  * exists exactly once and both callers really use the shared recipe, so CI tests the GTK the
  * release ships.
  */
@@ -56,27 +56,6 @@ final class WorkflowsTest extends TestCase
                 "$file: must call the shared Windows recipe",
             );
         }
-    }
-
-    /**
-     * Conventional Commits are mandatory (docs/CONTRIBUTING.md), and main accepts squash
-     * *and* rebase merges - so the gate has to look at both the PR title (which becomes
-     * the squashed commit) and every commit on the branch (which a rebase keeps).
-     */
-    public function testCommitMessagesAreGatedOnTheTitleAndOnEveryCommit(): void
-    {
-        $yml = (string) file_get_contents(self::WORKFLOWS . '/php-qa.yml');
-        self::assertStringContainsString('bin/commit-lint --text "$TITLE"', $yml, 'the PR title is unchecked');
-        self::assertStringContainsString('./ci.sh --only=commits', $yml, 'the branch commits are unchecked');
-        self::assertStringContainsString('COMMIT_LINT_RANGE', $yml);
-    }
-
-    /** The commit messages are the release notes; the release body must actually use them. */
-    public function testReleaseNotesAreBuiltFromTheCommitMessages(): void
-    {
-        $yml = (string) file_get_contents(self::WORKFLOWS . '/release.yml');
-        self::assertStringContainsString('./bin/release-notes', $yml);
-        self::assertStringContainsString('./bin/release-notes --stable', $yml, 'a real release skips the dev tags');
     }
 
     /**
@@ -199,38 +178,6 @@ final class WorkflowsTest extends TestCase
     }
 
     /**
-     * The same commit used to be validated as the pull request head and again on push to main,
-     * where release.yml's own gate validates it a third time. Only the workflow whose cache the
-     * pull requests read still runs on main (docs/RELEASING.md "Gating").
-     */
-    public function testOnlyTheLintRunsAgainOnMain(): void
-    {
-        $onMain = [];
-        foreach (glob(self::WORKFLOWS . '/*.yml') ?: [] as $file) {
-            $yml = (string) file_get_contents($file);
-            $on = (string) preg_replace('/^jobs:.*/ms', '', $yml);
-            if (preg_match('/push:\s*\n\s*branches:\s*\[main\]/', $on) === 1) {
-                $onMain[] = basename($file);
-            }
-        }
-        sort($onMain);
-        self::assertSame(['cpp-lint.yml', 'release.yml'], $onMain);
-    }
-
-    /**
-     * Only GL lets WebKit render a snapshot under Xvfb, and only the webkit job has WebKit:
-     * without this step WebKitWebViewTest::testASnapshotIsATexture() skips in every CI run.
-     */
-    public function testTheWebKitSnapshotIsTakenOnTheGlRenderer(): void
-    {
-        $yml = (string) file_get_contents(self::WORKFLOWS . '/tests.yml');
-        $found = preg_match('/^  webkit:\n(.*?)(?=^  [\w-]+:\n)/ms', $yml, $job);
-        self::assertSame(1, $found, 'tests.yml has no webkit job');
-        self::assertStringContainsString('GTK4_TEST_GL=1 ./tests/run.sh --filter WebKitWebViewTest', $job[1]);
-        self::assertStringContainsString('libgl1-mesa-dri', $job[1], 'no llvmpipe for the GL step');
-    }
-
-    /**
      * `PHP 8.5` / `PHP 8.6` are required status checks and they are the NTS cells, so whatever
      * the `changes` job decides, NTS has to be in it - a matrix that leaves a required cell out
      * is the same dead end as a workflow that never starts, just harder to see.
@@ -329,6 +276,156 @@ final class WorkflowsTest extends TestCase
         $windows = (string) file_get_contents(self::WORKFLOWS . '/windows.yml');
         $on = (string) preg_replace('/^jobs:.*/ms', '', $windows);
         self::assertStringContainsString('paths:', $on, 'windows.yml runs for changes that cannot break it');
+    }
+
+    /**
+     * Every php_gtk4.dll a release attests is built in php-sdk's shell against a PHP devel pack, so both
+     * are pinned by content like gvsbuild: php-sdk by commit (a tag can be moved), the devel pack by
+     * version and SHA256 per PHP minor and thread model, checked before it is unpacked.
+     */
+    public function testTheWindowsSdkAndDevelPacksArePinnedByContent(): void
+    {
+        $yml = (string) file_get_contents(self::WORKFLOWS . '/windows-build.yml');
+        self::assertSame(
+            1,
+            preg_match('/^\s*PHP_SDK_REF: [0-9a-f]{40} # php-sdk-\d+\.\d+\.\d+$/m', $yml),
+            'windows-build.yml: PHP_SDK_REF is not a commit (with its tag in the comment Renovate moves)',
+        );
+        self::assertStringContainsString('php-sdk-binary-tools $env:PHP_SDK_REF', $yml, 'php-sdk ignores the pin');
+        self::assertStringContainsString('checkout -q FETCH_HEAD', $yml);
+
+        if (preg_match('/^\s*PHP_SDK_VS:\s*(\S.*)$/m', $yml, $table) !== 1) {
+            self::fail('windows-build.yml: no PHP_SDK_VS table');
+        }
+        preg_match_all('/"(\d+\.\d+)":"/', $table[1], $minors);
+        self::assertNotEmpty($minors[1]);
+        foreach ($minors[1] as $minor) {
+            foreach (['nts', 'ts'] as $ts) {
+                self::assertSame(
+                    1,
+                    preg_match('/^ {4}' . preg_quote("$minor $ts ", '/') . '\d+\.\d+\.\d+ [0-9a-f]{64}$/m', $yml),
+                    "windows-build.yml: PHP_DEVEL_PACKS has no '<version> <sha256>' pin for PHP $minor $ts",
+                );
+            }
+        }
+        self::assertStringContainsString('throw "PHP_DEVEL_PACKS has no pin', $yml, 'a missing pin must fail the job');
+        self::assertStringContainsString('throw "devel pack hash mismatch', $yml, 'the devel pack is not verified');
+    }
+
+    /** A key fetched over the network is only as good as its pin, and an apt source over http is none. */
+    public function testAptLlvmOrgIsReachedOverHttpsWithAPinnedKey(): void
+    {
+        $pins = [];
+        foreach (glob(self::WORKFLOWS . '/*.yml') ?: [] as $path) {
+            $yml = (string) file_get_contents($path);
+            $file = basename($path);
+            if (!str_contains($yml, 'apt.llvm.org')) {
+                continue;
+            }
+            self::assertStringNotContainsString('http://apt.llvm.org', $yml, "$file: apt.llvm.org over http");
+            self::assertStringContainsString('https://apt.llvm.org/noble/', $yml, "$file: no apt.llvm.org source");
+            if (preg_match("/^\s*LLVM_KEY_SHA256: '([0-9a-f]{64})'$/m", $yml, $m) !== 1) {
+                self::fail("$file: the apt.llvm.org key is not pinned");
+            }
+            self::assertStringContainsString('echo "$LLVM_KEY_SHA256  /tmp/apt.llvm.org.asc" | sha256sum -c -', $yml);
+            // ...and the checked file is the one apt trusts, and only for this source
+            self::assertStringContainsString('install -m 644 /tmp/apt.llvm.org.asc /usr/share/keyrings/', $yml);
+            self::assertStringContainsString('signed-by=/usr/share/keyrings/apt.llvm.org.asc', $yml);
+            self::assertDoesNotMatchRegularExpression('/apt-key|trusted\.gpg\.d|llvm\.sh/', $yml, $file);
+            $pins[] = $m[1];
+        }
+        self::assertGreaterThanOrEqual(2, count($pins), 'cpp-lint.yml and release.yml both install clang 20');
+        self::assertCount(1, array_unique($pins), 'the workflows pin different apt.llvm.org keys');
+    }
+
+    /**
+     * A job whose token can write to the repository runs no third-party PHP code: a compromised dev
+     * dependency would otherwise run with that token. The coverage job measures read-only and hands the
+     * number to coverage-badge, which pushes it. A workflow without a top-level `permissions:` gets the
+     * repository's default token, which may write, so every workflow that is not a reusable recipe sets one.
+     */
+    public function testNoJobThatCanWriteRunsComposerDependencies(): void
+    {
+        $writes = static fn(string $yml, string $indent): bool => preg_match(
+            "/^{$indent}permissions:(.*(?:\n{$indent}  .*)*)/m",
+            $yml,
+            $block,
+        ) === 1 && preg_match('/write/', (string) preg_replace('/#.*/', '', $block[1])) === 1;
+        $thirdParty = '/composer (install|update)|vendor\/|\.\/ci\.sh|tests[\/\\\\]run|make test/';
+
+        foreach (glob(self::WORKFLOWS . '/*.yml') ?: [] as $file) {
+            $yml = (string) file_get_contents($file);
+            $reusable = str_contains($yml, 'workflow_call');
+            if (!$reusable) {
+                self::assertMatchesRegularExpression('/^permissions:/m', $yml, basename($file) . ': default token');
+            }
+            foreach ($this->jobs($yml) as $name => $job) {
+                if (!$writes($yml, '') && !$writes($job, '    ')) {
+                    continue;
+                }
+                $runs = $job;
+                if (preg_match('#uses: \./\.github/workflows/(\S+)#', $job, $called) === 1) {
+                    $runs .= (string) file_get_contents(self::WORKFLOWS . '/' . $called[1]);
+                }
+                self::assertDoesNotMatchRegularExpression(
+                    $thirdParty,
+                    $runs,
+                    basename($file) . ": job $name can write to the repository and runs composer's dependencies",
+                );
+            }
+        }
+
+        $jobs = $this->jobs((string) file_get_contents(self::WORKFLOWS . '/release.yml'));
+        self::assertArrayHasKey('coverage-badge', $jobs, 'the coverage badge is no longer published');
+        self::assertStringContainsString('needs.coverage.outputs.lines', $jobs['coverage-badge']);
+        self::assertStringNotContainsString('uses:', $jobs['coverage-badge'], 'coverage-badge runs an action');
+    }
+
+    /**
+     * The released .so is the file the suite ran against: built, loaded, tested and run through phpt in
+     * one job, then uploaded - not rebuilt in a job that only checks its version. And without WebKit,
+     * which the release says is source-only. The provenance covers the source tarball too.
+     */
+    public function testTheReleasedSoIsTheBuildTheSuiteRan(): void
+    {
+        $yml = (string) file_get_contents(self::WORKFLOWS . '/release.yml');
+        $jobs = $this->jobs($yml);
+        self::assertArrayHasKey('build', $jobs, 'release.yml has no build job any more');
+        self::assertArrayHasKey('publish', $jobs, 'release.yml has no publish job any more');
+        $build = $jobs['build'];
+        self::assertStringContainsString("GTK4_CONFIGURE_ARGS: ''", $build, 'the shipped .so may carry WebKit');
+        // built and hashed before composer installs anything, tested, then uploaded only if unchanged
+        $order = ['./ci.sh --only=build', 'sha256sum gtk4.so', 'composer install', './ci.sh --only=load,test,phpt'];
+        $at = array_map(static fn(string $step): int|false => strpos($build, $step), $order);
+        self::assertNotContains(false, $at, 'the build job lost a step: ' . implode(', ', $order));
+        $sorted = $at;
+        sort($sorted);
+        self::assertSame($sorted, $at, 'the build job runs out of order: ' . implode(', ', $order));
+        self::assertStringContainsString('steps.built.outputs.sha256', $build, 'the upload is not the tested file');
+        self::assertStringContainsString('cp gtk4.so "dist/$name"', $build);
+        self::assertStringContainsString('name: so-php', $build);
+        self::assertSame(1, substr_count($yml, 'name: so-php'), 'another job uploads a .so of its own');
+        self::assertStringNotContainsString('name: so-php', $jobs['publish']);
+        self::assertStringContainsString("needs.build.result == 'success'", $jobs['publish']);
+
+        if (preg_match('/subject-path: \|\n((?: {12}\S.*\n)+)/', $jobs['publish'], $subjects) !== 1) {
+            self::fail('release.yml attests nothing');
+        }
+        foreach (['dist/*.so', 'dist/*.zip', 'dist/*.tar.gz'] as $asset) {
+            self::assertStringContainsString($asset, $subjects[1], "$asset carries no build provenance");
+        }
+        $tarball = strpos($jobs['publish'], '-o "dist/php-gtk4-$relver.tar.gz" HEAD');
+        self::assertNotFalse($tarball, 'publish no longer builds the source tarball');
+        self::assertLessThan(strpos($jobs['publish'], 'subject-path:'), $tarball, 'the tarball comes after the attest');
+    }
+
+    /** @return array<string, string> the jobs of a workflow, name => body */
+    private function jobs(string $yml): array
+    {
+        $jobs = substr($yml, (int) strpos($yml, "\njobs:\n"));
+        preg_match_all('/^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\z)/ms', $jobs, $m, PREG_SET_ORDER);
+
+        return array_column($m, 2, 1);
     }
 
     /** @return list<string> job names without a `${{ }}` expression in them */

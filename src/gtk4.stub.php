@@ -21,8 +21,9 @@ namespace Gtk4;
 /**
  * Extension version, version_compare()-friendly.
  * @var string
+ * @cvalue PHP_GTK4_VERSION
  */
-const VERSION = '0.7.0-dev';
+const VERSION = UNKNOWN;
 
 /**
  * "built <date>, git <hash>" of the loaded binary.
@@ -821,6 +822,10 @@ final class GdkGrabBrokenEvent extends GdkEvent
  * what {@see GtkGesture::get_point()}, {@see GtkGesture::get_last_event()} and the gesture
  * signals take and hand out. Opaque and compared by identity: the same sequence is the same
  * handle (`===`) while PHP holds it. Never constructed.
+ *
+ * A handle is only a name: neither php-gtk4 nor GTK reads through it (GTK looks sequences up as
+ * keys), so keeping one past the end of its touch is safe. GTK may give the same value to a later
+ * touch, though, and the old handle then names that one.
  *
  * @link https://docs.gtk.org/gdk4/struct.EventSequence.html
  * @not-serializable

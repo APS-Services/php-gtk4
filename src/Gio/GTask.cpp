@@ -215,16 +215,153 @@ ZEND_METHOD(Gtk4_GTask, had_error) {
 }
 
 /**
+ * Gtk4\GTask::propagate_boolean(): bool
+ *
+ * The task's result, or a Gtk4\GError when it failed.
+ *
+ * A task has no result until something sets one; asking early is a GLib CRITICAL
+ * (`task->result_set`) followed by a made-up zero, which is indistinguishable from a real
+ * result. See the prelude for how "has a result" is decided.
+ */
+ZEND_METHOD(Gtk4_GTask, propagate_boolean) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
+  if (!task_has_result(self)) {
+    zend_throw_exception(spl_ce_LogicException,
+                         "Gtk4\\GTask::propagate_boolean(): the task has no result yet", 0);
+    RETURN_THROWS();
+  }
+  GError *error = nullptr;
+  const gboolean ok = g_task_propagate_boolean(self, &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  RETURN_BOOL(ok);
+}
+
+/**
+ * Gtk4\GTask::propagate_int(): int
+ *
+ * The task's result, or a Gtk4\GError when it failed.
+ *
+ * A task has no result until something sets one; asking early is a GLib CRITICAL
+ * (`task->result_set`) followed by a made-up zero, which is indistinguishable from a real
+ * result. See the prelude for how "has a result" is decided.
+ */
+ZEND_METHOD(Gtk4_GTask, propagate_int) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
+  if (!task_has_result(self)) {
+    zend_throw_exception(spl_ce_LogicException,
+                         "Gtk4\\GTask::propagate_int(): the task has no result yet", 0);
+    RETURN_THROWS();
+  }
+  GError *error = nullptr;
+  const auto value = static_cast<zend_long>(g_task_propagate_int(self, &error));
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  RETURN_LONG(value);
+}
+
+/**
+ * Gtk4\GTask::return_boolean(bool $result): void
+ *
+ * Set the task's result and schedule its callback.
+ *
+ * Marks the task as having an answer so propagate_boolean() can tell it apart from a fresh one
+ * (see the prelude).
+ */
+ZEND_METHOD(Gtk4_GTask, return_boolean) {
+  bool result;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_BOOL(result)
+  ZEND_PARSE_PARAMETERS_END();
+  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
+  if (task_has_result(self)) {  // GLib asserts '!task->ever_returned' and drops the second result
+    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
+  g_task_return_boolean(self, result);
+  mark_task_result(self);
+}
+
+/**
+ * Gtk4\GTask::return_error(GError $error): void
+ *
+ * Fail the task with $error and schedule its callback.
+ *
+ * Marks the task as having an answer so propagate_*() can tell it apart from a fresh one
+ * (see the prelude).
+ */
+ZEND_METHOD(Gtk4_GTask, return_error) {
+  zval *error;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_OBJECT_OF_CLASS(error, ce_GError)
+  ZEND_PARSE_PARAMETERS_END();
+  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
+  GError *error_e = gerror_from_php(error, 1);
+  if (error_e == nullptr) RETURN_THROWS();
+  if (task_has_result(self)) {  // GLib asserts '!task->ever_returned' and drops the second result
+    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    {
+      if (error_e != nullptr) g_error_free(error_e);
+      RETURN_THROWS();
+    }
+  }
+  g_task_return_error(self, error_e);
+  mark_task_result(self);
+}
+
+/**
  * Gtk4\GTask::return_error_if_cancelled(): bool
  *
  * Checks if $task's #GCancellable has been cancelled, and if so, sets $task's error accordingly
  * and completes the task (see g_task_return_pointer() for more discussion of exactly what this
  * means).
+ *
+ * A cancellation it reports is the task's result, like a return_*() call's (see the prelude).
  */
 ZEND_METHOD(Gtk4_GTask, return_error_if_cancelled) {
   ZEND_PARSE_PARAMETERS_NONE();
   GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
-  RETURN_BOOL(g_task_return_error_if_cancelled(self));
+  if (task_has_result(self)) {  // GLib asserts '!task->result_set' and answers FALSE
+    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
+  gboolean call_result = g_task_return_error_if_cancelled(self);
+  if (call_result != FALSE) {
+    mark_task_result(self);
+  }
+  RETURN_BOOL(call_result);
+}
+
+/**
+ * Gtk4\GTask::return_int(int $result): void
+ *
+ * Set the task's result and schedule its callback.
+ *
+ * Marks the task as having an answer so propagate_int() can tell it apart from a fresh one
+ * (see the prelude).
+ */
+ZEND_METHOD(Gtk4_GTask, return_int) {
+  zend_long result;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_LONG(result)
+  ZEND_PARSE_PARAMETERS_END();
+  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
+  if (task_has_result(self)) {  // GLib asserts '!task->ever_returned' and drops the second result
+    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
+  g_task_return_int(self, static_cast<gssize>(result));
+  mark_task_result(self);
 }
 
 /**
@@ -303,122 +440,4 @@ ZEND_METHOD(Gtk4_GTask, set_static_name) {
   GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
   if (name != nullptr && !phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   g_task_set_static_name(self, name != nullptr ? ZSTR_VAL(name) : nullptr);
-}
-
-/**
- * public function propagate_boolean(): bool
- * The task's result, or a Gtk4\GError when it failed.
- *
- * A task has no result until something sets one; asking early is a GLib CRITICAL
- * (`task->result_set`) followed by a made-up zero, which is indistinguishable from a real
- * result. See the prelude for how "has a result" is decided.
- */
-ZEND_METHOD(Gtk4_GTask, propagate_boolean) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
-  if (!task_has_result(self)) {
-    zend_throw_exception(spl_ce_LogicException,
-                         "Gtk4\\GTask::propagate_boolean(): the task has no result yet", 0);
-    RETURN_THROWS();
-  }
-  GError *error = nullptr;
-  const gboolean ok = g_task_propagate_boolean(self, &error);
-  if (ok == FALSE) {
-    throw_gerror(error);
-    RETURN_THROWS();
-  }
-  RETURN_TRUE;
-}
-
-/**
- * public function propagate_int(): int
- * The task's result, or a Gtk4\GError when it failed.
- *
- * A task has no result until something sets one; asking early is a GLib CRITICAL
- * (`task->result_set`) followed by a made-up zero, which is indistinguishable from a real
- * result. See the prelude for how "has a result" is decided.
- */
-ZEND_METHOD(Gtk4_GTask, propagate_int) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
-  if (!task_has_result(self)) {
-    zend_throw_exception(spl_ce_LogicException,
-                         "Gtk4\\GTask::propagate_int(): the task has no result yet", 0);
-    RETURN_THROWS();
-  }
-  GError *error = nullptr;
-  const gssize value = g_task_propagate_int(self, &error);
-  if (value == -1 && error != nullptr) {
-    throw_gerror(error);
-    RETURN_THROWS();
-  }
-  RETURN_LONG(static_cast<zend_long>(value));
-}
-
-/**
- * public function return_boolean(bool $result): void
- * Set the task's result and schedule its callback.
- *
- * Marks the task as having an answer so propagate_boolean() can tell it apart from a fresh one
- * (see the prelude).
- */
-ZEND_METHOD(Gtk4_GTask, return_boolean) {
-  bool result = false;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_BOOL(result)
-  ZEND_PARSE_PARAMETERS_END();
-  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
-  if (task_has_result(self)) {  // GLib asserts '!task->ever_returned' and drops the second result
-    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
-                            ZSTR_VAL(EX(func)->common.function_name));
-    RETURN_THROWS();
-  }
-  g_task_return_boolean(self, static_cast<gboolean>(result));
-  mark_task_result(self);
-}
-
-/**
- * public function return_error(GError $error): void
- * Fail the task with $error and schedule its callback.
- *
- * Marks the task as having an answer so propagate_*() can tell it apart from a fresh one
- * (see the prelude).
- */
-ZEND_METHOD(Gtk4_GTask, return_error) {
-  zval *error;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_OBJECT_OF_CLASS(error, ce_GError)
-  ZEND_PARSE_PARAMETERS_END();
-  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
-  if (task_has_result(self)) {  // GLib asserts '!task->ever_returned' and drops the second result
-    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
-                            ZSTR_VAL(EX(func)->common.function_name));
-    RETURN_THROWS();
-  }
-  GError *error_e = gerror_from_php(error, 1);
-  if (error_e == nullptr) RETURN_THROWS();
-  g_task_return_error(self, error_e);  // takes ownership
-  mark_task_result(self);
-}
-
-/**
- * public function return_int(int $result): void
- * Set the task's result and schedule its callback.
- *
- * Marks the task as having an answer so propagate_int() can tell it apart from a fresh one
- * (see the prelude).
- */
-ZEND_METHOD(Gtk4_GTask, return_int) {
-  zend_long result = 0;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_LONG(result)
-  ZEND_PARSE_PARAMETERS_END();
-  GTask *self = PHPGTK_SELF(GTask, G_TYPE_TASK);
-  if (task_has_result(self)) {  // GLib asserts '!task->ever_returned' and drops the second result
-    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the task already has a result",
-                            ZSTR_VAL(EX(func)->common.function_name));
-    RETURN_THROWS();
-  }
-  g_task_return_int(self, static_cast<gssize>(result));
-  mark_task_result(self);
 }
