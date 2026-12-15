@@ -918,8 +918,9 @@ trait EmitsClasses
         );
         $body = $retMap->body($call);
         if ($hookPost !== [] && $f->throws) {
-            $at = array_search('throw_gerror(error);', array_map('trim', $body), true);
-            if (!is_int($at) || trim($body[$at + 2] ?? '') !== '}') {
+            // the top-level check throwCheck() emits, not one nested in a block of the result handling
+            $at = array_search('  throw_gerror(error);', $body, true);
+            if (!is_int($at) || ($body[$at + 2] ?? null) !== '}') {
                 throw new \LogicException("{$f->cid}: no GError check to put the post hook after");
             }
             array_splice($body, $at + 3, 0, $hookPost);
