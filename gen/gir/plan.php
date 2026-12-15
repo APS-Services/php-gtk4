@@ -320,7 +320,7 @@ enum Header: string
                 'fundamental_self', 'fundamental_adopt'],
             self::CairoContext => ['wrap_cairo('],
             self::ParamSpec => ['wrap_param_spec'],
-            self::Subtype => ['subtype_'],
+            self::Subtype => ['subtype_', 'php_counts_menu'],
             self::Error => ['report_pending_exception'],
             self::MainLoop => ['assert_gui_thread', 'RunningLoop'],
             self::Callback => ['callback_new', 'callback_allows_change'],

@@ -995,6 +995,7 @@ final class TypeMap
             zpp: $zpp . ($nullable ? '_OR_NULL' : '') . "($name)",
             pre: $pre,
             post: $post,
+            needs: $validator !== null ? Header::usedBy($validator[0]) : [],
         );
     }
 

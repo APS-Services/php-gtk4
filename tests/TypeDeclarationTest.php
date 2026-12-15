@@ -45,9 +45,6 @@ final class TypeDeclarationTest extends GtkTestCase
             'gtk_overlay_layout_child_get_clip_overlay',
             'gtk_overlay_layout_child_get_measure',
         ],
-        \Gtk4\GtkPageSetup::class => ['Unsupported unit'],
-        \Gtk4\GtkPaperSize::class => ['Unsupported unit'],
-        \Gtk4\GtkPrintSettings::class => ['Unsupported unit'],
         \Gtk4\GtkTextBuffer::class => ['gtk_text_buffer_get_slice', 'gtk_text_buffer_get_text'],
         \Gtk4\GtkTextIter::class => ['_gtk_text_btree_get_text'],
         \Gtk4\GtkTextView::class => [

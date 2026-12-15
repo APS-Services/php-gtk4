@@ -4,7 +4,7 @@
  * The writer: where generated text lands.
  *
  * Everything the generator produces goes through here, so that two rules hold for every file
- * it owns: a .cpp is clang-formatted the way the cpp-lint stage expects, and a file whose
+ * it owns: a .cpp or .h is clang-formatted the way the cpp-lint stage expects, and a file whose
  * content did not change is not touched at all (mtimes are what `make` reads -
  * GeneratorIdempotenceTest).
  *

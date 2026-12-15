@@ -939,8 +939,14 @@ trait EmitsClasses
             ...($subtype !== null ? [Header::Subtype] : []),
             ...($f->kind === 'method' && $selfHook !== null ? [Header::SnapshotStack] : []),
             ...($f->kind === 'method' && self::changesIterated($n, $phpName) ? [Header::Callback] : []),
-            // hand-written, so it declares nothing: searched like an override
-            ...Header::usedBy(($hook['pre']['code'] ?? '') . "\n" . ($hook['post']['code'] ?? '')),
+            // hand-written, so it declares nothing: searched like an override - the hooks and the
+            // config.php predicates pasted into the method
+            ...Header::usedBy(implode("\n", [
+                $hook['pre']['code'] ?? '',
+                $hook['post']['code'] ?? '',
+                ...array_column($preconditions, 1),
+                $f->kind === 'method' ? SELF_PRECONDITIONS[$f->cid][0] ?? '' : '',
+            ])),
         ];
         return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n", $needs, $signature];
     }
