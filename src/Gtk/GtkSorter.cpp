@@ -5,6 +5,7 @@
 #include "core/enums.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 #include <array>
 
 using namespace phpgtk;
@@ -38,6 +39,9 @@ ZEND_METHOD(Gtk4_GtkSorter, changed) {
   GtkSorter *self = PHPGTK_SELF(GtkSorter, GTK_TYPE_SORTER);
   gint change_v = 0;
   if (!enum_from_php(change, GTK_TYPE_SORTER_CHANGE, &change_v)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_sorter_changed(self, static_cast<GtkSorterChange>(change_v));
 }
 
@@ -97,6 +101,7 @@ GtkOrdering vfunc_thunk_compare(GtkSorter *self, gpointer item1, gpointer item2)
   GtkOrdering result = static_cast<GtkOrdering>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
     if (enum_from_php(&ret, GTK_TYPE_ORDERING, &v)) result = static_cast<GtkOrdering>(v);
   }
@@ -129,6 +134,7 @@ GtkSorterOrder vfunc_thunk_get_order(GtkSorter *self) {
   GtkSorterOrder result = static_cast<GtkSorterOrder>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
     if (enum_from_php(&ret, GTK_TYPE_SORTER_ORDER, &v)) result = static_cast<GtkSorterOrder>(v);
   }

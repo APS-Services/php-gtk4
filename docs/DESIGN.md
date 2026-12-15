@@ -11,7 +11,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
   signatures, enums, attributes or object handlers and forced a non-standard build. The API is
   declared once in a php-src style stub (`src/gtk4.stub.php` and the generated per-namespace
   stubs), `gen_stub.php` derives the arginfo, `phpize`/`config.m4` build it (PIE-installable), and
-  the same sources build on Windows through `config.w32`. PHP 8.5+, C++20, GTK 4.14+, CLI only.
+  the same sources build on Windows through `config.w32`. PHP 8.5+, C++20, GTK 4.14+, CLI only:
+  under any SAPI but `cli` and `phpdbg` the module loads inactive (a startup warning, no classes or
+  constants, no hooks) rather than failing MINIT, which would stop a server with the extension enabled for
+  every SAPI from starting at all.
 - **Most of the code is generated, and the rest was written with an AI.** The class bindings
   (`src/<Ns>/`, the stubs, the smoke tests, the example skeletons, the class map's status) come
   out of `gen/gir.php`; the runtime core, the generator itself, the tests and the documentation
@@ -22,10 +25,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
 - **Generated from GObject-Introspection, hand-written runtime.** `gen/gir.php` emits one `.cpp`
   per class from the installed `.gir` files for an allow-list with its transitive closure; a type
   outside the closure means the member is skipped and reported, never a placeholder. Hand work lives
-  in exactly four places: `gen/overrides/` (a method body or a class prelude), `gen/skip.txt` (what
-  is deliberately not exposed, each line with its reason), `gen/handwritten.txt` (a class owned by
-  hand from then on) and the MINIT of the non-GObject types in `src/gtk4.cpp`. Generated files
-  are never edited; CI fails when a fresh run differs.
+  in exactly four places: `gen/overrides/` (a method body, a pre/post hook into a generated method,
+  or a class prelude), `gen/skip.txt` (what is deliberately not exposed, each line with its reason),
+  `gen/handwritten.txt` (a class owned by hand from then on) and the MINIT of the non-GObject types
+  in `src/gtk4.cpp`. Generated files are never edited; CI fails when a fresh run differs.
 - **Modern GTK 4 only.** Everything GIR marks deprecated is skipped in favour of its replacement;
   nothing carries `#[\Deprecated]`. `GtkTreeView`, `GtkDialog` and the pixbuf calls GTK 4.12
   deprecated (`gtk_image_set_from_pixbuf`, `gdk_pixbuf_get_from_texture`) are not bound; the list
@@ -50,6 +53,22 @@ A decision leaves this file when it stops being true, not when it stops being ne
   reference to the handle, which finalized the row when the handle went (issue #58). Boxed structs are value
   handles (cloneable, compared by value, in-place C operations bound as copies); refcounted non-GObject
   types (`GdkEvent`, cairo, `GskRenderNode`) are handles on a registry with the type's ref/unref pair.
+- **An owner link lives between handles, not GObjects.** What GTK hands out with a bare pointer
+  back into the object it came from (a stack's pages, a composite widget's private child, a web
+  view's find controller, a text iter) keeps its owner's *handle* alive, as a zval the cycle
+  collector sees; a widget owner also reports the held children it is the parent of. A reference
+  from the dependent's GObject to the owner's was weighed for each of these and refused: between
+  a widget and its child, and between a web view and its find controller, it is a cycle in C; for
+  a stack's pages it makes the stack's GObject hold the stack's handle, so a `GtkStack` subclass
+  storing its pages would never be collected (`WrapTest`), and a text iter holding its buffer's
+  GObject did the same to a `GtkTextBuffer` subclass storing an iter (`OwnerCycleTest`).
+  A signal handler or callback that captures its way back to the object it is connected to is a
+  cycle through C as well (handle, GObject, closure, handle). A handle with the toggle reference
+  reports the callables its GObject keeps (`teardown_callables_of()`), so the collector frees the
+  pair. One with a plain reference (the D-Bus classes, the find controller, a session's cookie
+  manager) can go while its GObject and the handler live on, so it reports none and that cycle
+  stays until the request ends: take the instance from the handler's first argument instead of
+  capturing it.
 - **PHP subclasses are real GTypes.** `class MyWidget extends GtkWidget` registers a GType at its
   first `new`; `vfunc_<name>()` methods override class-struct slots through generated thunks and
   `parent::vfunc_<name>()` chains down to GTK; `implements GListModel` adds the GTK interface to the
@@ -59,7 +78,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   running loops and propagates it. `exit()` inside a callback is no exception to report: it quits the
   loops and ends the script in either mode. GLib's own criticals and warnings are PHP errors
   (`gtk4.diagnostics`), and a critical on an ordinary path is a missing guard, so the test suite
-  fails on it.
+  fails on it. A `fatal` diagnostic ends the script the same way, as an unwind exit after its
+  `E_ERROR`, never by the engine's `longjmp` across GLib and C++ frames.
 - **Convert at the boundary, never coerce.** A value GTK would only assert on is refused first with
   the PHP 8 vocabulary: a bad argument is a `ValueError`/`TypeError` naming the parameter, a wrong
   state a `LogicException`, a dead handle an `Error`. The generator emits those checks from tables
@@ -78,6 +98,31 @@ A decision leaves this file when it stops being true, not when it stops being ne
   results over with `GLib::idle_add()`. Serving GUI windows from several request threads at once is
   not possible with GTK in any language binding
   ([docs/BUILD.md § Threads](BUILD.md#threads-and-zts)).
+- **Three places lean on the engine beyond its API; re-check them on every PHP minor.** No public
+  call covers them on every supported minor (8.6 removed `zend_exception_save()`/`_restore()`; the
+  enum table's accessor is public, what it holds is not documented), and 8.6 already broke the enum
+  check once:
+  - `set_aside_exception()`/`put_back_exception()` (`src/core/error.cpp`) take a pending Throwable
+    out of the engine around a vfunc call by repeating what `zend_objects_destroy_object()` does
+    around a `__destruct()`, the frame's `opline` and `EG(opline_before_exception)` included.
+    `RethrowModeTest` (a vfunc that throws with one parked keeps it as previous) and `VfuncTest`
+    assert it: the slot runs while a throw is on its way out, and a list view's dispose that asks
+    a PHP model for its size while an internal call's arguments are torn down - the throw still
+    inside its `DO_ICALL`, the one case where the frame's `opline` matters - lands in the right
+    `catch`. Without the frame half of `set_aside_exception()` those two fail; the restore in
+    `put_back_exception()` is not observable from PHP (the engine rethrows into the frame after
+    it anyway), so read that one against `zend_objects_destroy_object()`.
+  - The signal call cache (`php_closure_new()`, `src/core/gsignal.cpp`) borrows instead of
+    `zend_fcc_addref()`: it relies on the `zend_fcall_info_cache` that `zend_fcall_info_init()`
+    fills pointing only at what the callable it keeps holds (a closure, its object, a class),
+    and resolves a `__call` trampoline per call (the one `connect()` resolved is released at
+    once: it leaked 256 bytes per connection). `SignalTest` fails if the connection holds the
+    handler's object beyond its callable; ASan catches a cache that points past it.
+  - The enum check at startup (`enums_verify()`, `src/core/enums.cpp`) reads the cases' values
+    from the backed-enum table (`zend_class_backed_enum_table()`, value -> case name). It read
+    them from each case constant's AST until 8.6 inserted the case id there and shifted the
+    value; an unknown shape now stops the module from loading ("unknown enum layout" or "unknown
+    flags layout") instead of verifying nothing.
 - **WebKitGTK is an optional feature, generated like the rest.** `--enable-gtk4-webkit` compiles
   the `WebKit*` classes (the web view, its settings, session, user content, policy decisions,
   permission requests) and JavaScriptCore's `JSCContext`/`JSCValue` - `evaluate_javascript()`

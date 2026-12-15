@@ -73,6 +73,12 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, pack_end) {
   GtkHeaderBar *self = PHPGTK_SELF(GtkHeaderBar, GTK_TYPE_HEADER_BAR);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_header_bar_pack_end(self, GTK_WIDGET(child_o));
 }
 
@@ -89,6 +95,12 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, pack_start) {
   GtkHeaderBar *self = PHPGTK_SELF(GtkHeaderBar, GTK_TYPE_HEADER_BAR);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_header_bar_pack_start(self, GTK_WIDGET(child_o));
 }
 
@@ -105,6 +117,12 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, remove) {
   GtkHeaderBar *self = PHPGTK_SELF(GtkHeaderBar, GTK_TYPE_HEADER_BAR);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_header_bar_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -152,6 +170,13 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, set_title_widget) {
   if (title_widget != nullptr) {
     title_widget_o = unwrap(title_widget, GTK_TYPE_WIDGET);
     if (title_widget_o == nullptr) RETURN_THROWS();
+  }
+  if (title_widget_o != nullptr &&
+      phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(title_widget_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($title_widget) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
   }
   gtk_header_bar_set_title_widget(self,
                                   title_widget_o != nullptr ? GTK_WIDGET(title_widget_o) : nullptr);

@@ -25,15 +25,15 @@ messages do shape what a release *says* — see "What a release body says" below
 
 ```sh
 $EDITOR VERSION                      # 0.2.0-dev -> 0.2.0
-./ci.sh --only=version,stubs --fix   # propagate into the header + stub, regenerate
 $EDITOR CHANGELOG.md                 # move Unreleased under '## [0.2.0] - YYYY-MM-DD'
-./update-deps.sh --only=gvsbuild     # Windows GTK pin: bump to gvsbuild's current release? (docs/BUILD.md)
+./update-deps.sh                     # Windows devel packs, vendored gen_stub.php behind?
+# Windows GTK pin: take Renovate's open gvsbuild PR, if there is one? (docs/BUILD.md)
 ./ci.sh --with=asan,coverage,valgrind   # fast feedback; release.yml runs these itself before publishing
 ```
 
 Open that as a `chore(release): 0.2.0` PR — the title is the squashed commit, so it follows the commit
 convention like every other one. Merging it tags, builds, and publishes. Then immediately open the
-follow-up: `VERSION` → `0.3.0-dev`, `./ci.sh --only=version,stubs --fix`, a fresh `## [Unreleased]` — so the
+follow-up: `VERSION` → `0.3.0-dev`, a fresh `## [Unreleased]` — so the
 tree never sits in the state where merges publish nothing.
 
 ## What a release body says
@@ -62,23 +62,17 @@ tag before it, so consecutive dev builds each list only what they added. Breakin
 
 ## Version consistency
 
-The version reaches four places, and every one of them is checked rather than trusted:
+`VERSION` has no mirrors. `configure` (`config.m4`, `config.w32` on Windows) reads it into `PHP_GTK4_VERSION`
+in `config.h`, which is `phpversion('gtk4')`, and `const VERSION` in `src/gtk4.stub.php` takes the same
+define through `@cvalue` (`Gtk4\VERSION`; the IDE stub shows `''`, like `BUILD_INFO`). What checks it:
 
-| Place | Written by | Checked by |
-| ----- | ---------- | ---------- |
-| `VERSION` | a human | — |
-| `PHP_GTK4_VERSION` (`src/php_gtk4.h`) | `ci.sh --only=version --fix` | `version` stage |
-| `const VERSION` (`src/gtk4.stub.php` → `Gtk4\VERSION`, arginfo, IDE stub) | same | `version` stage, `stubs` stage |
-| the built `gtk4.so` (`phpversion('gtk4')`) | the compiler | `config.m4`, `load` stage, `ExtensionTest` |
-
-- `./ci.sh --only=version` — mirrors agree with `VERSION`; part of the default stages and of `pre-commit`.
-- `./ci.sh --only=version --fix` — rewrite the mirrors from `VERSION`. Follow with `--only=stubs --fix`.
-- `config.m4` repeats the header check at **configure time** and aborts the build on a mismatch, so a
-  hand-edited header cannot be compiled even by someone who never runs `ci.sh`.
-- `./ci.sh --only=load` loads the freshly built `.so` and asserts `phpversion('gtk4') == Gtk4\VERSION ==
-  ./VERSION`, which also catches a stale binary.
+- `configure` refuses a `VERSION` that is not `X.Y.Z` or `X.Y.Z-dev`, so a malformed one cannot be built.
+- `phpversion('gtk4')`, `Gtk4\VERSION` and `./VERSION` must agree; a binary configured before the last bump
+  does not. `./ci.sh --only=build` reconfigures when `VERSION` differs from the last configure; a hand build
+  needs `./configure` again.
 - `ExtensionTest::testConstantsAreNamespaced()` asserts the same three from inside the test suite.
-- The release workflow re-checks each `.so` it is about to upload against `VERSION` before publishing it.
+- The release workflow re-checks each `.so` it is about to upload against `VERSION` before publishing it -
+  the same file its `build` job just ran the test suite and phpt against.
 
 Nothing accepts a version from a command line or an environment variable. There is exactly one input.
 
@@ -148,11 +142,8 @@ Every release, dev builds included, carries:
 ```text
 php-gtk4-0.2.0.tar.gz                                     # source dist - what PIE builds on Linux
 gtk4-0.2.0-php8.5-nts-x86_64-linux-gnu-ubuntu24.04.so
-gtk4-0.2.0-php8.5-nts-x86_64-linux-gnu-ubuntu24.04.so
 gtk4-0.2.0-php8.6-nts-x86_64-linux-gnu-ubuntu24.04.so
 php_gtk4-0.2.0-8.5-nts-vs17-x86_64.zip                    # Windows, one per PHP x thread model
-php_gtk4-0.2.0-8.5-ts-vs17-x86_64.zip
-php_gtk4-0.2.0-8.5-nts-vs17-x86_64.zip
 php_gtk4-0.2.0-8.5-ts-vs17-x86_64.zip
 php_gtk4-0.2.0-8.6-nts-vs18-x86_64.zip                    # 8.6: Visual Studio 2026
 php_gtk4-0.2.0-8.6-ts-vs18-x86_64.zip
@@ -166,7 +157,16 @@ A `.so` is not portable the way a phar or a manylinux wheel is: it is bound to t
 number, the thread-safety mode, the C++ ABI, glibc, and the GTK 4 soname it linked against. So the filename
 carries that whole identity, and the release body says out loud that these are a convenience — the source is
 the supported path. Built on `ubuntu-24.04`, the GTK 4.14 floor CI already targets: the binaries run there and
-newer, not older. NTS only — a ZTS Linux build comes from source.
+newer, not older.
+
+**WebKit and ZTS are source-only on Linux.** Each `.so` is NTS and built without `--enable-gtk4-webkit`
+(`Gtk4\FEATURES` says `webkit=no`; the workflow refuses to upload one that says otherwise): that is the
+configuration every pull request's NTS cells test, and the `build` job builds it once, runs the PHPUnit
+suite and phpt against exactly that file, and uploads it - no second build between the test and the asset.
+It hashes the file before `composer install` brings in the suite's dependencies and uploads it only if the
+hash still matches, so third-party code in that job cannot swap what gets attested.
+`verify` tests the wider build with WebKit on the same commit. A WebKit or ZTS module comes from the source
+tarball or PIE (`pie install php-gtk4/php-gtk4 --enable-gtk4-webkit`).
 
 The Windows assets are zips rather than bare dlls because that is what PIE downloads, and their names are
 not decoration: PIE builds the name it looks for out of the extension name and the package version
@@ -176,9 +176,9 @@ because PIE never builds on Windows — an unpublished one is an install that fi
 a gvsbuild GTK 4 tree's `bin\` on `PATH` (docs/BUILD.md "Windows").
 
 Tags are created by the workflow and therefore cannot carry a maintainer's GPG signature.
-`actions/attest-build-provenance` on the `.so` files is the replacement — verifiable with
-`gh attestation verify <file> --repo apss-pohl/php-gtk4`, and it attests the artifact people actually run
-rather than the commit.
+`actions/attest-build-provenance` on the source tarball, the `.so` files and the zips is the replacement —
+verifiable with `gh attestation verify <file> --repo apss-pohl/php-gtk4`, and it attests the artifacts people
+actually build from and run rather than the commit.
 
 ## Shipping
 
@@ -226,8 +226,8 @@ extension defines every class, loading the stub next to it would redeclare them 
 
 ## Gating
 
-`release.yml` runs `./ci.sh` in full (PHP 8.5 and 8.6, ubuntu-24.04) before it builds anything for
-upload, rather than keying off the result of `tests.yml`. That re-runs work the PR already did, and costs ~10
+`release.yml` runs `./ci.sh` in full (PHP 8.5 and 8.6, ubuntu-24.04) and publishes nothing until it has
+passed, rather than keying off the result of `tests.yml`. That re-runs work the PR already did, and costs ~10
 minutes per merge. It buys a release job that cannot publish a broken artifact because of a `workflow_run`
 race, which at this stage is the better half of the trade. `concurrency: release-main` with
 `cancel-in-progress: false` serialises two merges landing back to back — which also keeps the prune step from
@@ -248,6 +248,11 @@ claims to support), a `release-gate` job runs the sanitizers and valgrind, and t
 PHPUnit suite against the very dll that ships. `publish` waits for all of them and for the coverage floor.
 Those first two are what "Cutting a release" above asks the maintainer to run locally: the local run is for
 fast feedback, and this is what makes forgetting it harmless rather than a shipped regression.
+
+Only two jobs hold a token that can write to the repository: `publish` and `coverage-badge`. Neither runs
+`composer install` or anything from `vendor/` (`WorkflowsTest` holds every workflow to that): the `coverage`
+job, which needs PHPUnit and its dependencies, measures read-only and hands its one number to
+`coverage-badge`, which checks its shape and pushes the badge.
 
 The Windows assets are built for real releases only. They are what `pie install` puts on a Windows machine,
 and four Windows jobs per merge, billed at nearly twice the Linux rate, would be most of what a dev build

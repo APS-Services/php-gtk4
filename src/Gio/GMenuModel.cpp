@@ -13,14 +13,21 @@ using namespace phpgtk;
 
 namespace {
 
+template <typename Slot>
 // g_menu_model_get_item_link() and g_menu_model_get_item_attribute_value() have no defence
 // against an index outside the model: a negative one indexes before the item array and
 // segfaults, and one past the end reaches g_menu_model_real_*'s `g_assert_not_reached()`,
 // which is a g_error() and ends the process. Neither is a CRITICAL a test could survive, so
 // the range is checked here - a value the script can build must not end it (CLAUDE.md, "A
-// value PHP can build must not end the process").
-bool menu_item_index_is_valid(GMenuModel *self, zend_long item_index) {
-  gint n_items = g_menu_model_get_n_items(self);
+// value PHP can build must not end the process"). `slot` is the query's class-struct slot: when
+// the native one answers (no PHP override), the items GMenu stores are the bound, not the count a
+// PHP override of get_n_items() claims - GMenu reads past its item array for any index beyond its
+// own.
+bool menu_item_index_is_valid(GMenuModel *self, zend_long item_index, Slot GMenuModelClass::*slot) {
+  const auto *native = static_cast<const GMenuModelClass *>(subtype_native_class(G_OBJECT(self)));
+  const gint n_items = G_MENU_MODEL_GET_CLASS(self)->*slot == native->*slot
+                           ? native->get_n_items(self)
+                           : g_menu_model_get_n_items(self);
   if (item_index < 0 || item_index >= n_items) {
     if (n_items == 0) {
       zend_argument_value_error(1, "cannot be used on an empty menu, " ZEND_LONG_FMT " given",
@@ -44,6 +51,79 @@ bool menu_item_index_is_valid(GMenuModel *self, zend_long item_index) {
 ZEND_METHOD(Gtk4_GMenuModel, __construct) {
   // Private: never called (object_init_ex() in wrap() skips constructors).
   ZEND_PARSE_PARAMETERS_NONE();
+}
+
+/**
+ * Gtk4\GMenuModel::get_item_attribute_value(int $item_index, string $attribute, ?string
+ * $expected_type): mixed
+ *
+ * Queries the item at position $item_index in $model for the attribute specified by $attribute.
+ *
+ * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+ * items the answering implementation stores ends the process instead of raising. See the prelude.
+ */
+ZEND_METHOD(Gtk4_GMenuModel, get_item_attribute_value) {
+  zend_long item_index;
+  zend_string *attribute;
+  zend_string *expected_type = nullptr;
+  ZEND_PARSE_PARAMETERS_START(3, 3)
+  Z_PARAM_LONG(item_index)
+  Z_PARAM_STR(attribute)
+  Z_PARAM_STR_OR_NULL(expected_type)
+  ZEND_PARSE_PARAMETERS_END();
+  GMenuModel *self = PHPGTK_SELF(GMenuModel, G_TYPE_MENU_MODEL);
+  if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
+  if (!phpgtk::check_utf8(attribute, 2)) RETURN_THROWS();
+  GVariantType *expected_type_t = nullptr;
+  if (expected_type != nullptr) {
+    if (!phpgtk::check_utf8(expected_type, 3)) {
+      if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+      RETURN_THROWS();
+    }
+    if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
+      zend_argument_value_error(3, "must be a valid GVariant type string, \"%s\" given",
+                                ZSTR_VAL(expected_type));
+      if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+      RETURN_THROWS();
+    }
+    expected_type_t = g_variant_type_new(ZSTR_VAL(expected_type));
+  }
+  if (!menu_item_index_is_valid(self, item_index, &GMenuModelClass::get_item_attribute_value)) {
+    if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+    RETURN_THROWS();
+  }
+  GVariant *call_result = g_menu_model_get_item_attribute_value(
+      self, static_cast<gint>(item_index), ZSTR_VAL(attribute), expected_type_t);
+  if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+  GVariant *phpgtk_ret = call_result;
+  if (phpgtk_ret == nullptr) RETURN_NULL();
+  variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
+}
+
+/**
+ * Gtk4\GMenuModel::get_item_link(int $item_index, string $link): ?GMenuModel
+ *
+ * Queries the item at position $item_index in $model for the link specified by $link.
+ *
+ * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
+ * items the answering implementation stores ends the process instead of raising. See the prelude.
+ */
+ZEND_METHOD(Gtk4_GMenuModel, get_item_link) {
+  zend_long item_index;
+  zend_string *link;
+  ZEND_PARSE_PARAMETERS_START(2, 2)
+  Z_PARAM_LONG(item_index)
+  Z_PARAM_STR(link)
+  ZEND_PARSE_PARAMETERS_END();
+  GMenuModel *self = PHPGTK_SELF(GMenuModel, G_TYPE_MENU_MODEL);
+  if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
+  if (!phpgtk::check_utf8(link, 2)) RETURN_THROWS();
+  if (!menu_item_index_is_valid(self, item_index, &GMenuModelClass::get_item_link)) RETURN_THROWS();
+  GMenuModel *phpgtk_ret =
+      g_menu_model_get_item_link(self, static_cast<gint>(item_index), ZSTR_VAL(link));
+  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
+  if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
 /**
@@ -86,71 +166,34 @@ ZEND_METHOD(Gtk4_GMenuModel, items_changed) {
   if (!phpgtk::check_range<gint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<gint>(removed, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<gint>(added, 3)) RETURN_THROWS();
+  const bool precondition_0 =
+      position >= 0 && position <= g_menu_model_get_n_items(self) && EG(exception) == nullptr;
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must be a position in the menu, from 0 to get_n_items()");
+    RETURN_THROWS();
+  }
+  const bool precondition_1 =
+      added >= 0 && position + added <= g_menu_model_get_n_items(self) && EG(exception) == nullptr;
+  if (!precondition_1) {
+    zend_argument_value_error(3,
+                              "must not be negative, and $position plus it must not pass the end "
+                              "of the menu (get_n_items())");
+    RETURN_THROWS();
+  }
+  const bool precondition_2 = removed >= 0;
+  if (!precondition_2) {
+    zend_argument_value_error(2, "must not be negative");
+    RETURN_THROWS();
+  }
+  const bool precondition_3 = removed == added || phpgtk::php_counts_menu(G_OBJECT(self));
+  if (!precondition_3) {
+    zend_argument_value_error(2,
+                              "must equal $added: this menu announces its own changes, only an "
+                              "unchanged range can be re-announced");
+    RETURN_THROWS();
+  }
   g_menu_model_items_changed(self, static_cast<gint>(position), static_cast<gint>(removed),
                              static_cast<gint>(added));
-}
-
-/**
- * public function get_item_attribute_value(int $item_index, string $attribute, ?string
- * $expected_type): mixed Queries the item at position $item_index in $model for the attribute
- * specified by $attribute.
- *
- * Generated but for the index check: GLib reads the item array unguarded, so an index outside
- * the model ends the process instead of raising. See the prelude.
- */
-ZEND_METHOD(Gtk4_GMenuModel, get_item_attribute_value) {
-  zend_long item_index;
-  zend_string *attribute;
-  zend_string *expected_type = nullptr;
-  ZEND_PARSE_PARAMETERS_START(3, 3)
-  Z_PARAM_LONG(item_index)
-  Z_PARAM_STR(attribute)
-  Z_PARAM_STR_OR_NULL(expected_type)
-  ZEND_PARSE_PARAMETERS_END();
-  GMenuModel *self = PHPGTK_SELF(GMenuModel, G_TYPE_MENU_MODEL);
-  if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
-  if (!phpgtk::check_utf8(attribute, 2)) RETURN_THROWS();
-  if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
-  GVariantType *expected_type_t = nullptr;
-  if (expected_type != nullptr) {
-    if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
-      zend_argument_value_error(3, "must be a valid GVariant type string, \"%s\" given",
-                                ZSTR_VAL(expected_type));
-      RETURN_THROWS();
-    }
-    expected_type_t = g_variant_type_new(ZSTR_VAL(expected_type));
-  }
-  GVariant *call_result = g_menu_model_get_item_attribute_value(
-      self, static_cast<gint>(item_index), ZSTR_VAL(attribute), expected_type_t);
-  if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
-  GVariant *phpgtk_ret = call_result;
-  if (phpgtk_ret == nullptr) RETURN_NULL();
-  variant_to_php(phpgtk_ret, return_value);
-  g_variant_unref(phpgtk_ret);
-}
-
-/**
- * public function get_item_link(int $item_index, string $link): ?GMenuModel
- * Queries the item at position $item_index in $model for the link specified by $link.
- *
- * Generated but for the index check: GLib reads the item array unguarded, so an index outside
- * the model ends the process instead of raising. See the prelude.
- */
-ZEND_METHOD(Gtk4_GMenuModel, get_item_link) {
-  zend_long item_index;
-  zend_string *link;
-  ZEND_PARSE_PARAMETERS_START(2, 2)
-  Z_PARAM_LONG(item_index)
-  Z_PARAM_STR(link)
-  ZEND_PARSE_PARAMETERS_END();
-  GMenuModel *self = PHPGTK_SELF(GMenuModel, G_TYPE_MENU_MODEL);
-  if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
-  if (!phpgtk::check_utf8(link, 2)) RETURN_THROWS();
-  if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
-  GMenuModel *phpgtk_ret =
-      g_menu_model_get_item_link(self, static_cast<gint>(item_index), ZSTR_VAL(link));
-  wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
-  if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
@@ -191,6 +234,7 @@ GVariant *vfunc_thunk_get_item_attribute_value(GMenuModel *self, gint item_index
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, nullptr);
       if (result != nullptr) g_variant_ref_sink(result);  // transfer full
@@ -235,6 +279,7 @@ GMenuModel *vfunc_thunk_get_item_link(GMenuModel *self, gint item_index, const g
   GMenuModel *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, G_TYPE_MENU_MODEL);
       result = o != nullptr ? G_MENU_MODEL(o) : nullptr;
@@ -271,6 +316,7 @@ gint vfunc_thunk_get_n_items(GMenuModel *self) {
   gint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<gint>(Z_LVAL(ret), 0)) {
       result = static_cast<gint>(Z_LVAL(ret));
     }
@@ -304,6 +350,7 @@ gboolean vfunc_thunk_is_mutable(GMenuModel *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);
@@ -353,6 +400,10 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attribute_value) {
   if (!phpgtk::check_utf8(attribute, 2)) RETURN_THROWS();
   GVariantType *expected_type_t = nullptr;
   if (expected_type != nullptr) {
+    if (!phpgtk::check_utf8(expected_type, 3)) {
+      if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+      RETURN_THROWS();
+    }
     if (!g_variant_type_string_is_valid(ZSTR_VAL(expected_type))) {
       zend_argument_value_error(3, "must be a valid GVariant type string, \"%s\" given",
                                 ZSTR_VAL(expected_type));
@@ -360,6 +411,13 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attribute_value) {
       RETURN_THROWS();
     }
     expected_type_t = g_variant_type_new(ZSTR_VAL(expected_type));
+  }
+  const bool precondition_0 = item_index >= 0 && item_index < klass->get_n_items(self);
+  if (!precondition_0) {
+    if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
+    zend_argument_value_error(
+        1, "must be the position of an item the menu stores (parent::vfunc_get_n_items())");
+    RETURN_THROWS();
   }
   if (klass->get_item_attribute_value == nullptr) {
     if (expected_type_t != nullptr) g_variant_type_free(expected_type_t);
@@ -401,6 +459,12 @@ ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_link) {
   auto *klass = G_MENU_MODEL_CLASS(subtype_native_class(G_OBJECT(self)));
   if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(link, 2)) RETURN_THROWS();
+  const bool precondition_0 = item_index >= 0 && item_index < klass->get_n_items(self);
+  if (!precondition_0) {
+    zend_argument_value_error(
+        1, "must be the position of an item the menu stores (parent::vfunc_get_n_items())");
+    RETURN_THROWS();
+  }
   if (klass->get_item_link == nullptr) {
     RETURN_NULL();
   }

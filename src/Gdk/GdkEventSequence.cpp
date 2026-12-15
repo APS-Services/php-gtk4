@@ -1,7 +1,8 @@
 // Gtk4\GdkEventSequence: an opaque identity on the fundamental registry. GTK uses the
-// sequence as a *key* (one per touch point, NULL for the pointer) - gestures compare it by
-// address, so a handle must keep the address, never copy the struct. There is nothing to ref:
-// GTK owns the sequence for the duration of the touch, the handle is a name for it.
+// sequence as an opaque *key* (one per touch point, NULL for the pointer) that gestures compare
+// by value, so a handle keeps that value and there is nothing to ref. Nothing dereferences it
+// (neither this binding nor GTK), so a handle kept past the touch is a stale name, never a stale
+// pointer.
 #include "php_gtk4.h"
 
 #include "classes.h"

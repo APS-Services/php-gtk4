@@ -66,6 +66,15 @@ final class Generator
 
     /** @var array<string, array<string, array{stub: string, cpp: string}>> 'Ns.Type' -> method -> parts */
     private array $overrides = [];
+    /**
+     * gen/overrides/<Ns>.<Type>.<method>.pre.cpp / .post.cpp: code spliced into the generated method
+     * (method() in gir/emit-class.php), with the doc paragraphs of their leading docblocks.
+     *
+     * @var array<string, array<string, array<'pre'|'post', array{code: string, doc: string}>>>
+     */
+    private array $hooks = [];
+    /** @var array<string, true> 'Ns.Type.method' of every hook method() spliced in */
+    private array $hooksUsed = [];
 
     public function __construct(
         private Gir $gir,
@@ -75,7 +84,6 @@ final class Generator
         private ?string $bootstrap = null,
         private ?string $testsDir = null,
     ) {
-        $this->writer = new Writer($out);
         $this->types = new TypeSet($gir);
         $this->typeMap = new TypeMap($gir, $this->types, $this->skip(...));
     }
@@ -111,15 +119,16 @@ final class Generator
         $this->smokeSkip = $skip;
     }
 
+    /** @var array<string, string> 'Ns.Type' -> verbatim C++ emitted before the methods */
+    private array $preludes = [];
+
     /**
      * gen/overrides/<Ns>.<Type>.<method>.cpp: the first docblock holds the stub declaration
      * (`public function x(...): T` on its first line, docs below); the rest is the complete
      * ZEND_METHOD as it should appear in the generated file. Overrides replace a generated
-     * method or add one GIR does not have (GtkBox::get_children).
+     * method or add one GIR does not have (GtkBox::get_children). <method>.pre.cpp and
+     * <method>.post.cpp keep the generated method and add code before / after its C call.
      */
-    /** @var array<string, string> 'Ns.Type' -> verbatim C++ emitted before the methods */
-    private array $preludes = [];
-
     public function loadOverrides(string $dir): void
     {
         foreach (glob("$dir/*.cpp") ?: [] as $file) {
@@ -129,8 +138,25 @@ final class Generator
                 $this->preludes["$m[1].$m[2]"] = rtrim(file_get_contents($file) ?: '') . "\n\n";
                 continue;
             }
+            if (preg_match('/^(\w+)\.(\w+)\.(\w+)\.(pre|post)\.cpp$/', basename($file), $m)) {
+                // An optional leading docblock replaces GIR's summary as the method's doc.
+                $src = file_get_contents($file);
+                if ($src === false) {
+                    throw new \RuntimeException("cannot read $file");
+                }
+                $doc = '';
+                if (preg_match('~^/\*\*\n(.*?) \*/\n~s', $src, $d)) {
+                    $doc = trim(preg_replace('/^ \*( |$)/m', '', $d[1]) ?? '');
+                    $src = substr($src, strlen($d[0]));
+                } elseif (str_starts_with(ltrim($src), '/**')) {
+                    throw new \RuntimeException('hook docblock must open the file, `/**` and ` */` on lines '
+                        . "of their own: $file");
+                }
+                $this->hooks["$m[1].$m[2]"][$m[3]][$m[4]] = ['code' => rtrim($src), 'doc' => $doc];
+                continue;
+            }
             if (!preg_match('/^(\w+)\.(\w+)\.(\w+)\.cpp$/', basename($file), $m)) {
-                throw new \RuntimeException("override file name must be <Ns>.<Type>[.<method>].cpp: $file");
+                throw new \RuntimeException("override file name must be <Ns>.<Type>[.<method>[.pre|.post]].cpp: $file");
             }
             $src = file_get_contents($file) ?: '';
             if (!preg_match('~^/\*\*\n \* (.+?)\n(.*?) \*/\n~s', $src, $d)) {
@@ -144,6 +170,13 @@ final class Generator
             }
             $stub .= '    ' . $d[1] . " {}\n";
             $this->overrides["$m[1].$m[2]"][$m[3]] = ['stub' => $stub, 'cpp' => rtrim($src) . "\n\n"];
+        }
+        foreach ($this->hooks as $type => $methods) {
+            foreach (array_keys($methods) as $method) {
+                if (isset($this->overrides[$type][$method])) {
+                    throw new \RuntimeException("$type.$method has a full override and a pre/post hook: drop one");
+                }
+            }
         }
     }
 
@@ -270,6 +303,7 @@ final class Generator
         $this->write('gen_minit.inc', $this->minitText($minitByNs, $vfuncByNs));
         $this->write('gen_prototypes.h', $this->prototypesText($protosByNs));
         $this->write('gen_get_types.inc', $this->getTypesText());
+        $this->write('gen_emit_guards.h', $this->emitGuardsText());
         $nss = array_keys($byNs);
         sort($nss);
         $arginfo = [];
@@ -280,6 +314,14 @@ final class Generator
             . "// Included once by src/gtk4.cpp after gen_prototypes.h.\n#pragma once\n"
             . implode("\n", $arginfo) . "\n");
 
+        foreach ($this->hooks as $type => $methods) {
+            foreach (array_keys($methods) as $method) {
+                if (!isset($this->hooksUsed["$type.$method"])) {
+                    throw new \RuntimeException("gen/overrides hook for $type.$method: no generated method "
+                        . 'to splice it into');
+                }
+            }
+        }
         $this->writeExamples();
         $this->writeSmokeTests();
         $report = $this->reportText();
@@ -318,6 +360,78 @@ final class Generator
             . implode("\n", $lines) . "\n";
     }
 
+    /**
+     * EMIT_GUARDS (gen/gir/config.php) as the table src/core/gsignal.cpp runs: one entry per rule
+     * and argument, a signal's argument rules in argument order. A rule whose type, signal or
+     * argument GIR does not have is an error here rather than a guard that never matches.
+     */
+    private function emitGuardsText(): string
+    {
+        $byGtype = [];
+        foreach ($this->gir->types as $n) {
+            if ($n->gtypeName !== null) {
+                $byGtype[$n->gtypeName] = $n;
+            }
+        }
+        $entries = [];
+        foreach (EMIT_GUARDS as $key => $rules) {
+            [$owner, $signal] = explode('::', $key, 2) + [1 => ''];
+            $nParams = ($byGtype[$owner] ?? null)?->signals[$signal]
+                ?? throw new \RuntimeException("EMIT_GUARDS: GIR has no signal $key");
+            $args = [];
+            foreach ($rules as $rule) {
+                [$what, $check, $text] = $rule;
+                $quoted = '"' . addcslashes($text, '"\\') . '"';
+                if ($what === 'run-by') {
+                    $entries[] = "{.owner = \"$owner\", .signal = \"$signal\", .run_by = \"$check\", .arg = 0, "
+                        . ".fits = nullptr, .text = $quoted},";
+                    continue;
+                }
+                $fits = '[](' . (preg_match('/\bobj\b/', $check) === 1 ? 'GObject *obj' : 'GObject *')
+                    . ', ' . (preg_match('/\barg\b/', $check) === 1 ? 'const GValue *arg' : 'const GValue *')
+                    . ") -> bool { return $check; }";
+                if ($what === 'needs') {
+                    if (preg_match('/\barg\b/', $check) === 1) {
+                        throw new \RuntimeException("EMIT_GUARDS: $key: a state rule sees no argument");
+                    }
+                    $entries[] = "{.owner = \"$owner\", .signal = \"$signal\", .run_by = nullptr, .arg = 0, "
+                        . ".fits = $fits, .text = $quoted},";
+                    continue;
+                }
+                if (preg_match('/%(?!s)/', $text) === 1 || substr_count($text, '%s') > 1) {
+                    throw new \RuntimeException("EMIT_GUARDS: $key: only one %s (the class) in \"$text\"");
+                }
+                foreach ((array) $what as $arg) {
+                    // range(2, 1) counts down: a signal without parameters has no argument to check
+                    if ($nParams === 0 || !in_array($arg, range(2, $nParams + 1), true)) {
+                        throw new \RuntimeException("EMIT_GUARDS: $key has no argument #$arg");
+                    }
+                    $args[] = [$arg, "{.owner = \"$owner\", .signal = \"$signal\", .run_by = nullptr, "
+                        . ".arg = $arg, .fits = $fits, .text = $quoted},"];
+                }
+            }
+            // usort() is stable since PHP 8.0: per argument, the rules keep the table's order
+            usort($args, fn(array $a, array $b): int => $a[0] <=> $b[0]);
+            array_push($entries, ...array_column($args, 1));
+        }
+        return "// GENERATED by gen/gir.php from EMIT_GUARDS (gen/gir/config.php) - the signals emit()\n"
+            . "// refuses, or whose arguments it checks, before GTK sees them. Included once, by\n"
+            . "// src/core/gsignal.cpp, which runs them (emit_allowed(), arguments_fit_handler()).\n"
+            . "#pragma once\n#include \"php_gtk4.h\"\n#include \"core/diagnostics.h\"\n\n#include <cstdint>\n\n"
+            . "namespace phpgtk {\n\n"
+            . "// One rule on the signal owner::signal, owner being the type that defines it.\n"
+            . "struct EmitGuard {\n"
+            . "  const char *owner;\n  const char *signal;\n"
+            . "  const char *run_by;  // \"GTK\"/\"WebKit\": never emitted by hand, `text` names what runs it\n"
+            . "  // 0: `fits` is the state the widget needs (\"needs the widget <text>\"); else the emit() argument\n"
+            . "  // `fits` checks (a ValueError <text>, a %s in it is the instance's class)\n"
+            . "  uint32_t arg;\n"
+            . "  bool (*fits)(GObject *obj, const GValue *arg);\n"
+            . "  const char *text;\n};\n\n"
+            . "inline constexpr EmitGuard emit_guards[] = {\n" . implode("\n", $entries) . "\n};\n\n"
+            . "}  // namespace phpgtk\n";
+    }
+
     private function write(string $rel, string $text): void
     {
         $path = $this->out . '/' . $rel;
@@ -325,10 +439,10 @@ final class Generator
             mkdir(dirname($path), 0o777, true);
         }
         $content = rtrim($text) . "\n";
-        if (str_ends_with($rel, '.cpp')) {
+        if (str_ends_with($rel, '.cpp') || str_ends_with($rel, '.h')) {
             // Same style the cpp-lint stage enforces (.clang-format); the generator is not a
             // formatter. Through a pipe, not `-i`, so an unchanged file is never touched.
-            $content = self::clangFormatted($content, $path);
+            $content = Writer::clangFormatted($content, $path);
         }
         self::putIfChanged($path, $content);
         $this->files[$rel] = $path;
@@ -348,45 +462,6 @@ final class Generator
             return;
         }
         file_put_contents($path, $content);
-    }
-
-    /** $source through clang-format, with $path only deciding which .clang-format applies. */
-    private static function clangFormatted(string $source, string $path): string
-    {
-        $binary = self::clangFormat();
-        if ($binary === null) {
-            return $source;
-        }
-        $cmd = escapeshellarg($binary) . ' --style=file --assume-filename=' . escapeshellarg($path);
-        $pipes = [];
-        $process = proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
-        if (!is_resource($process)) {
-            return $source;
-        }
-        fwrite($pipes[0], $source);
-        fclose($pipes[0]);
-        $formatted = (string) stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
-        $errors = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[2]);
-        if (proc_close($process) !== 0 || $formatted === '') {
-            throw new \RuntimeException("clang-format failed for $path: $errors");
-        }
-        return $formatted;
-    }
-
-    private static function clangFormat(): ?string
-    {
-        static $bin = false;
-        if ($bin === false) {
-            $bin = getenv('CLANG_FORMAT') ?: null;
-            if ($bin === null) {
-                $newest = 'ls /usr/bin/clang-format-[0-9]* 2>/dev/null | sort -t- -k2 -V | tail -1';
-                $found = trim((string) shell_exec($newest));
-                $bin = $found !== '' ? $found : (trim((string) shell_exec('command -v clang-format')) ?: null);
-            }
-        }
-        return $bin;
     }
 
     private function stubHeader(string $ns): string
@@ -649,6 +724,15 @@ final class Generator
         $lines[] = '';
         foreach ($this->overrides as $type => $methods) {
             $lines[] = "- `$type`: " . implode(', ', array_keys($methods));
+        }
+        $lines[] = '';
+        $lines[] = '## Pre/post hooks in effect';
+        $lines[] = '';
+        foreach ($this->hooks as $type => $methods) {
+            $lines[] = "- `$type`: " . implode(', ', array_map(
+                fn($m) => $m . ' (' . implode('+', array_keys($methods[$m])) . ')',
+                array_keys($methods),
+            ));
         }
         $lines[] = '';
         $lines[] = '## Emitted files';

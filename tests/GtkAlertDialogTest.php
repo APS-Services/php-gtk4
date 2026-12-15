@@ -51,11 +51,9 @@ final class GtkAlertDialogTest extends GtkTestCase
         // says "mapped without a transient parent. This is discouraged." when there is none.
         $d->choose($this->window(), $cancellable, $callback);
         $cancellable->cancel();
-        $deadline = microtime(true) + 10;  // sanitizer/coverage builds are slow to dispatch
-        while ($outcome === null && microtime(true) < $deadline) {
-            GLib::main_context_iteration(false);
-            usleep(2000);
-        }
+        self::pumpUntil(static function () use (&$outcome): bool {
+            return $outcome !== null;
+        });
         self::assertNotNull($outcome, 'cancelling runs the callback through the generated trampoline');
         self::assertTrue($outcome === -1 || $outcome instanceof GError, 'cancelled: -1 or a GError');
         // GTK's task carries no source object here (NULL -> null); when it does, it is the handle

@@ -1,0 +1,14 @@
+# Cases of SequenceSweepTest that end or hang the process.
+#
+# The three sweeps call methods in sequences and relations the single-call sweeps never build
+# (RobustnessTest has one call per fresh object): the receiver as its own argument (`#self`), a
+# widget's own container as its argument (`#ancestor`), an argument-less method twice (`#twice`)
+# or after a finishing one (`#after-<finisher>`), deeply nested brackets for a parser (`#nesting`).
+# A case may throw or return; a line here says it does neither yet. SequenceSweepTest fails a
+# case that ends or hangs the process without a line, and a group whose first case survives - so
+# the PR that guards the cases removes their group.
+#
+# A line is `<class>::<method>#<case>`, optionally followed by `gtk>=<major>.<minor>` for a case
+# that only a GTK that new loses. Every line sits under a `# <URL>` comment naming the change that
+# fixes it; only the first line of each group runs (the rest are skipped, a hundred widget-cycle
+# hangs would cost a minute each), and when it survives, the sweep asks for the whole group to go.

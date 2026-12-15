@@ -1,4 +1,5 @@
 #include "action.h"
+#include "callback.h"
 
 #include "variant.h"
 
@@ -80,8 +81,8 @@ Resolved resolve(GtkWidget *widget, const char *name) {
 }
 
 // GtkText's and GtkTextView's `misc.insert-emoji` opens the emoji chooser on a native the widget
-// does not have until it is realized - a SIGSEGV, as their `insert-emoji` signal is (emit_rules
-// in core/gsignal). Only that class action: a nearer group of the same name is not GTK's.
+// does not have until it is realized - a SIGSEGV, as their `insert-emoji` signal is (EMIT_GUARDS
+// in gen/gir/config.php). Only that class action: a nearer group of the same name is not GTK's.
 bool class_action_allowed(const Resolved &found, const char *name, const char *caller) {
   if (found.widget == nullptr || std::strcmp(name, "misc.insert-emoji") != 0) return true;
   if (found.owner != GTK_TYPE_TEXT && found.owner != GTK_TYPE_TEXT_VIEW) return true;
@@ -143,9 +144,31 @@ bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, c
   return false;
 }
 
-// The same for a property write: a GtkShortcut's `action` or `arguments`.
+// The same for a property write: a GtkShortcut's `action` or `arguments`; a widget property that
+// would put the widget inside itself (property_places_widget(), php_gtk4.h); and a wrapping list
+// model's `model` that would be the model itself or one built on it, which GTK followed forever
+// (model_reaches(), the setters' check in gen/gir/config.php).
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller) {
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WIDGET() macro expansion
+  if (GTK_IS_WIDGET(obj) && property_places_widget(spec)) {
+    auto *widget = static_cast<GtkWidget *>(g_value_get_object(value));
+    if (widget != nullptr && would_contain_itself(GTK_WIDGET(obj), widget)) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s: the widget given is this %s or one of its ancestors", caller,
+                              G_OBJECT_TYPE_NAME(obj));
+      return false;
+    }
+  }
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_LIST_MODEL() macro expansion
+  if (G_IS_LIST_MODEL(obj) && g_strcmp0(spec->name, "model") == 0 && G_VALUE_HOLDS_OBJECT(value) &&
+      model_reaches(static_cast<GObject *>(g_value_get_object(value)), obj)) {
+    zend_value_error("%s: the model must not be this %s or a model built on it", caller,
+                     G_OBJECT_TYPE_NAME(obj));
+    return false;
+  }
+  if (!callback_allows_change(obj, caller))
+    return false;  // a property write changes it like a setter
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_SHORTCUT() macro expansion
   if (!GTK_IS_SHORTCUT(obj)) return true;
   GtkShortcut *shortcut = GTK_SHORTCUT(obj);

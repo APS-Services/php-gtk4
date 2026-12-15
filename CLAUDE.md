@@ -16,8 +16,9 @@ Module name is **`gtk4`** everywhere: `config.m4`, `zend_module_entry` in `src/g
 Hard constraints:
 
 - **CLI only.** php-gtk4 runs desktop applications from `php script.php`; web SAPIs (FPM, Apache,
-  CGI) are not a target and never a design consideration. ZTS is built and tested because it is a
-  PHP build flavour, not because of any multi-threaded server use.
+  CGI) are not a target and never a design consideration; under any SAPI but `cli`/`phpdbg` MINIT
+  leaves the module inactive (a startup warning, no classes or constants; `ExtensionTest`). ZTS is built and
+  tested because it is a PHP build flavour, not because of any multi-threaded server use.
 
 - **PHP 8.5+ only** — 8.5 and 8.6 in the CI matrix; **locally only 8.6 is built/tested** (`ci.sh`,
   `tests/run.sh` and `bin/php-gtk4` default to it, `buildall.sh` has 8.5 disabled — `ONLY=8.5 ./buildall.sh`
@@ -82,11 +83,16 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
   included. `bin/clean-build` removes this checkout's own build products only; `ci.sh` and
   `buildall.sh` use it before they reconfigure (`CleanBuildTest`). Variants
   (sanitize/coverage) rebuild in place and copy `modules/gtk4.so` to `gtk4-asan.so` / `gtk4-cov.so`.
-- **Version source of truth = `VERSION`** (repo root, one line, `X.Y.Z` or `X.Y.Z-dev`). Never edit
-  `PHP_GTK4_VERSION` (`src/php_gtk4.h`) or `const VERSION` (`src/gtk4.stub.php`) by hand — they are
-  mirrors written by `./ci.sh --only=version --fix`, checked by the `version` stage, again by
-  `config.m4` at configure time, again by the `load` stage against the built `.so`, and again by
-  `ExtensionTest`. Bumping the file is what triggers a release (docs/RELEASING.md).
+- Every other build is hardened by `config.m4` itself (`-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3`,
+  2 on a compiler older than GCC 12/Clang 9, `-Wl,-z,relro,-z,now`), not by the compiler's defaults; the
+  `build` stage fails when `gtk4.so` lacks full RELRO or the stack protector (`readelf`). Linux only: MSVC's
+  defaults cover Windows.
+- **Version source of truth = `VERSION`** (repo root, one line, `X.Y.Z` or `X.Y.Z-dev`). There is no
+  mirror: `config.m4`/`config.w32` read it at configure time into `PHP_GTK4_VERSION` (config.h), which
+  `const VERSION` in `src/gtk4.stub.php` takes through `@cvalue`, and refuse any other shape;
+  `ExtensionTest` asserts the built `.so` reports it (a build from before the bump does not; `ci.sh`
+  reconfigures when `VERSION` differs from the last configure). Bumping the file is what triggers a
+  release (docs/RELEASING.md).
 - **API declaration = `src/gtk4.stub.php`.** `gen/gen_stub.php` (vendored from php-src) generates
   `src/gtk4_arginfo.h` (class entries, method tables, typed arginfo); `gen/ide-stub.php` generates
   `stubs/gtk4.php` for IDEs. Both generated files are committed; `./ci.sh --only=stubs` (and CI)
@@ -121,7 +127,7 @@ phpize8.6 && ./configure --with-php-config=/usr/bin/php-config8.6 && make -j"$(n
 ## Lint, QA, build, test — `./ci.sh`
 
 One script, same stages as GitHub Actions: `commits` (Conventional Commits, `bin/commit-lint`) →
-`version` → `gen` (`gir.php --install` must reproduce
+`gen` (`gir.php --install` must reproduce
 the committed generated files — it regenerates in place even without `--fix` and fails on a diff,
 like `stubs`) → `stubs` → `cpp-lint` → `md-lint` → `php-qa` →
 `build` → `load` → `test` → `phpt` (php-src `run-tests.php` over `tests/phpt`), plus the opt-in `asan` (ASan+UBSan
@@ -134,7 +140,7 @@ from php's `dlopen()`, which the sanitizer runtime otherwise refuses — setup-p
 
 ```sh
 ./ci.sh                                 # default stages (tests included)
-./ci.sh --fix                           # clang-tidy/clang-format/phpcbf/php-cs-fixer fixes + stub regeneration
+./ci.sh --fix                           # clang-tidy/clang-format/php-cs-fixer fixes + stub regeneration
 ./ci.sh --only=test                     # one stage; --only=cpp-lint,php-qa for several
 ./ci.sh --skip=cpp-lint,php-qa          # fast edit-build-test loop
 ./ci.sh --filter SignalTest             # unknown args go to phpunit
@@ -144,7 +150,6 @@ from php's `dlopen()`, which the sanitizer runtime otherwise refuses — setup-p
 ./ci.sh --skip=tidy | --skip=format     # sub-steps of cpp-lint; --skip=stan | --skip=style for php-qa
 ./ci.sh --only=phpt                     # run-tests.php only (PHPT_TESTS=tests/phpt/x.phpt for one)
 ./ci.sh --only=md-lint --fix            # markdownlint over **/*.md, applying the fixable rules
-./ci.sh --only=version --fix            # rewrite the version mirrors from ./VERSION (then --only=stubs --fix)
 ```
 
 Env: `PHP`, `PHP_CONFIG`, `PHPIZE`, `JOBS` (default nproc, used by every tool), `CLANG_TIDY`,
@@ -182,19 +187,19 @@ is rewrapped by hand. The stage prefers a global `markdownlint-cli2` and falls b
 
 ## PHP QA
 
-`php-qa` = phplint → phpcs (PSR-12) → php-cs-fixer (PER-CS 2.0) → phpstan (level max) over
-the whole PHP side — `tests/`, `examples/`, `gen/*.php` (phpstan: `gen/gir.php` against a baseline,
-`phpstan-baseline-gir.neon`, that only shrinks), `bin/` and the hand-written stub for phplint — minus
-the vendored/generated files each config excludes. Like `cpp-lint`, each formatter is **one** step that either
-checks or fixes: without `--fix` phpcs reports and php-cs-fixer prints a diff; with `--fix` phpcbf and
-`php-cs-fixer fix` apply the changes and no diff is printed. phpcs still gates in `--fix` mode, because
-it is the only one that reports what no fixer can repair (line length above 120). Every tool runs on
-all cores. The tools run with
+`php-qa` = php-cs-fixer (PER-CS 2.0) → phpstan (level max) over the whole PHP side — `tests/`,
+`examples/`, `gen/*.php` (phpstan: `gen/gir.php` against a baseline, `phpstan-baseline-gir.neon`, that
+only shrinks) — minus the vendored/generated files each config excludes. One tool per job: phpcs
+(PSR-12) contradicted the fixer and is gone; so is phplint, because php-cs-fixer and phpstan parse
+every file anyway and fail on a syntax error, and the stubs stage parses the `*.stub.php` files and
+runs the vendored `gen/gen_stub.php`. Like `cpp-lint`, the formatter is **one** step that either
+checks or fixes: without `--fix` php-cs-fixer prints a diff, with `--fix` it applies the changes. The
+120-column limit for PHP
+(`.editorconfig`) is a convention no tool checks. Every tool runs on all cores. The tools run with
 gtk3/gtk4 filtered out of the ini scan dir, so PHPStan resolves `Gtk4\*` from the generated
 `stubs/gtk4.php` only — a stub with wrong types fails PHPStan on the tests that use it. Generated
 `stubs/gtk4.php`, the php-src-syntax `src/gtk4.stub.php` and vendored `gen/gen_stub.php` are
-excluded from the style tools. Configs: `phpstan.neon`, `.php-cs-fixer.dist.php`, `phpcs.xml.dist`,
-`.phplint.yml`.
+excluded from the style tool. Configs: `phpstan.neon`, `.php-cs-fixer.dist.php`.
 
 ## Definition of done for a new element
 
@@ -258,7 +263,9 @@ only as true as the code behind it, and every new element is checked against the
 - **A value PHP can build must not end the process.** Unbounded recursion, a state precondition
   GLib enforces with an abort — guard it (`gen/overrides`) or refuse the member
   (`gen/skip.txt`), with the reason. `RobustnessTest` sweeps every method with hostile values of
-  the right type and `ArgumentGuardTest` pins the individual cases.
+  the right type, `SequenceSweepTest` with the object itself or one holding it, twice in a row, after a
+  finishing call and with deeply nested parser input (in child processes; what an open fix covers is
+  pinned in `tests/sequence-crashes.txt`), and `ArgumentGuardTest` pins the individual cases.
 
 ## Tests
 
@@ -294,7 +301,7 @@ display, and calls `Gtk::init()` once.
   meta tests (`ExtensionTest`, `StubsTest`, `ExampleTest`, `EveryClassTest`, `RobustnessTest`,
   `DeprecationTest` (no deprecated GIR member is bound), `DocsTest`,
   `HeaderNamesTest`, `WorkflowsTest`, `CommitLintTest`, `ReleaseNotesTest`,
-  `GeneratorIdempotenceTest`, `VscodeConfigTest`, `PiePackageTest`, `InventoryTest`
+  `GeneratorIdempotenceTest`, `PiePackageTest`, `InventoryTest`
   (`docs/INVENTORY.md` lists exactly the registered classes)). Every test that touches GTK
   extends `GtkTestCase`; the meta
   tests that never load a widget extend PHPUnit's `TestCase` directly. Fixtures that subclass GTK
@@ -303,7 +310,11 @@ display, and calls `Gtk::init()` once.
   — `$this->window()` gives a `GtkWindow` destroyed in
   `tearDown()` (`ownWindow($w)` does the same for a window subclass the test builds itself),
   `captureHandlerException()` installs a temporary `Gtk::set_exception_handler`,
-  `latch()`/`latched()` for flags set from GTK callbacks, `opaque()` to pass deliberately wrong
+  `latch()`/`latched()` for flags set from GTK callbacks, `pumpUntil()` to run the main loop until
+  a condition holds (every wait for something to happen - a reply, input, a window mapped or
+  allocated; never a `sleep`, a fixed pause or a count of iterations, which is too short on a loaded
+  runner), `pumpFor()` only for a wait about time itself (pacing input, giving a wrong event the
+  chance to show up), and `opaque()` to pass deliberately wrong
   arguments past static analysis. **A test that leaves a toplevel behind fails**: GTK keeps a toplevel until
   it is destroyed, whoever drops the handle, and one left in whatever state a test put it in crashed a later
   test when GTK walked every toplevel (a sweep had opened GTK's inspector).
@@ -351,13 +362,18 @@ display, and calls `Gtk::init()` once.
   string, `default-width` int, `resizable` bool, `opacity` double, `halign` enum, `display`
   object; `css-classes` for GStrv, `GSimpleAction:state` for GVariant, `notify` for GParamSpec,
   a legacy controller's `event` for a null fundamental, `GtkDropTarget::drop` for GValue, and
-  WebKit's `page-id` and `received-data` for the 64-bit integers, which nothing in GTK carries).
+  WebKit's `page-id` and `received-data` for the 64-bit integers (GTK's own sit on classes php-gtk4
+  does not bind), and a GtkBuilder-made `GdkDeviceTool`'s `serial` for a guint64 above PHP_INT_MAX).
   Add a case when the marshaller learns a type - `GBytes`, `GType` and the narrow integers have
   no carrier PHP can reach and are the arms still untested.
 - `tests/scripts/stress.php` (not PHPUnit) churns handles/signals/exceptions/lifetimes N rounds and
-  exits normally; used by the `asan` (with LSan), `coverage` and `valgrind` stages. Extend it when
-  adding runtime paths. `tests/lsan.supp` and `tests/valgrind.supp` may only contain third-party
-  symbols.
+  exits normally; used by the `asan` (with LSan), `coverage` and `valgrind` stages. **It is the only
+  leak check**: the suite runs under ASan with `detect_leaks=0`, because the PHPUnit process loads the
+  system ini's extensions, whose shutdown leaks LSan cannot tell from ours. So a change to a lifetime
+  mechanism in `src/core/` (refs and holds, owner references, closures, callbacks, sources, teardown)
+  extends `stress.php` in the same change, with a round that walks the new path; a review
+  that sees one without the other asks for it. `tests/lsan.supp` and `tests/valgrind.supp` may only
+  contain third-party symbols.
 - `tests/run.sh` **forces `GDK_BACKEND=x11`** and unsets `WAYLAND_DISPLAY` (forced, not defaulted;
   `GSK_RENDERER=cairo` and the GL switch (`GDK_DEBUG=gl-disable`, `GDK_DISABLE=gl` from GTK 4.16)
   stay overridable; **`GTK4_TEST_GL=1`** turns both around - `GSK_RENDERER=ngl`, forced, on Mesa's
@@ -429,39 +445,43 @@ display, and calls `Gtk::init()` once.
 
 `git config core.hooksPath .githooks` once per clone: `commit-msg` runs `bin/commit-lint` on the message
 (Conventional Commits are **mandatory** — they are the release notes, see below); `pre-commit` runs the
-fast checks (version, stubs,
+fast checks (generated files, stubs,
 PHP style without phpstan, clang-format, markdownlint) in one `ci.sh` call and stamps the tree hash in
 `.git/gtk4-precommit-tree`; `pre-push` runs `./ci.sh` and, when the stamp matches `HEAD^{tree}` and the
-tree is clean, skips exactly those steps (`--skip=version,stubs,md-lint,format,style`) — a `--no-verify`
+tree is clean, skips exactly those steps (`--skip=gen,stubs,md-lint,format,style`) — a `--no-verify`
 commit gets the full run. `--no-verify` skips once; `GTK4_PREPUSH=fast git push` keeps the checks but
 drops `build,load,test,phpt` (CI still runs them on the PR). The build and the C++ lint are both
 incremental, so the full gate on a push that changed no C++ is seconds, not minutes — measure before
 weakening it.
 ZTS builds are supported: all per-request state is in the module globals (`src/core/globals.h`,
-`GTK4_G(x)`), never in a plain static — GType/class registries filled once in MINIT are the only
-process-wide statics allowed. GTK itself stays single-threaded (`assert_gui_thread()`); CI builds
+`GTK4_G(x)`), never in a plain static — GType/class registries filled once in MINIT, and the PHP
+subclass GType registry (`core/subtype`, filled at a class's first `new` under its own mutex), are the
+only process-wide statics allowed. GTK itself stays single-threaded (`assert_gui_thread()`); CI builds
 and tests NTS and ZTS on both platforms. Coverage has a floor
 (`COVERAGE_MIN_LINES`, default 80). `RobustnessTest` calls every method with garbage arguments;
 `TypeDeclarationTest` calls every arg-less getter and asserts the value matches the declared
 type (PHP never verifies an internal function's return type, so a wrong declaration is
 invisible: `get_delegate(): ?GtkEditable` once answered with a bare `GtkWidget` because
 the concrete class was unbound — bind the class, never weaken the signature);
-`DocsTest` guards CLAUDE.md sections and doc-mentioned paths; `CommitLintTest` and
+`DocsTest` guards doc-mentioned paths and the licence notices; `CommitLintTest` and
 `ReleaseNotesTest` pin every accepted/rejected commit shape and the grouping of the release body.
 `CHANGELOG.md` has the release
-checklist; Dependabot watches composer, actions and npm. **`./update-deps.sh`** is the local
-equivalent of those PRs plus what Dependabot cannot see: it updates `composer.lock` (`--major` also
-raises a constraint), the `package.json` pins and every `uses: owner/repo@v<N>` in the workflows, and
-*reports* the three pins that are bumped by hand — `GVSBUILD_VERSION`/`GVSBUILD_SHA256`
-(`--gvsbuild` writes them), the vendored `gen/gen_stub.php` against the installed php-src copy, and
-the runner images / clang pins. `--check` writes nothing and exits non-zero when anything is behind.
+checklist. **Renovate** (`.github/renovate.json5`) is the one dependency updater: composer, the
+`package.json` pin, the GitHub Actions, meson/ninja of the Windows GTK rebuild and the hash-pinned
+downloads (gvsbuild, `PHP_SDK_REF`, the Debian job's `composer.phar`); runner images and the clang 20 pin
+are chosen, not updated (the Ubuntu image is the GTK floor).
+**`./update-deps.sh`** only *reports* what Renovate cannot see — the Windows devel packs in
+`PHP_DEVEL_PACKS` (`--only=phpdevel`, against windows.php.net) and the vendored `gen/gen_stub.php` against
+the installed php-src copy — and exits non-zero when anything is behind.
 
 ## CI
 
-Five workflows plus one reusable recipe: `.github/workflows/cpp-lint.yml`,
-`php-qa.yml`, `tests.yml`, `windows.yml`, `release.yml`, and `windows-build.yml` (`workflow_call`,
-the single Windows build recipe both `windows.yml` and `release.yml` use).
-**They run on pull requests only** — `release.yml`'s own `verify` re-runs `./ci.sh` on `main`, so a
+Six workflows plus one reusable recipe: `.github/workflows/cpp-lint.yml`,
+`php-qa.yml`, `tests.yml`, `windows.yml`, `release.yml`, `gtk-drift.yml`, and `windows-build.yml`
+(`workflow_call`, the single Windows build recipe both `windows.yml` and `release.yml` use);
+`copilot-code-review.yml` (`workflow_dispatch` only) is the runner setup for Copilot's reviews, no CI.
+**They run on pull requests only** (plus the weekly `schedule` of `windows.yml` and `gtk-drift.yml`) —
+`release.yml`'s own `verify` re-runs `./ci.sh` on `main`, so a
 `push: [main]` trigger elsewhere validated the same commit a second and third time (docs/RELEASING.md
 "Gating"). `cpp-lint.yml` is the exception: it keeps `push: [main]` because a run reads its own branch's
 caches and the default branch's, so linting main is what keeps every PR's clang-tidy cache warm. A
@@ -469,7 +489,10 @@ required status check must come from a workflow that always starts, so `cpp-lint
 filter (`windows.yml`, which is not required, does) — `WorkflowsTest` pins both. (1) static analysis —
 setup-php 8.5, GTK4/WebKitGTK headers, clang 20 from apt.llvm.org, `phpize && ./configure` (for
 `config.h`), then `./ci.sh --only=gen,stubs` (the only PR-time run of the generator gate) and
-`./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails);
+`./ci.sh --only=cpp-lint` (same clang-tidy/clang-format stage as locally, any finding fails), with
+`CLANG_FORMAT`/`CLANG_TIDY` pinned to 20 for the whole job. A check `ci.sh` cannot run on its machine (the
+`gen` stage on another GTK or clang-format, clang-tidy of the WebKit namespaces without their headers) is a
+visible skip locally and a failure under `CI=true` (`skip_or_fail`, `CiGatesTest`);
 (2) `./ci.sh --only=php-qa` + `--only=md-lint`, plus a `commits` job that runs `bin/commit-lint`
 over the PR title (a squash merge makes it the commit) and `./ci.sh --only=commits` over the
 branch's commits (a rebase merge keeps them); (3) build the extension and run the
@@ -489,15 +512,19 @@ parts: `tests` (build, load, the whole PHPUnit suite, phpt) and `sanitizers` (`-
 `dbus-run-session`). It catches what the floor cannot: an API a later GTK or GIR deprecates (a deprecated
 member goes to `gen/skip.txt`), the `GskTextNode::get_color()` workaround for GTK 4.16 to 4.21, which the
 floor never takes, and the GL switch `ci.sh` and `tests/run.sh` pick per GTK (`GDK_DEBUG=gl-disable` on
-4.14, `GDK_DISABLE=gl` from 4.16, which warns about the old one on stderr). Not a required check. The apt
+4.14, `GDK_DISABLE=gl` from 4.16, which warns about the old one on stderr). Not a required check.
+`gtk-drift.yml` runs the `tests` part weekly (and on a change to itself) on the newest stable GTK, in an
+`archlinux` container with Arch's PHP: a new GTK minor turns it red before most distributions ship it. Not
+a required check either. The apt
 package lists must mirror `config.m4`'s pkg-config modules (plus `gir1.2-gtk-4.0` where the `gen` stage
 runs).
 (4) `windows.yml`: the 8.5/8.6 × NTS/ZTS matrix calling `windows-build.yml` — `windows-2022`
 with vs17 for 8.5, `windows-2025-vs2026` with vs18 for 8.6 (one table there, `PHP_SDK_VS`),
-setup-php + the matching devel pack from windows.php.net + php-sdk-binary-tools + the cached
-`GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
-`windows-build.yml` only — `WorkflowsTest` enforces that; Renovate proposes a new one with its hash, as
-it does the `PHP_SDK_REF` tag, `.github/renovate.json5`; docs/BUILD.md "The pinned GTK version"),
+setup-php + the devel pack from windows.php.net (`PHP_DEVEL_PACKS`: version and SHA256 per minor and thread
+model, reported by `./update-deps.sh --only=phpdevel`) + php-sdk-binary-tools (`PHP_SDK_REF`, a commit) + the
+cached `GTK4_Gvsbuild_<ver>_x64.zip` release asset (`GVSBUILD_VERSION`, pinned in
+`windows-build.yml` only — `WorkflowsTest` enforces that and the content pins; Renovate proposes a new one with
+its hash, as it does the `PHP_SDK_REF` commit, `.github/renovate.json5`; docs/BUILD.md "The pinned GTK version"),
 `phpize && configure --with-gtk4 && nmake` with a warning gate over `src\`
 (`/W3`), load check, PHPUnit via `tests/run.cmd` on the runner's desktop (no phpt) — on the pull requests
 that touch what it depends on (`paths:`) and once a week, because Windows minutes bill at nearly twice the
@@ -520,10 +547,12 @@ too. A real release also runs
 `STUBS_DEPLOY_KEY`; skipped with a warning when the secret is absent). The body is the
 `CHANGELOG.md` section for the version (required, verbatim) followed by `bin/release-notes`,
 which groups the commits since the previous release by Conventional Commit type. Assets are one `.so` per
-supported PHP named with its whole ABI identity, one
+supported PHP named with its whole ABI identity (NTS, no WebKit: the `build` job builds it, runs the suite and
+phpt against that very file and uploads it; WebKit and ZTS are source-only), one
 `php_gtk4-<ver>-<X.Y>-<nts|ts>-<vs17|vs18>-x86_64.zip` per supported PHP and thread model (the
 `build-windows` job calling `windows-build.yml`, then zipped in `publish`), plus the source tarball
-and `SHA256SUMS`, with build provenance attestation instead of a signed tag.
+and `SHA256SUMS`, with build provenance attestation (`.so`, zips and tarball) instead of a signed tag.
+No job whose token can write runs composer's dependencies (`WorkflowsTest`).
 **Two packages ship from this repository**: the extension itself as a PIE package
 (`pie install php-gtk4/php-gtk4` — the root `composer.json` is `"type": "php-ext"` with a
 `php-ext` block, and doubles as the dev manifest) and `stubs/` as the Composer package
@@ -539,17 +568,19 @@ after they lost their push trigger, while the Release run on main was failing.
 `WorkflowsTest::testEveryMainBranchBadgeComesFromAWorkflowThatRunsOnMain()` enforces it, so the
 README carries `release.yml` (the whole gate on main) and `cpp-lint.yml`, and nothing else with a
 `?branch=main`. The **coverage badge** is a shields.io endpoint reading `coverage.json` from the
-orphan `badges` branch, which the `coverage` job rewrites on every push to main - including when
-it fails the floor, because a badge that only updates on success is the same lie.
+orphan `badges` branch, which the `coverage-badge` job rewrites from the read-only `coverage` job's number on
+every push to main - including when it fails the floor, because a badge that only updates on success is the
+same lie.
 
 `.github/copilot-instructions.md` is a one-liner pointing at this file — keep project-wide
 conventions here only. `.github/ISSUE_TEMPLATE/` holds two issue forms (bug, feature) with the
-context fields marked required and blank issues disabled; `IssueTemplateTest` keeps them that way.
+context fields marked required and blank issues disabled.
 
 ## Architecture
 
 - `src/core/` — the runtime. `object` (`struct Object { GObject *obj; bool held; zend_object std; }`,
-  the object handlers: `free_obj`, no clone, `read/write/has_property` mapping `$obj->prop`
+  the object handlers: `free_obj`, and `dtor_obj` on a class with a `__destruct` (thrown where no PHP code
+  runs, it goes to the exception boundary), no clone, `read/write/has_property` mapping `$obj->prop`
   (underscores → dashes) to GObject properties unless the PHP class declares a property of that
   name - a declared property is the author's and wins (a `GtkWindow` subclass may have its own
   `$title`; GTK's stays reachable through `get_title()`), `get_debug_info` for `var_dump`; a **toggle ref** +
@@ -591,8 +622,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   report runs none and goes at once).
   Each entry carries the file/line it was recorded at, so `zend_error_at()` keeps the attribution.
   **`gtk4.diagnostics`** (`PHP_INI_ALL`) chooses: `warning` (default — both `E_WARNING`),
-  `fatal` (`CRITICAL` → `E_ERROR`), `stderr` (GLib's own writer), `off`.
-  php-gtk4's own reports go through `diagnostic()` and are *always* `E_WARNING` —
+  `fatal` (`CRITICAL` → `E_ERROR`, which ends the script by an unwind exit like `exit()`, never a
+  `longjmp` across GLib: `diagnostics-fatal-loop.phpt`), `stderr` (GLib's own writer), `off` (GLib's
+  messages only).
+  php-gtk4's own reports go through `diagnostic()` and are `E_WARNING` in every mode but `stderr` —
   `ExceptionMode::Log` promises GTK keeps running, so its report must not be what stops it),
   `boxed` (value-type handles: owned `g_boxed_copy`, clone/compare by value, fields as properties
   via per-class reader/writer; `GdkRGBA`, `GdkRectangle`; `GStrv` ↔ `list<string>` is a value
@@ -629,18 +662,26 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `GTK4_G(fundamental_handles)`), `enums` (GEnum ↔ int-backed PHP
   enum via a GType
   registry; cases declared literally in the stub
-  and verified against the `GEnumClass` at RINIT — a mismatch is fatal; GFlags stay ints with
-  constant classes (values literal in the stub, verified against the `GFlagsClass` at RINIT);
+  and verified against the `GEnumClass` at MINIT — a mismatch is fatal; GFlags stay ints with
+  constant classes (values literal in the stub, verified against the `GFlagsClass` at MINIT);
   unregistered enum types stay ints), `callback` (non-signal
   callables; `callback_free()` only parks the callable, `callback_drain()` releases it at a safe
-  point because destroy notifies run inside GTK frames), `teardown` (RSHUTDOWN disconnects every
+  point because destroy notifies run inside GTK frames; a sort, filter, create or foreach callback
+  marks its object busy while it runs, and `callback_allows_change()` refuses a change to it, or to a
+  list model, filter or sorter GTK may be iterating for it, with a `LogicException` -
+  `ITERATED_BY_CALLBACKS` in `gen/gir/config.php`, property writes in `core/action`),
+  `teardown` (RSHUTDOWN disconnects every
   tracked closure/source and clears every notified-scope callable so nothing finalizes
   after Zend is gone — `tests/scripts/shutdown.php` guards it), `mainloop` (running-loop registry
   for `ExceptionMode::Rethrow`), `action` (widget actions activated from PHP: `activate_action()`
   and a `GtkNamedAction`'s `activate()` resolve the name like GTK's private action muxer, convert
   the argument to the declared type and refuse the class action GTK crashes on; a signal action
   takes no arguments from PHP, in `activate()` or on a `GtkShortcut`, because GTK hands them to
-  the signal past `emit()`'s checks).
+  the signal past `emit()`'s checks), `css` (`css_bytes()`, declared in `php_gtk4.h`: the bytes
+  GTK's CSS parser gets from a stylesheet or a render node file, refused when they nest blocks deeper than
+  `max_css_nesting` - counted with GTK's own tokenizer rules, so brackets in strings, comments, escapes
+  and `url()` do not count - or end in a cut-off UTF-8 character, and followed by a NUL GTK's tokenizer
+  may peek at; `CssTest`).
 - `src/GLib/`, `src/GObject/`, `src/Gio/`, `src/Gdk/`, `src/Gtk/`, `src/Cairo/` (and
   `src/WebKit/`, `src/JavaScriptCore/`, compiled only with `--enable-gtk4-webkit`) — `ZEND_METHOD`
   implementations, one directory per GIR namespace, one file per class. Most of them are
@@ -650,9 +691,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   `PhpValue`, `GdkRGBA`, `GdkRectangle`, `CairoContext`, `GtkCssSection`, `GtkStyleProviderPriority`, `Gtk`, `GLib`)
   stay in `src/gtk4.stub.php`.
   Hand code for a generated class goes to `gen/overrides/<Ns>.<Type>.<method>.cpp` (a docblock with
-  the stub declaration + the `ZEND_METHOD`) or the class prelude `gen/overrides/<Ns>.<Type>.cpp`
-  (shared trampolines/statics); members deliberately not exposed go to `gen/skip.txt` (a method
-  by `<Ns>.<Type>.<method>`, a GObject property's `@property` tag by
+  the stub declaration + the `ZEND_METHOD`), to a `<method>.pre.cpp` / `.post.cpp` hook when the
+  generated body only needs a guard or a line after the call (gen/README.md), or to the class
+  prelude `gen/overrides/<Ns>.<Type>.cpp` (shared trampolines/statics); members deliberately not
+  exposed go to `gen/skip.txt` (a method by `<Ns>.<Type>.<method>`, a GObject property's `@property` tag by
   `<Ns>.<Type>.property:<name>`, an interface by `<Ns>.<Type>.implements:<Ns>.<Iface>`); every
   skip is listed in `gen/report.md`. `src/core/` holds no `ZEND_METHOD`s. Registration lives in
   `src/gtk4.cpp` MINIT (hand-written classes) and the generated `src/gen_minit.inc` — a
@@ -679,7 +721,7 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   in the stub with `/** @implementation-alias Gtk4\<Interface>::m */` — gen_stub emits a
   `ZEND_MALIAS`, no per-class C++. `G_TYPE_POINTER` is unsupported on purpose.
 - `gen/` — `gir.php` (the GIR generator: per-namespace stubs, `src/<Ns>/<Class>.cpp`, `gen_minit.inc`,
-  `gen_minit_defs.inc`, `gen_prototypes.h`, vfunc thunks, smoke tests, example skeletons,
+  `gen_minit_defs.inc`, `gen_prototypes.h`, `gen_emit_guards.h`, vfunc thunks, smoke tests, example skeletons,
   `report.md`, the map's status column via `map-status.php`, and `docs/INVENTORY.md` - every
   registered class by namespace with a link to its upstream documentation, `gen/gir/inventory.php`)
   with its inputs `allowlist.txt`, `handwritten.txt`, `skip.txt`, `ctor-props.txt`, `smoke-skip.txt`
@@ -712,10 +754,10 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   that is no Throwable: never the handler's or a warning's business, it goes the `Rethrow` way in
   both modes and nothing replaces it (`ExitTest`, one child process per case, since the process
   ending is the assertion).
-  A vfunc thunk *parks* a Throwable that is already pending (`set_aside_exception()` /
-  `put_back_exception()` from `core/error` around the call, what Zend does around a `__destruct()`;
-  PHP 8.6 removed `zend_exception_save()`/`_restore()`): Zend refuses to run PHP while one is in
-  flight, and answering GTK with the slot's default instead is a lie about the object — a
+  A vfunc thunk (and an interface property thunk) *parks* a Throwable that is already pending
+  (`set_aside_exception()` / `put_back_exception()` from `core/error` around the call, what Zend does
+  around a `__destruct()`; PHP 8.6 removed `zend_exception_save()`/`_restore()`): Zend refuses to run
+  PHP while one is in flight, and answering GTK with the slot's default instead is a lie about the object — a
   `GListModel` that says "0 items" because PHP happens to be unwinding leaves `GtkListView`'s item
   manager holding rows GTK believes gone, which a GTK built with assertions aborts on.
   Non-signal callbacks go through `src/core/callback.*` with the installing method as origin;
@@ -735,7 +777,9 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   whose `clicked` needs a realized widget). It refuses with a `LogicException` what ended the process
   when emitted by hand: the signals GTK runs itself while it changes state (`realize`, `map`, `show`,
   `window-added`, `startup`, ...) and keybinding signals outside the state their handlers need -
-  `emit_rules` in `src/core/gsignal.cpp`, filled from what RobustnessTest's signal sweep found.
+  `EMIT_GUARDS` in `gen/gir/config.php` (generated into `src/gen_emit_guards.h`, run by
+  `src/core/gsignal.cpp`), filled from what RobustnessTest's signal sweep found; it also checks the
+  arguments a class handler trusts (an iterator of this buffer, a page of this notebook).
 - Actions: `GSimpleAction` + `GtkApplication::add_action()`; GVariant parameters/states are plain
   PHP values (a `Gtk4\GVariant` handle where the inferred type would be wrong; a `state` property
   write converts to the action's state type like `set_state()` does).
@@ -766,9 +810,8 @@ context fields marked required and blank issues disabled; `IssueTemplateTest` ke
   with the type prefix stripped (`gtk_window_set_title` → `set_title`), properties keep GTK's names
   with underscores (`$win->default_width`). Never add camelCase aliases. Two deliberate exceptions:
   `GError::getDomain()` sits next to the inherited `getCode()`/`getMessage()`, and enum *cases* are
-  CamelCase (`GtkAlign::Center`, PHP enum convention). phpcs' camelCaps rule is switched off for
-  `tests/` and `examples/` because PHP subclasses override GTK slots as `vfunc_<name>()`; the stub
-  itself is not linted by phpcs at all.
+  CamelCase (`GtkAlign::Center`, PHP enum convention). PHP subclasses override GTK slots as
+  `vfunc_<name>()`, snake_case like the rest.
 - **C++ file conventions**: `src/core/*.cpp` define inside `namespace phpgtk {}`; class files
   (`src/<Ns>/*.cpp`, generated or hand-written, and the `gen/overrides/` preludes) `using namespace
   phpgtk;`. File-local helpers (trampolines, thunks) go in an anonymous namespace everywhere;

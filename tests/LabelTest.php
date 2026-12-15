@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GdkDisplay;
 use Gtk4\GtkButton;
 use Gtk4\GtkJustification;
 use Gtk4\GtkLabel;
@@ -60,5 +61,52 @@ final class LabelTest extends GtkTestCase
         self::assertTrue($l->get_wrap());
         self::assertSame(12, $l->get_max_width_chars());
         self::assertSame(4, $l->get_width_chars());
+    }
+
+    /**
+     * A selection is the display's primary selection, and only unrealize took a label's content
+     * off that clipboard: a label that was never shown left it there when it went, and GTK before
+     * 4.14.6 left the content pointing at the freed label - the next claim on the clipboard, a
+     * WebKit task in a later main loop iteration, wrote into it (issue 96).
+     */
+    public function testALabelThatGoesGivesUpThePrimarySelection(): void
+    {
+        $primary = GdkDisplay::get_default()?->get_primary_clipboard();
+        self::assertNotNull($primary);
+        $label = new GtkLabel('hello world');
+        $label->set_selectable(true);
+        $label->select_region(0, 5);
+        self::assertSame([0, 5], $label->get_selection_bounds());
+        self::assertNotNull($primary->get_content(), 'the selection is the primary selection');
+
+        $gone = \WeakReference::create($label);
+        unset($label);
+
+        self::assertNull($gone->get());
+        self::assertNull($primary->get_content(), 'and went with the label');
+    }
+
+    /** The next label's claim is what met the freed one: it is an ordinary claim now. */
+    public function testASecondLabelTakesThePrimarySelectionOver(): void
+    {
+        $primary = GdkDisplay::get_default()?->get_primary_clipboard();
+        self::assertNotNull($primary);
+        $first = new GtkLabel('first');
+        $first->set_selectable(true);
+        $first->select_region(0, 5);
+        unset($first);
+
+        $second = new GtkLabel('second');
+        $second->set_selectable(true);
+        $second->select_region(0, 3);
+
+        self::assertSame([0, 3], $second->get_selection_bounds());
+        self::assertNotNull($primary->get_content());
+        // made selectable again, a label has a new content provider: that one is given up too
+        $second->set_selectable(false);
+        $second->set_selectable(true);
+        $second->select_region(1, 4);
+        unset($second);
+        self::assertNull($primary->get_content());
     }
 }

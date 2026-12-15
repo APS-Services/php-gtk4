@@ -8,6 +8,7 @@
 #include "core/boxed.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
 using namespace phpgtk;
@@ -1067,6 +1068,50 @@ ZEND_METHOD(Gtk4_GtkWidget, init_template) {
 }
 
 /**
+ * Gtk4\GtkWidget::insert_action_group(string $name, ?GActionGroup $group): void
+ *
+ * Inserts $group into $widget.
+ *
+ * Passing `null` removes the group inserted under $name.
+ */
+ZEND_METHOD(Gtk4_GtkWidget, insert_action_group) {
+  zend_string *name;
+  zval *group = nullptr;
+  ZEND_PARSE_PARAMETERS_START(2, 2)
+  Z_PARAM_STR(name)
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(group, class_for_gtype(G_TYPE_ACTION_GROUP))
+  ZEND_PARSE_PARAMETERS_END();
+  GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
+  if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
+  GObject *group_o = nullptr;
+  if (group != nullptr) {
+    group_o = unwrap(group, G_TYPE_ACTION_GROUP);
+    if (group_o == nullptr) RETURN_THROWS();
+  }
+  // GTK reads the group's action list the moment it is inserted, and walks the result
+  // without checking it: a group that answers NULL there is a SIGSEGV inside the action
+  // muxer, not a warning. One group PHP can build does exactly that - an unregistered
+  // GApplication (g_action_group_list_actions() is a g_return_val_if_fail until `startup`).
+  // The handle is in the wrong state for the call: a LogicException. (A PHP class
+  // implementing GActionGroup always answers: its list_actions slot is a thunk that yields
+  // an empty list rather than NULL when PHP cannot be asked.)
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
+  if (group_o != nullptr && G_IS_APPLICATION(group_o) &&
+      g_application_get_is_registered(G_APPLICATION(group_o)) == FALSE) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): the application is not registered yet - its actions exist "
+                            "from the `startup` signal on",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
+  gtk_widget_insert_action_group(self, ZSTR_VAL(name),
+                                 group_o != nullptr ? G_ACTION_GROUP(group_o) : nullptr);
+  // for activate_action(): the type a `name.action` parameter converts to (core/action)
+  remember_inserted_group(self, ZSTR_VAL(name),
+                          group_o != nullptr ? G_ACTION_GROUP(group_o) : nullptr);
+}
+
+/**
  * Gtk4\GtkWidget::insert_after(GtkWidget $parent, ?GtkWidget $previous_sibling): void
  *
  * Inserts $widget into the child widget list of $parent.
@@ -1081,6 +1126,12 @@ ZEND_METHOD(Gtk4_GtkWidget, insert_after) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *parent_o = unwrap(parent, GTK_TYPE_WIDGET);
   if (parent_o == nullptr) RETURN_THROWS();
+  if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *previous_sibling_o = nullptr;
   if (previous_sibling != nullptr) {
     previous_sibling_o = unwrap(previous_sibling, GTK_TYPE_WIDGET);
@@ -1119,6 +1170,12 @@ ZEND_METHOD(Gtk4_GtkWidget, insert_before) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *parent_o = unwrap(parent, GTK_TYPE_WIDGET);
   if (parent_o == nullptr) RETURN_THROWS();
+  if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *next_sibling_o = nullptr;
   if (next_sibling != nullptr) {
     next_sibling_o = unwrap(next_sibling, GTK_TYPE_WIDGET);
@@ -1577,6 +1634,12 @@ ZEND_METHOD(Gtk4_GtkWidget, set_focus_child) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
   }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_widget_set_focus_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 
@@ -1825,6 +1888,12 @@ ZEND_METHOD(Gtk4_GtkWidget, set_parent) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *parent_o = unwrap(parent, GTK_TYPE_WIDGET);
   if (parent_o == nullptr) RETURN_THROWS();
+  if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_widget_set_parent(self, GTK_WIDGET(parent_o));
 }
 
@@ -2006,8 +2075,16 @@ ZEND_METHOD(Gtk4_GtkWidget, snapshot_child) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 2)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   gtk_widget_snapshot_child(self, GTK_WIDGET(child_o), GTK_SNAPSHOT(snapshot_o));
 }
 
@@ -2144,49 +2221,6 @@ ZEND_METHOD(Gtk4_GtkWidget, allocate) {
                       static_cast<int>(baseline), at);
 }
 
-/**
- * public function insert_action_group(string $name, ?GActionGroup $group): void
- * Inserts $group into $widget.
- *
- * Passing `null` removes the group inserted under $name.
- */
-ZEND_METHOD(Gtk4_GtkWidget, insert_action_group) {
-  zend_string *name;
-  zval *group = nullptr;
-  ZEND_PARSE_PARAMETERS_START(2, 2)
-  Z_PARAM_STR(name)
-  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(group, class_for_gtype(G_TYPE_ACTION_GROUP))
-  ZEND_PARSE_PARAMETERS_END();
-  GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
-  if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
-  GObject *group_o = nullptr;
-  if (group != nullptr) {
-    group_o = unwrap(group, G_TYPE_ACTION_GROUP);
-    if (group_o == nullptr) RETURN_THROWS();
-    // GTK reads the group's action list the moment it is inserted, and walks the result
-    // without checking it: a group that answers NULL there is a SIGSEGV inside the action
-    // muxer, not a warning. One group PHP can build does exactly that - an unregistered
-    // GApplication (g_action_group_list_actions() is a g_return_val_if_fail until `startup`).
-    // The handle is in the wrong state for the call: a LogicException. (A PHP class
-    // implementing GActionGroup always answers: its list_actions slot is a thunk that yields
-    // an empty list rather than NULL when PHP cannot be asked.)
-    // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
-    if (G_IS_APPLICATION(group_o) &&
-        g_application_get_is_registered(G_APPLICATION(group_o)) == FALSE) {
-      zend_throw_exception_ex(spl_ce_LogicException, 0,
-                              "%s(): the application is not registered yet - its actions exist "
-                              "from the `startup` signal on",
-                              ZSTR_VAL(EX(func)->common.function_name));
-      RETURN_THROWS();
-    }
-  }
-  gtk_widget_insert_action_group(self, ZSTR_VAL(name),
-                                 group_o != nullptr ? G_ACTION_GROUP(group_o) : nullptr);
-  // for activate_action(): the type a `name.action` parameter converts to (class prelude)
-  remember_inserted_group(self, ZSTR_VAL(name),
-                          group_o != nullptr ? G_ACTION_GROUP(group_o) : nullptr);
-}
-
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
 namespace {
 
@@ -2210,6 +2244,7 @@ gboolean vfunc_thunk_contains(GtkWidget *self, double x, double y) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2277,6 +2312,7 @@ gboolean vfunc_thunk_focus(GtkWidget *self, GtkDirectionType direction) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2310,6 +2346,7 @@ GtkSizeRequestMode vfunc_thunk_get_request_mode(GtkWidget *self) {
   GtkSizeRequestMode result = static_cast<GtkSizeRequestMode>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
     if (enum_from_php(&ret, GTK_TYPE_SIZE_REQUEST_MODE, &v))
       result = static_cast<GtkSizeRequestMode>(v);
@@ -2343,6 +2380,7 @@ gboolean vfunc_thunk_grab_focus(GtkWidget *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);
@@ -2377,6 +2415,7 @@ gboolean vfunc_thunk_keynav_failed(GtkWidget *self, GtkDirectionType direction) 
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2442,6 +2481,7 @@ void vfunc_thunk_measure(GtkWidget *self, GtkOrientation orientation, int for_si
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_ARRAY) {
       if (zval *e0 = zend_hash_index_find(Z_ARRVAL(ret), 0); e0 != nullptr && minimum != nullptr) {
         *minimum = phpgtk::check_range<int>(zval_get_long(e0), 0)
@@ -2500,6 +2540,7 @@ gboolean vfunc_thunk_mnemonic_activate(GtkWidget *self, gboolean group_cycling) 
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2572,6 +2613,7 @@ gboolean vfunc_thunk_query_tooltip(GtkWidget *self, int x, int y, gboolean keybo
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -2717,6 +2759,7 @@ void vfunc_thunk_snapshot(GtkWidget *self, GtkSnapshot *snapshot) {
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
+  const SnapshotLoan snapshot_loan(G_OBJECT(snapshot));
   std::array<zval, 1> args{};
   zval *argv = args.data();
   wrap(snapshot != nullptr ? G_OBJECT(snapshot) : nullptr, &argv[0]);
@@ -3298,6 +3341,12 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_set_focus_child) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
   }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (klass->set_focus_child == nullptr) {
     return;
   }
@@ -3365,6 +3414,8 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_snapshot) {
   auto *klass = GTK_WIDGET_CLASS(subtype_native_class(G_OBJECT(self)));
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 1)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   if (klass->snapshot == nullptr) {
     return;
   }

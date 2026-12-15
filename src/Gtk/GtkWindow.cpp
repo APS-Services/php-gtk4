@@ -492,6 +492,12 @@ ZEND_METHOD(Gtk4_GtkWindow, set_child) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
   }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_window_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 
@@ -757,6 +763,13 @@ ZEND_METHOD(Gtk4_GtkWindow, set_titlebar) {
     titlebar_o = unwrap(titlebar, GTK_TYPE_WIDGET);
     if (titlebar_o == nullptr) RETURN_THROWS();
   }
+  if (titlebar_o != nullptr &&
+      phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(titlebar_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($titlebar) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_window_set_titlebar(self, titlebar_o != nullptr ? GTK_WIDGET(titlebar_o) : nullptr);
 }
 
@@ -889,6 +902,7 @@ gboolean vfunc_thunk_close_request(GtkWindow *self) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   zval_ptr_dtor(&ret);
@@ -924,6 +938,7 @@ gboolean vfunc_thunk_enable_debugging(GtkWindow *self, gboolean toggle) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);

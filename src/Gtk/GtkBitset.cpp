@@ -248,7 +248,7 @@ ZEND_METHOD(Gtk4_GtkBitset, get_nth) {
 ZEND_METHOD(Gtk4_GtkBitset, get_size) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkBitset *self = PHPGTK_BOXED_SELF(GtkBitset);
-  RETURN_LONG(static_cast<zend_long>(gtk_bitset_get_size(self)));
+  phpgtk::unsigned_to_php(gtk_bitset_get_size(self), return_value);
 }
 
 /**
@@ -266,8 +266,9 @@ ZEND_METHOD(Gtk4_GtkBitset, get_size_in_range) {
   GtkBitset *self = PHPGTK_BOXED_SELF(GtkBitset);
   if (!phpgtk::check_range<guint>(first, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(last, 2)) RETURN_THROWS();
-  RETURN_LONG(static_cast<zend_long>(
-      gtk_bitset_get_size_in_range(self, static_cast<guint>(first), static_cast<guint>(last))));
+  phpgtk::unsigned_to_php(
+      gtk_bitset_get_size_in_range(self, static_cast<guint>(first), static_cast<guint>(last)),
+      return_value);
 }
 
 /**

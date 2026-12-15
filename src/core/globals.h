@@ -36,6 +36,9 @@ struct TrackedHandler {
   // at any moment, so teardown asks this instead of trusting `instance`. Heap-allocated because a
   // GWeakRef is registered by address and the map's values are copied.
   GWeakRef *weak;
+  // The handler's callable while the instance's handle reports it to the cycle collector
+  // (teardown_callables_of()), nullptr for a threaded instance.
+  zval *callable;
 };
 // subtype.cpp: what a vfunc lookup is keyed by - the instance's PHP class and the slot, whose
 // name is the thunk's own string literal, so its address identifies it.
@@ -55,9 +58,18 @@ struct TrackedNotified {
   GObject *owner;
   void (*clear)(GObject *);
   void (*clear_keyed)(GObject *, gpointer);  // set instead of clear when the key is needed
+  zval *callable;  // what the owner's handle reports to the cycle collector, or nullptr
 };
 // diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
 // file/line that was executing when it arrived.
+// callback_invoke(): an object whose sort, filter or create callback is running.
+struct BusyEntry {
+  GObject *obj;        // not a ref: only compared
+  const char *origin;  // the installing method, for the refusal's message
+  bool models;         // GTK iterates list models for it (not a box without a bound model)
+  guint id;            // this run of the callback: what callback_mark_fresh() stamps
+};
+
 struct Diagnostic {
   int type = E_WARNING;  // or E_ERROR
   std::string message;
@@ -76,12 +88,18 @@ zval parked_exception;   // Rethrow mode, nested unregistered loop: waiting for 
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
 std::vector<zval> callback_graveyard;                 // callback_free() deferred releases
+std::vector<phpgtk::BusyEntry>
+    busy_objects;  // callback_invoke(): whose callback runs, innermost last
+guint busy_runs;   // numbers the BusyEntry ids
 std::unordered_map<GClosure *, phpgtk::TrackedHandler> closures;
 std::unordered_set<guint> sources;
 std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
+// The callables of the two maps above by the GObject that keeps them (teardown_callables_of()).
+std::unordered_map<GObject *, std::vector<zval *>> owned_callables;
 std::unordered_set<struct _PhpValue *> phpvalues;  // live PhpValue instances
 std::unordered_set<phpgtk::Object *> held;         // handles their GObject holds a ref on (toggle)
-std::unordered_set<phpgtk::Object *> owner_holders;  // handles with an `owner` (object_hold_owner)
+// Handles with an `owner` (object_hold_owner), keyed by it: its get_gc and free_obj look here.
+std::unordered_map<const zend_object *, std::unordered_set<phpgtk::Object *>> dependents;
 // The emission GObject::emit() is starting (instance and signal), until an emission hook claims
 // it with emission_from_php() or emit() returns.
 gpointer php_emission_instance;

@@ -37,16 +37,15 @@ What is here, by the rule above:
 | `error-rethrow-fatal`, `error-rethrow-mainloop` | a Throwable that escapes, and the exit code it leaves |
 | `shutdown-teardown`, `shutdown-subtype`, `shutdown-io-watch`, `shutdown-borrowed-owner` | what request shutdown does with closures, a live PHP subclass, an armed I/O watch and a handle that holds its owner |
 | `variant-recursion-guard` | two inputs that used to be a SIGSEGV |
+| `vfunc-native-index-bounds` | native `vfunc_*()` calls with an index outside the menu or text, which used to be a SIGSEGV or an abort |
 | `application-run-argv-tostring` | a GLib warning raised while an exception is pending, which Zend never hands to a PHP error handler |
 | `init-no-display`, `widget-no-display`, `widget-display-from-application`, `ini-directives`, `extension-isolation` | startup that depends on `--INI--`/`--ENV--`, on no display at all, or on who opens it |
 | `debug-info-boxed` | `var_dump()` output of a handle |
 | `diagnostics-fatal` | `gtk4.diagnostics=fatal` raises an `E_ERROR`, which ends the process mid-script |
+| `diagnostics-fatal-loop` | the same `E_ERROR` in a main loop callback: `run()` is unwound and its loop quit, not jumped over, so the shutdown functions find the loop state intact |
 | `diagnostics-fatal-throw` | the same `E_ERROR` from a call that then throws: it ends the process at once, before any catch block runs |
 | `diagnostics-handler-reentry` | a `CRITICAL` raised inside the error handler it is reported to goes to GLib's own writer, so the expected output is the process' stderr |
 | `diagnostics-uncaught-throw` | a `CRITICAL` from a call that throws uncaught is reported before PHP's own uncaught fatal, an order only the whole process' output shows |
 | `diagnostics-modes`, `diagnostics-stderr` | the mode an `--INI--` picks before the first line runs, and `gtk4.diagnostics=stderr`, whose whole output *is* the process' stderr |
 | `diagnostics-off-ini` | `gtk4.diagnostics=off` in an `--INI--`, which PHP's ini scanner turns into the empty string long before the extension sees it |
 | `vfunc-unbound-warning` | a warning emitted once per GType, at the registration only a fresh process still has ahead of it |
-
-Every `.phpt` in this directory has a row above - `DocsTest::testPhptReadmeListsEveryTest()`
-fails on one that does not.

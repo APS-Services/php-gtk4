@@ -93,6 +93,8 @@ final class Node
      *      members, or - on the namespace's `constants` node - its `<constant>`s (bool for gboolean)
      */
     public array $members = [];
+    /** @var array<string, int> the signals this type defines => their parameter count (EMIT_GUARDS) */
+    public array $signals = [];
     /** @var list<string> qualified names */
     public array $implements = [];
     /** @var list<string> qualified names an interface requires (`interface X extends Y` when Y is one) */
@@ -148,6 +150,17 @@ function macroParts(Gir $gir, Node $n): array
     return [strtoupper($prefix) . '_TYPE_' . $snake, strtoupper($prefix) . '_' . $snake];
 }
 
+/** Whether $n is a GtkWidget or derives from one. */
+function isWidget(Gir $gir, Node $n): bool
+{
+    for ($q = $n->qname(); $q !== null; $q = $gir->types[$q]->parent ?? null) {
+        if ($q === 'Gtk.Widget') {
+            return true;
+        }
+    }
+    return false;
+}
+
 function phpClass(Node $n): string
 {
     // the namespace's constants class carries the namespace's own name: Gdk::KEY_Return
@@ -194,4 +207,32 @@ function docLines(string $text, string $indent): array
         $lines[] = $indent . ' * ' . $l;
     }
     return $lines;
+}
+
+/** What in a gen/overrides hook is no code: comments, string and char literals (a PCRE alternation). */
+const HOOK_NOT_CODE = '//[^\n]*|/\*.*?\*/|"(?:\\\\.|[^"\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\n])*\'';
+
+/**
+ * Whether a gen/overrides hook leaves its method: a `return` or a `RETURN_*` macro outside
+ * comments, string and char literals (one left-to-right pass, so the token that starts first wins).
+ */
+function hookLeaves(string $code): bool
+{
+    $bare = preg_replace('~' . HOOK_NOT_CODE . '~s', ' ', $code);
+    return preg_match('/\breturn\b|RETURN_/', $bare ?? $code) === 1;  // unscannable: refuse rather than pass
+}
+
+/**
+ * A gen/overrides hook's `RETURN_THROWS();` statements replaced by $with, those in comments, string and
+ * char literals left alone (the scan hookLeaves() makes).
+ */
+function hookThrowsReplaced(string $code, string $with): string
+{
+    // one left-to-right pass, as in hookLeaves(): a comment or literal is matched whole and kept
+    return preg_replace_callback(
+        '~(' . HOOK_NOT_CODE . ')|\bRETURN_THROWS\s*\(\s*\)\s*;~s',
+        fn(array $m): string => $m[1] ?? $with,
+        $code,
+        flags: PREG_UNMATCHED_AS_NULL,
+    ) ?? $code;
 }

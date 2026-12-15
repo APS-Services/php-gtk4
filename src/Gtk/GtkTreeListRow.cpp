@@ -2,6 +2,7 @@
 // Gtk4\GtkTreeListRow
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -126,5 +127,8 @@ ZEND_METHOD(Gtk4_GtkTreeListRow, set_expanded) {
   Z_PARAM_BOOL(expanded)
   ZEND_PARSE_PARAMETERS_END();
   GtkTreeListRow *self = PHPGTK_SELF(GtkTreeListRow, GTK_TYPE_TREE_LIST_ROW);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_tree_list_row_set_expanded(self, expanded);
 }

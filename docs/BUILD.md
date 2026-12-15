@@ -53,6 +53,12 @@ Build metadata (git hash, date, enabled features) is baked in at configure time 
 
 Variants rebuild in place; `ci.sh` cleans with `bin/clean-build`, which keeps the finished `.so` files.
 
+Every build but the sanitizer and coverage variants is hardened, whatever the compiler's defaults:
+`-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3` (2 on a compiler older than GCC 12 or Clang 9; no effect
+against a debug PHP, whose `phpize` builds without optimization) and full RELRO (`-Wl,-z,relro,-z,now`), set
+in `config.m4`; `ci.sh --only=build` fails when the module lacks full RELRO or the stack protector. On
+Windows MSVC's defaults apply (`/GS`, ASLR, DEP).
+
 ### Rules that bite
 
 - **Editing `config.m4` requires re-running `phpize`** — `configure` is generated from it. `ci.sh`
@@ -61,8 +67,8 @@ Variants rebuild in place; `ci.sh` cleans with `bin/clean-build`, which keeps th
   there). Nor `make clean`: phpize's recipe removes every `*.so` and object file under the tree,
   including those of git worktrees nested in the checkout. `bin/clean-build` removes only this
   checkout's build products.
-- **`VERSION` is the single source of truth.** `src/php_gtk4.h` and `src/gtk4.stub.php` are
-  mirrors written by `./ci.sh --only=version --fix`; `configure` aborts on a mismatch.
+- **`VERSION` is the single source of truth.** `configure` turns it into `PHP_GTK4_VERSION` (what
+  `phpversion('gtk4')` and `Gtk4\VERSION` report) and refuses one that is not `X.Y.Z` or `X.Y.Z-dev`.
 - **Generated files are committed and checked**: `src/gtk4_arginfo.h` and `stubs/gtk4.php` come
   from `src/gtk4.stub.php` via `./ci.sh --only=stubs --fix`. Never edit them by hand.
 - `./ci.sh --only=build` also writes `compile_commands.json` for clangd (from `make -Bn`, so
@@ -84,8 +90,8 @@ enabling it. See "Coexisting with php-gtk3" in the README.
 ## Verifying the build
 
 ```sh
-./ci.sh                                   # every default stage: version, gen, stubs, lint, QA, build, load, test, phpt
-./ci.sh --only=load                       # does the .so load, does it report the right version
+./ci.sh                                   # every default stage: commits, gen, stubs, lint, QA, build, load, test, phpt
+./ci.sh --only=load                       # does the .so load (ExtensionTest checks its version)
 ./ci.sh --only=test --filter SignalTest   # PHPUnit under Xvfb (tests/run.sh)
 ./ci.sh --with=asan,coverage,valgrind     # the extra stages CI runs on top
 ```
@@ -214,7 +220,7 @@ configure --with-gtk4=C:\gtk        # or set GTK4_ROOT=C:\gtk; default C:\gtk-bu
 nmake                               # -> x64\Release\php_gtk4.dll (Release_TS for a TS PHP)
 ```
 
-`config.w32` does what `config.m4` does: refuses PHP < 8.5, checks `src/php_gtk4.h` against
+`config.w32` does what `config.m4` does: refuses PHP < 8.5, defines the version from
 `VERSION`, bakes git hash/date into `Gtk4\BUILD_INFO` (from `.git-commit` in a source archive, from
 git in a checkout - docs/RELEASING.md), compiles every `src/**/*.cpp` with
 `/std:c++20 /EHsc`, and takes the include/library flags from `<root>\bin\pkgconf.exe`
@@ -253,10 +259,17 @@ Linux CI takes GTK from apt; Windows CI has no package manager and downloads gvs
 `.github/workflows/windows-build.yml` — the one reusable Windows recipe that both `windows.yml` (CI)
 and the `build-windows` job of `release.yml` call (the pin is also the cache key, so the 300 MB zip is
 fetched once per version). The Windows build
-stays on that GTK until the number is bumped. Dependabot only tracks package ecosystems and `uses:` lines,
-not an `env:` value, so Renovate (`.github/renovate.json5`, the Renovate GitHub App) opens that PR: it
-moves `GVSBUILD_VERSION` and `GVSBUILD_SHA256` together, the hash taken from the same zip of the new
-release, and the PR runs the Windows build before it is merged. It does the same for `PHP_SDK_REF`.
+stays on that GTK until the number is bumped. Renovate (`.github/renovate.json5`, the Renovate GitHub
+App) opens that PR: it moves `GVSBUILD_VERSION`, `GVSBUILD_SHA256` and `GVSBUILD_REF` together, the
+hash taken from the same zip of the new release, and the PR runs the Windows build before it is merged.
+It does the same for `PHP_SDK_REF`, the commit of a php-sdk-binary-tools tag (the tag itself is the
+comment behind it: a tag can be moved).
+
+The PHP devel pack each minor and thread model builds against is pinned the same way, by version and
+SHA256, in `PHP_DEVEL_PACKS` next to them. PHP keeps the ABI within a minor, so a pinned pack keeps
+building for the newer patch releases setup-php installs, and moving it is a choice rather than a fix.
+Renovate has no datasource for windows.php.net: `./update-deps.sh --only=phpdevel` reports a newer pack
+with the hash windows.php.net lists for it, and the line is changed by hand.
 
 The archive is pinned twice: `GVSBUILD_VERSION` names it and `GVSBUILD_SHA256` says what it must
 contain. A GitHub release asset can be replaced by its owner and the workflow caches the unpacked
@@ -264,26 +277,24 @@ tree, so the hash is verified before unpacking and the cached tree carries a sta
 again on a cache hit. Read the hash for a version from the API:
 
 ```sh
-curl -s https://api.github.com/repos/wingtk/gvsbuild/releases/tags/2026.8.0 \
-  | jq -r '.assets[] | select(.name | test("GTK4")) | .digest'
+gh api repos/wingtk/gvsbuild/releases/tags/2026.8.0 --jq '.assets[] | select(.name | test("GTK4")) | .digest'
 ```
 
-`./update-deps.sh --only=gvsbuild` does that lookup for you and prints the current pin next to
-gvsbuild's newest release and its digest; `--gvsbuild` writes both values into the recipe.
-
 To move to a newer GTK on Windows: pick a release from <https://github.com/wingtk/gvsbuild/releases>,
-set it in `windows-build.yml` (`WorkflowsTest` fails if a caller carries its own pin), push, and let
-`windows.yml` prove it. Do it when a newer GTK is needed or when a release is cut (it is on the
-checklist in `docs/RELEASING.md`), not on a schedule; an old pin is not a failure. Never below the
-4.14 floor — `config.w32` checks `gtk4 >= 4.14` (through pkgconf, or `gtkversion.h` on the
-fallback path).
+set `GVSBUILD_VERSION`, `GVSBUILD_SHA256` and `GVSBUILD_REF` (the tag's commit, from
+`git ls-remote https://github.com/wingtk/gvsbuild refs/tags/<ver>`) in `windows-build.yml`
+(`WorkflowsTest` fails if a caller carries its own pin), push, and let `windows.yml` prove it. Do it
+when a newer GTK is needed or when a release is cut (it is on the checklist in `docs/RELEASING.md`), not
+on a schedule; an old pin is not a failure. Never below the 4.14 floor — `config.w32` checks
+`gtk4 >= 4.14` (through pkgconf, or `gtkversion.h` on the fallback path).
 
 ### Patched GTK on Windows
 
 Some GTK bugs crash a process before php-gtk4's code can do anything about them. Their fixes are
 patches to GTK itself, in `.github/gtk-patches/`, and `bin/build-gtk-windows.ps1` rebuilds gvsbuild's
 `gtk-4-1.dll` with them. It takes everything else from gvsbuild's recipe at `GVSBUILD_VERSION`
-(`gvsbuild/projects/gtk.py`): the GTK version and the hash of its tarball, gvsbuild's own patches,
+(`gvsbuild/projects/gtk.py`, read at `GVSBUILD_REF`, the commit of that tag, which Renovate moves with
+the version): the GTK version and the hash of its tarball, gvsbuild's own patches,
 which go first, and its meson options. It builds against the headers and import libraries of the
 gvsbuild tree, with gvsbuild's build type (`debugoptimized`, so GTK keeps its cast checks and
 assertions), and only that one DLL. A missing library fails the build (`--wrap-mode=nofallback`)
@@ -296,10 +307,12 @@ Its exports are gvsbuild's, so an extension built against either DLL runs with b
 
 A new gvsbuild needs each patch looked at: the script stops when one no longer applies, and a patch
 whose fix GTK has taken is deleted. By hand (Visual Studio with the C++ tools, Python 3 and Git for
-Windows; meson and ninja go into a virtual environment):
+Windows; meson and ninja go into a virtual environment, pinned by version and hash in
+`bin/build-gtk-windows-requirements.txt`):
 
 ```powershell
-bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -Out C:\gtk-patched\gtk-4-1.dll
+bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 `
+  -GvsbuildCommit 0362fd8b198f535b8ae7b6d59a86834ca7069b34 -Out C:\gtk-patched\gtk-4-1.dll
 ```
 
 | Patch | Fixes |
@@ -309,8 +322,10 @@ bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -Out C:\gtk-
 | `0003-gdk-win32-popup-without-monitor.patch` | Without a monitor, as in the same session, the display's monitor list is empty: `gdk_win32_surface_layout_popup()` fell back to the primary monitor, item 0 of that empty list, and read the work area of NULL, so `GtkPopover::popup()` (and every popup surface: a `GtkDropDown`'s list, a menu) ended the process with an access violation (`gdksurface-win32.c:999` in GTK 4.22.4, unchanged in GTK's main). The primary monitor is now NULL when there is none, and the popup is laid out against its parent surface. A session with a monitor was never affected. |
 
 When GTK has taken the last patch, the patched GTK goes as a whole, in one change: the patch files
-with `.github/gtk-patches/` and `bin/build-gtk-windows.ps1` (and their entries in `windows.yml`'s
-`paths:`); in `windows-build.yml` the `publish-gtk` input and the steps "Cache the patched GTK",
+with `.github/gtk-patches/`, `bin/build-gtk-windows.ps1` and its requirements file (and their entries
+in `windows.yml`'s `paths:`), and the `pip_requirements` and `GVSBUILD_REF` entries in
+`.github/renovate.json5`; in `windows-build.yml` `GVSBUILD_REF`, the `publish-gtk` input and the steps
+"Cache the patched GTK",
 "Build the patched GTK", "Save the patched GTK to the cache" and "Use the patched GTK", and the
 `publish-gtk` copy in "Stage the dll under its artifact name"; in `release.yml` the `publish-gtk` cell of
 `build-windows`, the `gtk-4-1-gvsbuild-*` count and loop in "Zip the Windows builds the way PIE looks for

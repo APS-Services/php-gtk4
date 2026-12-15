@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 #include <array>
 
 using namespace phpgtk;
@@ -65,6 +66,27 @@ ZEND_METHOD(Gtk4_GListModel, items_changed) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(removed, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(added, 3)) RETURN_THROWS();
+  const bool precondition_0 = position <= g_list_model_get_n_items(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be past the end of the model (get_n_items())");
+    RETURN_THROWS();
+  }
+  const bool precondition_1 = position + added <= g_list_model_get_n_items(self);
+  if (!precondition_1) {
+    zend_argument_value_error(3,
+                              "plus $position must not pass the end of the model (get_n_items())");
+    RETURN_THROWS();
+  }
+  const bool precondition_2 = removed == added;
+  if (!precondition_2) {
+    zend_argument_value_error(2,
+                              "must equal $added: this model announces its own changes, only an "
+                              "unchanged range can be re-announced");
+    RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_list_model_items_changed(self, static_cast<guint>(position), static_cast<guint>(removed),
                              static_cast<guint>(added));
 }
@@ -91,6 +113,7 @@ gpointer vfunc_thunk_get_item(GListModel *self, guint position) {
   gpointer result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, G_TYPE_OBJECT);
       result = o != nullptr ? G_OBJECT(o) : nullptr;
@@ -128,6 +151,7 @@ GType vfunc_thunk_get_item_type(GListModel *self) {
   GType result = G_TYPE_OBJECT;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_STRING) {
       const GType named = g_type_from_name(Z_STRVAL(ret));
       if (named != 0) result = named;
@@ -163,6 +187,7 @@ guint vfunc_thunk_get_n_items(GListModel *self) {
   guint result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
       result = static_cast<guint>(Z_LVAL(ret));
     }

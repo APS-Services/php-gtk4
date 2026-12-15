@@ -111,6 +111,13 @@ trait EmitsClasses
         }
         foreach ($overrides as $phpName => $o) {
             $seenNames[$phpName] = true;
+            if (
+                self::changesIterated($n, $phpName) && !str_contains($o['stub'], 'static function')
+                && !str_contains($o['cpp'], 'callback_allows_change(')
+            ) {
+                throw new \RuntimeException("override {$n->qname()}.$phpName changes an object of"
+                    . ' ITERATED_BY_CALLBACKS and must call callback_allows_change() itself');
+            }
             // an interface declares, it does not implement: `;` instead of `{}` in the stub
             if ($declares($phpName)) {
                 $stubMethods[] = $n->kind === 'interface' ? preg_replace('/ \{\}\n$/', ";\n", $o['stub']) : $o['stub'];
@@ -123,7 +130,7 @@ trait EmitsClasses
             // skip.txt "Ns.Type.__construct": abstract for GTK's own subclasses only (GdkTexture
             // needs internal state a factory sets; g_object_new() of a subtype aborts on 4.16+).
             $notSubclassable = isset($this->skipList[$n->qname() . '.__construct']);
-            $displayCheck = $this->isWidget($n) || in_array($n->qname() . '.__construct', NEEDS_DISPLAY, true)
+            $displayCheck = isWidget($this->gir, $n) || in_array($n->qname() . '.__construct', NEEDS_DISPLAY, true)
                 ? "  if (!check_display(\"$php::__construct()\")) RETURN_THROWS();\n" : '';
             if ($notSubclassable) {
                 $this->skip($n, '__construct', 'skip.txt: ' . $this->skipList[$n->qname() . '.__construct']);
@@ -424,9 +431,12 @@ trait EmitsClasses
                 'wrap_cairo' => '"Cairo/CairoContext.h"', 'wrap_param_spec' => '"core/paramspec.h"',
                 'subtype_' => '"core/subtype.h"', 'report_pending_exception' => '"core/error.h"',
                 'assert_gui_thread' => '"core/mainloop.h"', 'RunningLoop' => '"core/mainloop.h"',
-                'callback_new' => '"core/callback.h"', 'CAIRO_GOBJECT_TYPE' => '<cairo-gobject.h>',
+                'callback_new' => '"core/callback.h"', 'callback_allows_change' => '"core/callback.h"',
+                'CAIRO_GOBJECT_TYPE' => '<cairo-gobject.h>',
                 'PHPGTK_TYPE_GSK_ROUNDED_RECT' => '"Gsk/GskRoundedRectType.h"',
                 'PHPGTK_TYPE_PANGO_RECTANGLE' => '"Pango/PangoRectangleType.h"',
+                'snapshot_step' => '"Gtk/GtkSnapshotStack.h"', 'snapshot_arg_usable' => '"Gtk/GtkSnapshotStack.h"',
+                'SnapshotLoan' => '"Gtk/GtkSnapshotStack.h"',
                 'std::array' => '<array>'] as $needle => $inc
         ) {
             if (
@@ -564,6 +574,13 @@ trait EmitsClasses
         return [$stub, $cpp];
     }
 
+    /** A method that may change an object GTK iterates while one of its callbacks runs (ITERATED_BY_CALLBACKS). */
+    private static function changesIterated(Node $n, string $phpName): bool
+    {
+        return in_array($n->qname(), ITERATED_BY_CALLBACKS, true) && $phpName !== '__construct'
+            && preg_match(ITERATION_READERS, $phpName) !== 1;
+    }
+
     private function implementsQ(Node $n, string $q): bool
     {
         for ($c = $n; $c !== null; $c = $c->parent !== null ? ($this->gir->types[$c->parent] ?? null) : null) {
@@ -683,14 +700,26 @@ trait EmitsClasses
         }
         $static = $f->kind !== 'method' && $phpName !== '__construct';
         $retType = $phpName === '__construct' ? '' : ': ' . $retMap['phpType'];
-        $doc = docSummary($f->doc);
+        $doc = trim(docSummary($f->doc) . ' ' . (METHOD_NOTES[$n->qname() . '.' . $f->name] ?? ''));
         $docTags = [];
         if (isset($retMap['docType'])) {
             $docTags[] = '@return ' . $retMap['docType'];
         }
+        // gen/overrides/<Ns>.<Type>.<method>.pre.cpp / .post.cpp: spliced in below; a docblock
+        // there is the method's doc instead of GIR's summary
+        $hook = $this->hooks[$n->qname()][$phpName] ?? [];
+        if ($hook !== [] && $vfuncChecked !== []) {
+            // the empty-slot answer returns before the call, past a pre hook and around a post one
+            throw new \RuntimeException("gen/overrides hook for {$n->qname()}.$phpName: a native vfunc "
+                . 'method takes no hook; write a full override');
+        }
+        $hookDoc = trim(($hook['pre']['doc'] ?? '') . "\n\n" . ($hook['post']['doc'] ?? ''));
+        $docRows = fn(string $indent): array => $hookDoc === ''
+            ? docLines($doc, $indent)
+            : array_map(fn($l) => rtrim("$indent * $l"), explode("\n", $hookDoc));
         $stubDoc = '';
-        $dl = docLines($doc, '    ');
-        if ($docTags === [] && count($dl) === 1 && strlen($doc) <= 90) {
+        $dl = $docRows('    ');
+        if ($docTags === [] && $hookDoc === '' && count($dl) === 1 && strlen($doc) <= 90) {
             $stubDoc = "    /** $doc */\n";
         } elseif ($dl !== [] || $docTags !== []) {
             $stubDoc = "    /**\n" . implode("\n", $dl) . ($dl !== [] && $docTags !== [] ? "\n     *\n" : '')
@@ -705,11 +734,9 @@ trait EmitsClasses
         $lines = [];
         $lines[] = '/**';
         $lines[] = ' * ' . ($static ? 'static ' : '') . "Gtk4\\$php::$sig";
-        if ($doc !== '') {
+        if ($doc !== '' || $hookDoc !== '') {
             $lines[] = ' *';
-            foreach (docLines($doc, '') as $l) {
-                $lines[] = $l;
-            }
+            array_push($lines, ...$docRows(''));
         }
         $lines[] = ' */';
         $lines[] = "ZEND_METHOD({$this->ceName($php)}, $phpName) {";
@@ -731,7 +758,12 @@ trait EmitsClasses
             }
             $lines[] = '  ZEND_PARSE_PARAMETERS_END();';
         }
-        if (($f->kind === 'constructor' && $this->isWidget($n)) || in_array($f->cid, NEEDS_DISPLAY, true)) {
+        // GTK's dialog objects (GtkFileDialog, GtkAlertDialog, ...) build their window, or a portal
+        // request for one, in every method that takes the parent window
+        $opensDialog = $n->ns === 'Gtk' && str_ends_with($n->name, 'Dialog')
+            && array_filter($visible, fn($p) => $p['phpName'] === 'parent') !== [];
+        if (($f->kind === 'constructor' && isWidget($this->gir, $n)) || $opensDialog
+            || in_array($f->cid, NEEDS_DISPLAY, true)) {
             $lines[] = "  if (!check_display(\"$php::$phpName()\")) RETURN_THROWS();";
         }
         $callArgs = [];
@@ -765,7 +797,20 @@ trait EmitsClasses
             }
             array_push($released, ...$own);
         }
-        foreach (ARG_PRECONDITIONS[$f->cid] ?? [] as $i => [$argNum, $predicate, $wording]) {
+        // a native vfunc_<slot>()'s cid (klass-><slot>) is the same in every class with that slot:
+        // `<Ns>.<Type>.vfunc_<slot>` names one class's
+        $typeKey = $n->qname() . '.' . $f->name;
+        $preconditionKey = str_starts_with($f->cid, 'klass->') && isset(ARG_PRECONDITIONS[$typeKey])
+            ? $typeKey : $f->cid;
+        $preconditions = ARG_PRECONDITIONS[$preconditionKey] ?? [];
+        // GtkUnit::None is no unit to convert a length with: GTK warns "Unsupported unit" and goes
+        // on in points. A print operation's set_unit() is no conversion, and None its default.
+        foreach ($visible as $i => ['phpType' => $type, 'phpName' => $name]) {
+            if ($type === 'GtkUnit' && is_string($name) && $f->cid !== 'gtk_print_operation_set_unit') {
+                $preconditions[] = [$i + 1, "{$name}_v != GTK_UNIT_NONE", 'must not be GtkUnit::None'];
+            }
+        }
+        foreach ($preconditions as $i => [$argNum, $predicate, $wording]) {
             // a named bool rather than `if (!(a || b))`: clang-tidy would rewrite the latter
             $lines[] = "  const bool precondition_$i = $predicate;";
             $lines[] = "  if (!precondition_$i) {";
@@ -784,6 +829,19 @@ trait EmitsClasses
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
+        $selfHook = STATEFUL_HANDLES[$n->qname()]['self'] ?? null;
+        if ($f->kind === 'method' && $selfHook !== null) {
+            $lines[] = "  if (!$selfHook(self, \"$phpName\")) {";
+            array_push($lines, ...$released);
+            $lines[] = '    RETURN_THROWS();';
+            $lines[] = '  }';
+        }
+        if ($f->kind === 'method' && self::changesIterated($n, $phpName)) {
+            $lines[] = '  if (!callback_allows_change(G_OBJECT(self))) {';
+            array_push($lines, ...$released);
+            $lines[] = '    RETURN_THROWS();';
+            $lines[] = '  }';
+        }
         if ($f->kind === 'method' && isset(SELF_UNPARENTED_OR[$f->cid])) {
             $parent = SELF_UNPARENTED_OR[$f->cid] . '_o';
             $lines[] = '  if (gtk_widget_get_parent(GTK_WIDGET(self)) != nullptr &&';
@@ -795,6 +853,20 @@ trait EmitsClasses
             $lines[] = '                            G_OBJECT_TYPE_NAME(self));';
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
+        }
+        if (isset($hook['pre'])) {
+            // after every generated check, before the callbacks are made; what the conversions
+            // allocated is released before each RETURN_THROWS() of the hook
+            $pre = $hook['pre']['code'];
+            if ($released !== []) {
+                if (hookLeaves(hookThrowsReplaced($pre, ''))) {
+                    throw new \RuntimeException("{$n->qname()}.$phpName.pre.cpp: only RETURN_THROWS() can "
+                        . 'leave a method whose conversions allocate (it releases them); write a full override');
+                }
+                $release = "{\n" . implode("\n", $released) . "\n  RETURN_THROWS();\n}";
+                $pre = hookThrowsReplaced($pre, $release);
+            }
+            array_push($lines, ...array_map(fn($l) => "  $l", explode("\n", $pre)));
         }
         foreach ($ins as $p) {
             if (isset($p['cbVar'])) {
@@ -853,8 +925,21 @@ trait EmitsClasses
         // A pending Throwable (Rethrow mode, a callback threw inside the call) propagates by
         // itself once this method returns - Zend checks EG(exception) after every internal
         // call - so no explicit check; only parameter clean-up has to run right after the call.
-        if ($posts !== []) {
-            $body = self::spliceCall($body, $call, $posts, $f->ret->ctype);
+        // A post hook follows the call and the parameter clean-up, before the generated result
+        // handling; with a GError, after the check of it.
+        $hookPost = isset($hook['post']) ? explode("\n", $hook['post']['code']) : [];
+        if ($hookPost !== [] && $phpName === '__construct') {
+            throw new \RuntimeException("{$n->qname()}.__construct.post.cpp: a constructor has no single "
+                . 'call to follow (subtype_new() or the C constructor); write a full override');
+        }
+        if (hookLeaves($hook['post']['code'] ?? '')) {
+            // the result handling after it frees a transferred result and the out parameters
+            throw new \RuntimeException("{$n->qname()}.$phpName.post.cpp: a post hook cannot leave the "
+                . 'method; write a full override');
+        }
+        $spliced = $f->throws ? $posts : [...$posts, ...$hookPost];
+        if ($spliced !== []) {
+            $body = self::spliceCall($body, $call, $spliced, $f->ret->ctype);
         }
         // What the callee takes over is taken right before it is called: on a PHP subclass the
         // constructor goes through g_object_new(), which copies or refs the values itself.
@@ -876,23 +961,23 @@ trait EmitsClasses
             $body = [...array_slice($body, 0, $at), ...array_map(fn($l) => ($indent[0] ?? '') . $l, $owned),
                 ...array_slice($body, $at)];
         }
+        if ($hookPost !== [] && $f->throws) {
+            assert(is_array($body));
+            $at = array_search('  throw_gerror(error);', $body, true);
+            if (!is_int($at) || ($body[$at + 2] ?? null) !== '}') {
+                throw new \LogicException("{$f->cid}: no GError check to put the post hook after");
+            }
+            array_splice($body, $at + 3, 0, $hookPost);
+        }
         foreach ($body as $l) {
             $lines[] = '  ' . $l;
         }
         $lines[] = '}';
         $trampolines = implode('', array_map(fn($p) => $p['trampoline'] ?? '', $ins));
-        return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n"];
-    }
-
-    /** Whether $n is a GtkWidget or derives from one (its constructors need a display). */
-    private function isWidget(Node $n): bool
-    {
-        for ($q = $n->qname(); $q !== null; $q = $this->gir->types[$q]->parent ?? null) {
-            if ($q === 'Gtk.Widget') {
-                return true;
-            }
+        if ($hook !== []) {
+            $this->hooksUsed[$n->qname() . '.' . $phpName] = true;
         }
-        return false;
+        return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n"];
     }
 
     /**

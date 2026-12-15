@@ -463,6 +463,10 @@ final class BuilderTest extends GtkTestCase
                     . '</object>'),
                 "must not hold the type name 'PhpGtk4NoSuchType', which no GIR file names",
             ],
+            "a widget inside itself, in a factory's document" => [
+                $factory('<object class="GtkButton" id="a"><property name="child">a</property></object>'),
+                'must not hold a widget inside itself (line 1 of the document in the `bytes`',
+            ],
             "a type name no GIR file names, in a factory's document" => [
                 $factory('<object class="PhpGtk4NoSuchClass"/>'),
                 "must not hold the type name 'PhpGtk4NoSuchClass', which no GIR file names",

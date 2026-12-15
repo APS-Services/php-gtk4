@@ -3,6 +3,7 @@
 #include "callback.h"
 #include "error.h"
 #include "globals.h"
+#include "teardown.h"
 #include "diagnostics.h"
 #include "marshal.h"
 #include "subtype.h"
@@ -18,6 +19,9 @@ namespace phpgtk {
 
 namespace {
 zend_object_handlers handlers;
+// The same plus dtor_obj, for a class with a __destruct only: any dtor_obj but Zend's own sends a
+// collected cycle down the GC's slower destructor path, which every handle cycle paid for.
+zend_object_handlers destructing_handlers;
 
 // GType name -> class (MINIT-filled). Plain function-static: destroyed when the module is
 // unloaded, holds no Zend resources (class entries belong to the engine), so that is safe.
@@ -96,17 +100,25 @@ void hold(Object *self) {
 // below us: GTK finalizing widgets in a frame, a store dropping items) a Throwable from it
 // would stay pending inside GLib, so it goes through the exception boundary like any other
 // callback's. With a PHP frame below (a method that made GTK let go) it propagates by itself.
-void settle_destructor_exception() {
-  if (EG(exception) != nullptr && g_main_depth() > 0) report_pending_exception("__destruct");
+// Only what the release raised: one already in flight (`before`) is the running PHP frame's, freed
+// as it unwinds a callback, and taking it would skip its catch - or resume the frame after exit().
+// Nor when the VM freed it in PHP code (an unset(), a frame unwinding inside a loop callback): the
+// Throwable propagates there, to that code's catch, like any destructor's (Zend's own test).
+void settle_destructor_exception(const zend_object *before) {
+  if (EG(exception) == nullptr || EG(exception) == before || g_main_depth() == 0) return;
+  const zend_execute_data *frame = EG(current_execute_data);
+  if (frame != nullptr && frame->func != nullptr && ZEND_USER_CODE(frame->func->common.type))
+    return;
+  report_pending_exception("__destruct");
 }
 
-// Drop the GObject's reference on the handle (see hold()); frees it if PHP had let go too.
+// Drop the GObject's reference on the handle (see hold()); frees it if PHP had let go too
+// (dtor_obj and free_obj settle what that runs).
 void release_hold(Object *self) {
   if (!self->held) return;
   self->held = false;
   GTK4_G(held).erase(self);
   OBJ_RELEASE(&self->std);
-  settle_destructor_exception();
 }
 }  // namespace
 
@@ -223,6 +235,7 @@ void attach_new(Object *self, GObject *obj) {
   }
   self->obj = g_object_is_floating(obj) ? G_OBJECT(g_object_ref_sink(obj)) : obj;
   arm(self);
+  callback_mark_fresh(obj);
 }
 
 namespace {
@@ -273,7 +286,7 @@ zend_object *create_object(zend_class_entry *ce) {
   ZVAL_UNDEF(&self->owner);
   zend_object_std_init(&self->std, ce);
   object_properties_init(&self->std, ce);
-  self->std.handlers = &handlers;
+  self->std.handlers = ce->destructor != nullptr ? &destructing_handlers : &handlers;
   return &self->std;
 }
 
@@ -282,35 +295,76 @@ zend_object *create_object(zend_class_entry *ce) {
 // first, deepest first (a box's child web view's find controller before the view), while the
 // owner each points into is still there. An owner link outlives the C relation it came from (a
 // child moved elsewhere keeps naming its old parent), so two boxes that were each other's child
-// in turn name each other: `seen` stops the walk where it comes round.
-void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen) {
+// in turn name each other: `seen` stops the walk where it comes round. When the collector frees
+// `o`, every dependent is garbage of the same collection (each holds a reference to `o`): its
+// callables go before anything is detached, as in free_obj(), so the dispose that follows (the
+// parent's destroys the child) runs no handler that is garbage itself. Releasing a callable can
+// release the last reference to a dependent (one GTK does not hold, a stack's pages): each is
+// kept for the walk and let go at its end, where its own free_obj() finds nothing left to do.
+void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen,
+                       bool collected) {
   seen.insert(o);
-  std::vector<Object *> dependents;
-  for (Object *dep : GTK4_G(owner_holders)) {
-    if (Z_OBJ(dep->owner) == o && dep->obj != nullptr && !seen.contains(&dep->std)) {
+  const auto it = GTK4_G(dependents).find(o);
+  if (it == GTK4_G(dependents).end()) return;
+  std::vector<Object *> dependents;  // a copy: detach() runs GTK code that may change it
+  for (Object *dep : it->second) {
+    if (dep->obj != nullptr && !seen.contains(&dep->std)) {
       dependents.push_back(dep);
+      if (collected) GC_ADDREF(&dep->std);
     }
   }
   for (Object *dep : dependents) {
-    if (seen.contains(&dep->std)) continue;  // reached through an earlier sibling meanwhile
-    detach_dependents(&dep->std, seen);
-    detach(dep);
+    // not when reached through an earlier sibling meanwhile
+    if (!seen.contains(&dep->std)) {
+      if (collected && dep->toggled) teardown_drop_callables_of(dep->obj);
+      detach_dependents(&dep->std, seen, collected);
+      detach(dep);
+    }
+    if (collected && GC_DELREF(&dep->std) == 0) zend_objects_store_del(&dep->std);
   }
+}
+
+// dtor_obj handler: the handle's own __destruct. The snapshot is taken here, not in free_obj, which
+// Zend calls after the destructor and which would take what it threw for one already in flight.
+void dtor_obj(zend_object *o) {
+  const zend_object *before = EG(exception);
+  zend_objects_destroy_object(o);
+  settle_destructor_exception(before);
+}
+
+// Take `self` out of its owner's entry in GTK4_G(dependents) (it goes, or names another owner).
+void forget_owner(Object *self) {
+  if (Z_TYPE(self->owner) != IS_OBJECT) return;
+  const auto it = GTK4_G(dependents).find(Z_OBJ(self->owner));
+  if (it == GTK4_G(dependents).end()) return;  // the owner went first (a collected cycle, shutdown)
+  it->second.erase(self);
+  if (it->second.empty()) GTK4_G(dependents).erase(it);
 }
 
 // free_obj handler: release the C object, then the standard zend_object parts.
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
-  if (!GTK4_G(owner_holders).empty()) {
+  const zend_object *before = EG(exception);
+  // Freed by the collector, with the callables get_gc reported: they go before the GObject
+  // does, so its dispose (a widget's `destroy`) finds no handler that is garbage itself.
+  // (the collector marks an object it frees: its type is IS_NULL when free_obj runs)
+  const bool collected = GC_TYPE(o) == IS_NULL;
+  if (GTK4_G(dependents).contains(o)) {
     std::unordered_set<const zend_object *> seen;
-    detach_dependents(o, seen);
+    detach_dependents(o, seen, collected);
+    // Dependents that outlive this free (later in the same collection, or at shutdown) must not
+    // find an entry under an address a new object may take.
+    GTK4_G(dependents).erase(o);
+  }
+  if (collected && self->obj != nullptr && self->toggled) {
+    teardown_drop_callables_of(self->obj);
   }
   detach(self);
-  if (Z_TYPE(self->owner) == IS_OBJECT) GTK4_G(owner_holders).erase(self);
+  forget_owner(self);
   zval_ptr_dtor(&self->owner);  // the owner outlives us by exactly this reference
   callback_drain();             // the unref may have run destroy notifies
   zend_object_std_dtor(o);
-  settle_destructor_exception();  // a __destruct of something the callables / properties held
+  settle_destructor_exception(before);  // a __destruct the callables / properties held ran
 }
 
 // Whether the PHP class (or a parent) declares a property of that name. A declared property is
@@ -363,7 +417,7 @@ bool refuse_dead(Object *self, zend_string *member) {
 
 // The one property whose getter asserts a state: g_application_get_is_remote() before
 // register() is a GLib CRITICAL. The method says so with a LogicException
-// (gen/overrides/Gio.Application.get_is_remote.cpp); the property read must not say less.
+// (gen/overrides/Gio.Application.get_is_remote.pre.cpp); the property read must not say less.
 bool is_remote_unanswerable(const Object *self, const GParamSpec *spec) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_APPLICATION() macro expansion
   return strcmp(spec->name, "is-remote") == 0 && G_IS_APPLICATION(self->obj) &&
@@ -490,6 +544,15 @@ HashTable *get_debug_info(zend_object *o, int *is_temp) {
     g_object_get_property(self->obj, specs[i]->name, &v);
     zval z;
     to_php(&v, &z);
+    const GType f = G_TYPE_FUNDAMENTAL(specs[i]->value_type);
+    if (EG(exception) != nullptr && (f == G_TYPE_UINT64 || f == G_TYPE_ULONG)) {
+      // a guint64 above PHP_INT_MAX, which reading it refuses (OverflowException): a dump shows
+      // its digits instead of ending in the middle
+      zend_clear_exception();
+      gchar *text = g_strdup_value_contents(&v);
+      ZVAL_STRING(&z, text);
+      g_free(text);
+    }
     g_value_unset(&v);
     zend_hash_str_update(ht, specs[i]->name, strlen(specs[i]->name), &z);
   }
@@ -518,15 +581,28 @@ bool holds_dependent(const Object *self, const Object *dep) {
 // held dependents it is responsible for (holds_dependent). A parent handle whose child handle
 // holds it as owner is a cycle through C - parent handle -> parent GObject -> child GObject ->
 // child handle -> owner - that was uncollectable until RSHUTDOWN without that second edge.
+// The same for a signal handler or callback that captures the object it is installed on: the
+// GObject keeps the callable, so the handle reports it (teardown_callables_of()). That edge is
+// the handle's to claim only while it holds the toggle reference: a handle the collector frees
+// is then not held, so its GObject goes with it and releases the callable. A handle with a plain
+// reference (a threaded type, object_borrow_from_owner()) can go while its GObject and the
+// handler live on, so it reports none and such a cycle stays until request shutdown.
 HashTable *get_gc(zend_object *o, zval **table, int *n) {
   Object *self = object_from_zend(o);
   const bool has_owner = Z_TYPE(self->owner) == IS_OBJECT;
-  if (!has_owner && GTK4_G(owner_holders).empty()) return zend_std_get_gc(o, table, n);
+  const std::vector<zval *> *callables =
+      self->obj != nullptr && self->toggled ? teardown_callables_of(self->obj) : nullptr;
+  const auto it = GTK4_G(dependents).find(o);
+  const bool has_dependents = it != GTK4_G(dependents).end();
+  if (!has_owner && callables == nullptr && !has_dependents) return zend_std_get_gc(o, table, n);
   zend_get_gc_buffer *buffer = zend_get_gc_buffer_create();
   if (has_owner) zend_get_gc_buffer_add_zval(buffer, &self->owner);
-  for (Object *dep : GTK4_G(owner_holders)) {
-    if (Z_OBJ(dep->owner) == o && holds_dependent(self, dep)) {
-      zend_get_gc_buffer_add_obj(buffer, &dep->std);
+  if (callables != nullptr) {
+    for (zval *callable : *callables) zend_get_gc_buffer_add_zval(buffer, callable);
+  }
+  if (has_dependents) {
+    for (Object *dep : it->second) {
+      if (holds_dependent(self, dep)) zend_get_gc_buffer_add_obj(buffer, &dep->std);
     }
   }
   zend_get_gc_buffer_use(buffer, table, n);
@@ -567,13 +643,14 @@ void object_hold_owner(zval *handle, zval *owner) {
   if (Z_OBJ_P(handle) == Z_OBJ_P(owner)) return;  // a getter that answered with itself
   Object *self = object_from_zval(handle);
   if (Z_TYPE(self->owner) == IS_OBJECT && Z_OBJ(self->owner) == Z_OBJ_P(owner)) return;
-  // reparented: the new owner is the one that matters now. Swapped in before the old one is
-  // released, whose free_obj would otherwise still find this handle among its dependents.
+  // reparented: the new owner is the one that matters now. Out of the old owner's entry first
+  // (forget_owner() reads self->owner), so its free_obj no longer finds this handle.
+  forget_owner(self);
   zval old_owner;
   ZVAL_COPY_VALUE(&old_owner, &self->owner);
   ZVAL_COPY(&self->owner, owner);
+  GTK4_G(dependents)[Z_OBJ_P(owner)].insert(self);  // for the owner's get_gc and free_obj
   zval_ptr_dtor(&old_owner);
-  GTK4_G(owner_holders).insert(self);  // for the owner's get_gc
 }
 
 // object_hold_owner(), and the handle trades its toggle reference for a plain one: see the header.
@@ -596,7 +673,7 @@ void object_borrow_from_owner(zval *handle, zval *owner) {
   release_hold(self);  // after the swap: whatever the toggle notify did, no hold is left
 }
 
-// MINIT: build the shared handler table for all GObject classes.
+// MINIT: build the handler tables all GObject classes share (with dtor_obj for a __destruct).
 void object_handlers_init() {
   memcpy(&handlers, &std_object_handlers, sizeof(zend_object_handlers));
   handlers.offset = offsetof(Object, std);
@@ -610,6 +687,8 @@ void object_handlers_init() {
   handlers.get_debug_info = get_debug_info;
   handlers.compare = compare_objects;
   handlers.get_gc = get_gc;
+  destructing_handlers = handlers;
+  destructing_handlers.dtor_obj = dtor_obj;
 }
 
 // ---------------------------------------------------------------- registry

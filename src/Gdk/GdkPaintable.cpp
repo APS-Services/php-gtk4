@@ -4,9 +4,66 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
 using namespace phpgtk;
+
+/**
+ * Gtk4\GdkPaintable::compute_concrete_size(float $specified_width, float $specified_height, float
+ * $default_width, float $default_height): array
+ *
+ * Applies the sizing algorithm outlined in the CSS Image spec to the given $paintable.
+ *
+ * GDK states the algorithm's own domain as four `g_return_if_fail()`s - a specified size is
+ * either 0 ("not specified") or positive, and a default size has to be positive - and answers
+ * `[0.0, 0.0]` when one is violated. That is a value the script can build from arithmetic, so
+ * the range is checked here rather than left to GTK's precondition.
+ */
+ZEND_METHOD(Gtk4_GdkPaintable, compute_concrete_size) {
+  double specified_width;
+  double specified_height;
+  double default_width;
+  double default_height;
+  ZEND_PARSE_PARAMETERS_START(4, 4)
+  Z_PARAM_DOUBLE(specified_width)
+  Z_PARAM_DOUBLE(specified_height)
+  Z_PARAM_DOUBLE(default_width)
+  Z_PARAM_DOUBLE(default_height)
+  ZEND_PARSE_PARAMETERS_END();
+  GdkPaintable *self = PHPGTK_SELF(GdkPaintable, GDK_TYPE_PAINTABLE);
+  if (specified_width < 0) {
+    zend_argument_value_error(1, "must be greater than or equal to 0");
+    RETURN_THROWS();
+  }
+  if (specified_height < 0) {
+    zend_argument_value_error(2, "must be greater than or equal to 0");
+    RETURN_THROWS();
+  }
+  if (default_width <= 0) {
+    zend_argument_value_error(3, "must be greater than 0");
+    RETURN_THROWS();
+  }
+  if (default_height <= 0) {
+    zend_argument_value_error(4, "must be greater than 0");
+    RETURN_THROWS();
+  }
+  double concrete_width = 0;
+  double concrete_height = 0;
+  gdk_paintable_compute_concrete_size(self, specified_width, specified_height, default_width,
+                                      default_height, &concrete_width, &concrete_height);
+  array_init_size(return_value, 2);
+  {
+    zval item;
+    ZVAL_DOUBLE(&item, concrete_width);
+    add_next_index_zval(return_value, &item);
+  }
+  {
+    zval item;
+    ZVAL_DOUBLE(&item, concrete_height);
+    add_next_index_zval(return_value, &item);
+  }
+}
 
 /**
  * Gtk4\GdkPaintable::get_current_image(): GdkPaintable
@@ -104,62 +161,9 @@ ZEND_METHOD(Gtk4_GdkPaintable, snapshot) {
   GdkPaintable *self = PHPGTK_SELF(GdkPaintable, GDK_TYPE_PAINTABLE);
   GObject *snapshot_o = unwrap(snapshot, GDK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 1)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   gdk_paintable_snapshot(self, GDK_SNAPSHOT(snapshot_o), width, height);
-}
-
-/**
- * public function compute_concrete_size(float $specified_width, float $specified_height, float
- * $default_width, float $default_height): array Applies the sizing algorithm outlined in the CSS
- * Image spec to the given $paintable.
- *
- * GDK states the algorithm's own domain as four `g_return_if_fail()`s - a specified size is
- * either 0 ("not specified") or positive, and a default size has to be positive - and answers
- * `[0.0, 0.0]` when one is violated. That is a value the script can build from arithmetic, so
- * the range is checked here rather than left to GTK's precondition.
- */
-ZEND_METHOD(Gtk4_GdkPaintable, compute_concrete_size) {
-  double specified_width;
-  double specified_height;
-  double default_width;
-  double default_height;
-  ZEND_PARSE_PARAMETERS_START(4, 4)
-  Z_PARAM_DOUBLE(specified_width)
-  Z_PARAM_DOUBLE(specified_height)
-  Z_PARAM_DOUBLE(default_width)
-  Z_PARAM_DOUBLE(default_height)
-  ZEND_PARSE_PARAMETERS_END();
-  GdkPaintable *self = PHPGTK_SELF(GdkPaintable, GDK_TYPE_PAINTABLE);
-  if (specified_width < 0) {
-    zend_argument_value_error(1, "must be greater than or equal to 0");
-    RETURN_THROWS();
-  }
-  if (specified_height < 0) {
-    zend_argument_value_error(2, "must be greater than or equal to 0");
-    RETURN_THROWS();
-  }
-  if (default_width <= 0) {
-    zend_argument_value_error(3, "must be greater than 0");
-    RETURN_THROWS();
-  }
-  if (default_height <= 0) {
-    zend_argument_value_error(4, "must be greater than 0");
-    RETURN_THROWS();
-  }
-  double concrete_width = 0;
-  double concrete_height = 0;
-  gdk_paintable_compute_concrete_size(self, specified_width, specified_height, default_width,
-                                      default_height, &concrete_width, &concrete_height);
-  array_init_size(return_value, 2);
-  {
-    zval item;
-    ZVAL_DOUBLE(&item, concrete_width);
-    add_next_index_zval(return_value, &item);
-  }
-  {
-    zval item;
-    ZVAL_DOUBLE(&item, concrete_height);
-    add_next_index_zval(return_value, &item);
-  }
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
@@ -182,6 +186,7 @@ GdkPaintable *vfunc_thunk_get_current_image(GdkPaintable *self) {
   GdkPaintable *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, GDK_TYPE_PAINTABLE);
       result = o != nullptr ? GDK_PAINTABLE(o) : nullptr;
@@ -218,7 +223,13 @@ GdkPaintableFlags vfunc_thunk_get_flags(GdkPaintable *self) {
   GdkPaintableFlags result = static_cast<GdkPaintableFlags>(0);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    result = static_cast<GdkPaintableFlags>(zval_get_long(&ret));
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
+    if (Z_TYPE(ret) != IS_LONG) {
+      zend_type_error("%s(): Return value must be of type int, %s returned",
+                      "GdkPaintable::get_flags", zend_zval_value_name(&ret));
+    } else if (phpgtk::check_flags(GDK_TYPE_PAINTABLE_FLAGS, Z_LVAL(ret), 0)) {
+      result = static_cast<GdkPaintableFlags>(Z_LVAL(ret));
+    }
   }
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -250,6 +261,7 @@ double vfunc_thunk_get_intrinsic_aspect_ratio(GdkPaintable *self) {
   double result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zval_get_double(&ret);
   }
   zval_ptr_dtor(&ret);
@@ -283,6 +295,7 @@ int vfunc_thunk_get_intrinsic_height(GdkPaintable *self) {
   int result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<int>(Z_LVAL(ret), 0)) {
       result = static_cast<int>(Z_LVAL(ret));
     }
@@ -318,6 +331,7 @@ int vfunc_thunk_get_intrinsic_width(GdkPaintable *self) {
   int result = 0;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<int>(Z_LVAL(ret), 0)) {
       result = static_cast<int>(Z_LVAL(ret));
     }
@@ -348,6 +362,7 @@ void vfunc_thunk_snapshot(GdkPaintable *self, GdkSnapshot *snapshot, double widt
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
+  const SnapshotLoan snapshot_loan(G_OBJECT(snapshot));
   std::array<zval, 3> args{};
   zval *argv = args.data();
   wrap(snapshot != nullptr ? G_OBJECT(snapshot) : nullptr, &argv[0]);

@@ -25,7 +25,7 @@ ZEND_METHOD(Gtk4_WebKitURIResponse, __construct) {
 ZEND_METHOD(Gtk4_WebKitURIResponse, get_content_length) {
   ZEND_PARSE_PARAMETERS_NONE();
   WebKitURIResponse *self = PHPGTK_SELF(WebKitURIResponse, WEBKIT_TYPE_URI_RESPONSE);
-  RETURN_LONG(static_cast<zend_long>(webkit_uri_response_get_content_length(self)));
+  phpgtk::unsigned_to_php(webkit_uri_response_get_content_length(self), return_value);
 }
 
 /**

@@ -12,11 +12,10 @@ final class ExtensionTest extends GtkTestCase
     public function testConstantsAreNamespaced(): void
     {
         self::assertSame(phpversion('gtk4'), \Gtk4\VERSION, 'stub constant and module version must agree');
-        // ./VERSION is the single source of truth for the release version
-        // (docs/RELEASING.md); everything else mirrors it, including this binary.
+        // ./VERSION reaches the binary at configure time (docs/RELEASING.md), so a module
+        // built before the last bump reports the old one.
         $file = trim((string) file_get_contents(__DIR__ . '/../VERSION'));
-        self::assertSame($file, \Gtk4\VERSION, './VERSION and the built module must agree');
-        self::assertMatchesRegularExpression('/^\d+\.\d+\.\d+(-dev)?$/', \Gtk4\VERSION);
+        self::assertSame($file, \Gtk4\VERSION, './VERSION and the built module must agree (reconfigure)');
         $build = \Gtk4\BUILD_INFO;
         $features = \Gtk4\FEATURES;
         self::assertMatchesRegularExpression(
@@ -77,5 +76,59 @@ final class ExtensionTest extends GtkTestCase
         self::assertInstanceOf(\Gtk4\GObject::class, $w);
         self::assertSame(\Gtk4\GtkWidget::class, get_parent_class($w));
         self::assertSame(\Gtk4\GObject::class, get_parent_class(\Gtk4\GtkWidget::class));
+    }
+
+    /**
+     * CLI only (docs/DESIGN.md). Under another SAPI - the built-in web server, which every PHP
+     * binary has - the module stays inactive and says so, and the server still starts: a module
+     * that fails MINIT ends the whole process.
+     */
+    public function testAnotherSapiLeavesTheModuleInactive(): void
+    {
+        // GTK4_SO (tests/run.sh) or GTK4_DLL (tests/run.cmd) name the module under test.
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        $root = sys_get_temp_dir() . '/php-gtk4-sapi-' . getmypid();
+        @mkdir($root);
+        file_put_contents("$root/index.php", '<?php echo class_exists(Gtk4\Gtk::class) ? "active" : "inactive";');
+        // A file, not a pipe: a read from a pipe blocks on Windows whatever the stream is told. The
+        // warning is logged (to stderr): displayed, it would go to a client there is none of yet.
+        $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-sapi');
+        $server = proc_open(
+            [PHP_BINARY, '-n', '-dextension=' . $so, '-dlog_errors=1', '-S', '127.0.0.1:0', '-t', $root],
+            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            $pipes,
+        );
+        self::assertIsResource($server);
+        $context = stream_context_create(['http' => ['timeout' => 5.0]]);
+        $bodies = [];
+        $deadline = microtime(true) + 20.0;
+        try {
+            // php -S binds a free port itself and names it once it listens
+            do {
+                usleep(50_000);
+                preg_match('~http://127\.0\.0\.1:(\d+)\) started~', (string) file_get_contents($log), $port);
+            } while ($port === [] && proc_get_status($server)['running'] && microtime(true) < $deadline);
+            // twice: the first request's RSHUTDOWN and the second's RINIT run on the inactive module too
+            for ($i = 0; $port !== [] && $i < 2; $i++) {
+                $bodies[] = @file_get_contents("http://127.0.0.1:$port[1]/", false, $context);
+            }
+        } finally {
+            // SIGINT ends php -S through MSHUTDOWN, SIGTERM does not; Windows has no signals
+            proc_terminate($server, PHP_OS_FAMILY === 'Windows' ? 15 : 2);
+            $code = proc_close($server);
+            $out = (string) file_get_contents($log);
+            unlink($log);
+            unlink("$root/index.php");
+            rmdir($root);
+        }
+
+        self::assertSame(['inactive', 'inactive'], $bodies, "the server did not answer:\n$out");
+        self::assertStringContainsString(
+            'php-gtk4 runs only under the CLI (php script.php), not the cli-server SAPI',
+            $out,
+        );
+        if (PHP_OS_FAMILY !== 'Windows') {
+            self::assertSame(0, $code, "the server did not shut down cleanly:\n$out");
+        }
     }
 }

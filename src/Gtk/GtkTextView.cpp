@@ -7,6 +7,7 @@
 #include "core/fundamental.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
 using namespace phpgtk;
@@ -67,6 +68,12 @@ ZEND_METHOD(Gtk4_GtkTextView, add_child_at_anchor) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
   const bool precondition_0 =
@@ -95,6 +102,12 @@ ZEND_METHOD(Gtk4_GtkTextView, add_overlay) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(xpos, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(ypos, 3)) RETURN_THROWS();
   gtk_text_view_add_overlay(self, GTK_WIDGET(child_o), static_cast<int>(xpos),
@@ -289,6 +302,18 @@ ZEND_METHOD(Gtk4_GtkTextView, get_editable) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   RETURN_BOOL(gtk_text_view_get_editable(self));
+}
+
+/**
+ * Gtk4\GtkTextView::get_extra_menu(): ?GMenuModel
+ *
+ * Gets the menu model that gets added to the context menu or `null` if none has been set.
+ */
+ZEND_METHOD(Gtk4_GtkTextView, get_extra_menu) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
+  GMenuModel *phpgtk_ret = gtk_text_view_get_extra_menu(self);
+  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
 
 /**
@@ -659,6 +684,12 @@ ZEND_METHOD(Gtk4_GtkTextView, move_mark_onscreen) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this view's buffer");
+    RETURN_THROWS();
+  }
   RETURN_BOOL(gtk_text_view_move_mark_onscreen(self, GTK_TEXT_MARK(mark_o)));
 }
 
@@ -684,6 +715,12 @@ ZEND_METHOD(Gtk4_GtkTextView, move_overlay) {
        gtk_widget_get_parent(gtk_widget_get_parent(GTK_WIDGET(child_o))) != GTK_WIDGET(self))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
@@ -738,6 +775,12 @@ ZEND_METHOD(Gtk4_GtkTextView, remove) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_text_view_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -777,6 +820,12 @@ ZEND_METHOD(Gtk4_GtkTextView, scroll_mark_onscreen) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this view's buffer");
+    RETURN_THROWS();
+  }
   gtk_text_view_scroll_mark_onscreen(self, GTK_TEXT_MARK(mark_o));
 }
 
@@ -830,6 +879,12 @@ ZEND_METHOD(Gtk4_GtkTextView, scroll_to_mark) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 =
+      gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "is not a mark in this view's buffer");
+    RETURN_THROWS();
+  }
   gtk_text_view_scroll_to_mark(self, GTK_TEXT_MARK(mark_o), within_margin, use_align, xalign,
                                yalign);
 }
@@ -948,6 +1003,12 @@ ZEND_METHOD(Gtk4_GtkTextView, set_gutter) {
   if (widget != nullptr) {
     widget_o = unwrap(widget, GTK_TYPE_WIDGET);
     if (widget_o == nullptr) RETURN_THROWS();
+  }
+  if (widget_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(widget_o))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #2 ($widget) is this %s or one of its ancestors",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
   }
   const bool precondition_0 = win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM;
   if (!precondition_0) {
@@ -1229,19 +1290,6 @@ ZEND_METHOD(Gtk4_GtkTextView, window_to_buffer_coords) {
   }
 }
 
-/**
- * public function get_extra_menu(): ?GMenuModel
- * Gets the menu model added to the context menu, or `null` if none has been set. (GTK's
- * documentation says "or NULL" but the 4.14 GIR annotation misses the nullable; declared
- * here so the type stays true.)
- */
-ZEND_METHOD(Gtk4_GtkTextView, get_extra_menu) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
-  GMenuModel *phpgtk_ret = gtk_text_view_get_extra_menu(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
-}
-
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
 namespace {
 
@@ -1316,6 +1364,7 @@ GtkTextBuffer *vfunc_thunk_create_buffer(GtkTextView *self) {
   GtkTextBuffer *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
       GObject *o = unwrap(&ret, GTK_TYPE_TEXT_BUFFER);
       result = o != nullptr ? GTK_TEXT_BUFFER(o) : nullptr;
@@ -1421,6 +1470,7 @@ gboolean vfunc_thunk_extend_selection(GtkTextView *self, GtkTextExtendSelection 
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -1602,6 +1652,7 @@ void vfunc_thunk_snapshot_layer(GtkTextView *self, GtkTextViewLayer layer, GtkSn
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
+  const SnapshotLoan snapshot_loan(G_OBJECT(snapshot));
   std::array<zval, 2> args{};
   zval *argv = args.data();
   ZVAL_LONG(&argv[0], static_cast<zend_long>(layer));
@@ -1989,6 +2040,8 @@ ZEND_METHOD(Gtk4_GtkTextView, vfunc_snapshot_layer) {
   if (!phpgtk::check_enum_member(GTK_TYPE_TEXT_VIEW_LAYER, layer, 1)) RETURN_THROWS();
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
   if (snapshot_o == nullptr) RETURN_THROWS();
+  if (!snapshot_arg_usable(snapshot_o, 2)) RETURN_THROWS();
+  const SnapshotLoan snapshot_loan(snapshot_o);
   if (klass->snapshot_layer == nullptr) {
     return;
   }

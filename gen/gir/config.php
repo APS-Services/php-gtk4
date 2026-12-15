@@ -115,6 +115,42 @@ const VFUNC_NOTES = [
     'Gio.MenuModel.get_item_attribute_value' => MENU_MODEL_SLOT_NOTE,
 ];
 
+/** Where the web view settings below are explained together (SECURITY.md). */
+const WEB_SECURITY_SEE = 'See "Loading untrusted content in a web view" in php-gtk4\'s SECURITY.md.';
+
+/**
+ * Warnings appended to a generated method's docblock, so an IDE shows them where the call is
+ * written: "Ns.Type.method" -> the sentence. For calls that switch off a protection GIR's one-line
+ * summary does not mention. A method written in gen/overrides carries its warning in its own
+ * docblock instead.
+ */
+const METHOD_NOTES = [
+    'WebKit.Settings.set_disable_web_security' => 'Security: `true` turns off the same-origin policy, '
+        . 'so every page can read and script every other origin. For debugging only. ' . WEB_SECURITY_SEE,
+    'WebKit.Settings.set_allow_universal_access_from_file_urls' => 'Security: `true` lets a page loaded '
+        . 'from a `file://` URL read content from any origin. ' . WEB_SECURITY_SEE,
+    'WebKit.Settings.set_allow_file_access_from_file_urls' => 'Security: `true` lets a page loaded from a '
+        . '`file://` URL read other local files. ' . WEB_SECURITY_SEE,
+    'WebKit.Settings.set_enable_developer_extras' => 'Security: `true` gives whoever uses the application '
+        . 'the Web Inspector, which runs script in any loaded page and reads its cookies and storage. '
+        . 'For development only. ' . WEB_SECURITY_SEE,
+    'WebKit.NetworkSession.set_tls_errors_policy' => 'Security: `WebKitTLSErrorsPolicy::Ignore` loads '
+        . 'HTTPS pages whose certificate is invalid or forged, which leaves TLS without its point. Keep '
+        . '`Fail`, the default. ' . WEB_SECURITY_SEE,
+    'WebKit.NetworkSession.allow_tls_certificate_for_host' => 'Security: trusts $certificate for $host '
+        . 'whatever is wrong with it; pass only one the user accepted for that host. ' . WEB_SECURITY_SEE,
+    'WebKit.WebContext.set_automation_allowed' => 'Security: `true` lets a WebDriver automation session '
+        . 'control the web views of this context. For testing only. ' . WEB_SECURITY_SEE,
+    'WebKit.WebContext.add_path_to_sandbox' => 'Security: widens the web process sandbox, so web content '
+        . '(and an exploit in it) reaches $path; writable unless $read_only is `true`. ' . WEB_SECURITY_SEE,
+    'WebKit.Download.set_destination' => 'Security: the path is used as given; a file name taken from '
+        . 'the server (the `decide-destination` signal\'s suggestion) is untrusted input. ' . WEB_SECURITY_SEE,
+    'WebKit.Download.set_allow_overwrite' => 'Security: `true` lets the download replace an existing '
+        . 'file at its destination. ' . WEB_SECURITY_SEE,
+    'WebKit.UserContentManager.add_script' => 'Security: the script runs with the full rights of every '
+        . 'page it is injected into; never build its source from untrusted data. ' . WEB_SECURITY_SEE,
+];
+
 
 /**
  * Thunks returning a GVariant convert the PHP value against the type the object declares for
@@ -151,6 +187,8 @@ const NULLABLE_RETURNS = [
     'gtk_print_dialog_get_print_settings' => 'NULL until set_print_settings()',
     'gtk_print_operation_get_default_page_setup' => 'NULL until set_default_page_setup()',
     'gtk_print_operation_get_print_settings' => 'NULL until set_print_settings()',
+    // GTK's documentation says "or NULL"; GIR (4.14 to 4.18 at least) misses the nullable
+    'gtk_text_view_get_extra_menu' => 'NULL until set_extra_menu()',
     // priv->widget is NULL until gtk_event_controller_set_widget(); a controller that has not
     // been handed to gtk_widget_add_controller() yet answers NULL, and PHP can hold one.
     'gtk_event_controller_get_widget' => 'NULL until the controller is added to a widget',
@@ -268,10 +306,11 @@ const RETURNS_HOLD_SELF = [
  * back, read in its dispose: the result outliving its owner ended the process when PHP dropped
  * it. The handle also gives up its toggle reference (object_borrow_from_owner(), core/object.h),
  * which would close a cycle through C that nothing collects before request shutdown. Final
- * classes only. WebKitNetworkSession::get_cookie_manager() is an override and does the same.
+ * classes only.
  */
 const RETURNS_OWNED_BY_SELF = [
     'webkit_web_view_get_find_controller' => 'the find controller\'s dispose reads its web view',
+    'webkit_network_session_get_cookie_manager' => 'the cookie manager\'s dispose reads its session',
 ];
 
 /**
@@ -304,68 +343,100 @@ const CHILD_PARAMS = [
 ];
 
 /**
- * String parameters GLib validates with a predicate of its own, as `<C identifier>.<param>` ->
- * [the C predicate over `%s` (the `const char *`), the ValueError's wording]. GLib asserts them
- * with g_return_if_fail() - a CRITICAL and nothing done - so the generator emits the predicate
- * after check_utf8(). Every line retired an entry from tests/robustness-criticals.txt.
+ * Widget parameters of a widget's method that may be `$this` or one of its ancestors, as
+ * `<C identifier>.<param>` -> why. Every other widget parameter of a widget class's method is refused
+ * with a LogicException when it is: most of them put the widget inside `$this` (append(),
+ * set_child(), pack_start(), attach(), a notebook's tab label, ...), and GTK walks the widget tree
+ * without a cycle check - `$box->append($box)` hung, `$window->set_child($window)` ended the
+ * process - and the rest want a child of `$this`, which neither is. So a parameter that only names
+ * a widget somewhere else is listed here, or the generated check refuses a legitimate call.
+ * The property side is narrower: phpgtk::property_places_widget() (src/php_gtk4.h) refuses only
+ * the properties that place the widget.
+ */
+const NOT_PLACED_PARAMS = [
+    'gtk_widget_compute_bounds.target' => 'coordinates relative to any widget, an ancestor typically',
+    'gtk_widget_compute_point.target' => 'coordinates relative to any widget, an ancestor typically',
+    'gtk_widget_compute_transform.target' => 'coordinates relative to any widget, an ancestor typically',
+    'gtk_widget_is_ancestor.ancestor' => 'the question itself',
+    // CHILD_PARAMS keeps the sibling a child of the parent given, where `$this` either already is or is
+    // not yet: so it is never an ancestor, and `$this` itself is GTK's no-op
+    'gtk_widget_insert_after.previous_sibling' => 'a sibling under the parent given, `$this` a no-op',
+    'gtk_widget_insert_before.next_sibling' => 'a sibling under the parent given, `$this` a no-op',
+    'gtk_widget_add_mnemonic_label.label' => 'a label elsewhere that activates the widget',
+    'gtk_widget_remove_mnemonic_label.label' => 'a label elsewhere that activates the widget',
+    'gtk_label_set_mnemonic_widget.widget' => 'the widget it activates, often the button it sits in',
+    'gtk_window_set_focus.focus' => 'the window itself may have the focus',
+    'gtk_window_set_default_widget.default_widget' => 'a widget the window activates',
+    'gtk_popover_set_default_widget.widget' => 'a widget the popover activates',
+    'gtk_window_set_transient_for.parent' => 'another window, which GTK checks itself',
+    'gtk_check_button_set_group.group' => 'a radio group, not a container',
+    'gtk_toggle_button_set_group.group' => 'a radio group, not a container',
+    'gtk_stack_switcher_set_stack.stack' => 'the stack it switches, which may hold the switcher',
+    'gtk_stack_sidebar_set_stack.stack' => 'the stack it switches, which may hold the sidebar',
+    'gtk_search_bar_set_key_capture_widget.widget' => 'the widget whose keys it takes, the window typically',
+    'gtk_search_entry_set_key_capture_widget.widget' => 'the widget whose keys it takes, the window typically',
+    // lookups whose answer for a widget that is not a child is part of their contract
+    'gtk_stack_get_page.child' => 'NULL for a widget that is not a child of the stack',
+    'gtk_notebook_get_page.child' => 'NULL for a widget that is not a page of the notebook',
+    'gtk_notebook_page_num.child' => '-1 for a widget that is not a page of the notebook',
+    'gtk_popover_menu_remove_child.child' => 'FALSE for a widget the menu does not hold',
+    'gtk_popover_menu_bar_remove_child.child' => 'FALSE for a widget the menu bar does not hold',
+];
+
+/**
+ * Widget methods that put `$this` inside the widget in a parameter, C identifier -> that
+ * parameter: refused when it is `$this` or one of its descendants (NOT_PLACED_PARAMS' check the
+ * other way round).
+ */
+const SELF_PLACED_UNDER = [
+    'gtk_widget_set_parent' => 'parent',
+    'gtk_widget_insert_after' => 'parent',
+    'gtk_widget_insert_before' => 'parent',
+];
+
+/**
+ * Predicates several string parameters share, each [the C predicate over `%s` (the `const char *`),
+ * the ValueError's wording], for PARAM_VALIDATOR_RULES and PARAM_VALIDATORS.
+ */
+const VALIDATE_DETAILED_ACTION = ['phpgtk::is_detailed_action(%s)',
+    'must be a detailed action: name, name::target or name(value)'];
+const VALIDATE_MENU_ATTRIBUTE_NAME = ['phpgtk::valid_menu_attribute_name(%s)',
+    'must be a letter followed by letters, digits and dashes'];
+
+/**
+ * String parameters GLib validates with a predicate of its own, by rule: `<C identifier>.<param>`
+ * glob (fnmatch()) -> predicate, for a parameter that means the same in every function it appears
+ * in. GLib asserts them with g_return_if_fail() - a CRITICAL and nothing done - so the generator
+ * emits the predicate after check_utf8(). PARAM_VALIDATORS holds the one-off parameters and wins
+ * over a rule.
+ */
+const PARAM_VALIDATOR_RULES = [
+    // D-Bus: GLib g_return_if_fail()s on a malformed object path or interface name wherever it
+    // takes one, and on a malformed bus name in a proxy's constructors (the same predicates guard
+    // the hand-written GDBusConnection calls, gen/overrides)
+    'g_dbus_*.object_path' => ['g_variant_is_object_path(%s)', 'must be a D-Bus object path'],
+    'g_dbus_*.interface_name' => ['g_dbus_is_interface_name(%s)', 'must be a D-Bus interface name'],
+    'g_dbus_proxy_new*.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
+    // g_action_parse_detailed_name() refusing it is a g_error() there, the end of the process; the
+    // accel map CRITICALs and GNotification warns on one, and neither keeps it
+    '*.detailed_action' => VALIDATE_DETAILED_ACTION,
+    '*.detailed_action_name' => VALIDATE_DETAILED_ACTION,
+];
+
+/**
+ * String parameters GLib validates with a predicate of its own that no rule covers, as
+ * `<C identifier>.<param>` -> [the C predicate over `%s`, the ValueError's wording] (see
+ * PARAM_VALIDATOR_RULES). Every line retired an entry from tests/robustness-criticals.txt.
  */
 const PARAM_VALIDATORS = [
-    // D-Bus: GLib g_return_if_fail()s on a malformed bus name, object path, interface or member
-    // name (the same predicates guard the hand-written GDBusConnection calls, gen/overrides).
-    'g_dbus_proxy_new.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new_sync.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new_for_bus.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new_for_bus_sync.name' => ['g_dbus_is_name(%s)', 'must be a D-Bus name'],
-    'g_dbus_proxy_new.object_path' => ['g_variant_is_object_path(%s)', 'must be a D-Bus object path'],
-    'g_dbus_proxy_new_sync.object_path' => ['g_variant_is_object_path(%s)', 'must be a D-Bus object path'],
-    'g_dbus_proxy_new_for_bus.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
-    'g_dbus_proxy_new_for_bus_sync.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
-    'g_dbus_proxy_new.interface_name' => ['g_dbus_is_interface_name(%s)', 'must be a D-Bus interface name'],
-    'g_dbus_proxy_new_sync.interface_name' => ['g_dbus_is_interface_name(%s)',
-        'must be a D-Bus interface name'],
-    'g_dbus_proxy_new_for_bus.interface_name' => ['g_dbus_is_interface_name(%s)',
-        'must be a D-Bus interface name'],
-    'g_dbus_proxy_new_for_bus_sync.interface_name' => ['g_dbus_is_interface_name(%s)',
-        'must be a D-Bus interface name'],
-    'g_dbus_connection_export_action_group.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
-    'g_dbus_connection_export_menu_model.object_path' => ['g_variant_is_object_path(%s)',
-        'must be a D-Bus object path'],
     // WebKit: "Path ... must be created before adding it to the sandbox" / an invalid proxy URI
     'webkit_web_context_add_path_to_sandbox.path' => ['g_file_test(%s, G_FILE_TEST_EXISTS)',
         'must be an existing path'],
     'webkit_network_proxy_settings_add_proxy_for_scheme.proxy_uri' => ['g_uri_is_valid(%s, G_URI_FLAGS_NONE, nullptr)',
         'must be a valid URI'],
-    'g_menu_item_get_link.link' => ['phpgtk::valid_menu_attribute_name(%s)',
-        'must be a letter followed by letters, digits and dashes'],
-    'g_menu_item_set_link.link' => ['phpgtk::valid_menu_attribute_name(%s)',
-        'must be a letter followed by letters, digits and dashes'],
-    'g_menu_item_set_attribute_value.attribute' => ['phpgtk::valid_menu_attribute_name(%s)',
-        'must be a letter followed by letters, digits and dashes'],
-    // g_action_parse_detailed_name() refusing it is a g_error() there, the end of the process
-    'gtk_actionable_set_detailed_action_name.detailed_action_name' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_item_new.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_item_set_detailed_action.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_append.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_insert.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_menu_prepend.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    // the accel map CRITICALs and GNotification warns on one, and neither keeps it
-    'g_notification_add_button.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'g_notification_set_default_action.detailed_action' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'gtk_application_get_accels_for_action.detailed_action_name' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
-    'gtk_application_set_accels_for_action.detailed_action_name' => ['phpgtk::is_detailed_action(%s)',
-        'must be a detailed action: name, name::target or name(value)'],
+    'g_menu_item_get_link.link' => VALIDATE_MENU_ATTRIBUTE_NAME,
+    'g_menu_item_set_link.link' => VALIDATE_MENU_ATTRIBUTE_NAME,
+    'g_menu_item_set_attribute_value.attribute' => VALIDATE_MENU_ATTRIBUTE_NAME,
     'gtk_application_get_actions_for_accel.accel' => ['gtk_accelerator_parse(%s, nullptr, nullptr)',
         'must be a valid accelerator string (like <Control>q)'],
     'g_application_set_application_id.application_id' => ['g_application_id_is_valid(%s)',
@@ -382,6 +453,15 @@ const PARAM_VALIDATORS = [
  * in the wrong state for the call (CLAUDE.md's vocabulary).
  */
 const SELF_PRECONDITIONS = [
+    // On a destroyed X11 surface both reach the server with its gone window: GDK's X error handler
+    // then ended the process (SequenceSweepTest, `GdkSurface::request_layout#after-destroy` and
+    // `GdkToplevelObject::lower#after-destroy`). Every other GdkSurface/GdkToplevel method survives it.
+    'gdk_surface_request_layout' => ['gdk_surface_is_destroyed(self) == FALSE', 'the surface is destroyed'],
+    'gdk_toplevel_lower' => ['gdk_surface_is_destroyed(GDK_SURFACE(self)) == FALSE', 'the surface is destroyed'],
+    // GLib asserts that the dbus-daemon it spawns started (SequenceSweepTest, `GTestDBus::up#twice`
+    // on Windows, which has none)
+    'g_test_dbus_up' => ['phpgtk::test_dbus_daemon_found()',
+        'there is no dbus-daemon to start - put one on PATH or name it in G_TEST_DBUS_DAEMON'],
     // the stream has to be closed before its buffer can be taken away from it
     'g_memory_output_stream_steal_as_bytes' => ['g_output_stream_is_closed(G_OUTPUT_STREAM(self)) == TRUE',
         'the stream is still open - close() it before taking its bytes'],
@@ -415,7 +495,55 @@ const SELF_PRECONDITIONS = [
     'webkit_script_dialog_prompt_get_default_text' => [
         'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT',
         'only a prompt() dialog has a default text'],
+    // An ephemeral session keeps no ITP statistics, and WebKit's network process asserts that in
+    // release builds too (WebResourceLoadStatisticsStore::postTask(), RELEASE_ASSERT(!isEphemeral()))
+    // once ITP is enabled: it aborts, and every ephemeral session of the application loses its
+    // cookies and storage with it, with nothing reported to PHP (issue 106).
+    'webkit_network_session_get_itp_summary' => ['webkit_network_session_is_ephemeral(self) == FALSE',
+        'an ephemeral session keeps no ITP statistics'],
+    'webkit_website_data_manager_get_itp_summary' => ['webkit_website_data_manager_is_ephemeral(self) == FALSE',
+        'the data manager of an ephemeral session keeps no ITP statistics'],
 ];
+
+/**
+ * Handles whose GObject is in a state GTK asserts on and cannot be asked about, so the binding
+ * books it itself, as `<Ns>.<Type>` -> hand-written hooks: `self` runs before the C call of every
+ * method of the class (`self` and the method's PHP name; false with an exception pending), `arg`
+ * checks a parameter of the type wherever one is taken (`<name>_o` and its position), and `loan` is
+ * an RAII class held for a parameter of the type: by a vfunc thunk around the PHP call, and by a
+ * method around its C call, which may run PHP (a draw func) while GTK draws into it. An override of
+ * a method of the class calls `self`'s hook itself. GtkSnapshot: a pop()/restore() without its
+ * push_*()/save(), or any call after to_node()/to_paintable(), empties GTK's state stack and GTK
+ * aborts on it (src/Gtk/GtkSnapshotStack.h).
+ */
+const STATEFUL_HANDLES = [
+    'Gtk.Snapshot' => ['self' => 'snapshot_step', 'arg' => 'snapshot_arg_usable', 'loan' => 'SnapshotLoan'],
+    'Gdk.Snapshot' => ['arg' => 'snapshot_arg_usable', 'loan' => 'SnapshotLoan'],
+];
+
+/**
+ * The objects GTK iterates while a sort, filter, create or foreach callback runs - the object the
+ * callback belongs to (a GtkListBox, a GtkCustomSorter) and the list models under it - as
+ * `<Ns>.<Type>`. Every method the class declares that may change it (all but the readers,
+ * ITERATION_READERS) first asks callback_allows_change() (src/core/callback.cpp), a
+ * LogicException while such a callback runs: changing them from inside it ended the process
+ * (a SIGSEGV, GTK's timsort aborting on its own assertion). A property write asks the same in
+ * core/action. A callback a method of the class takes marks `$this` busy while it runs. An
+ * override of a changing method asks itself (the generator fails when it does not) and passes
+ * the object to callback_new() for an iterating callback.
+ */
+const ITERATED_BY_CALLBACKS = [
+    // the callbacks' own objects
+    'Gtk.ListBox', 'Gtk.FlowBox', 'Gtk.Filter', 'Gtk.CustomFilter', 'Gtk.Sorter', 'Gtk.CustomSorter',
+    // the list models they iterate (GListModel::items_changed() is how a PHP model changes)
+    'Gio.ListModel', 'Gio.ListStore', 'Gtk.StringList', 'Gtk.FilterListModel', 'Gtk.SortListModel',
+    'Gtk.TreeListModel', 'Gtk.SingleSelection', 'Gtk.MultiSelection', 'Gtk.NoSelection',
+    // expanding or collapsing a row adds or removes its tree's items
+    'Gtk.TreeListRow',
+];
+
+/** The methods of ITERATED_BY_CALLBACKS that only read: getters, lookups, a filter's or sorter's own question. */
+const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc)(_|$)/';
 
 /**
  * The static factory a generated smoke test builds its subject with instead of `new`, as
@@ -429,11 +557,12 @@ const SMOKE_FACTORIES = [
 
 /**
  * Functions that need GTK's default display without being a constructor of a GtkWidget
- * descendant (which gets the check anyway), `<C identifier>`s: they build widgets, or ask GDK
- * whether to go through a portal, and without a display GTK dereferences a NULL GtkSettings or
- * aborts. The generator starts them with check_display() (src/php_gtk4.h), right after argument
- * parsing. Hand-written ones call it themselves: GtkBuilder::add_from_string() /
- * add_objects_from_string(), GtkPrintOperation::run() (but for an export). Found by calling every
+ * descendant or a method of a GTK dialog object that takes its parent window (both get the check
+ * anyway, emit-class.php), `<C identifier>`s: they build widgets, or ask GDK whether to go through
+ * a portal, and without a display GTK dereferences a NULL GtkSettings or aborts. The generator
+ * starts them with check_display() (src/php_gtk4.h), right after argument parsing. Hand-written
+ * ones call it themselves: GtkBuilder::add_from_string() / add_objects_from_string(),
+ * GtkPrintOperation::run() (but for an export). Found by calling every
  * method of every non-widget class with no display.
  */
 const NEEDS_DISPLAY = [
@@ -444,22 +573,6 @@ const NEEDS_DISPLAY = [
     'gtk_builder_add_from_resource',
     'gtk_builder_add_objects_from_file',
     'gtk_builder_add_objects_from_resource',
-    // the dialogs build their window (or a portal request for one) right away
-    'gtk_alert_dialog_choose',
-    'gtk_alert_dialog_show',
-    'gtk_color_dialog_choose_rgba',
-    'gtk_file_dialog_open',
-    'gtk_file_dialog_open_multiple',
-    'gtk_file_dialog_save',
-    'gtk_file_dialog_select_folder',
-    'gtk_file_dialog_select_multiple_folders',
-    'gtk_font_dialog_choose_face',
-    'gtk_font_dialog_choose_family',
-    'gtk_font_dialog_choose_font',
-    'gtk_font_dialog_choose_font_and_features',
-    'gtk_print_dialog_print',
-    'gtk_print_dialog_print_file',
-    'gtk_print_dialog_setup',
     // gdk_display_should_use_portal() asserts a display
     'gtk_uri_launcher_launch',
     'gdk_content_formats_union_serialize_gtypes',
@@ -475,19 +588,37 @@ const NEEDS_DISPLAY = [
 ];
 
 /**
+ * The ARG_PRECONDITIONS entry of a wrapping list model's set_model(): its own source, directly or
+ * through the models it wraps, is a cycle GTK follows without a check - it hung
+ * (SequenceSweepTest, `<class>::set_model#self`). The `model` property write is refused the same
+ * way (core/action, property_write_allowed()).
+ */
+const MODEL_WITHOUT_CYCLE = [[1, 'model_o == nullptr || !phpgtk::model_reaches(model_o, G_OBJECT(self))',
+    'must not be this model or a model built on it']];
+
+/**
  * Preconditions over the *arguments* GLib asserts with g_return_if_fail() after the type check -
  * a position past the end, a minimum above the maximum, a name nothing answers to - as
- * `<C identifier>` -> a list of [argument number, the C predicate that has to hold, the
- * ValueError's wording]. The predicate sees every parsed parameter by its name (a `zend_long`,
- * a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`) and `self`.
- * Every line retired an entry from tests/robustness-criticals.txt; GTK's own assertion, which the
- * pin report (GTK4_PIN_REPORT) prints, is what each predicate mirrors.
+ * `<C identifier>` (or `klass-><slot>` for the native `vfunc_<slot>()` of a class-struct slot, which
+ * every class struct with that slot gets, or `<Ns>.<Type>.vfunc_<slot>` for one class's alone, which
+ * wins: GtkTextBuffer and GtkEntryBuffer both have an `insert_text` slot) -> a list of [argument
+ * number, the C predicate that has to hold, the ValueError's wording]. The predicate sees every parsed parameter by its name (a
+ * `zend_long`, a `double`, a `zend_string *` - use ZSTR_VAL(), an unwrapped object as `<name>_o`)
+ * and `self`, in a native vfunc also `klass` (the native class struct). Most lines retired an entry
+ * from tests/robustness-criticals.txt and mirror GTK's own assertion, which the pin report
+ * (GTK4_PIN_REPORT) prints; the rest guard what GLib does not check at all and say so.
  */
 const ARG_PRECONDITIONS = [
     // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
     // parent is a CRITICAL and sets nothing.
-    'gtk_accessible_set_accessible_parent' => [[2, 'next_sibling_o == nullptr || parent_o != nullptr',
-        'must be null when argument #1 ($parent) is null']],
+    // An accessible parent that is the object itself hung GTK, which walks the parents without a
+    // cycle check (SequenceSweepTest, `GtkStackPage::set_accessible_parent#self`); one of its
+    // accessible descendants closes the same cycle a step later.
+    'gtk_accessible_set_accessible_parent' => [
+        [1, 'parent_o == nullptr || !phpgtk::accessible_reaches(GTK_ACCESSIBLE(parent_o), self)',
+            'must not be this object or one of its accessible descendants'],
+        [2, 'next_sibling_o == nullptr || parent_o != nullptr', 'must be null when argument #1 ($parent) is null'],
+    ],
     // gtk_named_action_constructed() asserts a non-empty name with g_assert(): a Gtk-ERROR that
     // ends the process, not a CRITICAL.
     'gtk_named_action_new' => [[1, 'ZSTR_LEN(name) > 0', 'must not be empty']],
@@ -620,22 +751,70 @@ const ARG_PRECONDITIONS = [
         [1, 'src_x + width <= gdk_pixbuf_get_width(self)', 'plus the width must not pass the right edge'],
         [2, 'src_y + height <= gdk_pixbuf_get_height(self)', 'plus the height must not pass the bottom edge'],
     ],
-    // GtkUnit::None is "no unit" for GTK's converters: a g_warning("Unsupported unit") and 0
-    'gtk_page_setup_set_top_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_page_setup_set_bottom_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_page_setup_set_left_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_page_setup_set_right_margin' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_get_length' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_set_length' => [[3, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_set_paper_height' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_print_settings_set_paper_width' => [[2, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
-    'gtk_paper_size_new_custom' => [[5, 'unit_v != GTK_UNIT_NONE', 'must not be GtkUnit::None']],
     'g_list_store_insert' => [[1, 'position <= g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must not be past the end of the store']],
     'g_list_store_remove' => [[1, 'position < g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must be the position of an item']],
-    'g_menu_remove' => [[1, 'position >= 0 && position < g_menu_model_get_n_items(G_MENU_MODEL(self))',
-        'must be the position of an item']],
+    // GMenu's own count: a PHP override of get_n_items() may claim more (GLib's CRITICAL then).
+    'g_menu_remove' => [[1, 'position >= 0 && position < G_MENU_MODEL_CLASS(subtype_native_class(G_OBJECT(self)))'
+        . '->get_n_items(G_MENU_MODEL(self))', 'must be the position of an item']],
+    // A menu that contains itself, directly or through other menus: a GtkPopoverMenu showing it
+    // recursed until SIGSEGV, or aborted in GTK's menu tracker. menu_reaches() and item_reaches()
+    // (gen/overrides/Gio.Menu.cpp) walk the links, the ones a PHP subclass' get_item_link()
+    // answers included. A GMenuItem is copied into the menu, so the insertion is where a loop
+    // closes (an override that answers with its own menu needs no insertion: not caught here).
+    'g_menu_append_submenu' => [[2, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_prepend_submenu' => [[2, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_insert_submenu' => [[3, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_append_section' => [[2, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_prepend_section' => [[2, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_insert_section' => [[3, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu or contain it']],
+    'g_menu_append_item' => [[1, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it']],
+    'g_menu_prepend_item' => [[1, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it']],
+    'g_menu_insert_item' => [[2, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it']],
+    // items-changed has to describe the model as it is now: a GtkListView or a menu tracker trusts
+    // the counts, and a range the model does not have was a SIGSEGV or an abort there. Only native
+    // models have the method (a PHP class implementing GListModel emits the signal, which
+    // items_change_fits() in core/gsignal checks the same way), and a native model announces its
+    // own changes: a script can only re-announce an unchanged range.
+    'g_list_model_items_changed' => [
+        [1, 'position <= g_list_model_get_n_items(self)', 'must not be past the end of the model (get_n_items())'],
+        [3, 'position + added <= g_list_model_get_n_items(self)',
+            'plus $position must not pass the end of the model (get_n_items())'],
+        [2, 'removed == added',
+            'must equal $added: this model announces its own changes, only an unchanged range can be re-announced'],
+    ],
+    // Its counts are gint, so check_range() lets a negative one through: each is refused here. A PHP
+    // subclass of GMenu that answers get_n_items() itself (vfunc_get_n_items()) announces its own
+    // changes like a model PHP implements; if that answer threw, the call is refused and throws
+    // that exception.
+    'g_menu_model_items_changed' => [
+        [1, 'position >= 0 && position <= g_menu_model_get_n_items(self) && EG(exception) == nullptr',
+            'must be a position in the menu, from 0 to get_n_items()'],
+        [3, 'added >= 0 && position + added <= g_menu_model_get_n_items(self) && EG(exception) == nullptr',
+            'must not be negative, and $position plus it must not pass the end of the menu (get_n_items())'],
+        [2, 'removed >= 0', 'must not be negative'],
+        [2, 'removed == added || phpgtk::php_counts_menu(G_OBJECT(self))',
+            'must equal $added: this menu announces its own changes, only an unchanged range can be re-announced'],
+    ],
+    // The native query slots below a PHP subclass of GMenu (parent::vfunc_get_item_link() from an
+    // override) index GMenu's item array without a bound: asking for an item GMenu does not store
+    // (an override of get_n_items() may claim more) reads past it - a SIGSEGV, or the abort of
+    // g_menu_model_real_*'s g_assert_not_reached(). Keyed by the native method's slot, which only
+    // GMenuModelClass has.
+    'klass->get_item_link' => [[1, 'item_index >= 0 && item_index < klass->get_n_items(self)',
+        'must be the position of an item the menu stores (parent::vfunc_get_n_items())']],
+    'klass->get_item_attribute_value' => [[1, 'item_index >= 0 && item_index < klass->get_n_items(self)',
+        'must be the position of an item the menu stores (parent::vfunc_get_n_items())']],
     'g_cancellable_disconnect' => [[1, 'handler_id == 0 || g_signal_handler_is_connected(G_OBJECT(self), '
         . 'static_cast<gulong>(handler_id))', 'is not a connected handler id']],
     'g_application_bind_busy_property' => [[2, 'phpgtk::has_boolean_property(object_o, ZSTR_VAL(property))',
@@ -654,6 +833,12 @@ const ARG_PRECONDITIONS = [
     'gtk_list_view_scroll_to' => [[1, 'gtk_list_view_get_model(self) != nullptr && '
         . 'pos < g_list_model_get_n_items(G_LIST_MODEL(gtk_list_view_get_model(self)))',
         'must be the position of an item']],
+    // A wrapping list model as its own source, directly or through the models it wraps.
+    'gtk_filter_list_model_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_sort_list_model_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_single_selection_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_multi_selection_set_model' => MODEL_WITHOUT_CYCLE,
+    'gtk_no_selection_set_model' => MODEL_WITHOUT_CYCLE,
     'gtk_string_list_remove' => [[1, 'position < g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must be the position of a string']],
     'gtk_string_list_splice' => [[2, 'position + n_removals <= g_list_model_get_n_items(G_LIST_MODEL(self))',
@@ -683,6 +868,23 @@ const ARG_PRECONDITIONS = [
     // finds an anchor's.
     'gtk_text_buffer_get_iter_at_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
         'is not a mark in this buffer']],
+    // GTK checks neither a moved nor a deleted mark's buffer: it unlinks the mark from this
+    // buffer's tree while the other one still counts it, and freeing that one ends the process
+    // (gtktextbtree.c: `g_hash_table_size (tree->mark_table) == 0`). The view's two scroll calls
+    // only CRITICAL on it; move_mark_onscreen() moves it like move_mark().
+    'gtk_text_buffer_delete_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
+        'is not a mark in this buffer']],
+    'gtk_text_buffer_move_mark' => [[1, 'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self',
+        'is not a mark in this buffer']],
+    'gtk_text_view_move_mark_onscreen' => [[1,
+        'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self)',
+        'is not a mark in this view\'s buffer']],
+    'gtk_text_view_scroll_mark_onscreen' => [[1,
+        'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self)',
+        'is not a mark in this view\'s buffer']],
+    'gtk_text_view_scroll_to_mark' => [[1,
+        'gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == gtk_text_view_get_buffer(self)',
+        'is not a mark in this view\'s buffer']],
     'gtk_text_buffer_get_iter_at_child_anchor' => [[1, 'anchor_in_buffer(GTK_TEXT_CHILD_ANCHOR(anchor_o), self)',
         'is not an anchor in this buffer']],
     'gtk_text_view_add_child_at_anchor' => [[2,
@@ -692,6 +894,11 @@ const ARG_PRECONDITIONS = [
         'is not the name of a mark in this buffer']],
     'gtk_text_view_set_gutter' => [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',
         'must be one of the four border windows (Left, Right, Top, Bottom)']],
+    // gtk_entry_buffer_insert_text() clamps the position to the length; the native slot inserted
+    // at a position past the end of its text (SIGSEGV)
+    'Gtk.EntryBuffer.vfunc_insert_text' => [[1,
+        'klass->get_length != nullptr && position <= klass->get_length(self)',
+        'must be a position in the text, from 0 to its length']],
 ];
 
 /**
@@ -798,6 +1005,86 @@ const PARAM_DOMAINS = [
     'gtk_spin_button_set_alignment.xalign' => [0.0, 1.0],
     'gtk_text_set_alignment.xalign' => [0.0, 1.0],
 
+];
+
+/**
+ * Signals `emit()` refuses, or whose arguments it checks, before GTK sees them: their class
+ * handlers crash, abort or complain when a script emits them as it likes (RobustnessTest's signal
+ * sweep found them). `<owner GType>::<signal>` -> a list of rules, where the owner is the type that
+ * defines the signal (a subclass's signal of the same name is not caught). The generator writes
+ * them to src/gen_emit_guards.h, which src/core/gsignal.cpp runs; each rule is one of
+ *
+ * - `['run-by', 'GTK'|'WebKit', <what runs it>]`: never emitted by hand - GTK emits it itself while
+ *   it changes the state the handler then asserts, which the methods named do. A LogicException
+ *   "<owner>::<signal> is run by GTK (<what runs it>), not emitted", also from `activate()`.
+ * - `['needs', <C predicate over `obj`>, <wording>]`: the state the handler needs the widget in.
+ *   A LogicException "<owner>::<signal> needs the widget <wording>", also from `activate()`.
+ * - `[<emit()'s argument number> | list of them, <C predicate over `obj` and `arg`>, <wording>]`:
+ *   an argument the handler trusts its emitter with, where GTK's own emitters only ever pass what
+ *   fits. `arg` is the converted `const GValue *` (#2 is the signal's first parameter); a ValueError
+ *   numbered as emit()'s argument, `%s` in the wording is the instance's class. A signal's argument
+ *   rules run in argument order, a rule with several numbers once per argument.
+ */
+const EMIT_ITER_CURRENT = ['g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr',
+    'must be an iterator made since the buffer\'s last change (a change makes every iterator stale)'];
+const EMIT_ITER_OF_BUFFER = ['text_iter_buffer(arg) == GTK_TEXT_BUFFER(obj)',
+    'must be an iterator of this GtkTextBuffer'];
+const EMIT_REALIZED = ['needs', 'gtk_widget_get_realized(GTK_WIDGET(obj)) != FALSE', 'realized (in a shown window)'];
+const EMIT_TRACKED_SEQUENCE = [2,
+    'gtk_gesture_handles_sequence(GTK_GESTURE(obj), static_cast<GdkEventSequence *>(g_value_get_boxed(arg))) != FALSE',
+    'must be a sequence this %s tracks (only input starts one)'];
+const EMIT_GUARDS = [
+    // map on an unrealized widget and unrealize on a mapped one aborted; unrealize on a window,
+    // show on a popover, window-added or startup on an application never started crashed
+    'GtkWidget::realize' => [['run-by', 'GTK', 'realize()']],
+    'GtkWidget::unrealize' => [['run-by', 'GTK', 'unrealize()']],
+    'GtkWidget::map' => [['run-by', 'GTK', 'set_visible() in a shown window']],
+    'GtkWidget::unmap' => [['run-by', 'GTK', 'set_visible() in a shown window']],
+    'GtkWidget::show' => [['run-by', 'GTK', 'set_visible()']],
+    'GtkWidget::hide' => [['run-by', 'GTK', 'set_visible()']],
+    'GtkApplication::window-added' => [['run-by', 'GTK', 'add_window()']],
+    'GtkApplication::window-removed' => [['run-by', 'GTK', 'remove_window()']],
+    'GApplication::startup' => [['run-by', 'GTK', 'register(), run()']],
+    'GApplication::shutdown' => [['run-by', 'GTK', 'run()']],
+    // WebKit's handler ends the chooser and drops its reference to the request: a second
+    // finished, after the page's chooser has gone, unrefs what is no longer an object
+    'WebKitColorChooserRequest::finished' => [['run-by', 'WebKit', 'finish(), cancel()']],
+    // keybinding signals: move-focus forwards to get_root(); GtkPopover passes the window's focus
+    // widget on unchecked; GtkPaned finds no realized panes otherwise (an abort), and the emoji
+    // chooser of GtkText and GtkTextView crashed on an unrealized widget
+    'GtkWidget::move-focus' => [['needs', 'gtk_widget_get_root(GTK_WIDGET(obj)) != nullptr', 'in a window']],
+    'GtkPopover::activate-default' => [['needs',
+        'GTK_IS_WINDOW(gtk_widget_get_root(GTK_WIDGET(obj))) != FALSE'
+        . ' && gtk_window_get_focus(GTK_WINDOW(gtk_widget_get_root(GTK_WIDGET(obj)))) != nullptr',
+        'in a window that has a focused widget']],
+    'GtkPaned::cycle-handle-focus' => [EMIT_REALIZED],
+    'GtkText::insert-emoji' => [EMIT_REALIZED],
+    'GtkTextView::insert-emoji' => [EMIT_REALIZED],
+    // GtkTextBuffer's handlers edit through their iterators: another buffer's was a SIGSEGV
+    // (delete-range edited that buffer), a stale one a GTK warning
+    'GtkTextBuffer::insert-text' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::insert-paintable' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::insert-child-anchor' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::delete-range' => [[[2, 3], ...EMIT_ITER_CURRENT], [[2, 3], ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::mark-set' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::apply-tag' => [[[3, 4], ...EMIT_ITER_CURRENT], [[3, 4], ...EMIT_ITER_OF_BUFFER]],
+    'GtkTextBuffer::remove-tag' => [[[3, 4], ...EMIT_ITER_CURRENT], [[3, 4], ...EMIT_ITER_OF_BUFFER]],
+    // switch-page looked the child up and used the miss (SIGSEGV)
+    'GtkNotebook::switch-page' => [[2, 'g_value_get_object(arg) != nullptr'
+        . ' && gtk_notebook_page_num(GTK_NOTEBOOK(obj), GTK_WIDGET(g_value_get_object(arg))) != -1',
+        'must be a page of this GtkNotebook']],
+    // any other step is "code should not be reached", an abort
+    'GtkFlowBox::move-cursor' => [[2, 'g_value_get_enum(arg) == GTK_MOVEMENT_VISUAL_POSITIONS'
+        . ' || g_value_get_enum(arg) == GTK_MOVEMENT_DISPLAY_LINES || g_value_get_enum(arg) == GTK_MOVEMENT_PAGES'
+        . ' || g_value_get_enum(arg) == GTK_MOVEMENT_BUFFER_ENDS',
+        'must be a step GtkFlowBox handles (VISUAL_POSITIONS, DISPLAY_LINES, PAGES or BUFFER_ENDS)']],
+    // GTK emits a gesture's sequence signals only for a sequence it tracks:
+    // GtkGestureLongPress::update read the point of an untracked one uninitialised
+    'GtkGesture::begin' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::update' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::end' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::cancel' => [EMIT_TRACKED_SEQUENCE],
+    'GtkGesture::sequence-state-changed' => [EMIT_TRACKED_SEQUENCE],
 ];
 
 const NS_GIR = 'http://www.gtk.org/introspection/core/1.0';

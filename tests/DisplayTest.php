@@ -11,7 +11,6 @@ use Gtk4\GdkDisplay;
 use Gtk4\GdkMonitor;
 use Gtk4\GdkSurface;
 use Gtk4\GdkTexture;
-use Gtk4\GLib;
 use Gtk4\GObject;
 use Gtk4\GtkIconPaintable;
 use Gtk4\GtkIconTheme;
@@ -83,14 +82,6 @@ final class DisplayTest extends GtkTestCase
         self::assertTrue($clipboard->is_local(), 'this process owns the selection now');
     }
 
-    /** Pump the main context until $done() or the bound is reached (the async pair needs a loop). */
-    private static function pump(callable $done, int $rounds = 500): void
-    {
-        for ($i = 0; $i < $rounds && !$done(); $i++) {
-            GLib::main_context_iteration(false);
-        }
-    }
-
     public function testTextRoundTripsThroughTheClipboardAsynchronously(): void
     {
         $clipboard = $this->window()->get_clipboard();
@@ -100,7 +91,7 @@ final class DisplayTest extends GtkTestCase
         $clipboard->read_text_async(null, function (GdkClipboard $self, GAsyncResult $result) use (&$got): void {
             $got = $self->read_text_finish($result);
         });
-        self::pump(static function () use (&$got): bool {
+        self::pumpUntil(static function () use (&$got): bool {
             return $got !== null;
         });
         self::assertSame('round trip', $got);
@@ -118,7 +109,7 @@ final class DisplayTest extends GtkTestCase
         $clipboard->read_texture_async(null, function (GdkClipboard $self, GAsyncResult $result) use (&$got): void {
             $got = $self->read_texture_finish($result);
         });
-        self::pump(static function () use (&$got): bool {
+        self::pumpUntil(static function () use (&$got): bool {
             return $got !== null;
         });
         self::assertInstanceOf(GdkTexture::class, $got);
@@ -134,7 +125,7 @@ final class DisplayTest extends GtkTestCase
         $clipboard->read_async(['text/plain;charset=utf-8'], 0, null, function () use (&$done): void {
             $done = true;   // the stream itself is not bound yet; the callback landing is the point
         });
-        self::pump(static function () use (&$done): bool {
+        self::pumpUntil(static function () use (&$done): bool {
             return $done;
         });
         self::assertTrue($done, 'the async callback ran');

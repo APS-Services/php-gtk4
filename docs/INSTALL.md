@@ -305,7 +305,19 @@ PHP Warning:  Gtk: gtk_editable_get_chars: assertion 'end_pos == -1 || end_pos >
 | `off` | dropped ||
 
 GTK returns and carries on after a `CRITICAL`, so the default reports without ending the
-application. `fatal` is for development and CI, where an unguarded boundary should stop the run.
+application. `fatal` is for development and CI, where an unguarded boundary should stop the run: after
+the `Fatal error` the script ends the way `exit()` ends it, inside a signal handler too.
+
+`off` silences GLib's messages only. php-gtk4's own reports, such as an exception a signal handler
+threw that nothing caught (`php-gtk4: uncaught RuntimeException in 'clicked' handler: ...`), are an
+`E_WARNING` in every mode, `off` included, except `stderr`, which prints them there too.
+
+`G_DEBUG=fatal-criticals` (or `fatal-warnings`) in the environment overrides all of this: GLib then
+aborts the process at the first critical (with `fatal-warnings`, the first warning or critical) of any
+library, those GTK raises inside its own
+code included, before the PHP line that caused it can report it. php-gtk4 leaves the variable to work
+as GLib documents it, a developer's request to stop right there (under a debugger, say), and only makes
+sure the message is printed to stderr first. Do not set it for a normal run.
 
 One wrinkle worth knowing: PHP's ini scanner reads `off` (and `no`, `false`, `none`) as the boolean
 false and hands the extension an empty string, which it takes as `off`. Writing

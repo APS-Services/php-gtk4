@@ -108,6 +108,194 @@ ZEND_METHOD(Gtk4_GActionGroup, action_state_changed) {
 }
 
 /**
+ * Gtk4\GActionGroup::change_action_state(string $action_name, mixed $value = null): void
+ *
+ * Request for the state of the named action within $action_group to be changed to $value.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, change_action_state) {
+  zend_string *action_name;
+  zval *value = nullptr;
+  ZEND_PARSE_PARAMETERS_START(1, 2)
+  Z_PARAM_STR(action_name)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_ZVAL(value)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  GVariant *value_v = nullptr;
+  if (value != nullptr && Z_TYPE_P(value) != IS_NULL) {
+    value_v = php_to_variant(value, nullptr);
+    if (value_v == nullptr) RETURN_THROWS();
+    g_variant_ref_sink(value_v);
+  }
+  if (!action_group_is_queryable(self, "change_action_state")) {
+    if (value_v != nullptr) g_variant_unref(value_v);
+    RETURN_THROWS();
+  }
+  g_action_group_change_action_state(self, ZSTR_VAL(action_name), value_v);
+  if (value_v != nullptr) g_variant_unref(value_v);
+}
+
+/**
+ * Gtk4\GActionGroup::get_action_enabled(string $action_name): bool
+ *
+ * Checks if the named action within $action_group is currently enabled.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, get_action_enabled) {
+  zend_string *action_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(action_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  if (!action_group_is_queryable(self, "get_action_enabled")) RETURN_THROWS();
+  RETURN_BOOL(g_action_group_get_action_enabled(self, ZSTR_VAL(action_name)));
+}
+
+/**
+ * Gtk4\GActionGroup::get_action_parameter_type(string $action_name): ?string
+ *
+ * Queries the type of the parameter that must be given when activating the named action within
+ * $action_group.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, get_action_parameter_type) {
+  zend_string *action_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(action_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  if (!action_group_is_queryable(self, "get_action_parameter_type")) RETURN_THROWS();
+  const GVariantType *vt = g_action_group_get_action_parameter_type(self, ZSTR_VAL(action_name));
+  if (vt == nullptr) RETURN_NULL();
+  RETVAL_STRINGL(g_variant_type_peek_string(vt), g_variant_type_get_string_length(vt));
+}
+
+/**
+ * Gtk4\GActionGroup::get_action_state(string $action_name): mixed
+ *
+ * Queries the current state of the named action within $action_group.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, get_action_state) {
+  zend_string *action_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(action_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  if (!action_group_is_queryable(self, "get_action_state")) RETURN_THROWS();
+  GVariant *phpgtk_ret = g_action_group_get_action_state(self, ZSTR_VAL(action_name));
+  if (phpgtk_ret == nullptr) RETURN_NULL();
+  variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
+}
+
+/**
+ * Gtk4\GActionGroup::get_action_state_hint(string $action_name): mixed
+ *
+ * Requests a hint about the valid range of values for the state of the named action within
+ * $action_group.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, get_action_state_hint) {
+  zend_string *action_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(action_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  if (!action_group_is_queryable(self, "get_action_state_hint")) RETURN_THROWS();
+  GVariant *phpgtk_ret = g_action_group_get_action_state_hint(self, ZSTR_VAL(action_name));
+  if (phpgtk_ret == nullptr) RETURN_NULL();
+  variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
+}
+
+/**
+ * Gtk4\GActionGroup::get_action_state_type(string $action_name): ?string
+ *
+ * Queries the type of the state of the named action within $action_group.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, get_action_state_type) {
+  zend_string *action_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(action_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  if (!action_group_is_queryable(self, "get_action_state_type")) RETURN_THROWS();
+  const GVariantType *vt = g_action_group_get_action_state_type(self, ZSTR_VAL(action_name));
+  if (vt == nullptr) RETURN_NULL();
+  RETVAL_STRINGL(g_variant_type_peek_string(vt), g_variant_type_get_string_length(vt));
+}
+
+/**
+ * Gtk4\GActionGroup::has_action(string $action_name): bool
+ *
+ * Checks if the named action exists within $action_group.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before
+ * that GLib CRITICALs and answers a default that reads like "no such action" rather than
+ * "ask me later", so this refuses with a `LogicException` instead. Every other action
+ * group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, has_action) {
+  zend_string *action_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(action_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
+  if (!action_group_is_queryable(self, "has_action")) RETURN_THROWS();
+  RETURN_BOOL(g_action_group_has_action(self, ZSTR_VAL(action_name)));
+}
+
+/**
+ * Gtk4\GActionGroup::list_actions(): array
+ *
+ * The names of the actions in this group.
+ *
+ * A GApplication only has its actions once it is registered (from `startup` on); before that
+ * GLib CRITICALs and answers an empty list, which reads like "no actions" rather than "ask me
+ * later". Every other action group answers at any time.
+ */
+ZEND_METHOD(Gtk4_GActionGroup, list_actions) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
+  if (!action_group_is_queryable(self, "list_actions")) RETURN_THROWS();
+  strv_to_php(g_action_group_list_actions(self), Transfer::Full, return_value);
+}
+
+/**
  * public function activate_action(string $action_name, mixed $parameter = null): void
  * Activate an action by name. $parameter is converted to the action's declared parameter type
  * (ValueError when the action is unknown or a required parameter is missing, TypeError when the
@@ -147,185 +335,6 @@ ZEND_METHOD(Gtk4_GActionGroup, activate_action) {
   g_action_group_activate_action(group, ZSTR_VAL(name), v);
   if (v != nullptr) g_variant_unref(v);
   if (EG(exception) != nullptr) RETURN_THROWS();
-}
-
-/**
- * public function change_action_state(string $action_name, mixed $value = null): void
- * Request for the state of the named action within $action_group to be changed to $value.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, change_action_state) {
-  zend_string *action_name;
-  zval *value = nullptr;
-  ZEND_PARSE_PARAMETERS_START(1, 2)
-  Z_PARAM_STR(action_name)
-  Z_PARAM_OPTIONAL
-  Z_PARAM_ZVAL(value)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "change_action_state")) RETURN_THROWS();
-  GVariant *value_v = nullptr;
-  if (value != nullptr && Z_TYPE_P(value) != IS_NULL) {
-    value_v = php_to_variant(value, nullptr);
-    if (value_v == nullptr) RETURN_THROWS();
-    g_variant_ref_sink(value_v);
-  }
-  g_action_group_change_action_state(self, ZSTR_VAL(action_name), value_v);
-  if (value_v != nullptr) g_variant_unref(value_v);
-}
-
-/**
- * public function get_action_enabled(string $action_name): bool
- * Checks if the named action within $action_group is currently enabled.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, get_action_enabled) {
-  zend_string *action_name;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(action_name)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "get_action_enabled")) RETURN_THROWS();
-  RETURN_BOOL(g_action_group_get_action_enabled(self, ZSTR_VAL(action_name)));
-}
-
-/**
- * public function get_action_parameter_type(string $action_name): ?string
- * Queries the type of the parameter that must be given when activating the named action within
- * $action_group.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, get_action_parameter_type) {
-  zend_string *action_name;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(action_name)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "get_action_parameter_type")) RETURN_THROWS();
-  const GVariantType *vt = g_action_group_get_action_parameter_type(self, ZSTR_VAL(action_name));
-  if (vt == nullptr) RETURN_NULL();
-  RETVAL_STRINGL(g_variant_type_peek_string(vt), g_variant_type_get_string_length(vt));
-}
-
-/**
- * public function get_action_state(string $action_name): mixed
- * Queries the current state of the named action within $action_group.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, get_action_state) {
-  zend_string *action_name;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(action_name)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "get_action_state")) RETURN_THROWS();
-  GVariant *phpgtk_ret = g_action_group_get_action_state(self, ZSTR_VAL(action_name));
-  if (phpgtk_ret == nullptr) RETURN_NULL();
-  variant_to_php(phpgtk_ret, return_value);
-  g_variant_unref(phpgtk_ret);
-}
-
-/**
- * public function get_action_state_hint(string $action_name): mixed
- * Requests a hint about the valid range of values for the state of the named action within
- * $action_group.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, get_action_state_hint) {
-  zend_string *action_name;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(action_name)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "get_action_state_hint")) RETURN_THROWS();
-  GVariant *phpgtk_ret = g_action_group_get_action_state_hint(self, ZSTR_VAL(action_name));
-  if (phpgtk_ret == nullptr) RETURN_NULL();
-  variant_to_php(phpgtk_ret, return_value);
-  g_variant_unref(phpgtk_ret);
-}
-
-/**
- * public function get_action_state_type(string $action_name): ?string
- * Queries the type of the state of the named action within $action_group.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, get_action_state_type) {
-  zend_string *action_name;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(action_name)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "get_action_state_type")) RETURN_THROWS();
-  const GVariantType *vt = g_action_group_get_action_state_type(self, ZSTR_VAL(action_name));
-  if (vt == nullptr) RETURN_NULL();
-  RETVAL_STRINGL(g_variant_type_peek_string(vt), g_variant_type_get_string_length(vt));
-}
-
-/**
- * public function has_action(string $action_name): bool
- * Checks if the named action exists within $action_group.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before
- * that GLib CRITICALs and answers a default that reads like "no such action" rather than
- * "ask me later", so this refuses with a `LogicException` instead. Every other action
- * group answers at any time.
- */
-ZEND_METHOD(Gtk4_GActionGroup, has_action) {
-  zend_string *action_name;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(action_name)
-  ZEND_PARSE_PARAMETERS_END();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!phpgtk::check_utf8(action_name, 1)) RETURN_THROWS();
-  if (!action_group_is_queryable(self, "has_action")) RETURN_THROWS();
-  RETURN_BOOL(g_action_group_has_action(self, ZSTR_VAL(action_name)));
-}
-
-/**
- * public function list_actions(): array
- * The names of the actions in this group.
- *
- * A GApplication only has its actions once it is registered (from `startup` on); before that
- * GLib CRITICALs and answers an empty list, which reads like "no actions" rather than "ask me
- * later". Every other action group answers at any time.
- *
- * @return list<string>
- */
-ZEND_METHOD(Gtk4_GActionGroup, list_actions) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GActionGroup *self = PHPGTK_SELF(GActionGroup, G_TYPE_ACTION_GROUP);
-  if (!action_group_is_queryable(self, "list_actions")) RETURN_THROWS();
-  strv_to_php(g_action_group_list_actions(self), Transfer::Full, return_value);
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
@@ -588,6 +597,7 @@ gboolean vfunc_thunk_get_action_enabled(GActionGroup *self, const gchar *action_
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -629,7 +639,8 @@ const GVariantType *vfunc_thunk_get_action_parameter_type(GActionGroup *self,
   const GVariantType *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    if (Z_TYPE(ret) == IS_STRING) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
+    if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_variant_type(G_OBJECT(self), "GActionGroup::get_action_parameter_type",
                                          "get_action_parameter_type", Z_STRVAL(ret));
     }
@@ -673,6 +684,7 @@ GVariant *vfunc_thunk_get_action_state(GActionGroup *self, const gchar *action_n
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(
           &ret, g_action_group_get_action_state_type(G_ACTION_GROUP(self), action_name));
@@ -717,6 +729,7 @@ GVariant *vfunc_thunk_get_action_state_hint(GActionGroup *self, const gchar *act
   GVariant *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
       result = php_to_variant(&ret, nullptr);
       if (result != nullptr) g_variant_ref_sink(result);  // transfer full
@@ -762,7 +775,8 @@ const GVariantType *vfunc_thunk_get_action_state_type(GActionGroup *self,
   const GVariantType *result = nullptr;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
-    if (Z_TYPE(ret) == IS_STRING) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
+    if (Z_TYPE(ret) == IS_STRING && phpgtk::check_utf8(Z_STR(ret), 0)) {
       result = subtype_keep_variant_type(G_OBJECT(self), "GActionGroup::get_action_state_type",
                                          "get_action_state_type", Z_STRVAL(ret));
     }
@@ -806,6 +820,7 @@ gboolean vfunc_thunk_has_action(GActionGroup *self, const gchar *action_name) {
   gboolean result = FALSE;
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -839,6 +854,7 @@ gchar **vfunc_thunk_list_actions(GActionGroup *self) {
   char **result = g_new0(char *, 1);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
+    if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     char **list = Z_TYPE(ret) == IS_ARRAY ? strv_from_php(&ret) : nullptr;
     if (list != nullptr) {
       g_free(static_cast<void *>(result));
