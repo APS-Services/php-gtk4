@@ -72,6 +72,8 @@ jobs:
           echo "$LLVM_KEY_SHA256  /tmp/apt.llvm.org.asc" | sha256sum -c -
           sudo install -m 644 /tmp/apt.llvm.org.asc /usr/share/keyrings/apt.llvm.org.asc
           echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main" | sudo tee /etc/apt/sources.list.d/llvm-20.list
+          # The image lists Microsoft's repository, which nothing here installs from; its 403s failed this step
+          sudo find /etc/apt/sources.list.d -type f -exec grep -q packages.microsoft.com {} ; -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libgtk-4-dev libwebkitgtk-6.0-dev gir1.2-gtk-4.0 clang-tidy-20 clang-format-20
