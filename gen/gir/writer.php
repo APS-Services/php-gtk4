@@ -4,7 +4,7 @@
  * The writer: where generated text lands.
  *
  * Everything the generator produces goes through here, so that two rules hold for every file
- * it owns: a .cpp is clang-formatted the way the cpp-lint stage expects, and a file whose
+ * it owns: a .cpp or .h is clang-formatted the way the cpp-lint stage expects, and a file whose
  * content did not change is not touched at all (mtimes are what `make` reads -
  * GeneratorIdempotenceTest).
  *
@@ -48,7 +48,7 @@ final class Writer
             mkdir(dirname($path), 0o777, true);
         }
         $content = rtrim($text) . "\n";
-        if (str_ends_with($rel, '.cpp')) {
+        if (str_ends_with($rel, '.cpp') || str_ends_with($rel, '.h')) {
             // Same style the cpp-lint stage enforces (.clang-format); the generator is not a
             // formatter. Through a pipe, not `-i`, so an unchanged file is never touched.
             $content = self::clangFormatted($content, $path);
