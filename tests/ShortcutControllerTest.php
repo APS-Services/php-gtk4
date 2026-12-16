@@ -394,11 +394,12 @@ final class ShortcutControllerTest extends GtkTestCase
 
     public function testParseStringRefusesMoreAlternativesThanItCanRecurseInto(): void
     {
-        // GTK parses each '|' one recursion level deeper: a million of them overflowed the stack.
-        $alternatives = str_repeat('a|', 63) . 'a';
+        // GTK parsed each '|' one recursion level deeper (a million of them overflowed the stack), and
+        // GTK 4.24 takes 20 alternatives with a warning and drops the rest.
+        $alternatives = str_repeat('a|', 19) . 'a';
         self::assertSame($alternatives, GtkShortcutTrigger::parse_string($alternatives)?->to_string());
         $this->expectException(\ValueError::class);
-        $this->expectExceptionMessage('Argument #1 ($string) must not hold more than 64 alternatives');
+        $this->expectExceptionMessage('Argument #1 ($string) must not hold more than 20 alternatives');
         GtkShortcutTrigger::parse_string(str_repeat('a|', 1_000_000) . 'a');
     }
 

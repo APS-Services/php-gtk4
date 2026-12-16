@@ -829,7 +829,6 @@ enum GtkAlign: int
  *
  * @property-read ?GtkWindow $active_window
  * @property ?GMenuModel $menubar
- * @property bool $register_session
  * @property-read bool $screensaver_active
  */
 class GtkApplication extends GApplication implements GActionGroup, GActionMap
@@ -1483,7 +1482,7 @@ class GtkBuilder extends GObject
      * $builder.
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -1500,7 +1499,7 @@ class GtkBuilder extends GObject
      * meant `add_from_string($xml, PHP_INT_MAX)` read past the end of the buffer.
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -1514,7 +1513,7 @@ class GtkBuilder extends GObject
      * with the current contents of $builder.
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -1531,7 +1530,7 @@ class GtkBuilder extends GObject
      * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -1734,12 +1733,9 @@ class GtkButton extends GtkWidget implements GtkAccessible, GtkActionable
 /**
  * `GtkCalendar` is a widget that displays a Gregorian calendar, one month at a time.
  *
- * @property int $day
- * @property int $month
  * @property bool $show_day_names
  * @property bool $show_heading
  * @property bool $show_week_numbers
- * @property int $year
  */
 class GtkCalendar extends GtkWidget implements GtkAccessible
 {
@@ -1775,9 +1771,6 @@ class GtkCalendar extends GtkWidget implements GtkAccessible
 
     /** Places a visual marker on a particular day of the current month. */
     public function mark_day(int $day): void {}
-
-    /** Switches to $date's year and month and select its day. */
-    public function select_day(GDateTime $date): void {}
 
     /** Sets the day for the selected date. */
     public function set_day(int $day): void {}
@@ -2613,9 +2606,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
 
     /** Loads the data contained in the resource at $resource_path into the $css_provider. */
     public function load_from_resource(string $resource_path): void {}
-
-    /** Loads a theme from the usual theme paths. */
-    public function load_named(string $name, ?string $variant): void {}
 
     /** Converts the $provider into a string representation in CSS format. */
     public function to_string(): string {}
@@ -3709,9 +3699,6 @@ class GtkEventControllerKey extends GtkEventController
     /** Creates a new event controller that will handle key events. */
     public function __construct() {}
 
-    /** Forwards the current event of this $controller to a $widget. */
-    public function forward(GtkWidget $widget): bool {}
-
     /**
      * The keyboard group of the key event being handled.
      *
@@ -4041,9 +4028,6 @@ class GtkFileFilter extends GtkFilter
 
     /** Adds a rule allowing a shell style glob to a filter. */
     public function add_pattern(string $pattern): void {}
-
-    /** Adds a rule allowing image files in the formats supported by GdkPixbuf. */
-    public function add_pixbuf_formats(): void {}
 
     /** Adds a suffix match rule to a filter. */
     public function add_suffix(string $suffix): void {}
@@ -5475,9 +5459,6 @@ final class GtkIconLookupFlags
 
 /**
  * Contains information found when looking up an icon in `GtkIconTheme`.
- *
- * @property ?string $icon_name
- * @property bool $is_symbolic
  */
 class GtkIconPaintable extends GObject implements GdkPaintable
 {
@@ -5489,12 +5470,6 @@ class GtkIconPaintable extends GObject implements GdkPaintable
 
     /** Gets the `GFile` that was used to load the icon. */
     public function get_file(): ?string {}
-
-    /** Get the icon name being used for this icon. */
-    public function get_icon_name(): ?string {}
-
-    /** Checks if the icon is symbolic or not. */
-    public function is_symbolic(): bool {}
 
     /** @implementation-alias Gtk4\GdkPaintable::compute_concrete_size */
     public function compute_concrete_size(float $specified_width, float $specified_height, float $default_width, float $default_height): array {}
@@ -10223,8 +10198,8 @@ class GtkShortcutTrigger extends GObject
     /**
      * Tries to parse the given string into a trigger.
      *
-     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
-     * deeper, and a long enough string overflowed the stack.
+     * More than 20 alternatives (`a|b|...`) are a ValueError: up to GTK 4.22 GTK parses each `|` one
+     * recursion level deeper, and a long enough string overflowed the stack; GTK 4.24 drops the rest.
      *
      * A string with no key in it (`''`, `'<Control>'`) answers null like any other string that names
      * no trigger: GTK parses it as an accelerator without a key, a trigger that can never fire.

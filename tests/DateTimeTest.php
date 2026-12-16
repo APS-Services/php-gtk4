@@ -96,9 +96,9 @@ final class DateTimeTest extends GtkTestCase
     public function testACalendarAnswersWithADate(): void
     {
         $calendar = new GtkCalendar();
-        $piDay = GDateTime::new_utc(2026, 3, 14, 0, 0, 0.0);
-        self::assertInstanceOf(GDateTime::class, $piDay);
-        $calendar->select_day($piDay);
+        $calendar->set_year(2026);
+        $calendar->set_month(2);   // 0-based: March
+        $calendar->set_day(14);
 
         $date = $calendar->get_date();
         self::assertSame(2026, $date->get_year());

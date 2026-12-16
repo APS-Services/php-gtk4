@@ -21,11 +21,4 @@ final class GtkApplicationSmokeTest extends GtkTestCase
     {
         self::assertInstanceOf(GtkApplication::class, $this->subject());
     }
-
-    public function testPropertyRoundTrips(): void
-    {
-        $o = $this->subject();
-        $o->register_session = true;
-        self::assertTrue($o->register_session);
-    }
 }

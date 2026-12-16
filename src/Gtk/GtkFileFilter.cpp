@@ -58,17 +58,6 @@ ZEND_METHOD(Gtk4_GtkFileFilter, add_pattern) {
 }
 
 /**
- * Gtk4\GtkFileFilter::add_pixbuf_formats(): void
- *
- * Adds a rule allowing image files in the formats supported by GdkPixbuf.
- */
-ZEND_METHOD(Gtk4_GtkFileFilter, add_pixbuf_formats) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkFileFilter *self = PHPGTK_SELF(GtkFileFilter, GTK_TYPE_FILE_FILTER);
-  gtk_file_filter_add_pixbuf_formats(self);
-}
-
-/**
  * Gtk4\GtkFileFilter::add_suffix(string $suffix): void
  *
  * Adds a suffix match rule to a filter.

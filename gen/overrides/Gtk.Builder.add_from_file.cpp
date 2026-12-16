@@ -4,7 +4,7 @@
  * $builder.
  *
  * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
- * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+ * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
  * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
  * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
  * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may

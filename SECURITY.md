@@ -59,7 +59,7 @@ past the end of. That bounds the nesting *in the text*, not what GTK builds from
   one well within the limit, still ran GTK off the stack. A variable may come from another stylesheet, so
   no check of one text can bound this; it is GTK's to fix.
 - What GTK reads on its own is not checked, because php-gtk4 never sees it:
-  `GtkCssProvider::load_from_path()`, `load_from_file()`, `load_from_resource()` and `load_named()`, a
+  `GtkCssProvider::load_from_path()`, `load_from_file()`, `load_from_resource()`, a
   stylesheet's `@import` and its `url()` images, the textures and fonts a render node names by any URL but
   `data:`, and the files a `.ui` document names (an image, a texture).
 

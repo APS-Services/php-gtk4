@@ -261,7 +261,6 @@ final class DisplayTest extends GtkTestCase
         $theme = GtkIconTheme::get_for_display($this->display());
         $paintable = $theme->lookup_icon('image-missing', null, 32, 2, \Gtk4\GtkTextDirection::Ltr, 0);
         self::assertSame(32, $paintable->get_intrinsic_height());
-        self::assertFalse($paintable->is_symbolic(), 'image-missing is not a symbolic icon');
         self::assertNotSame('', (string) $paintable->get_file());
     }
 

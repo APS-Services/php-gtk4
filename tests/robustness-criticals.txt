@@ -84,7 +84,6 @@ Gtk4\GtkLabel::mnemonic-activate#emit
 Gtk4\GtkCssProvider::parsing-error#emit
 Gtk4\GtkPrintOperation::$current_page#properties
 Gtk4\GtkPrintOperation::$n_pages#properties
-Gtk4\GdkPixbuf::new_from_xpm_data#arguments
 
 # Windows only, and none of them expressible as a GTK version. The first two are what a GTK built
 # with G_ENABLE_DEBUG / G_ENABLE_CONSISTENCY_CHECKS says about a bad size ("Trying to measure

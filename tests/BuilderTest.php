@@ -291,7 +291,7 @@ final class BuilderTest extends GtkTestCase
     /** @return array<string, array{string, string}> a document GTK's own parsers would end the process on */
     public static function documentsGtkCannotSurvive(): array
     {
-        $many = implode('|', array_fill(0, 65, 'a'));
+        $many = implode('|', array_fill(0, 21, 'a'));
         $shortcut = static fn(string $properties): string => '<interface><object class="GtkShortcut" id="s">'
             . $properties . '</object></interface>';
         $refusedShortcut = $shortcut('<property name="action">signal(activate)</property>'
@@ -306,13 +306,13 @@ final class BuilderTest extends GtkTestCase
         return [
             'a trigger of many alternatives' => [
                 $shortcut("<property name=\"trigger\">$many</property>"),
-                "must not hold a shortcut trigger of more than 64 alternatives ('|') (line 1)",
+                "must not hold a shortcut trigger of more than 20 alternatives ('|') (line 1)",
             ],
             'an alternative trigger of many alternatives' => [
                 '<interface><object class="GtkAlternativeTrigger" id="s">'
                 . "<property name=\"first\">$many</property><property name=\"second\">b</property>"
                 . '</object></interface>',
-                "must not hold a shortcut trigger of more than 64 alternatives ('|')",
+                "must not hold a shortcut trigger of more than 20 alternatives ('|')",
             ],
             'a signal action with arguments' => [
                 $refusedShortcut,
@@ -336,12 +336,12 @@ final class BuilderTest extends GtkTestCase
             'a class given by type-func' => [
                 '<interface><object class="GtkLabel" type-func="gtk_shortcut_get_type" id="s">'
                 . "<property name=\"trigger\">$many</property></object></interface>",
-                'more than 64 alternatives',
+                'more than 20 alternatives',
             ],
             'a trigger constant in an expression' => [
                 '<interface><object class="GtkLabel" id="s"><binding name="label">'
                 . "<constant type=\"GtkShortcutTrigger\">$many</constant></binding></object></interface>",
-                'more than 64 alternatives',
+                'more than 20 alternatives',
             ],
             'a child of an object that takes none' => [
                 '<interface><object class="GtkAlternativeTrigger" id="s"><child><object class="GtkLabel"/>'
@@ -395,8 +395,8 @@ final class BuilderTest extends GtkTestCase
             'a trigger of many alternatives as the initial value of a bound property' => [
                 '<interface><object class="GtkLabel" id="l"/><object class="GtkShortcut" id="s">'
                 . '<property name="trigger" bind-source="l" bind-property="label">'
-                . implode('|', array_fill(0, 65, 'a')) . '</property></object></interface>',
-                'more than 64 alternatives',
+                . implode('|', array_fill(0, 21, 'a')) . '</property></object></interface>',
+                'more than 20 alternatives',
             ],
             'a signal action with arguments when GTK constructs the shortcut, replaced later' => [
                 $shortcut('<property name="action">signal(move-cursor)</property>'
@@ -430,8 +430,8 @@ final class BuilderTest extends GtkTestCase
             'a trigger of many alternatives in a list store cell' => [
                 '<interface><object class="GtkListStore" id="s"><columns><column type="gchararray"/>'
                 . '<column type="GtkShortcutTrigger"/></columns><data><row><col id="1">'
-                . implode('|', array_fill(0, 65, 'a')) . '</col></row></data></object></interface>',
-                'more than 64 alternatives',
+                . implode('|', array_fill(0, 21, 'a')) . '</col></row></data></object></interface>',
+                'more than 20 alternatives',
             ],
             'an abstract class' => [
                 '<interface><object class="GtkWidget" id="s"/></interface>',
@@ -643,7 +643,7 @@ final class BuilderTest extends GtkTestCase
         $builder = new GtkBuilder();
         $builder->add_from_string('<interface>'
             . '<object class="GtkShortcut" id="many"><property name="trigger">'
-            . implode('|', array_fill(0, 64, 'a')) . '</property></object>'
+            . implode('|', array_fill(0, 20, 'a')) . '</property></object>'
             . '<object class="GtkShortcut" id="named"><property name="action">action(win.close)</property>'
             . '<property name="arguments">(1,)</property></object>'
             . '<object class="GtkShortcut" id="signal"><property name="action">signal(activate)</property></object>'

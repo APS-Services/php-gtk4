@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: f4f8b6c4b0b64c6ba2d4e63e723b168eb0036c1f */
+ * Stub hash: 067dba6ca9d1bcb21385b2211dacbd42a06f6f82 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkClipboard___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -525,10 +525,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GdkTexture___construct arginfo_class_Gtk4_GdkClipboard___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkTexture_new_for_pixbuf, 0, 1, Gtk4\\GdkTexture, 0)
-	ZEND_ARG_OBJ_INFO(0, pixbuf, Gtk4\\GdkPixbuf, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkTexture_new_from_bytes, 0, 1, Gtk4\\GdkTexture, 0)
 	ZEND_ARG_TYPE_INFO(0, bytes, IS_STRING, 0)
 ZEND_END_ARG_INFO()
@@ -909,7 +905,6 @@ ZEND_METHOD(Gtk4_GdkSurface, request_layout);
 ZEND_METHOD(Gtk4_GdkSurface, set_cursor);
 ZEND_METHOD(Gtk4_GdkSurface, set_device_cursor);
 ZEND_METHOD(Gtk4_GdkTexture, __construct);
-ZEND_METHOD(Gtk4_GdkTexture, new_for_pixbuf);
 ZEND_METHOD(Gtk4_GdkTexture, new_from_bytes);
 ZEND_METHOD(Gtk4_GdkTexture, new_from_file);
 ZEND_METHOD(Gtk4_GdkTexture, new_from_filename);
@@ -1181,7 +1176,6 @@ static const zend_function_entry class_Gtk4_GdkSurface_methods[] = {
 
 static const zend_function_entry class_Gtk4_GdkTexture_methods[] = {
 	ZEND_ME(Gtk4_GdkTexture, __construct, arginfo_class_Gtk4_GdkTexture___construct, ZEND_ACC_PRIVATE)
-	ZEND_ME(Gtk4_GdkTexture, new_for_pixbuf, arginfo_class_Gtk4_GdkTexture_new_for_pixbuf, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkTexture, new_from_bytes, arginfo_class_Gtk4_GdkTexture_new_from_bytes, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkTexture, new_from_file, arginfo_class_Gtk4_GdkTexture_new_from_file, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkTexture, new_from_filename, arginfo_class_Gtk4_GdkTexture_new_from_filename, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)

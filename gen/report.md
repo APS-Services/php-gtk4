@@ -384,6 +384,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `new_from_data` — skip.txt: takes a caller-owned pixel buffer with a destroy callback; new_from_bytes() copies the same bytes
 - `new_from_inline` — deprecated (2.32)
+- `new_from_xpm_data` — skip.txt: deprecated in GdkPixbuf 2.44 with the XPM format; load the image from a file or bytes in another format
 - `get_file_info_finish` — return GdkPixbuf.PixbufFormat plus out parameters
 - `composite_color` — skip.txt: 17 parameters (the checkerboard-background variant of composite()); composite() and composite_color_simple() cover the same drawing, and a ZEND_METHOD that size trips clang-tidy's function-size gate
 - `get_pixels` — skip.txt: a bare pointer into the pixel buffer (the shadowing get_pixels_with_length is skipped for the same reason); read_pixel_bytes() answers the bytes
@@ -400,20 +401,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `property pixels` — property type gpointer not mappable
 - `smoke test` — smoke-skip.txt: the factories need real image data (PixbufTest covers it)
 
-## GdkPixbufAnimation
-
-- `ref` — deprecated (2.0)
-- `unref` — deprecated (2.0)
-- `__construct` — skip.txt: abstract with a private class struct (GDK_PIXBUF_ENABLE_BACKEND): a PHP subtype has NULL slots and every getter dereferences them (SIGSEGV); animations come from new_from_file()
-- `vfuncs` — skip.txt: the class struct is behind GDK_PIXBUF_ENABLE_BACKEND (the loader-module API), so no PHP subclass could override a slot
-- `smoke test` — smoke-skip.txt: same: new_from_file() needs an image file
-
-## GdkPixbufAnimationIter
-
-- `__construct` — skip.txt: as GdkPixbufAnimation; iterators come from an animation
-- `vfuncs` — skip.txt: as GdkPixbufAnimation
-- `smoke test` — no constructor or factory whose parameters can be sampled
-
 ## GdkPixbufFormat
 
 - `copy` — memory management belongs to the handle (clone / destructor)
@@ -421,6 +408,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GdkPixbufLoader
 
+- `get_animation` — return type GdkPixbuf.PixbufAnimation (not in the closure)
 - `write` — skip.txt: a C byte array with its length; write_bytes() takes the same bytes as a PHP string
 
 ## GdkSeat
@@ -445,6 +433,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GdkTexture
 
+- `new_for_pixbuf` — skip.txt: deprecated in GTK 4.20; new GdkMemoryTexture() with the pixbuf's read_pixel_bytes(), or GdkTexture::new_from_bytes() on the encoded image
 - `new_from_resource` — skip.txt: g_error()s (aborts the process) on an invalid resource path - not a PHP-safe API
 - `__construct` — skip.txt: abstract for GTK's own subclasses only: a texture needs internal state (color state, 4.16+) that only the factories set - no PHP subtypes, no `new`
 - `smoke test` — smoke-skip.txt: factories need real image data (TextureTest covers it)
@@ -720,6 +709,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `inhibit` — skip.txt: crashes inside GTK when the window has no surface / the app is not registered
 - `uninhibit` — skip.txt: pairs with inhibit
+- `property register-session` — skip.txt: deprecated in GTK 4.22: GTK ignores it and always registers with the session manager
 
 ## GtkApplicationWindow
 
@@ -759,6 +749,13 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `vfunc get_type_from_function` — return or argument type not convertible in a thunk
 - `vfunc get_type_from_name` — return or argument type not convertible in a thunk
 
+## GtkCalendar
+
+- `select_day` — skip.txt: deprecated in GTK 4.20 for set_date() (4.20, above the floor); set_year(), set_month() and set_day() select a day
+- `property day` — skip.txt: deprecated in GTK 4.20 for the date property (4.20, above the floor); set_day()/get_day()
+- `property month` — skip.txt: as day: set_month()/get_month()
+- `property year` — skip.txt: as day: set_year()/get_year()
+
 ## GtkCallbackAction
 
 - `smoke test` — no constructor or factory whose parameters can be sampled
@@ -776,6 +773,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## GtkCssProvider
 
 - `load_from_data` — deprecated (4.12)
+- `load_named` — skip.txt: deprecated in GTK 4.20: themes are not loaded by name any more; load_from_path()/load_from_string() load a style sheet
 
 ## GtkDragIcon
 
@@ -818,6 +816,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkEventControllerKey
 
+- `forward` — skip.txt: deprecated in GTK 4.24 for gtk_editable_set_input_interceptor() (4.24, above the floor)
 - `get_im_context` — return type Gtk.IMContext (not in the closure)
 - `set_im_context` — parameter `im_context` of type Gtk.IMContext
 
@@ -825,6 +824,10 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `property initial-file` — property type Gio.File not mappable
 - `property initial-folder` — property type Gio.File not mappable
+
+## GtkFileFilter
+
+- `add_pixbuf_formats` — skip.txt: deprecated in GTK 4.20; add_mime_type() for each of GdkPixbuf::get_formats()' types does the same
 
 ## GtkFilterListModel
 
@@ -859,8 +862,12 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkIconPaintable
 
+- `get_icon_name` — skip.txt: deprecated in GTK 4.20 without a replacement
+- `is_symbolic` — skip.txt: deprecated in GTK 4.20 without a replacement
 - `__construct` — skip.txt: GtkIconTheme creates them (lookup_icon()); a standalone one paints nothing and has neither file nor icon name
 - `property file` — property type Gio.File not mappable
+- `property icon-name` — skip.txt: deprecated in GTK 4.20 with get_icon_name()
+- `property is-symbolic` — skip.txt: deprecated in GTK 4.20 with is_symbolic()
 
 ## GtkIconTheme
 
@@ -1626,8 +1633,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gdk.TextureDownloader`: download_bytes
 - `Gdk.Toplevel`: set_icon_list
 - `GdkPixbuf.Pixbuf`: get_file_info, get_options, save_to_bufferv, savev
-- `GdkPixbuf.PixbufAnimation`: get_iter
-- `GdkPixbuf.PixbufAnimationIter`: advance
 - `Gio.Action`: activate
 - `Gio.ActionGroup`: activate_action
 - `Gio.Application`: run
@@ -1988,8 +1993,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Graphene/GrapheneVec4.cpp`
 - `Graphene/Graphene.stub.php`
 - `GdkPixbuf/GdkPixbuf.cpp`
-- `GdkPixbuf/GdkPixbufAnimation.cpp`
-- `GdkPixbuf/GdkPixbufAnimationIter.cpp`
 - `GdkPixbuf/GdkPixbufFormat.cpp`
 - `GdkPixbuf/GdkPixbufLoader.cpp`
 - `GdkPixbuf/GdkPixbuf.stub.php`

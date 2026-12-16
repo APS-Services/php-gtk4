@@ -21,14 +21,14 @@ own. A namespace that needs a configure feature says so in its heading.
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
 | [Gtk](#gtk) | 240 | <https://docs.gtk.org/gtk4/> |
 | [Pango](#pango) | 29 | <https://docs.gtk.org/Pango/> |
-| [GdkPixbuf](#gdkpixbuf) | 8 | <https://docs.gtk.org/gdk-pixbuf/> |
+| [GdkPixbuf](#gdkpixbuf) | 6 | <https://docs.gtk.org/gdk-pixbuf/> |
 | [cairo](#cairo) | 2 | <https://www.cairographics.org/manual/> |
 | [Graphene](#graphene) | 8 | <https://ebassi.github.io/graphene/docs/> |
 | [Soup](#soup) | 6 | <https://libsoup.gnome.org/libsoup-3.0/> |
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **588** | |
+| **all** | **586** | |
 
 ## GLib
 
@@ -524,8 +524,6 @@ GdkPixbuf, <https://docs.gtk.org/gdk-pixbuf/>.
 | `GdkColorspace` | enum | generated | [GdkPixbuf.Colorspace](https://docs.gtk.org/gdk-pixbuf/enum.Colorspace.html) |
 | `GdkInterpType` | enum | generated | [GdkPixbuf.InterpType](https://docs.gtk.org/gdk-pixbuf/enum.InterpType.html) |
 | `GdkPixbuf` | class | generated | [GdkPixbuf.Pixbuf](https://docs.gtk.org/gdk-pixbuf/class.Pixbuf.html) |
-| `GdkPixbufAnimation` | class | generated | [GdkPixbuf.PixbufAnimation](https://docs.gtk.org/gdk-pixbuf/class.PixbufAnimation.html) |
-| `GdkPixbufAnimationIter` | class | generated | [GdkPixbuf.PixbufAnimationIter](https://docs.gtk.org/gdk-pixbuf/class.PixbufAnimationIter.html) |
 | `GdkPixbufFormat` | struct | generated | [GdkPixbuf.PixbufFormat](https://docs.gtk.org/gdk-pixbuf/struct.PixbufFormat.html) |
 | `GdkPixbufLoader` | class | generated | [GdkPixbuf.PixbufLoader](https://docs.gtk.org/gdk-pixbuf/class.PixbufLoader.html) |
 | `GdkPixbufRotation` | enum | generated | [GdkPixbuf.PixbufRotation](https://docs.gtk.org/gdk-pixbuf/enum.PixbufRotation.html) |

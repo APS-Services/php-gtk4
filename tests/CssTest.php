@@ -96,13 +96,6 @@ final class CssTest extends GtkTestCase
         self::assertSame('', trim($provider->to_string()));
     }
 
-    public function testLoadNamedLoadsAnInstalledTheme(): void
-    {
-        $provider = new GtkCssProvider();
-        $provider->load_named('Adwaita', null);
-        self::assertNotSame('', trim($provider->to_string()), 'Adwaita ships with GTK');
-    }
-
     public function testParsingErrorHandsOverTheSectionAndTheError(): void
     {
         $provider = new GtkCssProvider();
@@ -336,7 +329,7 @@ final class CssTest extends GtkTestCase
     public function testAdwaitaIsAccepted(): void
     {
         $theme = new GtkCssProvider();
-        $theme->load_named('Adwaita', null);
+        $theme->load_from_resource('/org/gtk/libgtk/theme/Default/Default-light.css');
         $css = $theme->to_string();
         self::assertGreaterThan(10_000, strlen($css));
 

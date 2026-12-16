@@ -42,17 +42,11 @@ final class GtkCalendarSmokeTest extends GtkTestCase
     public function testPropertyRoundTrips(): void
     {
         $o = $this->subject();
-        $o->day = 1;
-        self::assertSame(1, $o->day);
-        $o->month = 1;
-        self::assertSame(1, $o->month);
         $o->show_day_names = true;
         self::assertTrue($o->show_day_names);
         $o->show_heading = true;
         self::assertTrue($o->show_heading);
         $o->show_week_numbers = true;
         self::assertTrue($o->show_week_numbers);
-        $o->year = 1;
-        self::assertSame(1, $o->year);
     }
 }

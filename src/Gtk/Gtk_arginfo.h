@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 6a8456c68d247a7c429b2c2772a0fcce3d195862 */
+ * Stub hash: 461ab965f694794060c9bd80f56b6f103d206e7c */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -1027,10 +1027,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCalendar_mark_day,
 	ZEND_ARG_TYPE_INFO(0, day, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCalendar_select_day, 0, 1, IS_VOID, 0)
-	ZEND_ARG_OBJ_INFO(0, date, Gtk4\\GDateTime, 0)
-ZEND_END_ARG_INFO()
-
 #define arginfo_class_Gtk4_GtkCalendar_set_day arginfo_class_Gtk4_GtkCalendar_mark_day
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCalendar_set_month, 0, 1, IS_VOID, 0)
@@ -1578,11 +1574,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_from_resource, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, resource_path, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkCssProvider_load_named, 0, 2, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO(0, variant, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkCssProvider_to_string arginfo_class_Gtk4_GtkAlertDialog_get_detail
@@ -2293,10 +2284,6 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkEventControllerKey___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkEventControllerKey_forward, 0, 1, _IS_BOOL, 0)
-	ZEND_ARG_OBJ_INFO(0, widget, Gtk4\\GtkWidget, 0)
-ZEND_END_ARG_INFO()
-
 #define arginfo_class_Gtk4_GtkEventControllerKey_get_group arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
 
 #define arginfo_class_Gtk4_GtkEventControllerLegacy___construct arginfo_class_Gtk4_GtkAboutDialog___construct
@@ -2468,8 +2455,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkFileFilter_add_pattern, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, pattern, IS_STRING, 0)
 ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GtkFileFilter_add_pixbuf_formats arginfo_class_Gtk4_GtkAboutDialog_realize
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkFileFilter_add_suffix, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, suffix, IS_STRING, 0)
@@ -3359,10 +3344,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkIconPaintable_new_f
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkIconPaintable_get_file arginfo_class_Gtk4_GtkAboutDialog_get_comments
-
-#define arginfo_class_Gtk4_GtkIconPaintable_get_icon_name arginfo_class_Gtk4_GtkAboutDialog_get_comments
-
-#define arginfo_class_Gtk4_GtkIconPaintable_is_symbolic arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkIconPaintable_compute_concrete_size, 0, 4, IS_ARRAY, 0)
 	ZEND_ARG_TYPE_INFO(0, specified_width, IS_DOUBLE, 0)
@@ -4469,9 +4450,11 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkOverlay_get_child arginfo_class_Gtk4_GtkAboutDialog_get_focus
 
-#define arginfo_class_Gtk4_GtkOverlay_get_clip_overlay arginfo_class_Gtk4_GtkEventControllerKey_forward
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkOverlay_get_clip_overlay, 0, 1, _IS_BOOL, 0)
+	ZEND_ARG_OBJ_INFO(0, widget, Gtk4\\GtkWidget, 0)
+ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_GtkOverlay_get_measure_overlay arginfo_class_Gtk4_GtkEventControllerKey_forward
+#define arginfo_class_Gtk4_GtkOverlay_get_measure_overlay arginfo_class_Gtk4_GtkOverlay_get_clip_overlay
 
 #define arginfo_class_Gtk4_GtkOverlay_remove_overlay arginfo_class_Gtk4_GtkFixed_remove
 
@@ -9239,7 +9222,6 @@ ZEND_METHOD(Gtk4_GtkCalendar, get_show_heading);
 ZEND_METHOD(Gtk4_GtkCalendar, get_show_week_numbers);
 ZEND_METHOD(Gtk4_GtkCalendar, get_year);
 ZEND_METHOD(Gtk4_GtkCalendar, mark_day);
-ZEND_METHOD(Gtk4_GtkCalendar, select_day);
 ZEND_METHOD(Gtk4_GtkCalendar, set_day);
 ZEND_METHOD(Gtk4_GtkCalendar, set_month);
 ZEND_METHOD(Gtk4_GtkCalendar, set_show_day_names);
@@ -9382,7 +9364,6 @@ ZEND_METHOD(Gtk4_GtkCssProvider, __construct);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_file);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_path);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_resource);
-ZEND_METHOD(Gtk4_GtkCssProvider, load_named);
 ZEND_METHOD(Gtk4_GtkCssProvider, to_string);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_bytes);
 ZEND_METHOD(Gtk4_GtkCssProvider, load_from_string);
@@ -9559,7 +9540,6 @@ ZEND_METHOD(Gtk4_GtkEventControllerFocus, __construct);
 ZEND_METHOD(Gtk4_GtkEventControllerFocus, contains_focus);
 ZEND_METHOD(Gtk4_GtkEventControllerFocus, is_focus);
 ZEND_METHOD(Gtk4_GtkEventControllerKey, __construct);
-ZEND_METHOD(Gtk4_GtkEventControllerKey, forward);
 ZEND_METHOD(Gtk4_GtkEventControllerKey, get_group);
 ZEND_METHOD(Gtk4_GtkEventControllerLegacy, __construct);
 ZEND_METHOD(Gtk4_GtkEventControllerMotion, __construct);
@@ -9615,7 +9595,6 @@ ZEND_METHOD(Gtk4_GtkFileDialog, set_title);
 ZEND_METHOD(Gtk4_GtkFileFilter, __construct);
 ZEND_METHOD(Gtk4_GtkFileFilter, add_mime_type);
 ZEND_METHOD(Gtk4_GtkFileFilter, add_pattern);
-ZEND_METHOD(Gtk4_GtkFileFilter, add_pixbuf_formats);
 ZEND_METHOD(Gtk4_GtkFileFilter, add_suffix);
 ZEND_METHOD(Gtk4_GtkFileFilter, get_attributes);
 ZEND_METHOD(Gtk4_GtkFileFilter, get_name);
@@ -9851,8 +9830,6 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, set_title_widget);
 ZEND_METHOD(Gtk4_GtkIconPaintable, __construct);
 ZEND_METHOD(Gtk4_GtkIconPaintable, new_for_file);
 ZEND_METHOD(Gtk4_GtkIconPaintable, get_file);
-ZEND_METHOD(Gtk4_GtkIconPaintable, get_icon_name);
-ZEND_METHOD(Gtk4_GtkIconPaintable, is_symbolic);
 ZEND_METHOD(Gtk4_GdkPaintable, compute_concrete_size);
 ZEND_METHOD(Gtk4_GdkPaintable, get_current_image);
 ZEND_METHOD(Gtk4_GdkPaintable, get_flags);
@@ -11768,7 +11745,6 @@ static const zend_function_entry class_Gtk4_GtkCalendar_methods[] = {
 	ZEND_ME(Gtk4_GtkCalendar, get_show_week_numbers, arginfo_class_Gtk4_GtkCalendar_get_show_week_numbers, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCalendar, get_year, arginfo_class_Gtk4_GtkCalendar_get_year, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCalendar, mark_day, arginfo_class_Gtk4_GtkCalendar_mark_day, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkCalendar, select_day, arginfo_class_Gtk4_GtkCalendar_select_day, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCalendar, set_day, arginfo_class_Gtk4_GtkCalendar_set_day, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCalendar, set_month, arginfo_class_Gtk4_GtkCalendar_set_month, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCalendar, set_show_day_names, arginfo_class_Gtk4_GtkCalendar_set_show_day_names, ZEND_ACC_PUBLIC)
@@ -12027,7 +12003,6 @@ static const zend_function_entry class_Gtk4_GtkCssProvider_methods[] = {
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_file, arginfo_class_Gtk4_GtkCssProvider_load_from_file, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_path, arginfo_class_Gtk4_GtkCssProvider_load_from_path, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_resource, arginfo_class_Gtk4_GtkCssProvider_load_from_resource, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkCssProvider, load_named, arginfo_class_Gtk4_GtkCssProvider_load_named, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, to_string, arginfo_class_Gtk4_GtkCssProvider_to_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_bytes, arginfo_class_Gtk4_GtkCssProvider_load_from_bytes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkCssProvider, load_from_string, arginfo_class_Gtk4_GtkCssProvider_load_from_string, ZEND_ACC_PUBLIC)
@@ -12353,7 +12328,6 @@ static const zend_function_entry class_Gtk4_GtkEventControllerFocus_methods[] = 
 
 static const zend_function_entry class_Gtk4_GtkEventControllerKey_methods[] = {
 	ZEND_ME(Gtk4_GtkEventControllerKey, __construct, arginfo_class_Gtk4_GtkEventControllerKey___construct, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkEventControllerKey, forward, arginfo_class_Gtk4_GtkEventControllerKey_forward, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkEventControllerKey, get_group, arginfo_class_Gtk4_GtkEventControllerKey_get_group, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
@@ -12446,7 +12420,6 @@ static const zend_function_entry class_Gtk4_GtkFileFilter_methods[] = {
 	ZEND_ME(Gtk4_GtkFileFilter, __construct, arginfo_class_Gtk4_GtkFileFilter___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkFileFilter, add_mime_type, arginfo_class_Gtk4_GtkFileFilter_add_mime_type, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkFileFilter, add_pattern, arginfo_class_Gtk4_GtkFileFilter_add_pattern, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkFileFilter, add_pixbuf_formats, arginfo_class_Gtk4_GtkFileFilter_add_pixbuf_formats, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkFileFilter, add_suffix, arginfo_class_Gtk4_GtkFileFilter_add_suffix, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkFileFilter, get_attributes, arginfo_class_Gtk4_GtkFileFilter_get_attributes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkFileFilter, get_name, arginfo_class_Gtk4_GtkFileFilter_get_name, ZEND_ACC_PUBLIC)
@@ -12900,8 +12873,6 @@ static const zend_function_entry class_Gtk4_GtkIconPaintable_methods[] = {
 	ZEND_ME(Gtk4_GtkIconPaintable, __construct, arginfo_class_Gtk4_GtkIconPaintable___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(Gtk4_GtkIconPaintable, new_for_file, arginfo_class_Gtk4_GtkIconPaintable_new_for_file, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GtkIconPaintable, get_file, arginfo_class_Gtk4_GtkIconPaintable_get_file, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkIconPaintable, get_icon_name, arginfo_class_Gtk4_GtkIconPaintable_get_icon_name, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkIconPaintable, is_symbolic, arginfo_class_Gtk4_GtkIconPaintable_is_symbolic, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("compute_concrete_size", zim_Gtk4_GdkPaintable_compute_concrete_size, arginfo_class_Gtk4_GtkIconPaintable_compute_concrete_size, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_current_image", zim_Gtk4_GdkPaintable_get_current_image, arginfo_class_Gtk4_GtkIconPaintable_get_current_image, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_flags", zim_Gtk4_GdkPaintable_get_flags, arginfo_class_Gtk4_GtkIconPaintable_get_flags, ZEND_ACC_PUBLIC, NULL, NULL)

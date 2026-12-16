@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: a9dc99031753cd399a463ddc0cfcf14c15a2b983 */
+ * Stub hash: 803208e24e30ed6363beeac39d43e18a09f915ac */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkPixbuf___construct, 0, 0, 5)
 	ZEND_ARG_OBJ_INFO(0, colorspace, Gtk4\\GdkColorspace, 0)
@@ -62,10 +62,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_new_from_stream_finish, 0, 1, Gtk4\\GdkPixbuf, 0)
 	ZEND_ARG_OBJ_INFO(0, async_result, Gtk4\\GAsyncResult, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_new_from_xpm_data, 0, 1, Gtk4\\GdkPixbuf, 1)
-	ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_calculate_rowstride, 0, 5, IS_LONG, 0)
@@ -283,51 +279,8 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkPixbuf_to_string, 0, 0, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation___construct, 0, 0, 0)
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkPixbufFormat___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation_new_from_file, 0, 1, Gtk4\\GdkPixbufAnimation, 0)
-	ZEND_ARG_TYPE_INFO(0, filename, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation_new_from_resource, 0, 1, Gtk4\\GdkPixbufAnimation, 0)
-	ZEND_ARG_TYPE_INFO(0, resource_path, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation_new_from_stream, 0, 1, Gtk4\\GdkPixbufAnimation, 0)
-	ZEND_ARG_OBJ_INFO(0, stream, Gtk4\\GInputStream, 0)
-	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, cancellable, Gtk4\\GCancellable, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation_new_from_stream_finish, 0, 1, Gtk4\\GdkPixbufAnimation, 0)
-	ZEND_ARG_OBJ_INFO(0, async_result, Gtk4\\GAsyncResult, 0)
-ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GdkPixbufAnimation_new_from_stream_async arginfo_class_Gtk4_GdkPixbuf_new_from_stream_async
-
-#define arginfo_class_Gtk4_GdkPixbufAnimation_get_height arginfo_class_Gtk4_GdkPixbuf_get_bits_per_sample
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation_get_static_image, 0, 0, Gtk4\\GdkPixbuf, 0)
-ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GdkPixbufAnimation_get_width arginfo_class_Gtk4_GdkPixbuf_get_bits_per_sample
-
-#define arginfo_class_Gtk4_GdkPixbufAnimation_is_static_image arginfo_class_Gtk4_GdkPixbuf_get_has_alpha
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufAnimation_get_iter, 0, 0, Gtk4\\GdkPixbufAnimationIter, 0)
-ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GdkPixbufAnimationIter___construct arginfo_class_Gtk4_GdkPixbufAnimation___construct
-
-#define arginfo_class_Gtk4_GdkPixbufAnimationIter_get_delay_time arginfo_class_Gtk4_GdkPixbuf_get_bits_per_sample
-
-#define arginfo_class_Gtk4_GdkPixbufAnimationIter_get_pixbuf arginfo_class_Gtk4_GdkPixbufAnimation_get_static_image
-
-#define arginfo_class_Gtk4_GdkPixbufAnimationIter_on_currently_loading_frame arginfo_class_Gtk4_GdkPixbuf_get_has_alpha
-
-#define arginfo_class_Gtk4_GdkPixbufAnimationIter_advance arginfo_class_Gtk4_GdkPixbuf_get_has_alpha
-
-#define arginfo_class_Gtk4_GdkPixbufFormat___construct arginfo_class_Gtk4_GdkPixbufAnimation___construct
 
 #define arginfo_class_Gtk4_GdkPixbufFormat_get_description arginfo_class_Gtk4_GdkPixbuf_read_pixel_bytes
 
@@ -353,7 +306,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkPixbufFormat_set_d
 	ZEND_ARG_TYPE_INFO(0, disabled, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_class_Gtk4_GdkPixbufLoader___construct arginfo_class_Gtk4_GdkPixbufAnimation___construct
+#define arginfo_class_Gtk4_GdkPixbufLoader___construct arginfo_class_Gtk4_GdkPixbufFormat___construct
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufLoader_new_with_mime_type, 0, 1, Gtk4\\GdkPixbufLoader, 0)
 	ZEND_ARG_TYPE_INFO(0, mime_type, IS_STRING, 0)
@@ -364,9 +317,6 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufLoader_new_wi
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GdkPixbufLoader_close arginfo_class_Gtk4_GdkPixbuf_get_has_alpha
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufLoader_get_animation, 0, 0, Gtk4\\GdkPixbufAnimation, 1)
-ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkPixbufLoader_get_format, 0, 0, Gtk4\\GdkPixbufFormat, 1)
 ZEND_END_ARG_INFO()
@@ -406,7 +356,6 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_resource_at_scale);
 ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream);
 ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream_at_scale);
 ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream_finish);
-ZEND_METHOD(Gtk4_GdkPixbuf, new_from_xpm_data);
 ZEND_METHOD(Gtk4_GdkPixbuf, calculate_rowstride);
 ZEND_METHOD(Gtk4_GdkPixbuf, get_file_info_async);
 ZEND_METHOD(Gtk4_GdkPixbuf, get_formats);
@@ -450,22 +399,6 @@ ZEND_METHOD(Gtk4_GIcon, equal);
 ZEND_METHOD(Gtk4_GIcon, hash);
 ZEND_METHOD(Gtk4_GIcon, serialize);
 ZEND_METHOD(Gtk4_GIcon, to_string);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, __construct);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_file);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_resource);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_stream);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_stream_finish);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, new_from_stream_async);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, get_height);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, get_static_image);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, get_width);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, is_static_image);
-ZEND_METHOD(Gtk4_GdkPixbufAnimation, get_iter);
-ZEND_METHOD(Gtk4_GdkPixbufAnimationIter, __construct);
-ZEND_METHOD(Gtk4_GdkPixbufAnimationIter, get_delay_time);
-ZEND_METHOD(Gtk4_GdkPixbufAnimationIter, get_pixbuf);
-ZEND_METHOD(Gtk4_GdkPixbufAnimationIter, on_currently_loading_frame);
-ZEND_METHOD(Gtk4_GdkPixbufAnimationIter, advance);
 ZEND_METHOD(Gtk4_GdkPixbufFormat, __construct);
 ZEND_METHOD(Gtk4_GdkPixbufFormat, get_description);
 ZEND_METHOD(Gtk4_GdkPixbufFormat, get_extensions);
@@ -481,7 +414,6 @@ ZEND_METHOD(Gtk4_GdkPixbufLoader, __construct);
 ZEND_METHOD(Gtk4_GdkPixbufLoader, new_with_mime_type);
 ZEND_METHOD(Gtk4_GdkPixbufLoader, new_with_type);
 ZEND_METHOD(Gtk4_GdkPixbufLoader, close);
-ZEND_METHOD(Gtk4_GdkPixbufLoader, get_animation);
 ZEND_METHOD(Gtk4_GdkPixbufLoader, get_format);
 ZEND_METHOD(Gtk4_GdkPixbufLoader, get_pixbuf);
 ZEND_METHOD(Gtk4_GdkPixbufLoader, set_size);
@@ -502,7 +434,6 @@ static const zend_function_entry class_Gtk4_GdkPixbuf_methods[] = {
 	ZEND_ME(Gtk4_GdkPixbuf, new_from_stream, arginfo_class_Gtk4_GdkPixbuf_new_from_stream, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbuf, new_from_stream_at_scale, arginfo_class_Gtk4_GdkPixbuf_new_from_stream_at_scale, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbuf, new_from_stream_finish, arginfo_class_Gtk4_GdkPixbuf_new_from_stream_finish, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkPixbuf, new_from_xpm_data, arginfo_class_Gtk4_GdkPixbuf_new_from_xpm_data, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbuf, calculate_rowstride, arginfo_class_Gtk4_GdkPixbuf_calculate_rowstride, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbuf, get_file_info_async, arginfo_class_Gtk4_GdkPixbuf_get_file_info_async, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbuf, get_formats, arginfo_class_Gtk4_GdkPixbuf_get_formats, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
@@ -549,30 +480,6 @@ static const zend_function_entry class_Gtk4_GdkPixbuf_methods[] = {
 	ZEND_FE_END
 };
 
-static const zend_function_entry class_Gtk4_GdkPixbufAnimation_methods[] = {
-	ZEND_ME(Gtk4_GdkPixbufAnimation, __construct, arginfo_class_Gtk4_GdkPixbufAnimation___construct, ZEND_ACC_PRIVATE)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, new_from_file, arginfo_class_Gtk4_GdkPixbufAnimation_new_from_file, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, new_from_resource, arginfo_class_Gtk4_GdkPixbufAnimation_new_from_resource, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, new_from_stream, arginfo_class_Gtk4_GdkPixbufAnimation_new_from_stream, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, new_from_stream_finish, arginfo_class_Gtk4_GdkPixbufAnimation_new_from_stream_finish, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, new_from_stream_async, arginfo_class_Gtk4_GdkPixbufAnimation_new_from_stream_async, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, get_height, arginfo_class_Gtk4_GdkPixbufAnimation_get_height, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, get_static_image, arginfo_class_Gtk4_GdkPixbufAnimation_get_static_image, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, get_width, arginfo_class_Gtk4_GdkPixbufAnimation_get_width, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, is_static_image, arginfo_class_Gtk4_GdkPixbufAnimation_is_static_image, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimation, get_iter, arginfo_class_Gtk4_GdkPixbufAnimation_get_iter, ZEND_ACC_PUBLIC)
-	ZEND_FE_END
-};
-
-static const zend_function_entry class_Gtk4_GdkPixbufAnimationIter_methods[] = {
-	ZEND_ME(Gtk4_GdkPixbufAnimationIter, __construct, arginfo_class_Gtk4_GdkPixbufAnimationIter___construct, ZEND_ACC_PRIVATE)
-	ZEND_ME(Gtk4_GdkPixbufAnimationIter, get_delay_time, arginfo_class_Gtk4_GdkPixbufAnimationIter_get_delay_time, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimationIter, get_pixbuf, arginfo_class_Gtk4_GdkPixbufAnimationIter_get_pixbuf, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimationIter, on_currently_loading_frame, arginfo_class_Gtk4_GdkPixbufAnimationIter_on_currently_loading_frame, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufAnimationIter, advance, arginfo_class_Gtk4_GdkPixbufAnimationIter_advance, ZEND_ACC_PUBLIC)
-	ZEND_FE_END
-};
-
 static const zend_function_entry class_Gtk4_GdkPixbufFormat_methods[] = {
 	ZEND_ME(Gtk4_GdkPixbufFormat, __construct, arginfo_class_Gtk4_GdkPixbufFormat___construct, ZEND_ACC_PRIVATE)
 	ZEND_ME(Gtk4_GdkPixbufFormat, get_description, arginfo_class_Gtk4_GdkPixbufFormat_get_description, ZEND_ACC_PUBLIC)
@@ -593,7 +500,6 @@ static const zend_function_entry class_Gtk4_GdkPixbufLoader_methods[] = {
 	ZEND_ME(Gtk4_GdkPixbufLoader, new_with_mime_type, arginfo_class_Gtk4_GdkPixbufLoader_new_with_mime_type, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbufLoader, new_with_type, arginfo_class_Gtk4_GdkPixbufLoader_new_with_type, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkPixbufLoader, close, arginfo_class_Gtk4_GdkPixbufLoader_close, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkPixbufLoader, get_animation, arginfo_class_Gtk4_GdkPixbufLoader_get_animation, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkPixbufLoader, get_format, arginfo_class_Gtk4_GdkPixbufLoader_get_format, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkPixbufLoader, get_pixbuf, arginfo_class_Gtk4_GdkPixbufLoader_get_pixbuf, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkPixbufLoader, set_size, arginfo_class_Gtk4_GdkPixbufLoader_set_size, ZEND_ACC_PUBLIC)
@@ -646,26 +552,6 @@ static zend_class_entry *register_class_Gtk4_GdkPixbuf(zend_class_entry *class_e
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GdkPixbuf", class_Gtk4_GdkPixbuf_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
 	zend_class_implements(class_entry, 1, class_entry_Gtk4_GIcon);
-
-	return class_entry;
-}
-
-static zend_class_entry *register_class_Gtk4_GdkPixbufAnimation(zend_class_entry *class_entry_Gtk4_GObject)
-{
-	zend_class_entry ce, *class_entry;
-
-	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GdkPixbufAnimation", class_Gtk4_GdkPixbufAnimation_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
-
-	return class_entry;
-}
-
-static zend_class_entry *register_class_Gtk4_GdkPixbufAnimationIter(zend_class_entry *class_entry_Gtk4_GObject)
-{
-	zend_class_entry ce, *class_entry;
-
-	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GdkPixbufAnimationIter", class_Gtk4_GdkPixbufAnimationIter_methods);
-	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
 
 	return class_entry;
 }

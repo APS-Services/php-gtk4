@@ -1086,9 +1086,6 @@ class GdkTexture extends GObject implements GdkPaintable, GIcon
     /** GdkTexture is abstract in GTK: instances come from GTK, never from `new`. */
     private function __construct() {}
 
-    /** Creates a new texture object representing the `GdkPixbuf`. */
-    public static function new_for_pixbuf(GdkPixbuf $pixbuf): GdkTexture {}
-
     /** Creates a new texture by loading an image from memory, */
     public static function new_from_bytes(string $bytes): GdkTexture {}
 
@@ -1194,7 +1191,7 @@ final class GdkTextureDownloader
     /**
      * The texture's pixels in the downloader's format (set_format(); GdkMemoryFormat::B8g8r8a8Premultiplied
      * by default) as `[string $bytes, int $stride]` - the row stride is what GdkPixbuf::new_from_bytes()
-     * or GdkMemoryTexture::new() need next to the bytes.
+     * or new GdkMemoryTexture() need next to the bytes.
      *
      * @return array{string, int}
      */

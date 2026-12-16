@@ -433,8 +433,6 @@ final class GtkInstances
             \Gtk4\GdkPixbuf::class => new \Gtk4\GdkPixbuf(\Gtk4\GdkColorspace::Rgb, true, 8, 2, 2),
             \Gtk4\GdkPixbufFormat::class => \Gtk4\GdkPixbuf::get_formats()[0]
                 ?? throw new \RuntimeException('gdk-pixbuf ships at least the PNG loader'),
-            \Gtk4\GdkPixbufAnimation::class => self::pixbufAnimation(),
-            \Gtk4\GdkPixbufAnimationIter::class => self::pixbufAnimation()->get_iter(),
             \Gtk4\GdkMemoryTexture::class => new \Gtk4\GdkMemoryTexture(
                 2,
                 2,
@@ -1192,18 +1190,6 @@ final class GtkInstances
     {
         self::$owners[] = $owner;
         return $owner;
-    }
-
-    /** A still image as an animation: gdk_pixbuf_animation_new_from_file() on the PNG fixture. */
-    private static function pixbufAnimation(): \Gtk4\GdkPixbufAnimation
-    {
-        $file = sys_get_temp_dir() . '/php-gtk4-instances-' . getmypid() . '.png';
-        file_put_contents($file, PngFixture::red(2, 1));
-        try {
-            return \Gtk4\GdkPixbufAnimation::new_from_file($file);
-        } finally {
-            unlink($file);
-        }
     }
 
     /** A 4x4 rectangle at the origin, the bounds every GSK sample node uses. */

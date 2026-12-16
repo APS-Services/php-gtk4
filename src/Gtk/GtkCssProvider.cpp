@@ -2,7 +2,6 @@
 // Gtk4\GtkCssProvider
 #include "php_gtk4.h"
 #include "core/object.h"
-#include "core/variant.h"
 #include "core/subtype.h"
 
 using namespace phpgtk;
@@ -72,25 +71,6 @@ ZEND_METHOD(Gtk4_GtkCssProvider, load_from_resource) {
   GtkCssProvider *self = PHPGTK_SELF(GtkCssProvider, GTK_TYPE_CSS_PROVIDER);
   if (!phpgtk::check_utf8(resource_path, 1)) RETURN_THROWS();
   gtk_css_provider_load_from_resource(self, ZSTR_VAL(resource_path));
-}
-
-/**
- * Gtk4\GtkCssProvider::load_named(string $name, ?string $variant): void
- *
- * Loads a theme from the usual theme paths.
- */
-ZEND_METHOD(Gtk4_GtkCssProvider, load_named) {
-  zend_string *name;
-  zend_string *variant = nullptr;
-  ZEND_PARSE_PARAMETERS_START(2, 2)
-  Z_PARAM_STR(name)
-  Z_PARAM_STR_OR_NULL(variant)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkCssProvider *self = PHPGTK_SELF(GtkCssProvider, GTK_TYPE_CSS_PROVIDER);
-  if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
-  if (variant != nullptr && !phpgtk::check_utf8(variant, 2)) RETURN_THROWS();
-  gtk_css_provider_load_named(self, ZSTR_VAL(name),
-                              variant != nullptr ? ZSTR_VAL(variant) : nullptr);
 }
 
 /**

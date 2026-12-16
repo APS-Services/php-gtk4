@@ -47,7 +47,6 @@ return Demo::page(
             'add_suffix(png)' => static fn(GtkFileFilter $f) => $f->add_suffix('png'),
             'add_pattern(*.md)' => static fn(GtkFileFilter $f) => $f->add_pattern('*.md'),
             'add_mime_type' => static fn(GtkFileFilter $f) => $f->add_mime_type('image/jpeg'),
-            'add_pixbuf_formats' => static fn(GtkFileFilter $f) => $f->add_pixbuf_formats(),
         ];
         foreach ($steps as $label => $step) {
             $button = GtkButton::new_with_label($label);

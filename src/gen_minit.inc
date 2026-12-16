@@ -346,10 +346,6 @@
   phpgtk::register_GrapheneVec4(ce_GrapheneVec4);
   zend_class_entry *ce_GdkPixbuf = register_class_Gtk4_GdkPixbuf(ce_GObject, ce_GIcon);
   phpgtk::register_class("GdkPixbuf", ce_GdkPixbuf, GDK_TYPE_PIXBUF);
-  zend_class_entry *ce_GdkPixbufAnimation = register_class_Gtk4_GdkPixbufAnimation(ce_GObject);
-  phpgtk::register_class("GdkPixbufAnimation", ce_GdkPixbufAnimation, GDK_TYPE_PIXBUF_ANIMATION);
-  zend_class_entry *ce_GdkPixbufAnimationIter = register_class_Gtk4_GdkPixbufAnimationIter(ce_GObject);
-  phpgtk::register_class("GdkPixbufAnimationIter", ce_GdkPixbufAnimationIter, GDK_TYPE_PIXBUF_ANIMATION_ITER);
   zend_class_entry *ce_GdkPixbufFormat = register_class_Gtk4_GdkPixbufFormat();
   phpgtk::register_GdkPixbufFormat(ce_GdkPixbufFormat);
   zend_class_entry *ce_GdkPixbufLoader = register_class_Gtk4_GdkPixbufLoader(ce_GObject);

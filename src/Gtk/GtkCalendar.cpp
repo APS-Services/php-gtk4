@@ -148,22 +148,6 @@ ZEND_METHOD(Gtk4_GtkCalendar, mark_day) {
 }
 
 /**
- * Gtk4\GtkCalendar::select_day(GDateTime $date): void
- *
- * Switches to $date's year and month and select its day.
- */
-ZEND_METHOD(Gtk4_GtkCalendar, select_day) {
-  zval *date;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_OBJECT_OF_CLASS(date, boxed_class_for_type(G_TYPE_DATE_TIME)->ce)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkCalendar *self = PHPGTK_SELF(GtkCalendar, GTK_TYPE_CALENDAR);
-  gpointer date_b = unwrap_boxed(date, G_TYPE_DATE_TIME);
-  if (date_b == nullptr) RETURN_THROWS();
-  gtk_calendar_select_day(self, static_cast<GDateTime *>(date_b));
-}
-
-/**
  * Gtk4\GtkCalendar::set_day(int $day): void
  *
  * Sets the day for the selected date.

@@ -109,7 +109,7 @@ ZEND_METHOD(Gtk4_GdkTextureDownloader, set_texture) {
  * public function download_bytes(): array
  * The texture's pixels in the downloader's format (set_format();
  * GdkMemoryFormat::B8g8r8a8Premultiplied by default) as `[string $bytes, int $stride]` - the row
- * stride is what GdkPixbuf::new_from_bytes() or GdkMemoryTexture::new() need next to the bytes.
+ * stride is what GdkPixbuf::new_from_bytes() or new GdkMemoryTexture() need next to the bytes.
  *
  * @return array{string, int}
  */

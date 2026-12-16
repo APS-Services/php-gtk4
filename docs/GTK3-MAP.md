@@ -7,7 +7,7 @@ php-gtk4 already implements it.
 Source of truth: php-gtk3 class headers (158 headers, ~2400 exported methods) vs.
 `src/gtk4.stub.php` + the MINIT registration block in `src/gtk4.cpp`.
 
-Status column regenerated 2026-12-08 by `gen/map-status.php` (run by `gen/gir.php --install`);
+Status column regenerated 2026-12-15 by `gen/map-status.php` (run by `gen/gir.php --install`);
 the notes are hand-written and may lag.
 
 The model differences a port runs into - no `Gtk::main()`, no containers, signals without user
@@ -34,9 +34,9 @@ of pixbufs - are in [PORTING.md](PORTING.md). This file is the class-by-class re
 | ⛔ removed in GTK 4 | 41 | ~520 |
 | 🧩 out of scope / later milestone | 3 | ~130 |
 
-php-gtk4 currently declares (2026-12-08) 588 classes, interfaces and enums: 29 hand-written
-(`src/gtk4.stub.php`) and 559 generated - Gtk (239), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
-GdkPixbuf (8), Graphene (8), Soup (6), JavaScriptCore (4), GLib (3). `stubs/gtk4.php` has the names;
+php-gtk4 currently declares (2026-12-15) 586 classes, interfaces and enums: 29 hand-written
+(`src/gtk4.stub.php`) and 557 generated - Gtk (239), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
+Graphene (8), GdkPixbuf (6), Soup (6), JavaScriptCore (4), GLib (3). `stubs/gtk4.php` has the names;
 everything else in this document is open work.
 
 ---
@@ -126,7 +126,7 @@ everything else in this document is open work.
 | `GtkSpinner` | 3 | `GtkSpinner` | ✅ | |
 | `GtkProgressBar` | 14 | `GtkProgressBar` | ✅ | |
 | `GtkAdjustment` | 3 | `GtkAdjustment` | ✅ | |
-| `GtkCalendar` | 15 | `GtkCalendar` | ✅ | `get_date`/`select_day` reworked around `GDateTime`. |
+| `GtkCalendar` | 15 | `GtkCalendar` | ✅ | `get_date` answers with a `GDateTime`. |
 | `GtkImage` | 29 | `GtkImage` | ✅ | Pixbuf setters deprecated → `GdkPaintable`/`GdkTexture`, `set_from_icon_name`, `set_from_file`. |
 | `GtkStatusbar` | 7 | `GtkStatusbar` (dep. 4.10) | ❌ | |
 | `GtkInfoBar` | 14 | `GtkInfoBar` (dep. 4.10) | ❌ | |

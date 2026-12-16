@@ -24,10 +24,11 @@ bool widget_action_parameter(GtkWidget *widget, const char *name, zval *args, ui
 // `action`/`arguments` property writes).
 bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, const char *caller);
 
-// The most '|' alternatives a shortcut trigger string may hold: GTK parses each one a recursion
-// level deeper, and a long enough string overflowed the stack (GtkShortcutTrigger::parse_string(),
-// and the trigger values a GtkBuilder document hands the same parser).
-inline constexpr std::ptrdiff_t max_trigger_alternatives = 64;
+// The most '|' alternatives a shortcut trigger string may hold (GtkShortcutTrigger::parse_string(),
+// and the trigger values a GtkBuilder document hands the same parser): up to GTK 4.22 GTK parses
+// each one a recursion level deeper, and a long enough string overflowed the stack; from 4.24 it
+// takes 20 with a warning and drops the rest.
+inline constexpr std::ptrdiff_t max_trigger_alternatives = 20;
 
 // An action string GTK's parser turns into a named or signal action with an empty name, which the
 // action's constructor g_assert()s against (GtkShortcutAction::parse_string(), and the action

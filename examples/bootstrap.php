@@ -199,7 +199,7 @@ final class Demo
             'GrapheneVec2', 'GrapheneVec3', 'GrapheneVec4',
         ],
         'Pixbuf' => [
-            'GdkPixbuf', 'GdkPixbufLoader', 'GdkPixbufFormat', 'GdkPixbufAnimation', 'GdkPixbufAnimationIter',
+            'GdkPixbuf', 'GdkPixbufLoader', 'GdkPixbufFormat',
             'GdkColorspace', 'GdkInterpType', 'GdkPixbufRotation', 'GdkMemoryTexture',
             'GdkTextureDownloader',
         ],

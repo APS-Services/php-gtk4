@@ -228,8 +228,8 @@ trait EmitsClasses
         }
 
         // ---- vfuncs: thunks + installers + native vfunc_<name>() methods (PHP subclasses, PLAN §2.6)
-        // skip.txt `<Ns>.<Type>.vfuncs`: no thunks at all (GdkPixbufAnimation's class struct is
-        // behind GDK_PIXBUF_ENABLE_BACKEND, so nothing could install one)
+        // skip.txt `<Ns>.<Type>.vfuncs`: no thunks at all (Pango.Font: no PHP
+        // subclass can be built, so no slot could be overridden)
         $noVfuncs = isset($this->skipList[$n->qname() . '.vfuncs']);
         if ($noVfuncs && $n->vfuncs !== []) {
             $this->skip($n, 'vfuncs', 'skip.txt: ' . $this->skipList[$n->qname() . '.vfuncs']);

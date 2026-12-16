@@ -26,22 +26,6 @@ ZEND_METHOD(Gtk4_GtkEventControllerKey, __construct) {
 }
 
 /**
- * Gtk4\GtkEventControllerKey::forward(GtkWidget $widget): bool
- *
- * Forwards the current event of this $controller to a $widget.
- */
-ZEND_METHOD(Gtk4_GtkEventControllerKey, forward) {
-  zval *widget;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_OBJECT_OF_CLASS(widget, class_for_gtype(GTK_TYPE_WIDGET))
-  ZEND_PARSE_PARAMETERS_END();
-  GtkEventControllerKey *self = PHPGTK_SELF(GtkEventControllerKey, GTK_TYPE_EVENT_CONTROLLER_KEY);
-  GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
-  if (widget_o == nullptr) RETURN_THROWS();
-  RETURN_BOOL(gtk_event_controller_key_forward(self, GTK_WIDGET(widget_o)));
-}
-
-/**
  * Gtk4\GtkEventControllerKey::get_group(): int
  *
  * The keyboard group of the key event being handled.

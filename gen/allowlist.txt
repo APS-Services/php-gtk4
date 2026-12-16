@@ -356,16 +356,15 @@ Gtk.PrintDialog
 Gtk.PrintSetup
 
 # GdkPixbuf (2026-09-06): the image library GTK 4 still ships - loading any format, scaling,
-# rotating, compositing, saving - and the two Gdk classes that move pixels between a pixbuf and
-# a GdkTexture through bytes, because the direct bridge (GdkTexture::new_for_pixbuf,
-# GtkImage::set_from_pixbuf) is deprecated since 4.12 and therefore not bound:
-# GdkMemoryTexture::new() takes the pixbuf's read_pixel_bytes(), GdkTextureDownloader hands a
-# texture's pixels back for GdkPixbuf::new_from_bytes().
+# rotating, compositing, saving (not GdkPixbufAnimation, deprecated whole in GdkPixbuf 2.44) -
+# and the two Gdk classes that move pixels between a pixbuf and a GdkTexture through bytes,
+# because the direct bridge is deprecated and therefore not bound (GtkImage::set_from_pixbuf
+# since 4.12, GdkTexture::new_for_pixbuf since 4.20): new GdkMemoryTexture() takes the pixbuf's
+# read_pixel_bytes(), GdkTextureDownloader hands a texture's pixels back for
+# GdkPixbuf::new_from_bytes().
 GdkPixbuf.Pixbuf
 GdkPixbuf.PixbufLoader
 GdkPixbuf.PixbufFormat
-GdkPixbuf.PixbufAnimation
-GdkPixbuf.PixbufAnimationIter
 Gdk.MemoryTexture
 Gdk.TextureDownloader
 
@@ -480,7 +479,7 @@ Gio.OutputStream
 Gio.MemoryOutputStream
 
 # The read side of GIO. GInputStream is what a stream parameter is declared as - GdkPixbuf's four
-# stream constructors, GdkPixbufAnimation's two, WebKitWebView::save_finish() - and
+# stream constructors, WebKitWebView::save_finish() - and
 # GMemoryInputStream is the one PHP can build: a string in, a stream out.
 Gio.InputStream
 Gio.MemoryInputStream

@@ -76,9 +76,6 @@ class GdkPixbuf extends GObject implements GIcon
      */
     public static function new_from_stream_finish(GAsyncResult $async_result): GdkPixbuf {}
 
-    /** Creates a new pixbuf by parsing XPM data in memory. */
-    public static function new_from_xpm_data(array $data): ?GdkPixbuf {}
-
     /** Calculates the rowstride that an image created with those values would have. */
     public static function calculate_rowstride(GdkColorspace $colorspace, bool $has_alpha, int $bits_per_sample, int $width, int $height): int {}
 
@@ -265,89 +262,6 @@ class GdkPixbuf extends GObject implements GIcon
 }
 
 /**
- * An opaque object representing an animation.
- */
-class GdkPixbufAnimation extends GObject
-{
-    /** GdkPixbufAnimation has no constructor in GTK: instances come from GTK, never from `new`. */
-    private function __construct() {}
-
-    /** Creates a new animation by loading it from a file. */
-    public static function new_from_file(string $filename): GdkPixbufAnimation {}
-
-    /** Creates a new pixbuf animation by loading an image from an resource. */
-    public static function new_from_resource(string $resource_path): GdkPixbufAnimation {}
-
-    /** Creates a new animation by loading it from an input stream. */
-    public static function new_from_stream(GInputStream $stream, ?GCancellable $cancellable = null): GdkPixbufAnimation {}
-
-    /**
-     * Finishes an asynchronous pixbuf animation creation operation started with
-     * `new_from_stream_async`.
-     */
-    public static function new_from_stream_finish(GAsyncResult $async_result): GdkPixbufAnimation {}
-
-    /** Creates a new animation by asynchronously loading an image from an input stream. */
-    public static function new_from_stream_async(GInputStream $stream, ?GCancellable $cancellable = null, ?callable $callback = null): void {}
-
-    /** Queries the height of the bounding box of a pixbuf animation. */
-    public function get_height(): int {}
-
-    /** Retrieves a static image for the animation. */
-    public function get_static_image(): GdkPixbuf {}
-
-    /** Queries the width of the bounding box of a pixbuf animation. */
-    public function get_width(): int {}
-
-    /** Checks whether the animation is a static image. */
-    public function is_static_image(): bool {}
-
-    /**
-     * An iterator at the animation's first frame, starting now. Call
-     * {@see GdkPixbufAnimationIter::advance()} as time passes and show
-     * {@see GdkPixbufAnimationIter::get_pixbuf()}; {@see GdkPixbufAnimationIter::get_delay_time()} says
-     * when the frame changes next.
-     *
-     * GdkPixbuf's start time is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
-     * iterator always starts at the current time.
-     */
-    public function get_iter(): GdkPixbufAnimationIter {}
-}
-
-/**
- * An opaque object representing an iterator which points to a certain position in an animation.
- */
-class GdkPixbufAnimationIter extends GObject
-{
-    /** GdkPixbufAnimationIter has no constructor in GTK: instances come from GTK, never from `new`. */
-    private function __construct() {}
-
-    /**
-     * Gets the number of milliseconds the current pixbuf should be displayed, or -1 if the current
-     * pixbuf should be displayed forever.
-     */
-    public function get_delay_time(): int {}
-
-    /** Gets the current pixbuf which should be displayed. */
-    public function get_pixbuf(): GdkPixbuf {}
-
-    /**
-     * Used to determine how to respond to the area_updated signal on #GdkPixbufLoader when loading
-     * an animation.
-     */
-    public function on_currently_loading_frame(): bool {}
-
-    /**
-     * Moves the iterator to the frame the current time falls in; true when that is another frame
-     * than before, so the caller has a new {@see get_pixbuf()} to show.
-     *
-     * GdkPixbuf's time argument is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
-     * iterator always advances to the current time.
-     */
-    public function advance(): bool {}
-}
-
-/**
  * A `GdkPixbufFormat` contains information about the image format accepted by a module.
  * @not-serializable
  */
@@ -423,9 +337,6 @@ class GdkPixbufLoader extends GObject
      * that it can free its internal loading structures.
      */
     public function close(): bool {}
-
-    /** Queries the #GdkPixbufAnimation that a pixbuf loader is currently creating. */
-    public function get_animation(): ?GdkPixbufAnimation {}
 
     /** Obtains the available information about the format of the currently loading image file. */
     public function get_format(): ?GdkPixbufFormat {}

@@ -223,7 +223,8 @@ void ensure_php_scope(GtkBuilder *builder) {
 // A GtkBuilder document checked before GTK reads it, for what GTK would end the process on:
 // - a shortcut trigger (any value of that type: GtkShortcut's `trigger`, GtkAlternativeTrigger's
 //   `first`/`second`, a <constant> in an expression) with more '|' alternatives than
-//   GtkShortcutTrigger::parse_string() takes - GTK recursed once per '|' and overflowed the stack;
+//   GtkShortcutTrigger::parse_string() takes - GTK recursed once per '|' and overflowed the stack
+//   (up to 4.22), or drops the rest with a warning (4.24);
 // - a GtkShortcut pairing a signal action with arguments, which GTK hands to the signal unchecked
 //   (GtkShortcut::set_arguments() refuses it); an action bound at run time (<binding>,
 //   bind-source) may become one, so it counts as one;

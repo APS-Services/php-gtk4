@@ -233,7 +233,8 @@ void ensure_php_scope(GtkBuilder *builder) {
 // A GtkBuilder document checked before GTK reads it, for what GTK would end the process on:
 // - a shortcut trigger (any value of that type: GtkShortcut's `trigger`, GtkAlternativeTrigger's
 //   `first`/`second`, a <constant> in an expression) with more '|' alternatives than
-//   GtkShortcutTrigger::parse_string() takes - GTK recursed once per '|' and overflowed the stack;
+//   GtkShortcutTrigger::parse_string() takes - GTK recursed once per '|' and overflowed the stack
+//   (up to 4.22), or drops the rest with a warning (4.24);
 // - a GtkShortcut pairing a signal action with arguments, which GTK hands to the signal unchecked
 //   (GtkShortcut::set_arguments() refuses it); an action bound at run time (<binding>,
 //   bind-source) may become one, so it counts as one;
@@ -891,7 +892,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, __construct) {
  * $builder.
  *
  * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
- * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+ * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
  * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
  * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
  * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -930,7 +931,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_file) {
  * meant `add_from_string($xml, PHP_INT_MAX)` read past the end of the buffer.
  *
  * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
- * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+ * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
  * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
  * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
  * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -962,7 +963,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_from_string) {
  * with the current contents of $builder.
  *
  * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
- * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+ * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
  * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
  * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
  * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -1018,7 +1019,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, add_objects_from_file) {
  * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
  *
  * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
- * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+ * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
  * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
  * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
  * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may

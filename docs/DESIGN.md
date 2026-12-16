@@ -33,7 +33,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   nothing carries `#[\Deprecated]`. `GtkTreeView`, `GtkDialog` and the pixbuf calls GTK 4.12
   deprecated (`gtk_image_set_from_pixbuf`, `gdk_pixbuf_get_from_texture`) are not bound; the list
   widgets, the async dialogs and the texture bridges that replaced them are
-  (`GdkTexture::new_from_bytes()`, `new_for_pixbuf()`).
+  (`GdkTexture::new_from_bytes()`, `GdkMemoryTexture`). A member a GTK newer than the floor deprecates
+  goes to `gen/skip.txt` too (`GdkTexture::new_for_pixbuf()`, GTK 4.20; `GdkPixbufAnimation`, GdkPixbuf 2.44).
 - **The C API's names, in snake_case, one spelling.** `gtk_window_set_title` is `set_title`,
   properties keep GTK's names with underscores (`$win->default_width`), enum cases are CamelCase
   PHP enums, flags are constant classes. No camelCase aliases.

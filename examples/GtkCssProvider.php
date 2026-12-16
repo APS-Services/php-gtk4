@@ -74,8 +74,7 @@ return Demo::page(
         }
 
         // load_from_path() and load_from_resource() read the same CSS from a file or a
-        // GResource, load_from_bytes() from a string of bytes, and load_named('Adwaita',
-        // 'dark') loads an installed theme instead.
+        // GResource, load_from_bytes() from a string of bytes.
         $page = new GtkBox(GtkOrientation::Vertical, 12);
         $page->append($card);
         $page->append($buttons);

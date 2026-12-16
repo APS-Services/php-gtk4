@@ -418,25 +418,6 @@ ZEND_METHOD(Gtk4_GdkPixbuf, new_from_stream_finish) {
 }
 
 /**
- * static Gtk4\GdkPixbuf::new_from_xpm_data(array $data): ?GdkPixbuf
- *
- * Creates a new pixbuf by parsing XPM data in memory.
- */
-ZEND_METHOD(Gtk4_GdkPixbuf, new_from_xpm_data) {
-  zval *data;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_ARRAY(data)
-  ZEND_PARSE_PARAMETERS_END();
-  char **data_v = strv_from_php(data);
-  if (data_v == nullptr) RETURN_THROWS();
-  GdkPixbuf *call_result = gdk_pixbuf_new_from_xpm_data(const_cast<const char **>(data_v));
-  g_strfreev(data_v);
-  GObject *obj = G_OBJECT(call_result);
-  wrap_new(obj, return_value);
-  if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
-}
-
-/**
  * static Gtk4\GdkPixbuf::calculate_rowstride(GdkColorspace $colorspace, bool $has_alpha, int
  * $bits_per_sample, int $width, int $height): int
  *

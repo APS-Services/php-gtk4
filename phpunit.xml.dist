@@ -13,4 +13,9 @@
             <directory>tests</directory>
         </testsuite>
     </testsuites>
+    <!-- Loading the suite's data providers takes more than PHP's default 128M, which a stock php.ini
+         (Arch's) keeps; Debian's CLI and setup-php lift it. -->
+    <php>
+        <ini name="memory_limit" value="-1"/>
+    </php>
 </phpunit>

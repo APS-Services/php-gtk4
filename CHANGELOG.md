@@ -19,8 +19,8 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   A named action's `activate()` converts its argument like `GtkWidget::activate_action()`. A signal action
   (`parse_string('signal(move-cursor)')`) takes no arguments from PHP: GTK hands them to the signal unchecked,
   so `activate()` with arguments, and a `GtkShortcut` that would pair the two, throw a `LogicException`.
-  A trigger string with more than 64 alternatives (`a|b|...`), which GTK parses recursively until the stack
-  overflows, is a `ValueError`.
+  A trigger string with more than 20 alternatives (`a|b|...`) is a `ValueError`: GTK up to 4.22 parses them
+  recursively until the stack overflows, and GTK 4.24 drops all after the twentieth with a warning.
 
 - `GtkSwitch`: the on/off switch, with `active`, `state`, the `state-set` signal and `GtkActionable`, so a
   switch can be bound to a boolean action by name.
@@ -63,10 +63,6 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   connection of its own to a bus or a peer at an address, beside the process's session-bus singleton - closing
   it ends nothing else. `GDBusAuthObserver` takes part in its authentication: an `allow-mechanism` handler
   says which mechanisms the client may use.
-
-- `GdkPixbufAnimation::get_iter()` and `GdkPixbufAnimationIter::advance()`: play an animation frame by frame
-  (`get_pixbuf()`, `get_delay_time()`). Both use the current time; GdkPixbuf's explicit time argument is a
-  `GTimeVal`, which GLib deprecated.
 
 ### Changed
 
@@ -129,6 +125,24 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 - **PHP 8.5 is the minimum.** `config.m4`, `config.w32` and `src/php_gtk4.h` refuse PHP 8.4, and
   releases no longer ship PHP 8.4 builds (Linux and Windows); the IDE stubs require PHP 8.5 too.
+
+### Removed
+
+- **What GTK 4.20 to 4.24 and GdkPixbuf 2.44 deprecate**: a build against them failed on the deprecation
+  warnings (the weekly newest-GTK job, Arch Linux), and the binding exposes no deprecated API. They are in
+  `gen/skip.txt` with the replacement:
+  - `GdkPixbufAnimation` and `GdkPixbufAnimationIter` (and `GdkPixbufLoader::get_animation()`): GdkPixbuf
+    2.44 deprecates the animation API whole.
+  - `GdkTexture::new_for_pixbuf()`: `new GdkMemoryTexture()` with the pixbuf's `read_pixel_bytes()`, or
+    `GdkTexture::new_from_bytes()`.
+  - `GdkPixbuf::new_from_xpm_data()`: GdkPixbuf 2.44 deprecates the XPM format.
+  - `GtkCalendar::select_day()`: `set_year()`, `set_month()` and `set_day()`.
+  - `GtkCssProvider::load_named()`: `load_from_resource()`, `load_from_path()` or `load_from_string()`.
+  - `GtkEventControllerKey::forward()`, `GtkFileFilter::add_pixbuf_formats()` (`add_mime_type()` for each
+    of `GdkPixbuf::get_formats()`), `GtkIconPaintable::get_icon_name()` and `is_symbolic()`.
+  - The properties `GtkCalendar::$day`, `$month` and `$year` (`set_day()`/`get_day()` and the like),
+    `GtkIconPaintable::$icon_name` and `$is_symbolic`, and `GtkApplication::$register_session`, which GTK
+    4.22 ignores.
 
 ### Fixed
 
@@ -223,7 +237,7 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   the other queries, `GtkBuilder::add_objects_from_string()` with no ids a `ValueError`, and `emit()` with a stale
   `GtkTextIter` says so in its `ValueError` without GTK's warning on top.
 - A `GtkBuilder` document can no longer end the process through what GTK does with it: a shortcut trigger of
-  more than 64 alternatives (`a|b|...`, which overflowed the stack, also as a `<constant>` in an expression),
+  more than 20 alternatives (`a|b|...`, which overflowed the stack, also as a `<constant>` in an expression),
   a `GtkShortcut` pairing a signal action with arguments (which GTK hands to the signal unchecked), a
   `GtkNamedAction` or `GtkSignalAction` without its name (also as `action()` or `signal()`), a `<child>` of an
   object that takes none, or an `<object>` of an abstract or non-object class is refused before GTK reads

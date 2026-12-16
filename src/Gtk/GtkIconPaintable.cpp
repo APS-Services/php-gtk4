@@ -75,25 +75,3 @@ ZEND_METHOD(Gtk4_GtkIconPaintable, get_file) {
   RETVAL_STRING(file_s);
   g_free(file_s);
 }
-
-/**
- * Gtk4\GtkIconPaintable::get_icon_name(): ?string
- *
- * Get the icon name being used for this icon.
- */
-ZEND_METHOD(Gtk4_GtkIconPaintable, get_icon_name) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkIconPaintable *self = PHPGTK_SELF(GtkIconPaintable, GTK_TYPE_ICON_PAINTABLE);
-  PHPGTK_RETURN_STRING_OR_NULL(gtk_icon_paintable_get_icon_name(self));
-}
-
-/**
- * Gtk4\GtkIconPaintable::is_symbolic(): bool
- *
- * Checks if the icon is symbolic or not.
- */
-ZEND_METHOD(Gtk4_GtkIconPaintable, is_symbolic) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkIconPaintable *self = PHPGTK_SELF(GtkIconPaintable, GTK_TYPE_ICON_PAINTABLE);
-  RETURN_BOOL(gtk_icon_paintable_is_symbolic(self));
-}

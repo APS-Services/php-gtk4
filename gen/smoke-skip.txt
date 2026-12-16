@@ -42,7 +42,6 @@ Gtk.DropTarget.*   the constructor takes a *type name* ("string", a registered c
 Gtk.PrintOperation.current_page   a current page needs n_pages set first (GTK refuses it otherwise)
 Gtk.PrintOperation.set_current_page   same, as the setter
 GdkPixbuf.Pixbuf.*   the factories need real image data (PixbufTest covers it)
-GdkPixbuf.PixbufAnimation.*   same: new_from_file() needs an image file
 WebKit.Settings.set_webrtc_udp_ports_range   'smoke' is not a port range (min:max); WebKit keeps the old value
 WebKit.Settings.webrtc_udp_ports_range       same, as a property
 WebKit.NetworkSession.set_persistent_credential_storage_enabled   the smoke session is ephemeral (SMOKE_FACTORIES), which never stores credentials on disk: the flag stays false

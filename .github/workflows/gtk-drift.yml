@@ -39,17 +39,19 @@ jobs:
       COMPOSER_ALLOW_SUPERUSER: 1
     steps:
       # autoconf: phpize needs it and Arch's php does not pull it in. ttf-dejavu: the image has no
-      # font, and the text tests shape glyphs. ffi: Arch builds it shared and leaves it commented out in
-      # php.ini; without it tests/XInput.php skips every test that needs real input, the event classes
-      # included. The keyring first: the image's may predate a packager's key, and the upgrade then fails.
+      # font, and the text tests shape glyphs. ffi and iconv: Arch builds them shared and leaves them
+      # commented out in php.ini; without ffi tests/XInput.php skips every test that needs real input, the
+      # event classes included, and without iconv composer refuses the lock (symfony/polyfill-mbstring
+      # requires it). The keyring first: the image's may predate a packager's key, and the upgrade then fails.
       - name: Install build deps
         run: |
           pacman -Sy --noconfirm --needed archlinux-keyring
           pacman -Su --noconfirm --needed \
             git gcc make autoconf pkgconf php composer gtk4 glib-networking \
             xorg-server-xvfb xorg-xauth libxtst dbus ttf-dejavu
-          sed -i 's/^;extension=ffi$/extension=ffi/' /etc/php/php.ini
+          sed -i -e 's/^;extension=ffi$/extension=ffi/' -e 's/^;extension=iconv$/extension=iconv/' /etc/php/php.ini
           php -m | grep -qix ffi
+          php -m | grep -qix iconv
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

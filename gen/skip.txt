@@ -44,6 +44,22 @@ Gdk.Drop.__construct   the other end of the same drag, created by GDK; as Gdk.Dr
 Gtk.DragIcon.__construct   GTK creates the icon for a drag (get_for_drag()); a standalone one realizes without a GdkSurface and dies in gtk_drag_icon_realize
 Gsk.PathBuilder.free_to_path   unrefs the builder itself (GIR does not say so on the instance parameter), leaving the handle on freed memory - a SEGV on the next call; to_path() gives the same path and keeps the builder
 Gtk.Snapshot.free_to_node   frees the GtkSnapshot itself like free_to_paintable; to_node() answers with the same node and leaves the object alive
+# Deprecated after the GTK floor (4.14): the floor's GIR does not mark them, a newer GTK's headers do, and a
+# build there fails on the warning (gtk-drift.yml, Arch Linux: GTK 4.24, GdkPixbuf 2.44).
+Gdk.Texture.new_for_pixbuf   deprecated in GTK 4.20; new GdkMemoryTexture() with the pixbuf's read_pixel_bytes(), or GdkTexture::new_from_bytes() on the encoded image
+GdkPixbuf.Pixbuf.new_from_xpm_data   deprecated in GdkPixbuf 2.44 with the XPM format; load the image from a file or bytes in another format
+Gtk.Calendar.select_day   deprecated in GTK 4.20 for set_date() (4.20, above the floor); set_year(), set_month() and set_day() select a day
+Gtk.CssProvider.load_named   deprecated in GTK 4.20: themes are not loaded by name any more; load_from_path()/load_from_string() load a style sheet
+Gtk.EventControllerKey.forward   deprecated in GTK 4.24 for gtk_editable_set_input_interceptor() (4.24, above the floor)
+Gtk.FileFilter.add_pixbuf_formats   deprecated in GTK 4.20; add_mime_type() for each of GdkPixbuf::get_formats()' types does the same
+Gtk.IconPaintable.get_icon_name   deprecated in GTK 4.20 without a replacement
+Gtk.IconPaintable.is_symbolic   deprecated in GTK 4.20 without a replacement
+Gtk.IconPaintable.property:icon-name   deprecated in GTK 4.20 with get_icon_name()
+Gtk.IconPaintable.property:is-symbolic   deprecated in GTK 4.20 with is_symbolic()
+Gtk.Calendar.property:day   deprecated in GTK 4.20 for the date property (4.20, above the floor); set_day()/get_day()
+Gtk.Calendar.property:month   as day: set_month()/get_month()
+Gtk.Calendar.property:year   as day: set_year()/get_year()
+Gtk.Application.property:register-session   deprecated in GTK 4.22: GTK ignores it and always registers with the session manager
 Gtk.Snapshot.gl_shader_pop_texture   deprecated in GTK 4.16 with GskGLShader, so a build against newer GTK fails on the deprecation warning; it pops what push_gl_shader pushed, and that is not bound (Gsk.GLShader)
 Gio.Application.property:action-group   deprecated since GLib 2.32 like set_action_group(), and newer GIR says so (GLib 2.84: DeprecationTest fails there); add actions with add_action(), GApplication is the GActionMap
 Gtk.FixedLayoutChild.property:transform   GTK 4.14's getter hands the GValue the address of its pointer (g_value_set_boxed(value, &self->transform)), so a read through the property system is a GLib CRITICAL; get_transform()/set_transform() work and are what the stub promises
@@ -52,12 +68,8 @@ Gtk.PrintOperation.implements:Gtk.PrintOperationPreview   the preview slots (ren
 GdkPixbuf.PixbufLoader.write   a C byte array with its length; write_bytes() takes the same bytes as a PHP string
 GdkPixbuf.Pixbuf.get_pixels_with_length   a bare pointer into the pixel buffer; read_pixel_bytes() answers the same bytes as a PHP string
 GdkPixbuf.Pixbuf.new_from_data   takes a caller-owned pixel buffer with a destroy callback; new_from_bytes() copies the same bytes
-GdkPixbuf.PixbufAnimation.vfuncs   the class struct is behind GDK_PIXBUF_ENABLE_BACKEND (the loader-module API), so no PHP subclass could override a slot
-GdkPixbuf.PixbufAnimationIter.vfuncs   as GdkPixbufAnimation
 GdkPixbuf.Pixbuf.get_pixels   a bare pointer into the pixel buffer (the shadowing get_pixels_with_length is skipped for the same reason); read_pixel_bytes() answers the bytes
 GdkPixbuf.Pixbuf.read_pixels   a bare pointer into the pixel buffer (GIR types it as a guint8 pointer, which would cross as an integer); read_pixel_bytes() answers the bytes
-GdkPixbuf.PixbufAnimation.__construct   abstract with a private class struct (GDK_PIXBUF_ENABLE_BACKEND): a PHP subtype has NULL slots and every getter dereferences them (SIGSEGV); animations come from new_from_file()
-GdkPixbuf.PixbufAnimationIter.__construct   as GdkPixbufAnimation; iterators come from an animation
 GdkPixbuf.Pixbuf.composite_color   17 parameters (the checkerboard-background variant of composite()); composite() and composite_color_simple() cover the same drawing, and a ZEND_METHOD that size trips clang-tidy's function-size gate
 # WebKitGTK: handles WebKit creates and hands out (in a signal, from a getter); g_object_new() on them builds an object with no web view, session or process behind it that asserts on first use
 WebKit.WebViewBase.__construct   the widget base WebKit builds only as part of a WebKitWebView; a bare one has no page behind it

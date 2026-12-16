@@ -3677,12 +3677,6 @@ class GdkTexture extends GObject implements GdkPaintable, GIcon
     private function __construct()
     {
     }
-    /** Creates a new texture object representing the `GdkPixbuf`. */
-    public static function new_for_pixbuf(GdkPixbuf $pixbuf): GdkTexture
-    {
-        unset($pixbuf);
-        return null;
-    }
     /** Creates a new texture by loading an image from memory, */
     public static function new_from_bytes(string $bytes): GdkTexture
     {
@@ -3842,7 +3836,7 @@ final class GdkTextureDownloader
     /**
      * The texture's pixels in the downloader's format (set_format(); GdkMemoryFormat::B8g8r8a8Premultiplied
      * by default) as `[string $bytes, int $stride]` - the row stride is what GdkPixbuf::new_from_bytes()
-     * or GdkMemoryTexture::new() need next to the bytes.
+     * or new GdkMemoryTexture() need next to the bytes.
      *
      * @return array{string, int}
      */
@@ -6523,12 +6517,6 @@ class GdkPixbuf extends GObject implements GIcon
         unset($async_result);
         return null;
     }
-    /** Creates a new pixbuf by parsing XPM data in memory. */
-    public static function new_from_xpm_data(array $data): ?GdkPixbuf
-    {
-        unset($data);
-        return null;
-    }
     /** Calculates the rowstride that an image created with those values would have. */
     public static function calculate_rowstride(GdkColorspace $colorspace, bool $has_alpha, int $bits_per_sample, int $width, int $height): int
     {
@@ -6882,126 +6870,6 @@ class GdkPixbuf extends GObject implements GIcon
     }
 }
 /**
- * An opaque object representing an animation.
- */
-class GdkPixbufAnimation extends GObject
-{
-    /** GdkPixbufAnimation has no constructor in GTK: instances come from GTK, never from `new`. */
-    private function __construct()
-    {
-    }
-    /** Creates a new animation by loading it from a file. */
-    public static function new_from_file(string $filename): GdkPixbufAnimation
-    {
-        unset($filename);
-        return null;
-    }
-    /** Creates a new pixbuf animation by loading an image from an resource. */
-    public static function new_from_resource(string $resource_path): GdkPixbufAnimation
-    {
-        unset($resource_path);
-        return null;
-    }
-    /** Creates a new animation by loading it from an input stream. */
-    public static function new_from_stream(GInputStream $stream, ?GCancellable $cancellable = null): GdkPixbufAnimation
-    {
-        unset($stream);
-        unset($cancellable);
-        return null;
-    }
-    /**
-     * Finishes an asynchronous pixbuf animation creation operation started with
-     * `new_from_stream_async`.
-     */
-    public static function new_from_stream_finish(GAsyncResult $async_result): GdkPixbufAnimation
-    {
-        unset($async_result);
-        return null;
-    }
-    /** Creates a new animation by asynchronously loading an image from an input stream. */
-    public static function new_from_stream_async(GInputStream $stream, ?GCancellable $cancellable = null, ?callable $callback = null): void
-    {
-        unset($stream);
-        unset($cancellable);
-        unset($callback);
-    }
-    /** Queries the height of the bounding box of a pixbuf animation. */
-    public function get_height(): int
-    {
-        return 0;
-    }
-    /** Retrieves a static image for the animation. */
-    public function get_static_image(): GdkPixbuf
-    {
-        return null;
-    }
-    /** Queries the width of the bounding box of a pixbuf animation. */
-    public function get_width(): int
-    {
-        return 0;
-    }
-    /** Checks whether the animation is a static image. */
-    public function is_static_image(): bool
-    {
-        return false;
-    }
-    /**
-     * An iterator at the animation's first frame, starting now. Call
-     * {@see GdkPixbufAnimationIter::advance()} as time passes and show
-     * {@see GdkPixbufAnimationIter::get_pixbuf()}; {@see GdkPixbufAnimationIter::get_delay_time()} says
-     * when the frame changes next.
-     *
-     * GdkPixbuf's start time is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
-     * iterator always starts at the current time.
-     */
-    public function get_iter(): GdkPixbufAnimationIter
-    {
-        return null;
-    }
-}
-/**
- * An opaque object representing an iterator which points to a certain position in an animation.
- */
-class GdkPixbufAnimationIter extends GObject
-{
-    /** GdkPixbufAnimationIter has no constructor in GTK: instances come from GTK, never from `new`. */
-    private function __construct()
-    {
-    }
-    /**
-     * Gets the number of milliseconds the current pixbuf should be displayed, or -1 if the current
-     * pixbuf should be displayed forever.
-     */
-    public function get_delay_time(): int
-    {
-        return 0;
-    }
-    /** Gets the current pixbuf which should be displayed. */
-    public function get_pixbuf(): GdkPixbuf
-    {
-        return null;
-    }
-    /**
-     * Used to determine how to respond to the area_updated signal on #GdkPixbufLoader when loading
-     * an animation.
-     */
-    public function on_currently_loading_frame(): bool
-    {
-        return false;
-    }
-    /**
-     * Moves the iterator to the frame the current time falls in; true when that is another frame
-     * than before, so the caller has a new {@see get_pixbuf()} to show.
-     *
-     * GdkPixbuf's time argument is a GTimeVal, which GLib deprecated and php-gtk4 does not bind: the
-     * iterator always advances to the current time.
-     */
-    public function advance(): bool
-    {
-        return false;
-    }
-}
-/**
  * A `GdkPixbufFormat` contains information about the image format accepted by a module.
  */
 final class GdkPixbufFormat
@@ -7107,11 +6975,6 @@ class GdkPixbufLoader extends GObject
     public function close(): bool
     {
         return false;
-    }
-    /** Queries the #GdkPixbufAnimation that a pixbuf loader is currently creating. */
-    public function get_animation(): ?GdkPixbufAnimation
-    {
-        return null;
     }
     /** Obtains the available information about the format of the currently loading image file. */
     public function get_format(): ?GdkPixbufFormat
@@ -14926,7 +14789,6 @@ enum GtkAlign : int
  *
  * @property-read ?GtkWindow $active_window
  * @property ?GMenuModel $menubar
- * @property bool $register_session
  * @property-read bool $screensaver_active
  */
 class GtkApplication extends GApplication implements GActionGroup, GActionMap
@@ -15890,7 +15752,7 @@ class GtkBuilder extends GObject
      * $builder.
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -15910,7 +15772,7 @@ class GtkBuilder extends GObject
      * meant `add_from_string($xml, PHP_INT_MAX)` read past the end of the buffer.
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -15927,7 +15789,7 @@ class GtkBuilder extends GObject
      * with the current contents of $builder.
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -15948,7 +15810,7 @@ class GtkBuilder extends GObject
      * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
      *
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
-     * trigger of more than 64 alternatives ('|'), a GtkShortcut pairing a signal action with
+     * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
      * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
      * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
@@ -16218,12 +16080,9 @@ class GtkButton extends GtkWidget implements GtkAccessible, GtkActionable
 /**
  * `GtkCalendar` is a widget that displays a Gregorian calendar, one month at a time.
  *
- * @property int $day
- * @property int $month
  * @property bool $show_day_names
  * @property bool $show_heading
  * @property bool $show_week_numbers
- * @property int $year
  */
 class GtkCalendar extends GtkWidget implements GtkAccessible
 {
@@ -16280,11 +16139,6 @@ class GtkCalendar extends GtkWidget implements GtkAccessible
     public function mark_day(int $day): void
     {
         unset($day);
-    }
-    /** Switches to $date's year and month and select its day. */
-    public function select_day(GDateTime $date): void
-    {
-        unset($date);
     }
     /** Sets the day for the selected date. */
     public function set_day(int $day): void
@@ -17494,12 +17348,6 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
     public function load_from_resource(string $resource_path): void
     {
         unset($resource_path);
-    }
-    /** Loads a theme from the usual theme paths. */
-    public function load_named(string $name, ?string $variant): void
-    {
-        unset($name);
-        unset($variant);
     }
     /** Converts the $provider into a string representation in CSS format. */
     public function to_string(): string
@@ -19059,12 +18907,6 @@ class GtkEventControllerKey extends GtkEventController
     public function __construct()
     {
     }
-    /** Forwards the current event of this $controller to a $widget. */
-    public function forward(GtkWidget $widget): bool
-    {
-        unset($widget);
-        return false;
-    }
     /**
      * The keyboard group of the key event being handled.
      *
@@ -19532,10 +19374,6 @@ class GtkFileFilter extends GtkFilter
     public function add_pattern(string $pattern): void
     {
         unset($pattern);
-    }
-    /** Adds a rule allowing image files in the formats supported by GdkPixbuf. */
-    public function add_pixbuf_formats(): void
-    {
     }
     /** Adds a suffix match rule to a filter. */
     public function add_suffix(string $suffix): void
@@ -21613,9 +21451,6 @@ final class GtkIconLookupFlags
 }
 /**
  * Contains information found when looking up an icon in `GtkIconTheme`.
- *
- * @property ?string $icon_name
- * @property bool $is_symbolic
  */
 class GtkIconPaintable extends GObject implements GdkPaintable
 {
@@ -21635,16 +21470,6 @@ class GtkIconPaintable extends GObject implements GdkPaintable
     public function get_file(): ?string
     {
         return null;
-    }
-    /** Get the icon name being used for this icon. */
-    public function get_icon_name(): ?string
-    {
-        return null;
-    }
-    /** Checks if the icon is symbolic or not. */
-    public function is_symbolic(): bool
-    {
-        return false;
     }
     public function compute_concrete_size(float $specified_width, float $specified_height, float $default_width, float $default_height): array
     {
@@ -28421,8 +28246,8 @@ class GtkShortcutTrigger extends GObject
     /**
      * Tries to parse the given string into a trigger.
      *
-     * More than 64 alternatives (`a|b|...`) are a ValueError: GTK parses each `|` one recursion level
-     * deeper, and a long enough string overflowed the stack.
+     * More than 20 alternatives (`a|b|...`) are a ValueError: up to GTK 4.22 GTK parses each `|` one
+     * recursion level deeper, and a long enough string overflowed the stack; GTK 4.24 drops the rest.
      *
      * A string with no key in it (`''`, `'<Control>'`) answers null like any other string that names
      * no trigger: GTK parses it as an accelerator without a key, a trigger that can never fire.

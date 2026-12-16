@@ -92,18 +92,6 @@ ZEND_METHOD(Gtk4_GdkPixbufLoader, close) {
 }
 
 /**
- * Gtk4\GdkPixbufLoader::get_animation(): ?GdkPixbufAnimation
- *
- * Queries the #GdkPixbufAnimation that a pixbuf loader is currently creating.
- */
-ZEND_METHOD(Gtk4_GdkPixbufLoader, get_animation) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GdkPixbufLoader *self = PHPGTK_SELF(GdkPixbufLoader, GDK_TYPE_PIXBUF_LOADER);
-  GdkPixbufAnimation *phpgtk_ret = gdk_pixbuf_loader_get_animation(self);
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
-}
-
-/**
  * Gtk4\GdkPixbufLoader::get_format(): ?GdkPixbufFormat
  *
  * Obtains the available information about the format of the currently loading image file.
