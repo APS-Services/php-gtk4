@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GAsyncResult;
+use Gtk4\GCancellable;
 use Gtk4\GdkRGBA;
+use Gtk4\GError;
 use Gtk4\GListStore;
 use Gtk4\GtkAboutDialog;
 use Gtk4\GtkColorDialog;
@@ -136,11 +139,36 @@ final class DialogTest extends GtkTestCase
     }
 
     /**
-     * choose_rgba() is not called here on purpose: it opens a real chooser on the shared
-     * display, and a dialog holding focus swallows the synthetic input EventControllerTest
-     * sends (eight of its tests failed the first time this suite started one). The async round
+     * A chooser the application cancels finishes with GTK's "Cancelled by application" GError,
+     * thrown: the generated method used to answer null and drop (and leak) the GError. It is
+     * cancelled before the main loop ever runs, so the chooser is gone again before it could
+     * take focus - a chooser left open swallows the synthetic input EventControllerTest sends
+     * (eight of its tests failed the first time this suite left one open). The picking round
      * trip belongs to examples/GtkColorDialog.php, where a human is looking at it.
      */
+    public function testACancelledColourChooserThrowsTheGError(): void
+    {
+        $dialog = new GtkColorDialog();
+        $cancellable = new GCancellable();
+        $outcome = false;  // the callback has not run
+        $dialog->choose_rgba($this->window(), null, $cancellable, static function (
+            mixed $source,
+            GAsyncResult $result,
+        ) use ($dialog, &$outcome): void {
+            try {
+                $outcome = $dialog->choose_rgba_finish($result);
+            } catch (GError $e) {
+                $outcome = $e;
+            }
+        });
+        $cancellable->cancel();
+        self::pumpUntil(static function () use (&$outcome): bool {
+            return $outcome !== false;
+        });
+
+        self::assertInstanceOf(GError::class, $outcome, 'a cancelled chooser is an error, not null');
+    }
+
     public function testColorDialogTakesItsInitialColourByValue(): void
     {
         $colour = new GdkRGBA('#3584e4');

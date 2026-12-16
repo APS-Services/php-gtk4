@@ -2,6 +2,7 @@
 // Gtk4\GtkColorDialog
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/gerror.h"
 #include "core/boxed.h"
 #include "core/subtype.h"
 #include "core/callback.h"
@@ -108,6 +109,10 @@ ZEND_METHOD(Gtk4_GtkColorDialog, choose_rgba_finish) {
   if (result_o == nullptr) RETURN_THROWS();
   GError *error = nullptr;
   GdkRGBA *phpgtk_ret = gtk_color_dialog_choose_rgba_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
   wrap_boxed(GDK_TYPE_RGBA, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GDK_TYPE_RGBA, phpgtk_ret);
 }

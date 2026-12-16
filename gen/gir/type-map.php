@@ -1632,17 +1632,23 @@ final class TypeMap
             }
             return new ReturnPlan('void', fn(CallSite $c) => [...$c->statement(), ...$errorCheck], needs: $needs);
         }
-        if ($outs !== []) {  // success -> the out(s), failure -> null
+        if ($outs !== []) {  // success -> the out(s), failure -> null (or the GError, see below)
             $single = count($outs) === 1;
             return new ReturnPlan($single ? '?' . ltrim($outs[0]->phpType, '?') : '?array', function (CallSite $c) use (
+                $f,
+                $errorCheck,
                 $single,
                 $outs,
                 $outLines,
             ) {
+                $result = $single ? $outs[0]->toZval('return_value') : $outLines();
+                if ($f->throws) {
+                    return [...$c->statement('const gboolean ok = '), ...$errorCheck, 'if (!ok) RETURN_NULL();',
+                        ...$result];
+                }
                 [$pre, $call] = $c->value();
-                return [...$pre, "if (!$call) RETURN_NULL();",
-                    ...($single ? $outs[0]->toZval('return_value') : $outLines())];
-            }, $single ? null : "$outDoc|null");
+                return [...$pre, "if (!$call) RETURN_NULL();", ...$result];
+            }, $single ? null : "$outDoc|null", $needs);
         }
         // The GError decides, not the answer: a `throws` predicate like
         // g_key_file_has_key() returns FALSE *without* an error for a key that is simply not
@@ -1849,15 +1855,22 @@ final class TypeMap
             return "return type {$t->name}";
         }
         [$typeMacro] = macroParts($this->gir, $node);
+        // An enum or a flags value carries no failure marker of its own: the GError decides.
         if ($node->kind === 'enum' && $node->gtypeName !== null && $this->types->known($t->name)) {
             return self::around(
                 phpClass($node),
-                fn(string $call) => ["enum_to_php($typeMacro, $call, return_value);"],
-                needs: [Header::Enums, ...$this->macroNeeds($node)],
+                fn(string $call) => $f->throws
+                    ? ["const auto value = $call;", ...$this->throwCheck($f, 'error != nullptr'),
+                        "enum_to_php($typeMacro, value, return_value);"]
+                    : ["enum_to_php($typeMacro, $call, return_value);"],
+                needs: [Header::Enums, ...$this->macroNeeds($node), ...$this->throwNeeds($f)],
             );
         }
         if ($node->kind === 'enum' || $node->kind === 'bitfield') {
-            return self::around('int', fn(string $call) => ["RETURN_LONG(static_cast<zend_long>($call));"]);
+            return self::around('int', fn(string $call) => $f->throws
+                ? ["const auto value = static_cast<zend_long>($call);", ...$this->throwCheck($f, 'error != nullptr'),
+                    'RETURN_LONG(value);']
+                : ["RETURN_LONG(static_cast<zend_long>($call));"], needs: $this->throwNeeds($f));
         }
         if (in_array($node->kind, ['class', 'interface'], true)) {
             $phpT = $this->phpTypeOfNode($t->name);
@@ -1891,9 +1904,10 @@ final class TypeMap
                 ($f->retNullable ? '?' : '') . phpClass($node),
                 fn(string $call) => [
                     "$constRet{$node->ctype} *phpgtk_ret = $call;",
+                    ...$this->throwCheck($f, 'phpgtk_ret == nullptr'),
                     "wrap_boxed($typeMacro, phpgtk_ret, return_value);",
                     ...($full ? ["if (phpgtk_ret != nullptr) g_boxed_free($typeMacro, phpgtk_ret);"] : [])],
-                needs: [Header::Boxed, ...$this->macroNeeds($node)],
+                needs: [Header::Boxed, ...$this->macroNeeds($node), ...$this->throwNeeds($f)],
             );
         }
         return "return type {$t->name}";

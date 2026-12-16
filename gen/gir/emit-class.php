@@ -917,6 +917,10 @@ trait EmitsClasses
             isRoot: $isRoot,
         );
         $body = $retMap->body($call);
+        if ($f->throws && !in_array('  throw_gerror(error);', $body, true)) {
+            // a return arm without throwCheck() answered a failure with null and leaked the GError
+            throw new \LogicException("{$f->cid}: `throws`, but its return handling never checks the GError");
+        }
         if ($hookPost !== [] && $f->throws) {
             // the top-level check throwCheck() emits, not one nested in a block of the result handling
             $at = array_search('  throw_gerror(error);', $body, true);

@@ -153,6 +153,14 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- Twelve methods that fail with a `GError` now throw it as `Gtk4\GError`; they used to answer `null` (or
+  an enum's zero) and leak the error: `GKeyFile::load_from_data_dirs()`, `GInputStream::read_all_finish()`,
+  `GOutputStream::write_all_finish()`, `writev_all_finish()` and `writev_finish()`,
+  `GtkColorDialog::choose_rgba_finish()`, `GtkFontDialog::choose_font_finish()`,
+  `GtkPrintDialog::setup_finish()`, `WebKitCookieManager::get_accept_policy_finish()` and
+  `WebKitUserContentFilterStore::load_finish()`, `save_finish()` and `save_from_file_finish()`. A cancelled
+  colour, font or print dialog is one such failure. The generator now refuses a `throws` method whose
+  result handling never throws its error.
 - Four ways a model could end the process now throw a `ValueError` instead. A `GtkTextMark` of another
   buffer (or a deleted one) is refused by `GtkTextBuffer::delete_mark()` and `move_mark()` and by
   `GtkTextView::move_mark_onscreen()`, `scroll_mark_onscreen()` and `scroll_to_mark()`; deleting or moving

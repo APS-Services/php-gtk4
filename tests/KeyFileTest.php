@@ -236,6 +236,18 @@ final class KeyFileTest extends GtkTestCase
         $file->load_from_data_dirs('/etc/php-gtk4-nothing.ini', 0);
     }
 
+    /**
+     * A file the data dirs do not have is GLib's G_KEY_FILE_ERROR_NOT_FOUND, thrown: the
+     * generated method used to answer null and drop (and leak) the GError.
+     */
+    public function testAFileMissingFromTheDataDirsIsAGError(): void
+    {
+        $file = new GKeyFile();
+
+        $this->expectException(GError::class);
+        $file->load_from_data_dirs('php-gtk4-no-such-file.ini', 0);
+    }
+
     /** What binding it was for: a page setup written to a key file and read back. */
     public function testAPageSetupRoundTripsThroughAKeyFile(): void
     {

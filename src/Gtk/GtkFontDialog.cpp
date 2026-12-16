@@ -356,6 +356,10 @@ ZEND_METHOD(Gtk4_GtkFontDialog, choose_font_finish) {
   GError *error = nullptr;
   PangoFontDescription *phpgtk_ret =
       gtk_font_dialog_choose_font_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
   wrap_boxed(PANGO_TYPE_FONT_DESCRIPTION, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(PANGO_TYPE_FONT_DESCRIPTION, phpgtk_ret);
 }

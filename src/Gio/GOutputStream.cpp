@@ -424,8 +424,13 @@ ZEND_METHOD(Gtk4_GOutputStream, write_all_finish) {
   if (result_o == nullptr) RETURN_THROWS();
   gsize bytes_written = 0;
   GError *error = nullptr;
-  if (!g_output_stream_write_all_finish(self, G_ASYNC_RESULT(result_o), &bytes_written, &error))
-    RETURN_NULL();
+  const gboolean ok =
+      g_output_stream_write_all_finish(self, G_ASYNC_RESULT(result_o), &bytes_written, &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  if (!ok) RETURN_NULL();
   ZVAL_LONG(return_value, static_cast<zend_long>(bytes_written));
 }
 
@@ -588,8 +593,13 @@ ZEND_METHOD(Gtk4_GOutputStream, writev_all_finish) {
   if (result_o == nullptr) RETURN_THROWS();
   gsize bytes_written = 0;
   GError *error = nullptr;
-  if (!g_output_stream_writev_all_finish(self, G_ASYNC_RESULT(result_o), &bytes_written, &error))
-    RETURN_NULL();
+  const gboolean ok =
+      g_output_stream_writev_all_finish(self, G_ASYNC_RESULT(result_o), &bytes_written, &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  if (!ok) RETURN_NULL();
   ZVAL_LONG(return_value, static_cast<zend_long>(bytes_written));
 }
 
@@ -608,7 +618,12 @@ ZEND_METHOD(Gtk4_GOutputStream, writev_finish) {
   if (result_o == nullptr) RETURN_THROWS();
   gsize bytes_written = 0;
   GError *error = nullptr;
-  if (!g_output_stream_writev_finish(self, G_ASYNC_RESULT(result_o), &bytes_written, &error))
-    RETURN_NULL();
+  const gboolean ok =
+      g_output_stream_writev_finish(self, G_ASYNC_RESULT(result_o), &bytes_written, &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  if (!ok) RETURN_NULL();
   ZVAL_LONG(return_value, static_cast<zend_long>(bytes_written));
 }

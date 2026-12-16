@@ -176,8 +176,13 @@ ZEND_METHOD(Gtk4_GInputStream, read_all_finish) {
   if (result_o == nullptr) RETURN_THROWS();
   gsize bytes_read = 0;
   GError *error = nullptr;
-  if (!g_input_stream_read_all_finish(self, G_ASYNC_RESULT(result_o), &bytes_read, &error))
-    RETURN_NULL();
+  const gboolean ok =
+      g_input_stream_read_all_finish(self, G_ASYNC_RESULT(result_o), &bytes_read, &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  if (!ok) RETURN_NULL();
   ZVAL_LONG(return_value, static_cast<zend_long>(bytes_read));
 }
 

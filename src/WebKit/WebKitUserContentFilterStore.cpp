@@ -176,6 +176,10 @@ ZEND_METHOD(Gtk4_WebKitUserContentFilterStore, load_finish) {
   GError *error = nullptr;
   WebKitUserContentFilter *phpgtk_ret =
       webkit_user_content_filter_store_load_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_USER_CONTENT_FILTER, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_USER_CONTENT_FILTER, phpgtk_ret);
 }
@@ -329,6 +333,10 @@ ZEND_METHOD(Gtk4_WebKitUserContentFilterStore, save_finish) {
   GError *error = nullptr;
   WebKitUserContentFilter *phpgtk_ret =
       webkit_user_content_filter_store_save_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_USER_CONTENT_FILTER, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_USER_CONTENT_FILTER, phpgtk_ret);
 }
@@ -409,6 +417,10 @@ ZEND_METHOD(Gtk4_WebKitUserContentFilterStore, save_from_file_finish) {
   GError *error = nullptr;
   WebKitUserContentFilter *phpgtk_ret = webkit_user_content_filter_store_save_from_file_finish(
       self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
   wrap_boxed(WEBKIT_TYPE_USER_CONTENT_FILTER, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(WEBKIT_TYPE_USER_CONTENT_FILTER, phpgtk_ret);
 }

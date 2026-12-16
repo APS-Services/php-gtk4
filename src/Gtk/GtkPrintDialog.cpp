@@ -415,6 +415,10 @@ ZEND_METHOD(Gtk4_GtkPrintDialog, setup_finish) {
   if (result_o == nullptr) RETURN_THROWS();
   GError *error = nullptr;
   GtkPrintSetup *phpgtk_ret = gtk_print_dialog_setup_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
   wrap_boxed(GTK_TYPE_PRINT_SETUP, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(GTK_TYPE_PRINT_SETUP, phpgtk_ret);
 }

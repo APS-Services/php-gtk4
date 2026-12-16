@@ -234,10 +234,13 @@ ZEND_METHOD(Gtk4_WebKitCookieManager, get_accept_policy_finish) {
   GObject *result_o = unwrap(result, G_TYPE_ASYNC_RESULT);
   if (result_o == nullptr) RETURN_THROWS();
   GError *error = nullptr;
-  enum_to_php(
-      WEBKIT_TYPE_COOKIE_ACCEPT_POLICY,
-      webkit_cookie_manager_get_accept_policy_finish(self, G_ASYNC_RESULT(result_o), &error),
-      return_value);
+  const auto value =
+      webkit_cookie_manager_get_accept_policy_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  enum_to_php(WEBKIT_TYPE_COOKIE_ACCEPT_POLICY, value, return_value);
 }
 
 namespace {

@@ -633,9 +633,13 @@ ZEND_METHOD(Gtk4_GKeyFile, load_from_data_dirs) {
   }
   char *full_path = nullptr;
   GError *error = nullptr;
-  if (!g_key_file_load_from_data_dirs(self, ZSTR_VAL(file), &full_path,
-                                      static_cast<GKeyFileFlags>(flags), &error))
-    RETURN_NULL();
+  const gboolean ok = g_key_file_load_from_data_dirs(self, ZSTR_VAL(file), &full_path,
+                                                     static_cast<GKeyFileFlags>(flags), &error);
+  if (error != nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  if (!ok) RETURN_NULL();
   if (full_path == nullptr) {
     ZVAL_NULL(return_value);
   } else {
