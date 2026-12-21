@@ -104,8 +104,12 @@ const BOXED_OWNERS = [
 /**
  * Other slots of the class to take over when PHP overrides this one. GMenu indexes its item array
  * without a bound, so a PHP count above its own needs the bounded thunks of the two slots that read it.
+ * GTK reads an item's section from both link slots, so one PHP answers has to be in the other.
  */
-const VFUNC_INSTALLED_WITH = ['Gio.MenuModel.get_n_items' => ['get_item_attributes', 'get_item_links']];
+const VFUNC_INSTALLED_WITH = [
+    'Gio.MenuModel.get_n_items' => ['get_item_attributes', 'get_item_links'],
+    'Gio.MenuModel.get_item_link' => ['get_item_links'],
+];
 
 /** GMenuModel refuses `new` (gen/skip.txt); its slots are overridden from a subclass of GMenu. */
 const MENU_MODEL_SLOT_NOTE = 'GMenuModel itself cannot be subclassed (its constructor is private); '
@@ -126,7 +130,8 @@ const VFUNC_NOTES = [
     'Gio.MenuModel.get_n_items' => MENU_MODEL_SLOT_NOTE,
     'Gio.MenuModel.is_mutable' => MENU_MODEL_SLOT_NOTE,
     'Gio.MenuModel.get_item_link' => MENU_MODEL_SLOT_NOTE,
-    'Gio.MenuModel.get_item_attribute_value' => MENU_MODEL_SLOT_NOTE,
+    'Gio.MenuModel.get_item_attribute_value' => MENU_MODEL_SLOT_NOTE
+        . ' What GTK shows of an item it reads from `vfunc_get_item_attributes()`, not from here.',
 ];
 
 /** Where the web view settings below are explained together (SECURITY.md). */
@@ -338,11 +343,18 @@ const RETURNS_OWNED_BY_SELF = [
 const CHILD_PARAMS = [
     'gtk_box_reorder_child_after.child' => 'parent',
     'gtk_box_reorder_child_after.sibling' => 'parent',
+    'gtk_box_insert_child_after.sibling' => 'parent',
     'gtk_fixed_move.widget' => 'parent',
     'gtk_fixed_set_child_transform.widget' => 'parent',
+    'gtk_fixed_get_child_position.widget' => 'parent',
+    'gtk_fixed_get_child_transform.widget' => 'parent',
     'gtk_overlay_set_clip_overlay.widget' => 'parent',
     'gtk_overlay_set_measure_overlay.widget' => 'parent',
+    'gtk_overlay_get_clip_overlay.widget' => 'parent',
+    'gtk_overlay_get_measure_overlay.widget' => 'parent',
     'gtk_grid_attach_next_to.sibling' => 'parent',
+    'gtk_grid_insert_next_to.sibling' => 'parent',
+    'gtk_grid_query_child.child' => 'parent',
     'gtk_notebook_reorder_child.child' => 'page',
     'gtk_notebook_set_tab_label.child' => 'page',
     'gtk_notebook_set_tab_label_text.child' => 'page',
@@ -350,10 +362,60 @@ const CHILD_PARAMS = [
     'gtk_notebook_set_menu_label_text.child' => 'page',
     'gtk_notebook_set_tab_reorderable.child' => 'page',
     'gtk_notebook_set_tab_detachable.child' => 'page',
+    'gtk_notebook_get_menu_label.child' => 'page',
+    'gtk_notebook_get_menu_label_text.child' => 'page',
+    'gtk_notebook_get_tab_reorderable.child' => 'page',
+    'gtk_notebook_get_tab_detachable.child' => 'page',
     'gtk_text_view_move_overlay.child' => 'grandchild',  // overlays sit in the view's centre child
     'gtk_widget_insert_after.previous_sibling' => 'child-of:parent',
     'gtk_widget_insert_before.next_sibling' => 'child-of:parent',
+    'gtk_widget_set_focus_child.child' => 'parent',
+    'gtk_widget_snapshot_child.child' => 'parent',
 ];
+
+/**
+ * The buffer a GtkTextIter argument has to be an iterator of, per class whose methods take one:
+ * the C expression over `self`, and the ValueError's words for it. GTK only CRITICALs on another
+ * buffer's iterator (and answers NULL where the result is not nullable), or works on that buffer
+ * instead (insert_range_interactive(), the view's display lines); a class handler reached through
+ * a native `vfunc_*()` crashed on it. An iterator made before the buffer's last change is refused
+ * too. ITER_PARAMS holds the parameters that differ.
+ */
+const ITER_BUFFERS = [
+    'Gtk.TextBuffer' => ['self', 'this GtkTextBuffer'],
+    'Gtk.TextIter' => ['phpgtk::text_iter_buffer(self)', 'the same buffer as this one'],
+    'Gtk.TextView' => ['gtk_text_view_get_buffer(self)', "this view's buffer"],
+];
+
+/**
+ * The Gtk.TextIter methods a stale `$this` does no harm in: they take over or compare the struct.
+ * Every other one refuses it (phpgtk::check_text_iter_self()) before it looks at an argument: GTK
+ * complained about it or, wherever it asks Pango for the line's attributes, read NULL (a SIGSEGV).
+ */
+const ITER_STALE_SELF = ['gtk_text_iter_assign', 'gtk_text_iter_equal'];
+
+/** The end of a range: an iterator of the buffer its start is in. */
+const ITER_OF_START = ['phpgtk::text_iter_buffer(static_cast<GtkTextIter *>(start_b))', 'the buffer $start is in'];
+
+/** `<C identifier>.<param>` -> what replaces the class's ITER_BUFFERS entry; null: any iterator will do. */
+const ITER_PARAMS = [
+    'gtk_text_iter_assign.other' => null,  // takes over the other one's buffer
+    'gtk_text_iter_equal.rhs' => null,     // another buffer's is just not equal
+    // text comes from any buffer with the same tag table (ARG_PRECONDITIONS)
+    'gtk_text_buffer_insert_range.start' => ['nullptr', 'a buffer'],
+    'gtk_text_buffer_insert_range.end' => ITER_OF_START,
+    'gtk_text_buffer_insert_range_interactive.start' => ['nullptr', 'a buffer'],
+    'gtk_text_buffer_insert_range_interactive.end' => ITER_OF_START,
+    // the handler fills these in (VFUNC_FILLED_IN)
+    'klass->extend_selection.start' => null,
+    'klass->extend_selection.end' => null,
+];
+
+/**
+ * The iterators a vfunc is to fill in, and the one they start as: GTK leaves them uninitialised, and
+ * wrapping such a one follows a random pointer (closure_marshal() does the same for the signal).
+ */
+const VFUNC_FILLED_IN = ['Gtk.TextView.extend_selection' => ['start' => 'location', 'end' => 'location']];
 
 /**
  * Widget parameters of a widget's method that may be `$this` or one of its ancestors, as
@@ -460,6 +522,12 @@ const PARAM_VALIDATORS = [
         'must be an absolute resource path'],
 ];
 
+const MENU_SHOWS_FEWER = 'vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at this'
+    . ' position - announce them with items_changed() first';
+/** SELF_PRECONDITIONS of a GMenu method that changes its end, or an item at `position`. */
+const MENU_END_ANNOUNCED = ['stored_change_announced(self, -1, 0)', MENU_SHOWS_FEWER];
+const MENU_POSITION_ANNOUNCED = ['stored_change_announced(self, position, 0)', MENU_SHOWS_FEWER];
+
 /**
  * Methods whose object must be in a state GLib asserts with g_return_if_fail(): `<C identifier>`
  * -> [the C predicate over `self` that has to hold, the LogicException's wording]. The handle is
@@ -486,6 +554,22 @@ const SELF_PRECONDITIONS = [
         'the application is not registered yet - notifications exist from `startup` on'],
     'gtk_application_set_menubar' => ['g_application_get_is_registered(G_APPLICATION(self)) == TRUE',
         'the application is not registered yet - the menubar exists from `startup` on'],
+    // GTK reads the announced items again, and with them what an override answers by now
+    'g_menu_model_items_changed' => ['!menu_is_endless(self)',
+        'the menu contains itself or nests more than 1000 deep, through its own links or those of a menu in it'],
+    // GMenu announces a change to what it stores itself, at a position GTK may not have when an
+    // override of get_n_items() showed it fewer items: a SIGSEGV in its menu tracker. (Prepending
+    // is always at a position it has.)
+    'g_menu_append' => MENU_END_ANNOUNCED,
+    'g_menu_append_item' => MENU_END_ANNOUNCED,
+    'g_menu_append_section' => MENU_END_ANNOUNCED,
+    'g_menu_append_submenu' => MENU_END_ANNOUNCED,
+    'g_menu_remove_all' => MENU_END_ANNOUNCED,
+    'g_menu_insert' => MENU_POSITION_ANNOUNCED,
+    'g_menu_insert_item' => MENU_POSITION_ANNOUNCED,
+    'g_menu_insert_section' => MENU_POSITION_ANNOUNCED,
+    'g_menu_insert_submenu' => MENU_POSITION_ANNOUNCED,
+    'g_menu_remove' => ['stored_change_announced(self, position, 1)', MENU_SHOWS_FEWER],
     // `new PangoContext()` has no font map, so there is nothing to load a font from; Pango asserts
     // `context->font_map != NULL` on the loaders, and get_metrics() walks on to build metrics
     // over a NULL fontset (three more assertions and a g_object_unref(NULL)). A widget's context
@@ -543,7 +627,8 @@ const STATEFUL_HANDLES = [
  * it ended the process (a SIGSEGV, GTK's timsort aborting on its own assertion). A property write asks the same in
  * core/action. A callback a method of the class takes marks `$this` busy while its trampoline runs
  * (a BusyRun). An override of a changing method asks itself (the generator fails when it does not),
- * passes the object to callback_new() for an iterating callback and holds a BusyRun in its trampoline.
+ * passes the object to callback_new() for an iterating callback (callback_install() does) and holds a
+ * BusyRun in its trampoline.
  */
 const ITERATED_BY_CALLBACKS = [
     // the callbacks' own objects
@@ -561,6 +646,12 @@ const ITERATED_BY_CALLBACKS = [
  * call, as the trampolines of ITERATED_BY_CALLBACKS' callbacks do.
  */
 const ITERATING_VFUNCS = ['Gtk.Filter.match', 'Gtk.Sorter.compare'];
+
+/** The vfuncs GTK counts a model's items with: their thunks note the answer (model_counted(), core/model). */
+const COUNTING_VFUNCS = ['Gio.ListModel.get_n_items', 'Gio.MenuModel.get_n_items'];
+
+/** The vfuncs whose answer GTK follows to another menu: an endless one is refused (link_ends(), core/model). */
+const LINKING_VFUNCS = ['Gio.MenuModel.get_item_link'];
 
 /** The methods of ITERATED_BY_CALLBACKS that only read: getters, lookups, a filter's or sorter's own question. */
 const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc|to|load|reload|create)(_|$)/';
@@ -615,6 +706,33 @@ const NEEDS_DISPLAY = [
  */
 const MODEL_WITHOUT_CYCLE = [[1, 'model_o == nullptr || !phpgtk::model_reaches(model_o, G_OBJECT(self))',
     'must not be this model or a model built on it']];
+
+/** The child of a list's row, cell or header. */
+const NO_WINDOW_CHILD = [[1, 'child_o == nullptr || !phpgtk::holds_window(GTK_WIDGET(child_o))',
+    'must not be a window or hold one']];
+
+/** A gutter lies in one of the text view's border windows. */
+const BORDER_WINDOW = [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',
+    'must be one of the four border windows (Left, Right, Top, Bottom)']];
+
+/** insert_range*(): GTK copies the tags with the text, so both buffers need the same table. */
+const RANGE_SHARES_TAGS = [[2, 'gtk_text_buffer_get_tag_table('
+    . 'phpgtk::text_iter_buffer(static_cast<GtkTextIter *>(start_b))) == gtk_text_buffer_get_tag_table(self)',
+    'must be an iterator of this GtkTextBuffer or of one sharing its tag table']];
+
+/** What GtkEntryBuffer is told about `$chars`: it copies `$n_chars` characters without looking for the end. */
+const CHARS_IN_TEXT = ['phpgtk::char_count_fits(chars, n_chars)',
+    'must be -1 (all of $chars) or at most the number of characters in $chars'];
+/** The same where the count is unsigned: -1 is out of its range. */
+const CHARS_IN_TEXT_UNSIGNED = [CHARS_IN_TEXT[0], 'must be at most the number of characters in $chars'];
+
+/**
+ * What the generator adds to every method that hands a GMenuModel to something that shows or exports
+ * it (all but the ones of GMenu and its items, which only store it): `%s` is the parameter. The
+ * property writes and GtkBuilder's `menu-model` ask the same (core/action, gen/overrides/Gtk.Builder.cpp).
+ */
+const MENU_WITHOUT_CYCLE = ['%1$s_o == nullptr || !menu_is_endless(G_MENU_MODEL(%1$s_o))',
+    'must not contain itself or nest more than 1000 deep, through its own links or those of a menu in it'];
 
 /**
  * Preconditions over the *arguments* GLib asserts with g_return_if_fail() after the type check -
@@ -758,6 +876,35 @@ const ARG_PRECONDITIONS = [
         [2, 'length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(data))',
             'must be -1 or at most the length of the data'],
     ],
+    // GMarkup parses `length` bytes, what follows the string in memory included
+    'pango_layout_set_markup' => [
+        [2, 'length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(markup))',
+            'must be -1 or at most the length of the markup'],
+    ],
+    'pango_layout_set_markup_with_accel' => [
+        [2, 'length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(markup))',
+            'must be -1 or at most the length of the markup'],
+    ],
+    'webkit_input_method_context_notify_surrounding' => [
+        [2, 'length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(text))',
+            'must be -1 or at most the length of the text'],
+    ],
+    'klass->notify_surrounding' => [
+        [2, 'static_cast<gsize>(length) <= ZSTR_LEN(text)', 'must be at most the length of the text'],
+    ],
+    // characters, not bytes: GTK walked past the end of `$chars` (a SIGSEGV for a large count) and
+    // kept what it found there as the buffer's text
+    'gtk_entry_buffer_insert_text' => [[3, ...CHARS_IN_TEXT]],
+    'gtk_entry_buffer_set_text' => [[2, ...CHARS_IN_TEXT]],
+    'gtk_entry_buffer_emit_inserted_text' => [[3, ...CHARS_IN_TEXT_UNSIGNED]],
+    'klass->inserted_text' => [[3, ...CHARS_IN_TEXT_UNSIGNED]],
+    // The window the list is in, as the child or inside it, put the list into itself: that hung or
+    // ended the process. The factory's `setup` runs before the row has a parent, so no walk up from
+    // it finds the list (would_contain_itself()); but no window belongs in a row, so all are refused.
+    // The `child` property write is refused the same way (core/action, property_write_allowed()).
+    'gtk_list_item_set_child' => NO_WINDOW_CHILD,
+    'gtk_list_header_set_child' => NO_WINDOW_CHILD,
+    'gtk_column_view_cell_set_child' => NO_WINDOW_CHILD,
     // gdk_memory_texture_new() asserts that the bytes cover the image (a short buffer would be
     // read past its end); bytes_per_pixel() is the prelude's table (gen/overrides/Gdk.MemoryTexture.cpp)
     'gdk_memory_texture_new' => [
@@ -779,29 +926,32 @@ const ARG_PRECONDITIONS = [
     // GMenu's own count: a PHP override of get_n_items() may claim more (GLib's CRITICAL then).
     'g_menu_remove' => [[1, 'position >= 0 && position < G_MENU_MODEL_CLASS(subtype_native_class(G_OBJECT(self)))'
         . '->get_n_items(G_MENU_MODEL(self))', 'must be the position of an item']],
+    // GMenu's own slots index its array with whatever they are given
+    'g_menu_item_new_from_model' => [[2, 'item_index >= 0 && item_index < model_count(model_o)',
+        'must be the position of an item']],
     // A menu that contains itself, directly or through other menus: a GtkPopoverMenu showing it
-    // recursed until SIGSEGV, or aborted in GTK's menu tracker. menu_reaches() and item_reaches()
-    // (gen/overrides/Gio.Menu.cpp) walk the links, the ones a PHP subclass' get_item_link()
-    // answers included. A GMenuItem is copied into the menu, so the insertion is where a loop
-    // closes (an override that answers with its own menu needs no insertion: not caught here).
-    'g_menu_append_submenu' => [[2, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
-        'must not be this menu or contain it']],
-    'g_menu_prepend_submenu' => [[2, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
-        'must not be this menu or contain it']],
-    'g_menu_insert_submenu' => [[3, '!menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
-        'must not be this menu or contain it']],
-    'g_menu_append_section' => [[2, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
-        'must not be this menu or contain it']],
-    'g_menu_prepend_section' => [[2, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
-        'must not be this menu or contain it']],
-    'g_menu_insert_section' => [[3, '!menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
-        'must not be this menu or contain it']],
-    'g_menu_append_item' => [[1, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
-        'must not link to this menu or a menu containing it']],
-    'g_menu_prepend_item' => [[1, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
-        'must not link to this menu or a menu containing it']],
-    'g_menu_insert_item' => [[2, '!item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
-        'must not link to this menu or a menu containing it']],
+    // recursed until SIGSEGV, or aborted in GTK's menu tracker. menu_is_endless() (core/model)
+    // walks the links, the ones a PHP subclass answers included. A GMenuItem is copied into the
+    // menu, so the insertion is where a loop of stored links closes; an override that answers with
+    // its own menu needs none, and is asked where GTK takes the menu (MENU_WITHOUT_CYCLE).
+    'g_menu_append_submenu' => [[2, '!menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu, contain it or itself, or nest more than 1000 deep']],
+    'g_menu_append_section' => [[2, '!menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu, contain it or itself, or nest more than 1000 deep']],
+    'g_menu_prepend_submenu' => [[2, '!menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu, contain it or itself, or nest more than 1000 deep']],
+    'g_menu_prepend_section' => [[2, '!menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu, contain it or itself, or nest more than 1000 deep']],
+    'g_menu_insert_submenu' => [[3, '!menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self))',
+        'must not be this menu, contain it or itself, or nest more than 1000 deep']],
+    'g_menu_insert_section' => [[3, '!menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self))',
+        'must not be this menu, contain it or itself, or nest more than 1000 deep']],
+    'g_menu_append_item' => [[1, '!menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it or itself']],
+    'g_menu_prepend_item' => [[1, '!menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it or itself']],
+    'g_menu_insert_item' => [[2, '!menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self))',
+        'must not link to this menu or a menu containing it or itself']],
     // items-changed has to describe the model as it is now: a GtkListView or a menu tracker trusts
     // the counts, and a range the model does not have was a SIGSEGV or an abort there. Only native
     // models have the method (a PHP class implementing GListModel emits the signal, which
@@ -816,16 +966,19 @@ const ARG_PRECONDITIONS = [
     ],
     // Its counts are gint, so check_range() lets a negative one through: each is refused here. A PHP
     // subclass of GMenu that answers get_n_items() itself (vfunc_get_n_items()) announces its own
-    // changes like a model PHP implements; if that answer threw, the call is refused and throws
-    // that exception.
+    // changes like a model PHP implements, but no more items gone than GTK was told of
+    // (model_announced(), core/model): its menu tracker walked past the end, a SIGSEGV. If that
+    // answer threw, the call is refused and throws that exception.
     'g_menu_model_items_changed' => [
-        [1, 'position >= 0 && position <= g_menu_model_get_n_items(self) && EG(exception) == nullptr',
+        [1, 'position >= 0 && position <= model_count(self) && EG(exception) == nullptr',
             'must be a position in the menu, from 0 to get_n_items()'],
-        [3, 'added >= 0 && position + added <= g_menu_model_get_n_items(self) && EG(exception) == nullptr',
+        [3, 'added >= 0 && position + added <= model_count(self) && EG(exception) == nullptr',
             'must not be negative, and $position plus it must not pass the end of the menu (get_n_items())'],
         [2, 'removed >= 0', 'must not be negative'],
         [2, 'removed == added || phpgtk::php_counts_menu(G_OBJECT(self))',
             'must equal $added: this menu announces its own changes, only an unchanged range can be re-announced'],
+        [2, 'model_announced(self, position, removed)',
+            'plus $position must not pass the end of the menu as last announced'],
     ],
     // The native query slots below a PHP subclass of GMenu (parent::vfunc_get_item_link() from an
     // override) index GMenu's item array without a bound: asking for an item GMenu does not store
@@ -913,13 +1066,21 @@ const ARG_PRECONDITIONS = [
         'is not an anchor in this view\'s buffer']],
     'gtk_text_buffer_delete_mark_by_name' => [[1, 'gtk_text_buffer_get_mark(self, ZSTR_VAL(name)) != nullptr',
         'is not the name of a mark in this buffer']],
-    'gtk_text_view_set_gutter' => [[1, 'win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM',
-        'must be one of the four border windows (Left, Right, Top, Bottom)']],
+    'gtk_text_buffer_insert_range' => RANGE_SHARES_TAGS,
+    'gtk_text_buffer_insert_range_interactive' => RANGE_SHARES_TAGS,
+    'gtk_text_view_get_gutter' => BORDER_WINDOW,
+    'gtk_text_view_set_gutter' => BORDER_WINDOW,
+    // the class handler reads the bytes unchecked, as the methods would (check_text_len(),
+    // gen/overrides/Gtk.TextBuffer.cpp)
+    'Gtk.TextBuffer.vfunc_insert_text' => [[3, 'new_text_length == -1 || (new_text_length >= 0'
+        . ' && static_cast<gsize>(new_text_length) <= ZSTR_LEN(new_text)'
+        . ' && g_utf8_validate(ZSTR_VAL(new_text), new_text_length, nullptr) == TRUE)',
+        'must be -1 or a byte length of the text that cuts no UTF-8 character in half']],
     // gtk_entry_buffer_insert_text() clamps the position to the length; the native slot inserted
     // at a position past the end of its text (SIGSEGV)
     'Gtk.EntryBuffer.vfunc_insert_text' => [[1,
         'klass->get_length != nullptr && position <= klass->get_length(self)',
-        'must be a position in the text, from 0 to its length']],
+        'must be a position in the text, from 0 to its length'], [3, ...CHARS_IN_TEXT_UNSIGNED]],
 ];
 
 /**
@@ -1047,7 +1208,7 @@ const PARAM_DOMAINS = [
  *   rules run in argument order, a rule with several numbers once per argument.
  */
 const EMIT_ITER_CURRENT = ['g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr',
-    'must be an iterator made since the buffer\'s last change (a change makes every iterator stale)'];
+    'must be an iterator made since the buffer\'s text last changed (that makes every iterator stale)'];
 const EMIT_ITER_OF_BUFFER = ['text_iter_buffer(arg) == GTK_TEXT_BUFFER(obj)',
     'must be an iterator of this GtkTextBuffer'];
 const EMIT_REALIZED = ['needs', 'gtk_widget_get_realized(GTK_WIDGET(obj)) != FALSE', 'realized (in a shown window)'];

@@ -5,6 +5,7 @@
 #include "gen_emit_guards.h"
 #include "globals.h"
 #include "marshal.h"
+#include "model.h"
 #include "object.h"
 #include "subtype.h"
 #include "teardown.h"
@@ -97,13 +98,74 @@ void closure_finalize(gpointer, GClosure *c) {
   g_free(pc->signal_name);
 }
 
+// GTK's own iterator in `param`, nullptr when it holds none.
+GtkTextIter *text_iter_in(const GValue *param) {
+  const bool holds = G_VALUE_HOLDS(param, GTK_TYPE_TEXT_ITER) == TRUE;
+  return holds ? static_cast<GtkTextIter *>(g_value_get_boxed(param)) : nullptr;
+}
+
+// Whether the signal is GtkTextView::extend-selection, whose handler fills in the last two of
+// (view, granularity, location, start, end).
+bool fills_in_iters(guint n_params, const GValue *params, const GSignalInvocationHint *hint) {
+  return n_params == 5 && G_VALUE_HOLDS(&params[0], GTK_TYPE_TEXT_VIEW) == TRUE &&
+         strcmp(g_signal_name(hint->signal_id), "extend-selection") == 0;
+}
+
+// Whether the class handler is still to run, unlike for a handler of connect_after().
+bool before_class_handler(const GSignalInvocationHint *hint) {
+  return (static_cast<unsigned>(hint->run_type) & static_cast<unsigned>(G_SIGNAL_RUN_FIRST)) != 0;
+}
+
+// The buffer of a signal that hands its handlers iterators, nullptr for any other signal. What a
+// handler is to fill in, GTK leaves uninitialised: a wrap of that would follow a random pointer.
+GtkTextBuffer *buffer_of_iters(guint n_params, const GValue *params,
+                               const GSignalInvocationHint *hint) {
+  if (n_params < 2 || hint == nullptr) return nullptr;
+  const bool of_buffer = G_VALUE_HOLDS(&params[0], GTK_TYPE_TEXT_BUFFER) == TRUE;
+  if (of_buffer) return GTK_TEXT_BUFFER(g_value_get_object(&params[0]));
+  if (!fills_in_iters(n_params, params, hint)) return nullptr;
+  const GtkTextIter *location = text_iter_in(&params[2]);
+  for (const guint i : {3U, 4U}) {
+    GtkTextIter *iter = text_iter_in(&params[i]);
+    if (iter == nullptr || location == nullptr) continue;  // emit() may pass null
+    if (before_class_handler(hint)) *iter = *location;
+  }
+  return gtk_text_view_get_buffer(GTK_TEXT_VIEW(g_value_get_object(&params[0])));
+}
+
+// After a handler ran: the class handler goes on with GTK's own iterators, so they become what PHP
+// left in its handles (text_iter_back()). One that is stale even so - the handler changed the text
+// and did not make its iterator anew - would crash that class handler: the signal stops here.
+// `mark-set` only reports, and after the class handler (connect_after()) no iterator is read.
+void text_iters_back(GtkTextBuffer *buffer, guint n_params, const GValue *params, zval *args,
+                     const GSignalInvocationHint *hint) {
+  const bool fills_in = fills_in_iters(n_params, params, hint);
+  bool stale = false;
+  for (guint i = 1; i < n_params; i++) {
+    GtkTextIter *iter = text_iter_in(&params[i]);
+    if (iter == nullptr) continue;
+    text_iter_back(iter, &args[i], buffer, fills_in && i > 2);
+    stale = stale || text_iter_buffer(iter) == nullptr;
+  }
+  const char *signal = g_signal_name(hint->signal_id);
+  if (!stale || !before_class_handler(hint) || strcmp(signal, "mark-set") == 0) {
+    return;
+  }
+  g_signal_stop_emission(g_value_get_object(&params[0]), hint->signal_id, hint->detail);
+  diagnostic(
+      "php-gtk4: a handler of '%s' changed the buffer's text and left the signal's GtkTextIter "
+      "stale, so the signal stops there; give the iterator its new place with "
+      "GtkTextIter::assign()",
+      signal);
+}
+
 // The handler's arguments: on the stack for the signals there are (GTK's widest takes five),
 // on the heap for anything wider.
 constexpr guint inline_args = 8;
 
 // GClosure marshaller: GValue params -> zvals, call the handler, convert its return value.
 void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GValue *params,
-                     gpointer, gpointer) {
+                     gpointer invocation_hint, gpointer) {
   auto *pc = reinterpret_cast<PhpClosure *>(c);
   const char *origin = pc->signal_name;
   // The emission sees the return type's zero (false, 0, null), as if the handler had answered
@@ -136,6 +198,8 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
                    ? inline_storage.data()
                    : static_cast<zval *>(safe_emalloc(n_params, sizeof(zval), 0));
   uint32_t filled = 0;
+  const auto *hint = static_cast<const GSignalInvocationHint *>(invocation_hint);
+  GtkTextBuffer *buffer = buffer_of_iters(n_params, params, hint);
   for (guint i = 0; i < n_params; i++) {
     to_php(&params[i], &args[i]);
     filled++;
@@ -161,6 +225,7 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
       }
     }
     zval_ptr_dtor(&retval);
+    if (buffer != nullptr) text_iters_back(buffer, n_params, params, args, hint);
   }
   for (uint32_t i = 0; i < filled; i++) zval_ptr_dtor(&args[i]);
   if (args != inline_storage.data()) efree(args);
@@ -216,7 +281,8 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
 // trusts the counts, and a range the model does not have was a SIGSEGV or an abort there. The
 // model holds at least `position + added` items now; one GTK implements announces its own
 // changes, so only an unchanged range (removed == added) can be re-announced - a model or menu
-// whose count PHP answers may have changed. False with a ValueError (or the exception PHP's
+// whose count PHP answers may have changed, but had no more items than GTK was told of
+// (model_announced(), core/model). False with a ValueError (or the exception PHP's
 // get_n_items() threw) pending, numbered as emit()'s argument.
 bool items_change_fits(GObject *obj, const GSignalQuery &query, const GValue *params) {
   const bool list = query.itype == G_TYPE_LIST_MODEL;  // guint counts; a GMenuModel's are gint
@@ -231,8 +297,7 @@ bool items_change_fits(GObject *obj, const GSignalQuery &query, const GValue *pa
     }
   }
   const auto [position, removed, added] = counts;
-  const gint64 n_items = list ? gint64{g_list_model_get_n_items(G_LIST_MODEL(obj))}
-                              : gint64{g_menu_model_get_n_items(G_MENU_MODEL(obj))};
+  const gint64 n_items = model_count(obj);
   if (EG(exception) != nullptr) return false;  // a get_n_items() PHP answers threw
   if (position + added > n_items) {
     zend_argument_value_error(4,
@@ -247,6 +312,21 @@ bool items_change_fits(GObject *obj, const GSignalQuery &query, const GValue *pa
     zend_argument_value_error(3,
                               "must equal argument #4 (the added count): this model announces "
                               "its own changes, only an unchanged range can be re-announced");
+    return false;
+  }
+  if (!model_announced(obj, position, removed)) {
+    zend_argument_value_error(3,
+                              "plus argument #2 (the position) must not pass the end of the model "
+                              "as last announced");
+    return false;
+  }
+  if (!list && menu_is_endless(G_MENU_MODEL(obj))) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception(spl_ce_LogicException,
+                           "GObject::emit(): the menu contains itself or nests more than 1000 "
+                           "deep, through its own links or those of a menu in it",
+                           0);
+    }
     return false;
   }
   return true;
@@ -303,11 +383,18 @@ bool emit_allowed(GObject *obj, const GSignalQuery &query, const char *caller) {
   return false;
 }
 
+// An address no other closure has as its data.
+gpointer php_closure_mark() {
+  static char mark;
+  return &mark;
+}
+
 // A floating GClosure around a PHP callable, marshalled like a signal handler. connect() sinks it
 // into the instance; GtkBuilder's scope hands it to GTK, which does the same.
 GClosure *php_closure_new(zval *callable, zend_string *origin) {
   closure_reap_orphans();
-  auto *pc = reinterpret_cast<PhpClosure *>(g_closure_new_simple(sizeof(PhpClosure), nullptr));
+  auto *pc =
+      reinterpret_cast<PhpClosure *>(g_closure_new_simple(sizeof(PhpClosure), php_closure_mark()));
   own_callable(&pc->callable, callable);
   pc->signal_name = g_strdup(ZSTR_VAL(origin));
   pc->owner = g_thread_self();

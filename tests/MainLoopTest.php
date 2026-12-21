@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\ExceptionMode;
 use Gtk4\GLib;
 use Gtk4\GMainLoop;
+use Gtk4\GSimpleAction;
 use Gtk4\Gtk;
 
 /** Gtk4\GMainLoop + Gtk4\GLib idle/timeout sources. */
@@ -24,6 +26,85 @@ final class MainLoopTest extends GtkTestCase
         $loop->run();
         self::assertTrue($ran);
         self::assertFalse($loop->is_running());
+    }
+
+    /** Zend unwinds a dropped fiber like an exit(): that ends the loops it runs itself, no other. */
+    public function testAFiberDroppedInACallbackDoesNotEndTheLoop(): void
+    {
+        $loop = new GMainLoop();
+        $inner = new GMainLoop();
+        $ran = [];
+        GLib::idle_add(function () use ($loop, $inner, &$ran): void {
+            $action = new GSimpleAction('a');
+            $action->connect('activate', static fn() => \Fiber::suspend());
+            $signal = new \Fiber(static fn() => $action->emit('activate', null));
+            $signal->start();
+            unset($signal);
+            $ran[] = 'signal dropped';
+            $nested = new \Fiber(static fn() => $inner->run());
+            GLib::idle_add(static function (): void {
+                \Fiber::suspend();
+            });
+            $nested->start();
+            unset($nested);
+            $ran[] = $inner->is_running() ? 'inner still runs' : 'inner ended';
+            GLib::timeout_add(1, function () use ($loop, &$ran): bool {
+                $ran[] = 'outer still runs';
+                $loop->quit();
+                return false;
+            });
+        });
+        $loop->run();
+        self::assertSame(['signal dropped', 'inner ended', 'outer still runs'], $ran);
+    }
+
+    /**
+     * The loop of a suspended fiber ends before the one started after it, which a throw still ends.
+     * All of it inside a callback of a third loop: GLib puts back the source it was dispatching
+     * before, here one that is gone, and is only right again when that callback returns.
+     */
+    public function testAFibersLoopMayEndBeforeALaterOne(): void
+    {
+        $around = new GMainLoop();
+        $result = null;
+        GLib::idle_add(static function () use ($around, &$result): void {
+            $result = self::endAFibersLoopFirst();
+            $around->quit();
+        });
+        $around->run();
+        self::assertSame(['from the later loop', true], $result);
+    }
+
+    /** @return array{string, bool} what ended the later loop, and whether the fiber had ended */
+    private static function endAFibersLoopFirst(): array
+    {
+        $first = new GMainLoop();
+        $later = new GMainLoop();
+        $fiber = new \Fiber(static function () use ($first): void {
+            GLib::idle_add(static function (): void {
+                \Fiber::suspend();
+            });
+            $first->run();
+        });
+        $fiber->start();
+        GLib::idle_add(static function () use ($fiber, $first, $later): void {
+            $first->quit();
+            $fiber->resume();
+            GLib::idle_add(static fn() => throw new \RuntimeException('from the later loop'));
+            GLib::timeout_add(5000, static function () use ($later): bool {
+                $later->quit();
+                return false;
+            });
+        });
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            $later->run();
+            return ['its own quit()', $fiber->isTerminated()];
+        } catch (\RuntimeException $e) {
+            return [$e->getMessage(), $fiber->isTerminated()];
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+        }
     }
 
     public function testTimeoutRepeatsWhileReturningTrue(): void

@@ -16,6 +16,12 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, __construct) {
   // which is all gtk_entry_buffer_new() does with its two arguments.
   if (initial_chars != nullptr && !phpgtk::check_utf8(initial_chars, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(n_initial_chars, 2)) RETURN_THROWS();
+  if (initial_chars != nullptr && !phpgtk::char_count_fits(initial_chars, n_initial_chars)) {
+    zend_argument_value_error(2,
+                              "must be -1 (all of $initial_chars) or at most the number of "
+                              "characters in $initial_chars");
+    RETURN_THROWS();
+  }
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();

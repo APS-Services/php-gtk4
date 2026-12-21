@@ -84,7 +84,7 @@ bool prebound(const Object *self, const GObject *obj) {
 // The GObject takes a reference on the zend_object: PHP-side state survives while GTK
 // holds the C object.
 void hold(Object *self) {
-  if (self->held || GTK4_G(shutting_down)) return;
+  if (self->held || self->obj == nullptr || GTK4_G(shutting_down)) return;  // no obj: in detach()
   self->held = true;
   GTK4_G(held).insert(self);
   GC_ADDREF(&self->std);
@@ -113,7 +113,8 @@ void settle_destructor_exception(const zend_object *before) {
 }
 
 // Drop the GObject's reference on the handle (see hold()); frees it if PHP had let go too
-// (dtor_obj and free_obj settle what that runs).
+// (dtor_obj and free_obj settle what that runs). `releasing` tells free_obj() that a GTK frame is
+// below: what else goes with the handle must not take a widget from under it (spare_widget()).
 void release_hold(Object *self) {
   if (!self->held) return;
   self->held = false;
@@ -124,9 +125,48 @@ void release_hold(Object *self) {
     callback_park(&handle);
     return;
   }
+  // its own entry, not the last: a __destruct() may suspend its fiber and end after a later release
+  GTK4_G(releasing).push_back(self);
   OBJ_RELEASE(&self->std);
+  std::erase(GTK4_G(releasing), self);
+}
+
+// The last reference of the widgets spare_widget() kept, on the main loop or at the shutdown.
+// shortcut: a nested main loop PHP runs from a handler of that very GTK call gets here too early,
+// as every release did before; remember the frame and wait for it if that ever shows up.
+gboolean drop_spared_widgets(gpointer) {
+  if (!on_request_thread()) return G_SOURCE_REMOVE;
+  while (!GTK4_G(spared_widgets).empty()) {
+    std::vector<GtkWidget *> widgets;
+    widgets.swap(GTK4_G(spared_widgets));  // their dispose may spare more
+    for (GtkWidget *widget : widgets) {
+      const zend_object *before = EG(exception);
+      g_object_unref(widget);
+      callback_drain();
+      // a __destruct() its closures held: pending, it kept every later callback from running
+      if (EG(exception) != before) report_pending_exception("__destruct");
+    }
+  }
+  return G_SOURCE_REMOVE;
+}
+
+// A handle freed because GTK let go of another one (its property, its owner link, a variable of a
+// signal handler of it): GTK may be at this widget. A cell's child kept its row by a property, and
+// the column taking the child out of each cell of a row that had left the list freed the cell it
+// was at. So our reference on the widget stays until GTK is done; the handle, its properties and
+// __destruct() go now as ever.
+void spare_widget(GObject *obj) {
+  if (GTK4_G(spared_widgets).empty()) g_idle_add(drop_spared_widgets, nullptr);
+  GTK4_G(spared_widgets).push_back(GTK_WIDGET(g_object_ref(obj)));
 }
 }  // namespace
+
+// RSHUTDOWN, before the handlers go: see object.h.
+void object_drop_spared_widgets() {
+  GTK4_G(releasing).clear();  // a fatal error's longjmp may have left release_hold()
+  // after one the engine refuses to run the handlers: object_release_holds() drops them, without
+  if (!CG(unclean_shutdown)) drop_spared_widgets(nullptr);
+}
 
 // RSHUTDOWN: drop every hold (freeing handles only GTK still referenced) and refuse new ones.
 // Until the last one is dropped a handle whose hold went may be all that keeps an object GTK is
@@ -136,6 +176,8 @@ void release_hold(Object *self) {
 void object_release_holds() {
   GTK4_G(shutting_down) = true;
   GTK4_G(releasing_holds) = true;
+  drop_spared_widgets(nullptr);  // the teardown's own; from here on nothing is spared
+  callback_drain_parked();
   while (!GTK4_G(held).empty()) {
     release_hold(*GTK4_G(held).begin());
     callback_drain_parked();
@@ -274,10 +316,24 @@ void attach_new(Object *self, GObject *obj) {
 
 namespace {
 
+// A D-Bus call whose handler kept the invocation to answer later, let go of now: without an answer
+// the caller waited for its timeout and GLib's reference on the invocation leaked.
+void answer_dropped_invocation(GObject *obj) {
+  if (g_object_get_data(obj, INVOCATION_ANSWERED_KEY) != nullptr) return;
+  auto *invocation = G_DBUS_METHOD_INVOCATION(obj);
+  const char *method = g_dbus_method_invocation_get_method_name(invocation);
+  diagnostic(
+      "php-gtk4: the GDBusMethodInvocation of %s was let go unanswered; the caller got "
+      "org.freedesktop.DBus.Error.Failed",
+      method);
+  g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+                                        "the handler of %s did not answer", method);
+}
+
 // Release ownership (free_obj): drop the back-pointer and the toggle reference. A hold
 // cannot be set here (it owns a reference, so the refcount was not zero) except when the
-// object store frees everything at shutdown regardless of refcount.
-void detach(Object *self) {
+// object store frees everything at shutdown regardless of refcount. `spare`: see spare_widget().
+void detach(Object *self, bool spare) {
   if (self->obj == nullptr) return;
   GObject *obj = self->obj;
   self->obj = nullptr;
@@ -301,9 +357,12 @@ void detach(Object *self) {
   if (g_atomic_int_get(&obj->ref_count) == 1 && GDK_IS_PIXBUF_LOADER(obj)) {
     gdk_pixbuf_loader_close(GDK_PIXBUF_LOADER(obj), nullptr);
   }
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WIDGET() macro expansion
+  if (spare && GTK_IS_WIDGET(obj)) spare_widget(obj);
   if (self->toggled) {
     g_object_remove_toggle_ref(obj, on_toggle, self);
   } else {
+    if (g_object_get_data(obj, INVOCATION_KEPT_KEY) != nullptr) answer_dropped_invocation(obj);
     g_object_unref(obj);  // the plain reference of a threaded type (arm())
   }
 }
@@ -336,7 +395,7 @@ zend_object *create_object(zend_class_entry *ce) {
 // release the last reference to a dependent (one GTK does not hold, a stack's pages): each is
 // kept for the walk and let go at its end, where its own free_obj() finds nothing left to do.
 void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &seen,
-                       bool collected) {
+                       bool collected, bool spare) {
   seen.insert(o);
   const auto it = GTK4_G(dependents).find(o);
   if (it == GTK4_G(dependents).end()) return;
@@ -351,8 +410,8 @@ void detach_dependents(zend_object *o, std::unordered_set<const zend_object *> &
     // not when reached through an earlier sibling meanwhile
     if (!seen.contains(&dep->std)) {
       if (collected && dep->toggled) teardown_drop_callables_of(dep->obj);
-      detach_dependents(&dep->std, seen, collected);
-      detach(dep);
+      detach_dependents(&dep->std, seen, collected, spare);
+      detach(dep, spare);
     }
     if (collected && GC_DELREF(&dep->std) == 0) zend_objects_store_del(&dep->std);
   }
@@ -388,13 +447,17 @@ bool collector_running() {
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
   const zend_object *before = EG(exception);
+  const bool script_end = enter_script_end();
   // Freed by the collector, with the callables get_gc reported: they go before the GObject
   // does, so its dispose (a widget's `destroy`) finds no handler that is garbage itself.
   // (the collector marks an object it frees: its type is IS_NULL when free_obj runs)
   const bool collected = GC_TYPE(o) == IS_NULL;
+  // not the handle GTK let go of itself, nor its dependents, which point into it: they go at once
+  const std::vector<const Object *> &releasing = GTK4_G(releasing);
+  const bool spare = !releasing.empty() && std::ranges::find(releasing, self) == releasing.end();
   if (GTK4_G(dependents).contains(o)) {
     std::unordered_set<const zend_object *> seen;
-    detach_dependents(o, seen, collected);
+    detach_dependents(o, seen, collected, spare);
     // Dependents that outlive this free (later in the same collection, or at shutdown) must not
     // find an entry under an address a new object may take.
     GTK4_G(dependents).erase(o);
@@ -402,12 +465,13 @@ void free_obj(zend_object *o) {
   if (self->obj != nullptr && self->toggled && (collected || collector_running())) {
     teardown_drop_callables_of(self->obj);
   }
-  detach(self);
+  detach(self, spare);
   forget_owner(self);
   zval_ptr_dtor(&self->owner);  // the owner outlives us by exactly this reference
   callback_drain();             // the unref may have run destroy notifies
   zend_object_std_dtor(o);
   settle_destructor_exception(before);  // a __destruct the callables / properties held ran
+  leave_script_end(script_end);
 }
 
 // Whether the PHP class (or a parent) declares a property of that name. A declared property is

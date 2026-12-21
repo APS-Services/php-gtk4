@@ -9,6 +9,7 @@
 // GtkBuilderCScope being a final type. The closures it hands GTK are tracked for RSHUTDOWN like
 // connect()'s, so a .ui-connected handler never runs once Zend is gone.
 #include "core/action.h"
+#include "core/model.h"
 #include "core/callback.h"
 #include "core/gsignal.h"
 #include "core/teardown.h"
@@ -16,9 +17,12 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -231,6 +235,8 @@ void ensure_php_scope(GtkBuilder *builder) {
 // - a <child> of an object that is no GtkBuildable (a g_assert() in GTK);
 // - a GtkNamedAction or GtkSignalAction without its name, and an action value `action()` or
 //   `signal()` that builds one (g_assert()s in its constructor);
+// - a menu that contains itself through what a PHP subclass answers (menu_is_endless(),
+// core/model);
 // - a widget inside itself: an object that is a <child> of another one, or the value (inline or by
 //   id, an initial value of a bound property too) of a property that puts it inside its owner
 //   (property_places_widget(), php_gtk4.h), that ends up containing itself - a window as its own
@@ -264,6 +270,7 @@ class UiCheck {
     g_markup_parse_context_parse(context, markup, static_cast<gssize>(length), nullptr);
     // after a markup error too: GTK may have closed a cycle in the part before it
     if (refused.reason.empty()) {
+      place_bound();
       if (const int line = inside_itself()) refuse(nullptr, "a widget inside itself", line);
     }
     g_markup_parse_context_free(context);
@@ -278,8 +285,12 @@ class UiCheck {
     GType value_type = G_TYPE_INVALID;  // <property>/<binding>/<constant>: the value's type
     std::string name;                   // <property>/<binding>: the property it sets
     bool places = false;                // <property>: puts the widget it names inside its owner
-    bool collect = false;               // <property>/<constant>: its text is the value
-    bool bound = false;                 // <binding>, bind-source: the value comes at run time
+    bool collect = false;               // <property>/<constant>/<lookup>: its text is the value
+    // <binding>/<lookup>, bind-source: where the value comes from, an object's id and the
+    // properties followed from it; empty when nothing here says (a <closure>)
+    std::vector<std::string> path;
+    std::string self;    // <binding>: the object its expression is asked for
+    bool bound = false;  // <binding>, bind-source: the value comes at run time
     std::string text;
     int line = 0;                  // where its start tag ends
     GType child = G_TYPE_INVALID;  // <property>: the class of the <object> that is its value
@@ -306,7 +317,19 @@ class UiCheck {
   mutable std::string unresolved;
   // object id -> what it is placed inside (an enclosing object, or one whose property it is set
   // to), each with the line that does it
-  std::unordered_map<std::string, std::vector<std::pair<std::string, int>>> containers;
+  using Placement = std::pair<std::string, int>;
+  using Placements = std::unordered_map<std::string, std::vector<Placement>>;
+  using Ids = std::set<std::string>;
+  Placements containers;
+  // (object id, property) -> the id of the widget the property names without placing it
+  std::map<std::pair<std::string, std::string>, std::string> named;
+  // the placing properties bound to a path: its last widget goes inside the object `owner`
+  struct Bound {
+    std::string owner;
+    std::vector<std::string> path;
+    int line;
+  };
+  std::vector<Bound> bounds;
   int anonymous = 0;  // <object>s without an id so far
 
   static const char *attribute(const char **names, const char **values, const char *name) {
@@ -443,14 +466,31 @@ class UiCheck {
       if (g_type_is_a(frame.type, GTK_TYPE_NAMED_ACTION)) frame.required = "action-name";
       if (g_type_is_a(frame.type, GTK_TYPE_SIGNAL_ACTION)) frame.required = "signal-name";
       if (!self->stack.empty() && self->stack.back().element == "property") {
+        if (outer != nullptr && !self->stack.back().places)
+          self->named[{outer->id, self->stack.back().name}] = frame.id;
         self->stack.back().child = frame.type;
         self->stack.back().has_child = true;
       }
     } else if (is(element, "property") || is(element, "binding")) {
       self->target_property(names, values, frame);
+      if (is(element, "binding")) {  // the object a <lookup> without content means
+        const char *object = attribute(names, values, "object");
+        const Frame *owner = self->owning_object();
+        if (object != nullptr) {
+          frame.self = object;
+        } else if (owner != nullptr) {
+          frame.self = owner->id;
+        }
+      }
       frame.bound = is(element, "binding") || attribute(names, values, "bind-source") != nullptr;
       // a bound <property> may still carry an initial value, which GTK sets unless it is empty
       frame.collect = !is(element, "binding");
+      const char *source = attribute(names, values, "bind-source");
+      const char *property = attribute(names, values, "bind-property");
+      if (source != nullptr && property != nullptr &&
+          self->syncs_at_once(attribute(names, values, "bind-flags"))) {
+        frame.path = {source, property};
+      }
     } else if (is(element, "columns") || is(element, "data")) {
       // each <columns> block replaces the store's column types - until it holds rows: GTK then
       // keeps the old ones (with a CRITICAL), and the cells after it convert by those
@@ -476,10 +516,19 @@ class UiCheck {
           frame.collect = true;
         }
       }
+    } else if (is(element, "lookup")) {
+      if (const char *name = attribute(names, values, "name")) frame.name = name;
+      frame.collect = true;
     } else if (is(element, "constant")) {
       // untyped, its text is the id of an object the document builds: no value to check
       frame.value_type = self->type_named(attribute(names, values, "type"));
-      frame.collect = frame.value_type != G_TYPE_INVALID;
+      // ... but a menu from PHP, as the value of a <binding>
+      if (frame.value_type == G_TYPE_INVALID && !self->stack.empty() &&
+          self->stack.back().element == "binding" &&
+          g_type_is_a(self->stack.back().value_type, G_TYPE_MENU_MODEL)) {
+        frame.value_type = self->stack.back().value_type;
+      }
+      frame.collect = true;
     } else if (is(element, "child") && attribute(names, values, "internal-child") != nullptr) {
       frame.internal = true;
     } else if (is(element, "child") && !self->stack.empty() &&
@@ -494,6 +543,104 @@ class UiCheck {
     }
     if (self->unresolved_name(error, frame.line)) return;
     self->stack.push_back(std::move(frame));
+  }
+
+  // Whether a bind-source binding with these bind-flags sets its target as GTK builds it: without
+  // `sync-create` only a later change of the source does.
+  bool syncs_at_once(const char *flags) const {
+    GValue value = G_VALUE_INIT;
+    if (flags == nullptr || gtk_builder_value_from_string_type(builder, G_TYPE_BINDING_FLAGS, flags,
+                                                               &value, nullptr) == FALSE) {
+      return false;
+    }
+    const bool syncs = (g_value_get_flags(&value) & G_BINDING_SYNC_CREATE) != 0;
+    g_value_unset(&value);
+    return syncs;
+  }
+
+  // Hands what a finished <constant>, <lookup> or placing binding (`frame`) gets its value from on:
+  // to the expression around it, or to `bounds`.
+  void bind_path(Frame frame) {
+    if (frame.element == "lookup") {
+      if (frame.path.empty()) frame.path.push_back(frame.text);  // the id of an object
+      frame.path.push_back(frame.name);
+    } else if (frame.element == "constant" &&
+               (frame.value_type == G_TYPE_INVALID ||
+                g_type_is_a(frame.value_type, G_TYPE_OBJECT) == TRUE)) {
+      frame.path = {frame.text};
+    } else if (frame.places && !frame.path.empty()) {
+      if (stripped(frame.path.front()).empty()) frame.path.front() = frame.self;
+      bounds.push_back({stack.back().id, std::move(frame.path), frame.line});
+      return;
+    }
+    if (!stack.empty() && (stack.back().element == "lookup" || stack.back().element == "binding"))
+      stack.back().path = std::move(frame.path);
+  }
+
+  // The bound placements of `bounds` into `containers`, as far as the document tells which widget
+  // it is. Only one without a parent: GTK does not place another, so it closes no cycle.
+  // shortcut: a source that may hold any widget (an object's own property, a <closure>, an object
+  // PHP exposed) is not checked, its value exists only at run time; check it there if GTK ever lets
+  // a binding ask.
+  void place_bound() {
+    const Placements placed = containers;
+    for (bool more = true; more;) {  // one placement may be what another one's `parent` leads to
+      more = false;
+      for (const Bound &bound : bounds) {
+        for (const std::string &id : widgets_at(bound.path)) {
+          if (placed.contains(id)) continue;
+          auto &outer = containers[id];
+          if (std::ranges::find(outer, bound.owner, &Placement::first) != outer.end()) continue;
+          outer.emplace_back(bound.owner, bound.line);
+          more = true;
+        }
+      }
+    }
+  }
+
+  // the objects `path` may lead to
+  Ids widgets_at(const std::vector<std::string> &path) const {
+    Ids ids = ids_in(path.front());
+    for (auto property = path.begin() + 1; property != path.end(); ++property) {
+      Ids next;
+      for (const std::string &id : ids) {
+        if (const auto it = named.find({id, *property}); it != named.end()) {
+          next.merge(ids_in(it->second));
+        } else if (*property == "parent" || *property == "root" || *property == "widget") {
+          next.merge(around(id, *property == "root"));  // `widget`: a controller's
+        }
+      }
+      ids = std::move(next);
+    }
+    return ids;
+  }
+
+  // what `id` is placed inside: directly, or (`outermost`) where that ends, itself when in nothing
+  Ids around(const std::string &id, bool outermost) const {
+    Ids found;
+    std::vector<std::string> todo{id};
+    std::unordered_set<std::string> seen;
+    while (!todo.empty()) {
+      const std::string at = std::move(todo.back());
+      todo.pop_back();
+      const auto it = containers.find(at);
+      if (it == containers.end() && outermost) found.insert(at);
+      if (it == containers.end() || !seen.insert(at).second) continue;
+      for (const auto &[outer, line] : it->second) {
+        if (outermost) {
+          todo.push_back(outer);
+        } else {
+          found.insert(outer);
+        }
+      }
+    }
+    return found;
+  }
+
+  // the ids `text` may mean: as it stands or stripped
+  static Ids ids_in(const std::string &text) {
+    const std::string bare = stripped(text);
+    return bare.empty() ? Ids{} : Ids{text, bare};
   }
 
   // an action object GTK would construct without the name its constructor asserts on
@@ -547,11 +694,18 @@ class UiCheck {
     auto *self = static_cast<UiCheck *>(data);
     const Frame frame = std::move(self->stack.back());
     self->stack.pop_back();
+    self->bind_path(frame);
     if (frame.value_type != G_TYPE_INVALID) {
       self->value(error, frame);
     } else {
       self->unsafe(error, frame, false);
     }
+  }
+
+  // the object `value`'s text names is inside `owner`
+  void place_by_id(const Frame &value, const Frame &owner) {
+    for (const std::string &id : ids_in(value.text))
+      containers[id].emplace_back(owner.id, value.line);
   }
 
   void value(GError **error, const Frame &frame) {
@@ -575,13 +729,21 @@ class UiCheck {
              frame.line);
       return;
     }
+    // by the id of an object the builder has from PHP: a <menu> of the document cannot loop
+    if (frame.collect && g_type_is_a(frame.value_type, G_TYPE_MENU_MODEL)) {
+      GObject *menu = gtk_builder_get_object(builder, stripped(frame.text).c_str());
+      // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_MENU_MODEL() macro expansion
+      if (menu != nullptr && G_IS_MENU_MODEL(menu) && phpgtk::menu_is_endless(G_MENU_MODEL(menu))) {
+        refuse(error, "a menu that contains itself or nests more than 1000 deep", frame.line);
+        return;
+      }
+    }
     if (frame.name.empty() || stack.empty()) return;  // a <constant>
     Frame &owner = stack.back();
     // the text is an object's id; a bound one too, which GTK sets before the binding takes over
-    if (frame.places && !frame.has_child && !stripped(frame.text).empty()) {
-      for (const std::string &id : {frame.text, stripped(frame.text)})
-        containers[id].emplace_back(owner.id, frame.line);
-    }
+    if (frame.places && !frame.has_child) place_by_id(frame, owner);
+    if (!frame.places && !frame.has_child && g_type_is_a(frame.value_type, GTK_TYPE_WIDGET))
+      named[{owner.id, frame.name}] = frame.text;
     if (owner.required != nullptr && frame.name == owner.required)
       owner.required_set = !frame.text.empty();
     if (g_type_is_a(owner.type, GTK_TYPE_SHORTCUT) && frame.name == "action") {

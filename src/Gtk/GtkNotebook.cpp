@@ -192,6 +192,12 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_menu_label) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
@@ -215,6 +221,12 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_menu_label_text) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
@@ -327,6 +339,12 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_tab_detachable) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
@@ -405,6 +423,12 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_tab_reorderable) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",

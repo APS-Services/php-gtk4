@@ -39,7 +39,7 @@ ZEND_METHOD(Gtk4_GtkFlowBox, bind_model) {
     Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::bind_model", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), flow_box_create_widget_func_clear);
     gtk_flow_box_bind_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
-                            flow_box_create_widget_func, cb, flow_box_create_widget_func_free);
+                            flow_box_create_widget_func, cb, callback_notified_free);
   }
   callback_drain();  // the previous func's notify ran inside bind_model()
 }

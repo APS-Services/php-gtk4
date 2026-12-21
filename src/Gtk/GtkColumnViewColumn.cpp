@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/subtype.h"
+#include "core/model.h"
 
 using namespace phpgtk;
 
@@ -220,6 +221,13 @@ ZEND_METHOD(Gtk4_GtkColumnViewColumn, set_header_menu) {
   if (menu != nullptr) {
     menu_o = unwrap(menu, G_TYPE_MENU_MODEL);
     if (menu_o == nullptr) RETURN_THROWS();
+  }
+  const bool precondition_0 = menu_o == nullptr || !menu_is_endless(G_MENU_MODEL(menu_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
   }
   gtk_column_view_column_set_header_menu(self, menu_o != nullptr ? G_MENU_MODEL(menu_o) : nullptr);
 }

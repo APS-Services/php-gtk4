@@ -75,7 +75,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   GObject did the same to a `GtkTextBuffer` subclass storing an iter (`OwnerCycleTest`).
   While the request shutdown drops the holds, a handle GTK lets go of is parked and freed between
   two of them: freed on the spot, its owner link or a property took along the cell GTK was working
-  on (issue 161).
+  on (issue 161). While the script runs the handle goes on the spot, `__destruct()` and properties
+  with it, but the last reference on a *widget* that goes along with it waits for the main loop.
   A signal handler or callback that captures its way back to the object it is connected to is a
   cycle through C as well (handle, GObject, closure, handle). A handle with the toggle reference
   reports the callables its GObject keeps (`teardown_callables_of()`), so the collector frees the

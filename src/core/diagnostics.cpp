@@ -1,5 +1,6 @@
 #include "diagnostics.h"
 
+#include "boxed.h"
 #include "globals.h"
 
 #include <algorithm>
@@ -147,8 +148,9 @@ void diagnostics_minit() {
   zend_interrupt_function = interrupt_handler;
 }
 
-// PHP dlclose()s this .so, so the engine must not keep pointing into it. (GLib offers no
-// way to take the writer back; it is guarded by request_thread, which nothing sets again.)
+// The engine must not call into a module that is shut down. GLib's threads still log through the
+// writer, which GLib offers no way to take back: the module stays mapped for it (pin_module(),
+// src/gtk4.cpp), and request_thread, which nothing sets again, sends it to GLib's own writer.
 void diagnostics_mshutdown() {
   zend_interrupt_function = previous_interrupt;
   previous_interrupt = nullptr;
@@ -279,10 +281,46 @@ QuietProbe::~QuietProbe() {
 
 // The buffer of the boxed GtkTextIter in `iter`, nullptr for none or a stale one (see the header).
 GtkTextBuffer *text_iter_buffer(const GValue *iter) {
-  const auto *it = static_cast<const GtkTextIter *>(g_value_get_boxed(iter));
-  if (it == nullptr) return nullptr;
+  return text_iter_buffer(static_cast<const GtkTextIter *>(g_value_get_boxed(iter)));
+}
+
+// The same for the iterator itself.
+GtkTextBuffer *text_iter_buffer(const GtkTextIter *iter) {
+  if (iter == nullptr) return nullptr;
   const QuietProbe quiet;  // a stale iterator: GTK warns and answers NULL
-  return gtk_text_iter_get_buffer(it);
+  return gtk_text_iter_get_buffer(iter);
+}
+
+// Refuses an iterator GTK would only complain about, or follow into another buffer (the header).
+bool check_text_iter(gconstpointer iter, GtkTextBuffer *buffer, const char *of, uint32_t arg) {
+  if (iter == nullptr) return true;
+  const GtkTextBuffer *own = text_iter_buffer(static_cast<const GtkTextIter *>(iter));
+  if (own == nullptr) {
+    zend_argument_value_error(arg,
+                              "must be an iterator made since the buffer's text last changed (that "
+                              "makes every iterator stale)");
+    return false;
+  }
+  if (buffer == nullptr || own == buffer) return true;
+  zend_argument_value_error(arg, "must be an iterator of %s", of);
+  return false;
+}
+
+// The same for `$this` of a GtkTextIter method (the header).
+bool check_text_iter_self(const GtkTextIter *self, const char *method) {
+  if (text_iter_buffer(self) != nullptr) return true;
+  zend_throw_exception_ex(spl_ce_LogicException, 0,
+                          "GtkTextIter::%s(): the iterator is stale - the buffer's text changed "
+                          "since it was made; get a new one, or keep a GtkTextMark",
+                          method);
+  return false;
+}
+
+// Gives GTK back the iterator PHP worked with (the header).
+void text_iter_back(GtkTextIter *iter, zval *handle, GtkTextBuffer *buffer, bool out) {
+  if (iter == nullptr || (!out && text_iter_buffer(iter) != nullptr)) return;
+  const auto *left = static_cast<const GtkTextIter *>(unwrap_boxed(handle, GTK_TYPE_TEXT_ITER));
+  if (left != nullptr && text_iter_buffer(left) == buffer) *iter = *left;
 }
 
 }  // namespace phpgtk

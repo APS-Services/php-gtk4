@@ -180,6 +180,11 @@ ZEND_METHOD(Gtk4_GtkListItem, set_child) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
   }
+  const bool precondition_0 = child_o == nullptr || !phpgtk::holds_window(GTK_WIDGET(child_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be a window or hold one");
+    RETURN_THROWS();
+  }
   gtk_list_item_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 

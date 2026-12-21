@@ -314,6 +314,30 @@ switch ($argv[1] ?? '') {
         });
         echo $tree->get_n_items(), " items\n";
         break;
+    case 'list-box-sort-resuming-a-fiber':
+        // another box's sort func is suspended in a fiber; resumed here, it ends before this one
+        $other = new GtkListBox();
+        $fill($other);
+        $fiber = new Fiber(static function () use ($other): void {
+            $calls = 0;
+            $other->set_sort_func(static function () use (&$calls): int {
+                if ($calls++ === 0) {
+                    Fiber::suspend();
+                }
+                return 0;
+            });
+        });
+        $fiber->start();
+        $box = new GtkListBox();
+        $fill($box);
+        $box->set_sort_func(static function () use ($box, $fiber): int {
+            if ($fiber->isSuspended()) {
+                $fiber->resume();
+            }
+            $box->remove_all();
+            return 0;
+        });
+        break;
     default:
         fwrite(STDERR, "unknown case\n");
         exit(2);

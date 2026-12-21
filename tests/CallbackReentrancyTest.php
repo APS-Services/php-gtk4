@@ -75,6 +75,9 @@ final class CallbackReentrancyTest extends GtkTestCase
         yield 'a list changed by the filter of a model a create func built over it' => [
             'filter-model-built-by-a-create-func', 'remove()', 'GtkStringList',
         ];
+        yield 'a box emptied after another sort func\'s fiber ended in its own' => [
+            'list-box-sort-resuming-a-fiber', 'remove_all()', 'GtkListBox',
+        ];
         yield 'a PHP model emitting its own change' => [
             'php-model-emit', 'emit()', 'Php__PhpGtk4__Tests__Subclass__ArrayModel',
         ];
@@ -90,7 +93,7 @@ final class CallbackReentrancyTest extends GtkTestCase
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
                 __DIR__ . '/scripts/callback-reentrancy.php', $case],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($child);
@@ -117,6 +120,37 @@ final class CallbackReentrancyTest extends GtkTestCase
         );
         self::assertStringContainsString('survived', $out);
         self::assertDoesNotMatchRegularExpression('/^(PHP )?(Warning|Notice|Fatal error):/m', $out, 'GTK never saw it');
+    }
+
+    /** GTK is still sorting the box while the fiber of its sort func is suspended, and only then. */
+    public function testABoxStaysBusyWhileItsCallbackIsSuspended(): void
+    {
+        $box = new GtkListBox();
+        $box->append(new GtkLabel('a'));
+        $box->append(new GtkLabel('b'));
+        $sorts = static function () use ($box): void {
+            $box->set_sort_func(static function (): int {
+                \Fiber::suspend();
+                return 0;
+            });
+        };
+        $fiber = new \Fiber($sorts);
+        $fiber->start();
+        try {
+            $box->remove_all();
+            self::fail('GTK is sorting the box');
+        } catch (\LogicException $e) {
+            self::assertStringContainsString('GTK is iterating this GtkListBox', $e->getMessage());
+        }
+        while ($fiber->isSuspended()) {
+            $fiber->resume();
+        }
+        // one that is dropped instead unwinds, and frees the box as well
+        $fiber = new \Fiber($sorts);
+        $fiber->start();
+        unset($fiber);
+        $box->remove_all();
+        self::assertNull($box->get_row_at_index(0));
     }
 
     public function testACreateFuncFillsTheModelsItBuilds(): void

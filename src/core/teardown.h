@@ -47,6 +47,17 @@ bool teardown_tracks_source(guint source_id);
 // clear all tracked notified callbacks.
 void teardown_request();
 
+// Around what makes GTK let go of objects: once the script is over (Zend destroying the globals,
+// RSHUTDOWN) no PHP frame runs any more, and Zend ends the process over a Throwable that leaves a
+// call into PHP then - a fatal error, whose longjmp skipped the GTK frames in between and the
+// exception handler that would have been asked. A handler or vfunc GTK runs gets a frame to return
+// to instead, and its Throwable meets the exception boundary as always. True if this call entered.
+[[nodiscard]] bool enter_script_end();
+// The end of it, with what enter_script_end() returned. What is still pending - an exit, a
+// Throwable in Rethrow mode, a __destruct()'s - gets what the engine does with it then; may not
+// return.
+void leave_script_end(bool entered);
+
 // The callables `owner` keeps alive - its signal handlers and its notified callbacks - or
 // nullptr: the edges of the cycle a callable that captures its own owner closes through C
 // (handle -> GObject -> closure or Callback -> callable -> handle). The owner handle's get_gc

@@ -16,7 +16,7 @@ history; an item leaves this file when it is done or decided against, it is not 
   whatever window comes next. Read on the `gtk-4-14` branch on 2026-09-11, hit by the robustness
   sweep on gvsbuild's GTK 4.22. Until it is fixed upstream `GdkToplevel::set_modal()` and the
   `modal` property stay in `gen/skip.txt` (`GtkWindow::set_modal()` writes once per change and is
-  the API); re-expose them behind a `GTK_CHECK_VERSION` once a release carries the fix.
+  the API); re-expose them behind a runtime version check once a release carries the fix.
 - **The shutdown script's D-Bus part on Windows.** `tests/scripts/shutdown.php` skips it there: with
   a live connection to GLib's built-in session bus the process exit died with an access violation
   on the TS runner (2026-09-11, NTS was fine). Needs a Windows machine with a debugger to say
@@ -25,14 +25,6 @@ history; an item leaves this file when it is done or decided against, it is not 
   `GtkPrintOperationPreview` in PHP: its slots (`render_page`, `end_preview`, `is_selected`) are only
   valid inside the `preview` signal, where GTK keeps the state private, and dereference NULL
   outside it. Binding them needs the signal to hand PHP an object that carries that state.
-- **Guards the getters lack** (`TypeDeclarationTest::UNGUARDED` pins the 14 GTK criticals the
-  getter sweep provokes; each fixed one comes out there): `CHILD_PARAMS` (`gen/gir/config.php`)
-  guards `GtkFixed`, `GtkNotebook` and `GtkOverlay` setters but not their getters
-  (`get_child_position()`, `get_child_transform()`, `get_menu_label()`, `get_tab_detachable()`,
-  `get_tab_reorderable()`, `get_clip_overlay()`, `get_measure_overlay()`); an iterator of another
-  buffer reaches `GtkTextBuffer::get_text()`/`get_slice()`, `GtkTextIter::get_text()`/`get_slice()`
-  and `GtkTextView::get_iter_location()`/`get_line_yrange()`; `GtkTextView::get_gutter()` takes a
-  window without one (`set_gutter()` is guarded).
 - **The sweep excuses that work could still close** (`GtkInstancesTest::SKIP_BUDGET` counts all of
   them; the rest are for good - only GDK makes touch, pad and grab-broken events, only a WebDriver client an
   automation session):

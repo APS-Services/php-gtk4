@@ -2,45 +2,13 @@
 // Gtk4\GtkDrawingArea
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "Cairo/CairoContext.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 #include <array>
 
 using namespace phpgtk;
-
-// GtkDrawingAreaDrawFunc (notified scope) - the template for "notified" callbacks.
-#include "Cairo/CairoContext.h"
-#include "core/callback.h"
-#include "core/teardown.h"
-
-namespace {
-
-// GtkDrawingAreaDrawFunc trampoline: (GtkDrawingArea, CairoContext, int, int) -> void.
-void draw_func(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
-  zval args[4];
-  wrap(G_OBJECT(area), &args[0]);
-  wrap_cairo(cr, &args[1]);
-  ZVAL_LONG(&args[2], width);
-  ZVAL_LONG(&args[3], height);
-  zval retval;
-  callback_invoke(cb, 4, args, &retval);
-  zval_ptr_dtor(&retval);
-  for (zval &a : args) zval_ptr_dtor(&a);
-}
-
-// GDestroyNotify: GTK dropped the draw func (replaced, widget finalized or RSHUTDOWN).
-void draw_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
-}
-
-// teardown clear hook: make the area release its PHP callable.
-void draw_func_clear(GObject *owner) {
-  gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(owner), nullptr, nullptr, nullptr);
-}
-
-}  // namespace
 
 /**
  * Gtk4\GtkDrawingArea::__construct()
@@ -116,26 +84,40 @@ ZEND_METHOD(Gtk4_GtkDrawingArea, set_content_width) {
   gtk_drawing_area_set_content_width(self, static_cast<int>(width));
 }
 
+namespace {
+// DrawingAreaDrawFunc trampoline for GtkDrawingArea::set_draw_func(): wraps the C arguments,
+// invokes the PHP callable (notified scope: kept until replaced or its owner dies).
+void cb_set_draw_func_draw_func(GtkDrawingArea *drawing_area, cairo_t *cr, int width, int height,
+                                gpointer user_data) {
+  auto *cb = static_cast<Callback *>(user_data);
+  std::array<zval, 4> args{};
+  zval *argv = args.data();
+  wrap(drawing_area != nullptr ? G_OBJECT(drawing_area) : nullptr, &argv[0]);
+  wrap_cairo(cr, &argv[1]);
+  ZVAL_LONG(&argv[2], static_cast<zend_long>(width));
+  ZVAL_LONG(&argv[3], static_cast<zend_long>(height));
+  zval ret;
+  callback_invoke(cb, 4, argv, &ret);
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+}
+}  // namespace
+
 /**
- * public function set_draw_func(?callable $draw_func): void
+ * Gtk4\GtkDrawingArea::set_draw_func(?callable $draw_func): void
+ *
  * Install (or with null, remove) the draw function: `function (GtkDrawingArea $area,
  * CairoContext $cr, int $width, int $height): void`. Kept until replaced or the widget dies.
  */
 ZEND_METHOD(Gtk4_GtkDrawingArea, set_draw_func) {
-  zend_fcall_info fci;
-  zend_fcall_info_cache fcc;
+  zend_fcall_info fci_draw_func = empty_fcall_info;
+  zend_fcall_info_cache fcc_draw_func = empty_fcall_info_cache;
   ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_FUNC_OR_NULL(fci, fcc)
+  Z_PARAM_FUNC_OR_NULL(fci_draw_func, fcc_draw_func)
   ZEND_PARSE_PARAMETERS_END();
-  GtkDrawingArea *area = PHPGTK_SELF(GtkDrawingArea, GTK_TYPE_DRAWING_AREA);
-  if (!ZEND_FCI_INITIALIZED(fci)) {
-    gtk_drawing_area_set_draw_func(area, nullptr, nullptr, nullptr);
-  } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkDrawingArea::set_draw_func");
-    teardown_track_notified(cb, G_OBJECT(area), draw_func_clear);
-    gtk_drawing_area_set_draw_func(area, draw_func, cb, draw_func_free);
-  }
-  callback_drain();  // the previous draw func's notify ran inside the setter
+  GtkDrawingArea *self = PHPGTK_SELF(GtkDrawingArea, GTK_TYPE_DRAWING_AREA);
+  callback_install<gtk_drawing_area_set_draw_func>(self, cb_set_draw_func_draw_func, &fci_draw_func,
+                                                   "GtkDrawingArea::set_draw_func");
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
