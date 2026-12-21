@@ -503,6 +503,36 @@ if ($reported !== $expected) {
     exit(1);
 }
 
+// work GLib does on a thread of its own: in about every tenth round that thread lets go of the
+// cancellable or the result last, and the main loop releases the handle - none stays until shutdown
+$handles = [];
+$answered = 0;
+for ($i = 1; $i <= $rounds; $i++) {
+    $cancellable = new Gtk4\GCancellable();
+    $handles[] = WeakReference::create($cancellable);
+    Gtk4\GdkPixbuf::get_file_info_async(
+        __DIR__ . '/missing.png',
+        $cancellable,
+        static function (?object $source, Gtk4\GAsyncResult $result) use (&$handles, &$answered): void {
+            $handles[] = WeakReference::create($result);
+            $answered++;
+        },
+    );
+    unset($cancellable);
+    while ($answered < $i) {
+        GLib::main_context_iteration(true);
+    }
+}
+$deadline = microtime(true) + 10;
+while (($left = count(array_filter($handles, static fn(WeakReference $h): bool => $h->get() !== null))) > 0) {
+    if (microtime(true) > $deadline) {
+        fwrite(STDERR, "$left handles a worker thread let go of were not released\n");
+        exit(1);
+    }
+    GLib::main_context_iteration(false);
+    usleep(1000);  // the worker's turn: valgrind runs one thread at a time
+}
+
 // a menu whose items PHP answers for, as GTK's menu tracker reads them
 $answering = new \PhpGtk4\Tests\Subclass\AnsweringMenu();
 $answering->append('stored', 'app.stored');
