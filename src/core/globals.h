@@ -60,16 +60,17 @@ struct TrackedNotified {
   void (*clear_keyed)(GObject *, gpointer);  // set instead of clear when the key is needed
   zval *callable;  // what the owner's handle reports to the cycle collector, or nullptr
 };
-// diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
-// file/line that was executing when it arrived.
-// callback_invoke(): an object whose sort, filter or create callback is running.
+// BusyRun (core/callback.h): an object whose sort, filter, create or foreach callback, or whose own
+// iterating vfunc (a PHP GtkFilter's match), is running.
 struct BusyEntry {
   GObject *obj;        // not a ref: only compared
-  const char *origin;  // the installing method, for the refusal's message
+  const char *origin;  // the installing method or the vfunc, for the refusal's message
   bool models;         // GTK iterates list models for it (not a box without a bound model)
   guint id;            // this run of the callback: what callback_mark_fresh() stamps
 };
 
+// diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
+// file/line that was executing when it arrived.
 struct Diagnostic {
   int type = E_WARNING;  // or E_ERROR
   std::string message;
@@ -87,10 +88,9 @@ zval exception_handler;  // Gtk::set_exception_handler(); IS_UNDEF when none
 zval parked_exception;   // Rethrow mode, nested unregistered loop: waiting for a boundary
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
-std::vector<zval> callback_graveyard;                 // callback_free() deferred releases
-std::vector<phpgtk::BusyEntry>
-    busy_objects;  // callback_invoke(): whose callback runs, innermost last
-guint busy_runs;   // numbers the BusyEntry ids
+std::vector<zval> callback_graveyard;                 // callback_free()/callback_park() releases
+std::vector<phpgtk::BusyEntry> busy_objects;  // BusyRun: whose callback runs, innermost last
+guint busy_runs;                              // numbers the BusyEntry ids
 std::unordered_map<GClosure *, phpgtk::TrackedHandler> closures;
 std::unordered_set<guint> sources;
 std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
@@ -113,6 +113,7 @@ std::vector<phpgtk::Diagnostic> diagnostics;  // recorded, waiting for a VM safe
 phpgtk::DiagnosticsMode diagnostics_mode;     // gtk4.diagnostics
 bool reporting_diagnostic;                    // diagnostics_flush() re-entrancy guard
 bool shutting_down;                           // RSHUTDOWN: no new holds, Zend is going away
+bool releasing_holds;                         // object_release_holds() runs: only it drains
 phpgtk::Object *constructing;                 // subtype.cpp: handle a g_object_new() is for
 ZEND_END_MODULE_GLOBALS(gtk4)
 // NOLINTEND(modernize-use-using,cppcoreguidelines-pro-type-member-init,bugprone-reserved-identifier)

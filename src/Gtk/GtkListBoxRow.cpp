@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -31,10 +32,16 @@ ZEND_METHOD(Gtk4_GtkListBoxRow, __construct) {
  * Gtk4\GtkListBoxRow::changed(): void
  *
  * Marks $row as changed, causing any state that depends on this to be updated.
+ *
+ * Refused while a callback of its box runs (sort, filter, header, create, foreach): GTK sorts and
+ * filters it again and updates its header at once, which called that callback again until the
+ * stack ran out.
  */
 ZEND_METHOD(Gtk4_GtkListBoxRow, changed) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBoxRow *self = PHPGTK_SELF(GtkListBoxRow, GTK_TYPE_LIST_BOX_ROW);
+  GtkWidget *box = gtk_widget_get_parent(GTK_WIDGET(self));
+  if (box != nullptr && !callback_allows_change(G_OBJECT(box))) RETURN_THROWS();
   gtk_list_box_row_changed(self);
 }
 

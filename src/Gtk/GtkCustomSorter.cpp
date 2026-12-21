@@ -14,6 +14,7 @@ namespace {
 // GCompareDataFunc trampoline: (GObject $a, GObject $b) -> int. A failed call compares equal.
 gint compare_func(gconstpointer a, gconstpointer b, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval args[2];
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast) GLib's gconstpointer, items are GObjects
   wrap(G_OBJECT(const_cast<gpointer>(a)), &args[0]);

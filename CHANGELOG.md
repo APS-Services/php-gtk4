@@ -8,6 +8,8 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Added
 
+- A PHP subclass of `GMenu` can answer for its items as GTK reads them: `vfunc_get_item_attributes()` and
+  `vfunc_get_item_links()` return them as arrays (`['label' => 'Open', 'action' => 'app.open']`).
 - `GtkShortcutController`: keyboard shortcuts for one widget or one view, where
   `GtkApplication::set_accels_for_action()` covers a whole window. A `GtkShortcut` pairs a trigger
   (`GtkKeyvalTrigger`, or `GtkShortcutTrigger::parse_string('<Control>s')`) with an action:
@@ -153,6 +155,15 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- A `GMenu` subclass whose `vfunc_get_n_items()` claims more items than it stores no longer ends the process
+  when a `GtkPopoverMenu` shows it. An item nobody answers for is empty.
+- A process that had walked the rows of a `GtkColumnView` could crash as it ended, after all of its own work
+  was done: letting go of a window took a cell away while GTK was still working on it.
+- A `GtkListBox` or `GtkFlowBox` that PHP's cycle collector frees together with its functions no longer calls
+  one of them (the header function, when the filter went first) in the middle of the collection.
+- A widget is no longer put below its own child in the accessible tree when the child's accessible parent was
+  set elsewhere (`ValueError`), and a container no longer takes a widget that is its accessible ancestor
+  (`LogicException`). Both ended in a cycle that a later walk up the accessible parents never left.
 - Twelve methods that fail with a `GError` now throw it as `Gtk4\GError`; they used to answer `null` (or
   an enum's zero) and leak the error: `GKeyFile::load_from_data_dirs()`, `GInputStream::read_all_finish()`,
   `GOutputStream::write_all_finish()`, `writev_all_finish()` and `writev_finish()`,
@@ -185,8 +196,13 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   losing its sorter in the middle of a sort - no longer ends the process: the change throws a
   `LogicException`, which reaches the exception handler like any throw from a callback. While a filter, sorter
   or tree callback runs (or the callback of a box bound to a model), a list model something listens to or
-  wraps is off limits, also through a property write; models, filters and sorters the callback constructs
-  itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before.
+  wraps is off limits, also through a property write, and so is all of it in the exception handler and the
+  destructors that run before GTK gets the callback's answer; models, filters and sorters the callback
+  constructs itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before,
+  except from a callback of one of them that GTK is already running.
+  The same holds for a `GtkFilter` or `GtkSorter` written in PHP (its `vfunc_match()` or `vfunc_compare()`),
+  for a `GtkFileFilter`'s `add_*()` and for `GtkListBoxRow::changed()` or `GtkFlowBoxChild::changed()`
+  while a callback of their box runs, which called that callback again until the stack ran out.
 - `connect()` with a handler only `__call` answers (`[$object, 'anything']`) no longer leaks memory with every
   connection.
 
@@ -219,8 +235,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
   process aborted over the question, and every ephemeral session of the application silently lost its
   cookies and storage.
-- A `GtkLabel` that held a selection (`select_region()`) gives the display's primary selection up when it
-  goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
+- A `GtkLabel` that held a selection gives the display's primary selection up when it goes, whether
+  `select_region()`, the select-all action, the keyboard or focus selected its text, also one that was never
+  shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
   the next thing to take the selection (another label, a web view copying text) crashed the process, at a
   point far from the label.
 - Calls that hung or ended the process are refused instead. `set_model()` on a `GtkFilterListModel`,
@@ -314,6 +331,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   the native implementation's. The asynchronous `GDBusConnection::new_for_address()` calls its
   `GDBusAuthObserver` that way, so a PHP `allow-mechanism` handler there refuses every mechanism: use
   `new_for_address_sync()` for an observer with PHP handlers.
+- An asynchronous call whose work GLib does on a thread of its own (`GDBusConnection::new_for_address()`,
+  a stream's `read_bytes_async()`) could end the process on thread-safe (ZTS) PHP when that thread let go
+  of the result after the script did.
 - A PHP signal handler on a D-Bus connection the script had let go could be released on GLib's worker thread,
   which corrupted PHP's memory; it is released on the script's own thread now.
 - `GDBusProxy::call()` and `call_sync()` refuse a method name D-Bus does not allow with a `ValueError`

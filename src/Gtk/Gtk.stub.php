@@ -4450,7 +4450,13 @@ class GtkFlowBoxChild extends GtkWidget implements GtkAccessible
     /** Creates a new `GtkFlowBoxChild`. */
     public function __construct() {}
 
-    /** Marks $child as changed, causing any state that depends on this to be updated. */
+    /**
+     * Marks $child as changed, causing any state that depends on this to be updated.
+     *
+     * Refused while a callback of its box runs (sort, filter, create, foreach): GTK sorts and
+     * filters it again at once, which called that callback again until the
+     * stack ran out.
+     */
     public function changed(): void {}
 
     /** Gets the child widget of $self. */
@@ -5894,6 +5900,9 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     /** Gets the `yalign` of the label. */
     public function get_yalign(): float {}
 
+    /** Selects a range of characters in the label, if the label is selectable. */
+    public function select_region(int $start_offset, int $end_offset): void {}
+
     /** Apply attributes to the label text. */
     public function set_attributes(?PangoAttrList $attrs): void {}
 
@@ -5962,14 +5971,6 @@ class GtkLabel extends GtkWidget implements GtkAccessible
 
     /** Sets the `yalign` of the label. */
     public function set_yalign(float $yalign): void {}
-
-    /**
-     * Selects a range of characters in the label, if the label is selectable.
-     *
-     * The selection is the display's primary selection while the label has it; the label gives it
-     * up when it goes, also one that was never shown.
-     */
-    public function select_region(int $start_offset, int $end_offset): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -6330,7 +6331,13 @@ class GtkListBoxRow extends GtkWidget implements GtkAccessible, GtkActionable
     /** Creates a new `GtkListBoxRow`. */
     public function __construct() {}
 
-    /** Marks $row as changed, causing any state that depends on this to be updated. */
+    /**
+     * Marks $row as changed, causing any state that depends on this to be updated.
+     *
+     * Refused while a callback of its box runs (sort, filter, header, create, foreach): GTK sorts and
+     * filters it again and updates its header at once, which called that callback again until the
+     * stack ran out.
+     */
     public function changed(): void {}
 
     /** Gets whether the row is activatable. */

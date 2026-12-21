@@ -89,6 +89,8 @@ GtkOrdering vfunc_thunk_compare(GtkSorter *self, gpointer item1, gpointer item2)
     return native->compare != nullptr ? native->compare(self, item1, item2)
                                       : static_cast<GtkOrdering>(0);
   }
+  const BusyRun busy_run(G_OBJECT(self),
+                         "GtkSorter::vfunc_compare");  // GTK iterates (core/callback.h)
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();

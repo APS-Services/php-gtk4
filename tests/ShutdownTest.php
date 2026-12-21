@@ -34,6 +34,25 @@ final class ShutdownTest extends TestCase
         self::assertStringNotContainsString('CRITICAL', $output);
     }
 
+    /** Windows that go with the handles, while rows their column views lost are still held (issue 161). */
+    public function testExitWithRowsAColumnViewLost(): void
+    {
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        exec(sprintf(
+            '%s -n -dextension=%s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($so),
+            escapeshellarg(__DIR__ . '/scripts/orphan-row.php'),
+        ), $out, $rc);
+        if ($rc === 77) {
+            self::markTestSkipped('no display');
+        }
+
+        self::assertSame(0, $rc, "exit code $rc:\n" . implode("\n", $out));
+        self::assertSame('done', end($out));
+        self::assertStringNotContainsString('CRITICAL', implode("\n", $out));
+    }
+
     /**
      * gtk_init() starts Pango's fontconfig thread even when it finds no display, and the CLI frees
      * its environment as it exits: a thread still loading the configuration then read freed memory

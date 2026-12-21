@@ -35,6 +35,23 @@ final class Gir
     public array $prefixes = [];
 
     /**
+     * Whether GTK may iterate $n while a callback runs: it, a parent or an interface either
+     * implements is in ITERATED_BY_CALLBACKS (a GtkFileFilter's add_*() change it as a GtkFilter's own do).
+     */
+    public function iteratedByCallbacks(Node $n): bool
+    {
+        for ($c = $n; $c !== null; $c = $c->parent !== null ? ($this->types[$c->parent] ?? null) : null) {
+            if (
+                in_array($c->qname(), ITERATED_BY_CALLBACKS, true)
+                || array_intersect($c->implements, ITERATED_BY_CALLBACKS) !== []
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * GIR `<alias>` targets, qualified name -> the builtin it stands for.
      *
      * An alias is a typedef, and GIR names the typedef wherever the C header does: a `GTimeSpan`

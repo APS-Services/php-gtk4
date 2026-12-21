@@ -55,6 +55,7 @@ if (!Gtk::init()) {
 $rounds = (int) ($argv[1] ?? 200);
 
 require_once __DIR__ . '/StressSquare.php';
+require_once __DIR__ . '/../Subclass/AnsweringMenu.php';
 $reported = 0;
 Gtk::set_exception_handler(function () use (&$reported): void {
     $reported++;
@@ -465,8 +466,19 @@ for ($i = 0; $i < $rounds; $i++) {
     $pages->connect('notify', function () use ($pages, &$keep): void {
         $keep[] = $pages;
     });
+    // clearing one of a collected list box's functions makes GTK ask another: all are disarmed first
+    $list = new Gtk4\GtkListBox();
+    $list->append(new GtkButton());
+    $list->set_filter_func(static fn(): bool => $list->get_visible());
+    $list->set_header_func(static function () use ($list, &$keep): void {
+        $keep[0] = $list->get_name();
+    });
+    // a selection GTK made, given up by the label's dispose
+    $label = new GtkLabel('selected');
+    $label->set_selectable(true);
+    $label->activate_action('selection.select-all', null);
     $button->emit('clicked');
-    unset($button, $area, $filter, $box, $child, $stack, $pages);
+    unset($button, $area, $filter, $box, $child, $stack, $pages, $list, $label);
     if ($i % 2 === 0) {
         gc_collect_cycles();
     }
@@ -490,5 +502,16 @@ if ($reported !== $expected) {
     fwrite(STDERR, "expected $expected reported exceptions, got $reported\n");
     exit(1);
 }
+
+// a menu whose items PHP answers for, as GTK's menu tracker reads them
+$answering = new \PhpGtk4\Tests\Subclass\AnsweringMenu();
+$answering->append('stored', 'app.stored');
+$answering->section = new Gtk4\GMenu();
+for ($i = 0; $i < 10; $i++) {
+    Gtk4\GtkPopoverMenu::new_from_model($answering);
+}
+
+// column view rows only their handles keep, let go at shutdown
+require __DIR__ . '/orphan-row.php';
 
 echo "stress ok: $rounds rounds, ", count($keep), " handles alive at shutdown\n";

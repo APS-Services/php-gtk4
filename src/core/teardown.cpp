@@ -152,6 +152,13 @@ void teardown_drop_callables_of(GObject *owner) {
   for (const auto &[key, n] : notified()) {
     if (n.owner == owner && n.callable != nullptr) keys.push_back(key);
   }
+  // All disarmed before the first is cleared: a clear can make GTK call another that is still
+  // installed (a list box without its filter asks the header func), and that one is garbage too.
+  for (const gpointer key : keys) {
+    zval *callable = notified().at(key).callable;
+    callback_park(callable);
+    ZVAL_UNDEF(callable);
+  }
   for (const gpointer key : keys) {
     const auto it = notified().find(key);  // an earlier clear may have taken this one along
     if (it != notified().end()) it->second.clear(owner);

@@ -63,7 +63,7 @@ final class ModelGuardTest extends GtkTestCase
         yield 'a menu whose own get_item_link() answers the menu it is put in' => ['menu-linking-back', [
             sprintf($menu, 'append_section', 2, 'section'),
         ]];
-        $stored = 'ValueError: Gtk4\GMenuModel::%s(): Argument #1 ($item_index) must be between 0 and 0, 41 given';
+        $stored = 'ValueError: Gtk4\GMenuModel::%s(): Argument #1 ($item_index) must be between 0 and 41, 42 given';
         yield 'a menu that claims more items than it has' => ['menu-claiming-items', [
             'ACCEPTED',
             sprintf($menu, 'append_submenu', 2, 'submenu'),

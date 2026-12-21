@@ -1,50 +1,55 @@
-// GtkLabel's claim on the primary selection. A label that select_region() gave a selection puts
-// its content provider on the primary clipboard, and only unrealize takes it off again: a label
-// that was never realized leaves it there when it goes. GTK before 4.14.6 does not clear the
-// provider's pointer to the label either (gtk_label_clear_provider_info() came with 4.14.6), so
-// the next claim on that clipboard - another label's, or WebKit's from a main loop iteration much
-// later - made gtk_label_content_detach() write into the freed label (issue 96).
+// GtkLabel's claim on the primary selection. A label with a selection puts its content provider on
+// the primary clipboard - select_region(), GTK's `selection.select-all` action, `move-cursor` with
+// an extended selection, select-on-focus - and only unrealize takes it off again: a label that was
+// never realized leaves it there when it goes. GTK before 4.14.6 does not clear the provider's
+// pointer to the label either (gtk_label_clear_provider_info() came with 4.14.6), so the next claim
+// on that clipboard - another label's, or WebKit's from a main loop iteration much later - made
+// gtk_label_content_detach() write into the freed label (issue 96). So every label's dispose gives
+// the claim up, whichever way the selection was made: GtkLabel's dispose is wrapped once, in MINIT.
+
+#include "classes.h"
 
 namespace {
 
-// Marks the content provider a label's weak notify was installed for, and on the provider the
-// clipboard it was put on.
-GQuark primary_claim_quark() {
-  static GQuark quark = g_quark_from_static_string("php-gtk4-primary-claim");
-  return quark;
-}
+void (*label_dispose)(GObject *) = nullptr;  // GtkLabel's own, while the wrapper is installed
 
-// GWeakNotify: the label is being disposed. Its claim goes with it; the provider's detach
-// still finds the label, which is not finalized yet.
-void release_primary_claim(gpointer data, GObject *label) {
-  // a label that lives on after a dispose (Gtk::testing_run_dispose()) is watched afresh
-  g_object_set_qdata(label, primary_claim_quark(), nullptr);
-  auto *content = GDK_CONTENT_PROVIDER(data);
-  auto *clipboard = GDK_CLIPBOARD(g_object_get_qdata(G_OBJECT(content), primary_claim_quark()));
-  if (gdk_clipboard_get_content(clipboard) == content)
-    gdk_clipboard_set_content(clipboard, nullptr);
-  g_object_unref(clipboard);
-  g_object_unref(content);
-}
-
-// After a select_region(): when the label holds a selection, its provider is the clipboard's
-// content. One weak notify per label, for its current provider (it gets a new one when it is
-// made selectable again).
-void watch_primary_claim(GtkLabel *label) {
-  if (!gtk_label_get_selection_bounds(label, nullptr, nullptr)) return;
-  GdkClipboard *clipboard = gtk_widget_get_primary_clipboard(GTK_WIDGET(label));
-  GdkContentProvider *content = gdk_clipboard_get_content(clipboard);
-  if (content == nullptr || !g_str_equal(G_OBJECT_TYPE_NAME(content), "GtkLabelContent")) return;
-  gpointer watched = g_object_get_qdata(G_OBJECT(label), primary_claim_quark());
-  if (watched == content) return;
-  if (watched != nullptr) {
-    // the provider of before the label was made selectable again: no longer this label's
-    g_object_weak_unref(G_OBJECT(label), release_primary_claim, watched);
-    release_primary_claim(watched, G_OBJECT(label));
+// GObjectClass.dispose of GtkLabel (and of every subclass that inherits it). A label with a
+// selection is the one that holds the primary claim: a later claim detaches the earlier label's
+// content, which clears that label's selection.
+void dispose_giving_up_primary(GObject *object) {
+  GtkWidget *widget = GTK_WIDGET(object);
+  if (gtk_widget_get_display(widget) != nullptr &&
+      gtk_label_get_selection_bounds(GTK_LABEL(object), nullptr, nullptr)) {
+    GdkClipboard *clipboard = gtk_widget_get_primary_clipboard(widget);
+    GdkContentProvider *content = gdk_clipboard_get_content(clipboard);
+    // GtkLabelContent is GTK-private, hence the name; LabelTest fails if GTK renames it
+    if (content != nullptr && g_str_equal(G_OBJECT_TYPE_NAME(content), "GtkLabelContent")) {
+      gdk_clipboard_set_content(clipboard, nullptr);  // the detach still finds the label
+    }
   }
-  g_object_set_qdata(G_OBJECT(label), primary_claim_quark(), content);
-  g_object_set_qdata(G_OBJECT(content), primary_claim_quark(), g_object_ref(clipboard));
-  g_object_weak_ref(G_OBJECT(label), release_primary_claim, g_object_ref(content));
+  label_dispose(object);
 }
 
 }  // namespace
+
+namespace phpgtk {
+
+// MINIT: wrap GtkLabel's dispose (the class is initialized here; that needs no display). A subclass
+// GType initialized later, GTK's own or a PHP one, copies the wrapped slot from this class.
+void label_primary_claim_minit() {
+  auto *klass = static_cast<GObjectClass *>(g_type_class_ref(GTK_TYPE_LABEL));
+  if (klass->dispose == dispose_giving_up_primary) return;
+  label_dispose = klass->dispose;
+  klass->dispose = dispose_giving_up_primary;
+}
+
+// MSHUTDOWN: GtkLabel's own dispose again; the wrapper lives in this module, which may be unloaded.
+// Subclasses keep their copy, as they keep the subtype thunks: no label is disposed after this.
+void label_primary_claim_mshutdown() {
+  auto *klass = static_cast<GObjectClass *>(g_type_class_peek(GTK_TYPE_LABEL));
+  if (klass == nullptr || klass->dispose != dispose_giving_up_primary) return;
+  klass->dispose = label_dispose;
+  g_type_class_unref(klass);
+}
+
+}  // namespace phpgtk
