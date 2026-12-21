@@ -48,7 +48,7 @@ jobs:
             echo "core changed: NTS and ZTS" >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'thread-models=["nts"]' >> "$GITHUB_OUTPUT"
-            echo "no core change: NTS only (ZTS runs on merge and before a release)" >> "$GITHUB_STEP_SUMMARY"
+            echo "no core change: NTS only (ZTS runs before a release)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   php-tests:

@@ -53,3 +53,12 @@ jobs:
       ts: ${{ matrix.ts }}
       run-tests: true
       artifact: php_gtk4-php${{ matrix.php }}-${{ matrix.ts }}-x64
+
+  # always() and not failure(): a job that ran into its timeout counts as cancelled, not as failed
+  report:
+    name: Report a failed scheduled run
+    needs: windows
+    if: always() && github.event_name == 'schedule' && needs.windows.result != 'success'
+    permissions:
+      issues: write
+    uses: ./.github/workflows/scheduled-failure.yml
