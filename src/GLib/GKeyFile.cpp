@@ -645,6 +645,7 @@ ZEND_METHOD(Gtk4_GKeyFile, load_from_data_dirs) {
   } else {
     ZVAL_STRING(return_value, full_path);
   }
+  g_free(full_path);
 }
 
 /**

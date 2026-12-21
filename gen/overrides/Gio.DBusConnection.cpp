@@ -173,11 +173,15 @@ void method_call_trampoline(GDBusConnection *connection, const gchar *sender,
   for (zval &a : args) zval_ptr_dtor(&a);
   // still alive after a reply consumed the reference handed here: GLib's idle source that
   // dispatches the call (call_in_idle_cb) holds its own until this returns
-  const GQuark answered = g_quark_from_static_string("php-gtk4-invocation-answered");
+  const GQuark answered = g_quark_from_static_string(INVOCATION_ANSWERED_KEY);
   if (g_object_get_qdata(G_OBJECT(invocation), answered) != nullptr) return;
   // a handle PHP still holds can answer later; the D-Bus classes' handles hold a plain
   // reference (object_threaded_type()), so with PHP's last reference the handle is gone
-  if (ok && object_handle(G_OBJECT(invocation)) != nullptr) return;
+  if (ok && object_handle(G_OBJECT(invocation)) != nullptr) {
+    // answered by core/object once PHP lets go of that handle without having done it
+    g_object_set_data(G_OBJECT(invocation), INVOCATION_KEPT_KEY, invocation);
+    return;
+  }
   if (ok) {
     diagnostic("%s: the handler returned without answering %s and kept no "
                "GDBusMethodInvocation; the caller got org.freedesktop.DBus.Error.Failed",

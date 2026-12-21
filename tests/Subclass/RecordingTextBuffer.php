@@ -7,6 +7,7 @@ namespace PhpGtk4\Tests\Subclass;
 use Gtk4\GdkClipboard;
 use Gtk4\GdkPaintable;
 use Gtk4\GtkTextBuffer;
+use Gtk4\GtkTextChildAnchor;
 use Gtk4\GtkTextIter;
 use Gtk4\GtkTextMark;
 use Gtk4\GtkTextTag;
@@ -49,6 +50,12 @@ final class RecordingTextBuffer extends GtkTextBuffer
     {
         $this->calls[] = 'end_user_action';
         parent::vfunc_end_user_action();
+    }
+
+    public function vfunc_insert_child_anchor(GtkTextIter $iter, GtkTextChildAnchor $anchor): void
+    {
+        $this->calls[] = 'insert_child_anchor';
+        parent::vfunc_insert_child_anchor($iter, $anchor);
     }
 
     public function vfunc_insert_paintable(GtkTextIter $iter, GdkPaintable $paintable): void

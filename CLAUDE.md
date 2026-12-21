@@ -21,7 +21,7 @@ The module is called **`gtk4`** in `config.m4`, `config.w32`, `src/gtk4.cpp` and
   a `.so` runs on newer GTKs than the one it was built on, so a compile-time check answers the wrong question.
 - **Linux first, Windows through `config.w32`.** What changes in `config.m4` (defines, features, source
   directories) changes in `config.w32` too; the hardening flags are the exception. Platform-specific code in
-  `src/` is only `pin_gtk_library()` (`src/gtk4.cpp`) and the channel constructor in `GLib::io_add_watch()`.
+  `src/` is only `pin_module()` (`src/gtk4.cpp`) and the channel constructor in `GLib::io_add_watch()`.
   No header under `src/` may equal a GLib/GTK header path case-insensitively (`HeaderNamesTest`). A GTK bug
   `src/` cannot work around on Windows is a patch in `.github/gtk-patches/` (docs/BUILD.md "Patched GTK on
   Windows").
@@ -135,6 +135,7 @@ Each prevents a crash. The header of the named module explains it.
 - **A PHP throwable never unwinds through GLib frames.** Every trampoline into PHP ends with
   `report_pending_exception(origin)` (`core/error`); `exit()` travels the same way. A vfunc or interface
   property thunk entered with a Throwable pending sets it aside for the call (`set_aside_exception()`/`put_back_exception()`).
+  Once the script is over no PHP frame is left to return to: `enter_script_end()` (`core/teardown`) provides one.
 - **Every entry from GLib into PHP asks `on_request_thread()` first** and calls `refuse_foreign_thread()` off
   it: GLib calls some handlers on a worker thread, where Zend is not usable. Ask before wrapping arguments.
   Releasing is an entry too: a type GLib's workers reference all the time is an `object_threaded_type()`, and
@@ -144,6 +145,8 @@ Each prevents a crash. The header of the named module explains it.
   `gen/overrides/Gtk.CustomSorter.cpp`.
 - **What GTK iterates while a callback runs must not change.** Such a trampoline holds a `BusyRun` from its
   first line, a changing method asks `callback_allows_change()` (`ITERATED_BY_CALLBACKS`, `ITERATING_VFUNCS`).
+- **A model PHP answers for is counted with `model_count()`** (`core/model`), not `g_*_model_get_n_items()`:
+  the thunks take any other question for GTK's and hold the next `items-changed` to that count.
 - **A callable C keeps (signal closure, GLib source, `notified`-scope callback) is tracked in
   `core/teardown`**, so RSHUTDOWN releases it while Zend is alive. The trampoline of an `async` one frees it
   after its one call.

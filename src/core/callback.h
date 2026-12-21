@@ -3,6 +3,7 @@
 // alive, invokes it with zval arguments, and routes a thrown Throwable through
 // the exception boundary with the installing method as origin.
 #pragma once
+#include "core/teardown.h"
 #include "php_gtk4.h"
 
 namespace phpgtk {
@@ -55,7 +56,7 @@ class BusyRun {
   BusyRun &operator=(BusyRun &&) = delete;
 
  private:
-  bool pushed = false;
+  guint id = 0;                         // the run's BusyEntry::id, 0 while there is none
   const zend_object *before = nullptr;  // the exception pending when the run began: not ours
 };
 // GDestroyNotify-compatible. Frees the struct now but DEFERS releasing the
@@ -64,6 +65,9 @@ class BusyRun {
 // releasing the callable there can drop the last PHP reference on that very
 // owner - a nested finalize the C caller does not survive.
 void callback_free(gpointer p);
+// callback_free() for a callable teardown_track_notified() knows: the GDestroyNotify of a
+// notified-scope callback (replaced, its owner finalized, or cleared by teardown).
+void callback_notified_free(gpointer p);
 // Park any zval the same way (the stream an I/O watch keeps, a disarmed callable, a handle whose
 // hold goes at the shutdown): released by callback_drain().
 void callback_park(zval *zv);
@@ -80,5 +84,22 @@ void callback_drain_parked();
 // Throwable is reported per the exception mode. Returns false if it threw or did not run (disarmed
 // by core/teardown, a foreign thread, an exception already pending).
 bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval);
+
+// Install the parsed callable on `owner` through Set, a C setter `(owner, func, data, destroy)` of
+// a notified-scope callback, or remove the one there (null given). `func` is its typed trampoline;
+// one GTK calls while it iterates `owner` holds a BusyRun.
+template <auto Set, typename Owner, typename Func>
+void callback_install(Owner *owner, Func func, zend_fcall_info *fci, const char *origin) {
+  if (!ZEND_FCI_INITIALIZED(*fci)) {
+    Set(owner, nullptr, nullptr, nullptr);
+  } else {
+    Callback *cb = callback_new(&fci->function_name, origin, G_OBJECT(owner));
+    teardown_track_notified(cb, G_OBJECT(owner), [](GObject *o) {
+      Set(reinterpret_cast<Owner *>(o), nullptr, nullptr, nullptr);
+    });
+    Set(owner, func, cb, callback_notified_free);
+  }
+  callback_drain();  // the previous func's notify ran inside the setter
+}
 
 }  // namespace phpgtk

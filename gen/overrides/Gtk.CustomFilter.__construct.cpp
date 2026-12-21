@@ -11,5 +11,6 @@ ZEND_METHOD(Gtk4_GtkCustomFilter, __construct) {
   ZEND_PARSE_PARAMETERS_END();
   GtkCustomFilter *filter = gtk_custom_filter_new(nullptr, nullptr, nullptr);
   attach_new(object_from_zval(ZEND_THIS), G_OBJECT(filter));
-  install_match_func(filter, &fci, "GtkCustomFilter::__construct");
+  callback_install<gtk_custom_filter_set_filter_func>(filter, cb_set_filter_func_match_func, &fci,
+                                                      "GtkCustomFilter::__construct");
 }

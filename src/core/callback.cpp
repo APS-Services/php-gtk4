@@ -63,6 +63,12 @@ void callback_free(gpointer p) {
   efree(cb);
 }
 
+// GDestroyNotify of a notified callback: callback_free() for one teardown tracks.
+void callback_notified_free(gpointer p) {
+  teardown_untrack_notified(p);
+  callback_free(p);
+}
+
 // Park a zval for callback_drain() (takes over the reference).
 void callback_park(zval *zv) {
   graveyard().push_back(*zv);
@@ -132,20 +138,23 @@ BusyRun::BusyRun(GObject *busy, const char *origin) {
   before = EG(exception);
   // a box iterates only its own rows, unless it is bound to a model
   const bool models = !GTK_IS_WIDGET(busy) || g_object_get_data(busy, BOUND_MODEL_KEY) != nullptr;
-  GTK4_G(busy_objects).push_back({busy, origin, models, ++GTK4_G(busy_runs)});
-  pushed = true;
+  id = ++GTK4_G(busy_runs);
+  GTK4_G(busy_objects).push_back({busy, origin, models, id});
 }
 
-// The trampoline returns to GTK: the run is over (runs nest, so it is the innermost). What its own
-// cleanup threw (a returned object's destructor changing what is iterated) has met no boundary yet:
-// left pending in Log mode, it kept the next callback and every signal handler from running.
+// The trampoline returns to GTK: the run is over. It need not be the innermost: a callback that
+// suspended its fiber is still running (GTK iterates for it, the object stays busy), and one of a
+// run started since may resume it. What the trampoline's own cleanup threw (a returned object's
+// destructor changing what is iterated) has met no boundary yet: left pending in Log mode, it kept
+// the next callback and every signal handler from running.
 BusyRun::~BusyRun() {
-  if (!pushed) return;
+  if (id == 0) return;
+  std::vector<BusyEntry> &busy = GTK4_G(busy_objects);
   if (EG(exception) != nullptr && EG(exception) != before &&
       exception_mode() == ExceptionMode::Log) {
-    report_pending_exception(GTK4_G(busy_objects).back().origin);
+    report_pending_exception(std::ranges::find(busy, id, &BusyEntry::id)->origin);
   }
-  GTK4_G(busy_objects).pop_back();
+  std::erase_if(busy, [this](const BusyEntry &entry) { return entry.id == id; });
 }
 
 // Refuse a change to `obj` while a sort/filter/create callback iterates it (callback.h).

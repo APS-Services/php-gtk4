@@ -36,7 +36,6 @@ ZEND_METHOD(Gtk4_WebKitWebContext, register_uri_scheme) {
     zend_argument_value_error(1, "is already registered on this context");
     RETURN_THROWS();
   }
-  pin_this_module();  // WebKit calls the destroy notify below from an atexit handler
   auto *handler = g_new0(SchemeHandler, 1);
   handler->cb = callback_new(&fci.function_name, "WebKitWebContext::register_uri_scheme");
   handler->context = G_OBJECT(self);

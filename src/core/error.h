@@ -38,6 +38,11 @@
 // the same exit. Reported like a Throwable it used to be a
 // warning and an application that went on - or, after the memory limit, a main
 // loop that ran on with a PHP that could no longer run anything.
+// A Fiber that is dropped while suspended is unwound by such an exit too: it ends that fiber
+// only, so just the loops it runs itself quit, and it is never parked.
+//
+// Once the script is over there is no PHP frame to return to, and Zend ends the process over a
+// Throwable that leaves a call into PHP: core/teardown.h enter_script_end().
 #pragma once
 #include "php_gtk4.h"
 

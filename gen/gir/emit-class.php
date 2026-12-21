@@ -310,8 +310,9 @@ trait EmitsClasses
         // ---- cpp
         $joined = implode('', $cppMethods);
         $prelude = $this->preludes[$n->qname()] ?? '';
-        $installsBusy = preg_match('/callback_new\([^;,]*,[^;,]*,/', $prelude . $handWritten) === 1;
-        if ($installsBusy && !str_contains($prelude, 'BusyRun')) {
+        $installsBusy = preg_match('/callback_new\([^;,]*,[^;,]*,|callback_install</', $prelude . $handWritten) === 1;
+        // without a prelude the trampoline it installs is a generated one (Gtk.CustomFilter.__construct)
+        if ($installsBusy && $prelude !== '' && !str_contains($prelude, 'BusyRun')) {
             throw new \RuntimeException("{$n->qname()}: a callback installed with a busy object needs a"
                 . ' BusyRun in its trampoline (core/callback.h)');
         }
@@ -615,16 +616,20 @@ trait EmitsClasses
         if ($f->varargs) {
             return 'varargs';
         }
+        if (TypeMap::isNotifiedSetter($f) && $this->typeMap->callbackSignature($f->params[0]) !== null) {
+            return null;
+        }
         $closures = [];
         foreach ($f->params as $p) {
             $isCallback = ($this->gir->types[$p->type->name] ?? null)?->kind === 'callback';
             if ($p->scope !== null || str_ends_with($p->type->name, 'DestroyNotify') || $isCallback) {
                 // async (one invocation, then released) and call (the duration of the call)
                 // scopes are generated with a trampoline when the callback's arguments convert;
-                // notified needs the owner's clear function - an override.
+                // notified only on a setter that takes null (above): the others need their owner's
+                // clear function - an override.
                 if (
                     !in_array($p->scope, ['async', 'call'], true) || $p->closure === null
-                    || $this->typeMap->callbackSignature($p->type) === null
+                    || $this->typeMap->callbackSignature($p) === null
                 ) {
                     return 'callback parameter (needs an override)';
                 }
@@ -762,6 +767,11 @@ trait EmitsClasses
             array_push($lines, ...array_map(fn($l) => "  $l", $vfuncPre));
             $callArgs[] = 'self';
         }
+        $iterSelf = $f->kind === 'method' && $n->qname() === 'Gtk.TextIter'
+            && !in_array($f->cid, ITER_STALE_SELF, true);
+        if ($iterSelf) {
+            $lines[] = "  if (!phpgtk::check_text_iter_self(self, \"$phpName\")) RETURN_THROWS();";
+        }
         // The callbacks are made after every check below, and what a callee takes over (a
         // transfer-full reference or copy, 'own') right before the call: neither can fail, and a
         // check that throws after them would have to give them back. What the other conversions
@@ -793,6 +803,11 @@ trait EmitsClasses
         foreach ($visible as $i => $v) {
             if ($v->phpType === 'GtkUnit' && $f->cid !== 'gtk_print_operation_set_unit') {
                 $preconditions[] = [$i + 1, "{$v->phpName}_v != GTK_UNIT_NONE", 'must not be GtkUnit::None'];
+            }
+            // GMenu, GMenuItem and GMenuModel store a menu; everything else shows or exports it
+            if (ltrim($v->phpType, '?') === 'GMenuModel' && !str_starts_with($n->qname(), 'Gio.Menu')) {
+                [$predicate, $wording] = MENU_WITHOUT_CYCLE;
+                $preconditions[] = [$i + 1, sprintf($predicate, $v->phpName), $wording];
             }
         }
         // the same releases inside a top-level `if` block of the method
@@ -841,7 +856,7 @@ trait EmitsClasses
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
-        if (isset($hook['pre'])) {
+        if (($hook['pre']['code'] ?? '') !== '') {
             // after every generated check, before the callbacks are made; what the conversions
             // allocated is released before each RETURN_THROWS() of the hook
             $pre = $hook['pre']['code'];
@@ -914,7 +929,7 @@ trait EmitsClasses
                 . 'method; write a full override');
         }
         $call = new CallSite(
-            $f->cid . '(' . implode(', ', $callArgs) . ')',
+            (TypeMap::isNotifiedSetter($f) ? "callback_install<{$f->cid}>" : $f->cid) . '(' . implode(', ', $callArgs) . ')',
             $f->ret->ctype,
             before: $owned,
             after: $f->throws ? $posts : [...$posts, ...$hookPost],
@@ -948,6 +963,7 @@ trait EmitsClasses
             ...$retMap->needs,
             ...($subtype !== null ? [Header::Subtype] : []),
             ...($f->kind === 'method' && $selfHook !== null ? [Header::SnapshotStack] : []),
+            ...($iterSelf ? [Header::Diagnostics] : []),
             ...($f->kind === 'method' && $this->changesIterated($n, $phpName) ? [Header::Callback] : []),
             // hand-written, so it declares nothing: searched like an override - the hooks and the
             // config.php predicates pasted into the method

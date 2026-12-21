@@ -64,6 +64,11 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, emit_inserted_text) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(chars, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(n_chars, 3)) RETURN_THROWS();
+  const bool precondition_0 = phpgtk::char_count_fits(chars, n_chars);
+  if (!precondition_0) {
+    zend_argument_value_error(3, "must be at most the number of characters in $chars");
+    RETURN_THROWS();
+  }
   gtk_entry_buffer_emit_inserted_text(self, static_cast<guint>(position), ZSTR_VAL(chars),
                                       static_cast<guint>(n_chars));
 }
@@ -132,6 +137,12 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, insert_text) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(chars, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(n_chars, 3)) RETURN_THROWS();
+  const bool precondition_0 = phpgtk::char_count_fits(chars, n_chars);
+  if (!precondition_0) {
+    zend_argument_value_error(
+        3, "must be -1 (all of $chars) or at most the number of characters in $chars");
+    RETURN_THROWS();
+  }
   RETURN_LONG(static_cast<zend_long>(gtk_entry_buffer_insert_text(
       self, static_cast<guint>(position), ZSTR_VAL(chars), static_cast<int>(n_chars))));
 }
@@ -166,6 +177,12 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, set_text) {
   GtkEntryBuffer *self = PHPGTK_SELF(GtkEntryBuffer, GTK_TYPE_ENTRY_BUFFER);
   if (!phpgtk::check_utf8(chars, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(n_chars, 2)) RETURN_THROWS();
+  const bool precondition_0 = phpgtk::char_count_fits(chars, n_chars);
+  if (!precondition_0) {
+    zend_argument_value_error(
+        2, "must be -1 (all of $chars) or at most the number of characters in $chars");
+    RETURN_THROWS();
+  }
   gtk_entry_buffer_set_text(self, ZSTR_VAL(chars), static_cast<int>(n_chars));
 }
 
@@ -187,6 +204,12 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, __construct) {
   // which is all gtk_entry_buffer_new() does with its two arguments.
   if (initial_chars != nullptr && !phpgtk::check_utf8(initial_chars, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(n_initial_chars, 2)) RETURN_THROWS();
+  if (initial_chars != nullptr && !phpgtk::char_count_fits(initial_chars, n_initial_chars)) {
+    zend_argument_value_error(2,
+                              "must be -1 (all of $initial_chars) or at most the number of "
+                              "characters in $initial_chars");
+    RETURN_THROWS();
+  }
   GObject *obj = subtype_new(ZEND_THIS, nullptr);
   if (obj == nullptr) {
     if (EG(exception) != nullptr) RETURN_THROWS();
@@ -518,6 +541,11 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, vfunc_insert_text) {
     zend_argument_value_error(1, "must be a position in the text, from 0 to its length");
     RETURN_THROWS();
   }
+  const bool precondition_1 = phpgtk::char_count_fits(chars, n_chars);
+  if (!precondition_1) {
+    zend_argument_value_error(3, "must be at most the number of characters in $chars");
+    RETURN_THROWS();
+  }
   if (klass->insert_text == nullptr) {
     RETURN_LONG(0);
   }
@@ -552,6 +580,11 @@ ZEND_METHOD(Gtk4_GtkEntryBuffer, vfunc_inserted_text) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(chars, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(n_chars, 3)) RETURN_THROWS();
+  const bool precondition_0 = phpgtk::char_count_fits(chars, n_chars);
+  if (!precondition_0) {
+    zend_argument_value_error(3, "must be at most the number of characters in $chars");
+    RETURN_THROWS();
+  }
   if (klass->inserted_text == nullptr) {
     return;
   }

@@ -3,7 +3,7 @@
 /**
  * Models handed something that does not belong to them, or that contradicts them: a text mark of
  * another buffer, a menu that contains itself or claims items it does not store, an items-changed
- * whose counts the model does not have. Most ended the process (an abort in GTK's text tree or menu
+ * whose counts the model does not have or GTK was not told of. Most ended the process (an abort in GTK's text tree or menu
  * tracker, a read past GMenu's item array, a SIGSEGV in a list view) before the binding refused
  * them. Run by ModelGuardTest as `model-guard.php <case>`, one process per case; prints
  * `<exception class>: <message>` per attempt, `ACCEPTED` for one that went through, and then shows
@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use Gtk4\ExceptionMode;
+use Gtk4\GApplicationFlags;
 use Gtk4\GLib;
 use Gtk4\GListModel;
 use Gtk4\GListStore;
@@ -20,23 +21,37 @@ use Gtk4\GMenu;
 use Gtk4\GMenuItem;
 use Gtk4\GMenuModel;
 use Gtk4\Gtk;
+use Gtk4\GtkApplication;
+use Gtk4\GtkBuilder;
+use Gtk4\GtkDropDown;
 use Gtk4\GtkLabel;
 use Gtk4\GtkListItem;
 use Gtk4\GtkListView;
+use Gtk4\GtkMenuButton;
 use Gtk4\GtkNoSelection;
 use Gtk4\GtkPopoverMenu;
+use Gtk4\GtkPopoverMenuBar;
 use Gtk4\GtkSignalListItemFactory;
 use Gtk4\GtkStringList;
+use Gtk4\GtkText;
 use Gtk4\GtkTextBuffer;
+use Gtk4\GtkTextIter;
+use Gtk4\GtkTextTag;
 use Gtk4\GtkTextView;
 use Gtk4\GtkWidget;
 use Gtk4\GtkWindow;
+use PhpGtk4\Tests\Subclass\AnsweringMenu;
 use PhpGtk4\Tests\Subclass\ArrayModel;
 use PhpGtk4\Tests\Subclass\ClaimingMenu;
+use PhpGtk4\Tests\Subclass\CountedMenu;
+use PhpGtk4\Tests\Subclass\EndlessMenu;
 use PhpGtk4\Tests\Subclass\LinkingMenu;
 
+require_once __DIR__ . '/../Subclass/AnsweringMenu.php';
 require_once __DIR__ . '/../Subclass/ArrayModel.php';
 require_once __DIR__ . '/../Subclass/ClaimingMenu.php';
+require_once __DIR__ . '/../Subclass/CountedMenu.php';
+require_once __DIR__ . '/../Subclass/EndlessMenu.php';
 require_once __DIR__ . '/../Subclass/LinkingMenu.php';
 
 if (!Gtk::init()) {
@@ -85,6 +100,20 @@ $menu = static function (): GMenu {
 $showMenu = static function (GMenu $m) use ($show): void {
     $show(GtkPopoverMenu::new_from_model($m));  // the popover's menu tracker walks every link at once
 };
+// prints the labels a popover of $m has, those of its submenus included
+$labels = static function (GMenu $m): void {
+    $found = [];
+    $collect = static function (GtkWidget $widget) use (&$collect, &$found): void {
+        if ($widget instanceof GtkLabel && $widget->get_text() !== '') {
+            $found[] = $widget->get_text();
+        }
+        for ($child = $widget->get_first_child(); $child !== null; $child = $child->get_next_sibling()) {
+            $collect($child);
+        }
+    };
+    $collect(GtkPopoverMenu::new_from_model($m));
+    echo implode(', ', $found), "\n";
+};
 // a menu that already contains $m
 $inner = static function (GMenu $m): GMenu {
     $inner = new GMenu();
@@ -113,6 +142,82 @@ $storeCase = static function (int $n, Closure ...$attempts) use ($store, $try, $
 
 /** @var array<string, Closure(): void> $cases */
 $cases = [
+    // the native slot below a PHP subclass' vfunc_insert_text(), 'aü' being three bytes
+    'text-slot-length' => static function () use ($try): void {
+        $text = new class (null) extends GtkTextBuffer {};
+        foreach ([1000, 4, 2, -2, 3] as $length) {
+            $try(static fn() => $text->vfunc_insert_text($text->get_start_iter(), 'aü', $length));
+        }
+    },
+    // a handler that changes the text and leaves the signal's iterator stale, then one that repairs it
+    'text-stale-handler' => static function (): void {
+        set_error_handler(static function (int $level, string $message): bool {
+            echo str_starts_with($message, 'php-gtk4') ? "$message\n" : '';   // GTK has a word of its own on `mark-set`
+            return true;
+        });
+        $run = static function (string $signal, callable $handler, callable $emit, bool $after = false): void {
+            $buffer = new GtkTextBuffer(null);
+            $buffer->set_text("0123456789\nabc");
+            $ran = false;
+            $once = static function (GtkTextBuffer $buffer, mixed ...$args) use (&$ran, $handler): void {
+                if (!$ran) {
+                    $ran = true;
+                    $handler($buffer, ...$args);
+                }
+            };
+            $after ? $buffer->connect_after($signal, $once) : $buffer->connect($signal, $once);
+            $emit($buffer);
+            echo "$signal: ", json_encode($buffer->get_text(...[...$buffer->get_bounds(), true])), "\n";
+        };
+        $clear = static fn(GtkTextBuffer $b) => $b->set_text('');
+        $insert = static fn(GtkTextBuffer $b) => $b->insert($b->get_end_iter(), 'xyz');
+        $delete = static fn(GtkTextBuffer $b) => $b->delete($b->get_iter_at_offset(2), $b->get_iter_at_offset(12));
+        $run('insert-text', $clear, $insert);
+        $run('delete-range', $clear, $delete);
+        // only $end stays stale
+        $run('delete-range', static fn(GtkTextBuffer $b, GtkTextIter $start) => $b->insert($start, 'X'), $delete);
+        $run('apply-tag', $clear, static function (GtkTextBuffer $b): void {
+            $b->get_tag_table()->add($tag = new GtkTextTag('t'));
+            $b->apply_tag($tag, $b->get_iter_at_offset(2), $b->get_iter_at_offset(12));
+        });
+        $run('insert-child-anchor', $clear, static fn(GtkTextBuffer $b) => $b->create_child_anchor($b->get_end_iter()));
+        $run('insert-text', static function (GtkTextBuffer $b, GtkTextIter $iter): void {
+            $b->set_text('');
+            $iter->assign($b->get_end_iter());
+        }, $insert);
+        $run('insert-text', $clear, $insert, true);
+        $run('mark-set', $clear, static fn(GtkTextBuffer $b) => $b->place_cursor($b->get_end_iter()));
+    },
+    // every method of a stale iterator; names the ones that do not refuse it
+    'text-stale-self' => static function (): void {
+        $buffer = new GtkTextBuffer(null);
+        $buffer->get_tag_table()->add($tag = new GtkTextTag('t'));
+        foreach (new ReflectionClass(GtkTextIter::class)->getMethods() as $method) {
+            if ($method->isStatic() || str_starts_with($method->getName(), '__')) {
+                continue;
+            }
+            $buffer->set_text('abc def');
+            $stale = $buffer->get_start_iter();
+            $buffer->set_text('abcdef xx');
+            $value = static fn(ReflectionParameter $p): mixed => match (ltrim((string) $p->getType(), '?')) {
+                GtkTextIter::class => $buffer->get_end_iter(),
+                GtkTextTag::class => $tag,
+                'int' => 1,
+                'string' => 'a',
+                'bool' => true,
+                'callable' => static fn(): bool => true,
+                default => throw new RuntimeException("no value for a {$p->getType()}"),
+            };
+            try {
+                $method->invokeArgs($stale, array_map($value, $method->getParameters()));
+                echo $method->getName(), "\n";
+            } catch (LogicException $e) {
+                if (!str_contains($e->getMessage(), "{$method->getName()}(): the iterator is stale")) {
+                    throw $e;
+                }
+            }
+        }
+    },
     'text-marks' => static function () use ($try): void {
         $own = new GtkTextBuffer(null);
         $own->set_text('abc', -1);
@@ -209,6 +314,166 @@ $cases = [
         $try(static fn() => $m->append_section(null, $back));
         $showMenu($m);
     },
+    // GTK asks get_item_link() whether an item is a section and reads which one from get_item_links()
+    'menu-answering-one-slot' => static function () use ($menu, $labels): void {
+        $part = static function (string $label): GMenu {
+            $part = new GMenu();
+            $part->append($label, 'app.a');
+            return $part;
+        };
+        $answers = static function (Closure $answer): GMenu {
+            $m = new class ($answer) extends GMenu {
+                /** @param Closure(string): ?GMenuModel $answer */
+                public function __construct(private Closure $answer)
+                {
+                    parent::__construct();
+                }
+
+                public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+                {
+                    return ($this->answer)($link) ?? parent::vfunc_get_item_link($item_index, $link);
+                }
+            };
+            $m->append('one', 'app.a');
+            return $m;
+        };
+        $kept = $part('kept');
+        $labels($answers(static fn(string $link) => $link === 'section' ? $kept : null));
+        $labels($answers(static fn(string $link) => $link === 'section' ? $part('new') : null));
+        $labels($answers(static fn(string $link) => $link === 'submenu' ? $part('below') : null));
+        $chains = $answers(static fn() => null);
+        $chains->append_section(null, $menu());  // parent:: answers it
+        $labels($chains);
+        $both = new class extends GMenu {
+            public ?GMenu $part = null;
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                return $link === 'section' ? $this->part : null;
+            }
+
+            /** @return array<string, GMenuModel> */
+            public function vfunc_get_item_links(int $item_index): array
+            {
+                return [];
+            }
+        };
+        $both->append('one', 'app.a');
+        $both->part = $part('from one of two');
+        $labels($both);
+    },
+    // GTK reads a submenu from the item's table, whatever get_item_link() says
+    'menu-hiding-a-link' => static function () use ($menu, $showMenu, $try): void {
+        $hides = new LinkingMenu();
+        $hides->hidden = true;
+        $m = $menu();
+        $hides->append_submenu('x', $m);
+        $try(static fn() => $m->append_submenu('y', $hides));
+        $showMenu($m);
+    },
+    'menu-answering-itself' => static function () use ($menu, $showMenu, $try): void {
+        $loops = new LinkingMenu();
+        $loops->append('a', 'app.a');
+        $loops->section = $loops;
+        $try(static fn() => GtkPopoverMenu::new_from_model($loops));
+        $try(static fn() => GtkPopoverMenuBar::new_from_model($loops));
+        $try(static fn() => GtkPopoverMenu::new_from_model(null)->set_menu_model($loops));
+        $try(static fn() => new GtkMenuButton()->set_menu_model($loops));
+        $try(static fn() => new GtkLabel('')->set_extra_menu($loops));
+        $button = new GtkMenuButton();
+        $try(static fn() => $button->menu_model = $loops);
+        $text = new GtkText();
+        $try(static fn() => $text->extra_menu = $loops);
+        $try(static function () use ($loops): void {
+            $builder = new GtkBuilder();
+            $builder->expose_object('loops', $loops);
+            $builder->add_from_string('<interface><object class="GtkPopoverMenu">'
+                . '<property name="menu-model">loops</property></object></interface>');
+        });
+        $m = $menu();
+        $try(static fn() => $m->append_section(null, $loops));
+        $showMenu($m);
+        $loops->section = null;
+        $showMenu($loops);
+    },
+    'menu-answering-itself-in-ui' => static function () use ($try): void {
+        $loops = new LinkingMenu();
+        $loops->append('a', 'app.a');
+        $loops->section = $loops;
+        foreach (['', ' type="GMenuModel"'] as $type) {
+            $builder = new GtkBuilder();
+            $builder->expose_object('loops', $loops);
+            $try(static fn() => $builder->add_from_string('<interface><object class="GtkMenuButton">'
+                . "<binding name=\"menu-model\"><constant$type>loops</constant></binding></object></interface>"));
+        }
+    },
+    'menu-answering-itself-as-menubar' => static function () use ($try): void {
+        $loops = new LinkingMenu();
+        $loops->append('a', 'app.a');
+        $loops->section = $loops;
+        $app = new GtkApplication(null, GApplicationFlags::NON_UNIQUE);
+        $app->register(null);
+        $try(static fn() => $app->set_menubar($loops));
+    },
+    'menu-nested-deep' => static function () use ($menu, $inner, $try): void {
+        foreach ([100, 1001] as $depth) {
+            $try(static function () use ($menu, $inner, $depth): void {
+                $m = $menu();
+                for ($i = 1; $i < $depth; $i++) {
+                    $m = $inner($m);
+                }
+                GtkPopoverMenu::new_from_model($m);
+            });
+        }
+    },
+    'menu-answering-each-other' => static function () use ($showMenu, $try): void {
+        $one = new AnsweringMenu();
+        $two = new AnsweringMenu();
+        $one->links = ['submenu' => $two];
+        $two->links = ['submenu' => $one];
+        $try(static fn() => $showMenu($one));
+    },
+    'menu-answering-anew' => static function () use ($showMenu, $try): void {
+        foreach (['section', 'submenu'] as $link) {
+            $try(static fn() => $showMenu(new EndlessMenu($link)));
+        }
+    },
+    'menu-answering-itself-later' => static function () use ($showMenu, $try, $pump): void {
+        $m = new LinkingMenu();
+        $m->append('a', 'app.a');
+        $showMenu($m);
+        $m->section = $m;
+        $try(static fn() => $m->items_changed(0, 1, 1));
+        $try(static fn() => $m->emit('items-changed', 0, 1, 1));
+        $pump();
+    },
+    // GMenu announces what it appends itself: GTK's question for the new item is the first to meet the loop
+    'menu-answering-itself-on-append' => static function () use ($menu, $showMenu, $pump): void {
+        $told = [];
+        Gtk::set_exception_handler(static function (Throwable $e) use (&$told): void {
+            $told[$e::class . ': ' . $e->getMessage()] = true;
+        });
+        $linking = new LinkingMenu();
+        $linking->append('a', 'app.a');
+        $answering = new AnsweringMenu();
+        $answering->append('a', 'app.a');
+        $through = $menu();
+        $through->append_section(null, $over = new LinkingMenu());  // a loop over the menu around it
+        foreach ([$linking, $answering, $through] as $m) {
+            $showMenu($m);
+        }
+        $linking->section = $linking;
+        $linking->append('b', 'app.b');
+        $answering->links = ['section' => $answering];
+        $answering->append('b', 'app.b');
+        $over->section = $through;
+        $over->append('b', 'app.b');
+        $over->prepend('c', 'app.c');
+        $over->insert(1, 'd', 'app.d');
+        $pump();
+        echo implode("\n", array_keys($told)), "\n";
+        var_dump($linking->get_item_link(0, 'section') === $linking);  // PHP reads its own answer
+    },
     'store-items-changed' => $storeCase(
         0,
         static fn(GListStore $s) => $s->items_changed(0, 5, 100),
@@ -236,6 +501,219 @@ $cases = [
         $model = new ArrayModel();  // empty
         $listView($model);
         $try(static fn() => $model->emit('items-changed', 0, 0, 5));
+        $pump();
+    },
+    'php-model-items-removed' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(2);
+        $listView($model);
+        $model->fill(1);
+        $try(static fn() => $model->emit('items-changed', 0, 9, 1));
+        $try(static fn() => $model->emit('items-changed', 1, 2, 0));
+        $try(static fn() => $model->emit('items-changed', 0, 2, 1));  // the truth
+        $model->fill(0);
+        $try(static fn() => $model->emit('items-changed', 0, 2, 0));  // one of them went already
+        $try(static fn() => $model->emit('items-changed', 0, 1, 0));
+        $pump();
+    },
+    // Two views were told two counts: neither may lose more than its own. (Each case ends with the
+    // truth, or GTK aborts on the difference when the view goes.)
+    'second-view-told-more' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(2);
+        $listView($model);
+        $model->fill(10);  // without a word
+        $second = new GtkNoSelection($model);
+        $second->get_n_items();
+        $model->fill(0);
+        $try(static fn() => $model->emit('items-changed', 0, 10, 0));
+        $try(static fn() => $model->emit('items-changed', 0, 2, 0));
+        $pump();
+    },
+    'second-view-gone' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(2);
+        $listView($model);
+        $gone = new GtkNoSelection($model);
+        $gone->get_n_items();
+        $gone->set_model(null);
+        $model->fill(1);
+        $try(static fn() => $model->emit('items-changed', 0, 40, 1));
+        $try(static fn() => $model->emit('items-changed', 0, 2, 1));
+        $pump();
+    },
+    // PHP's own handler is no view: it was told nothing, whenever it comes and goes.
+    'php-handler-gone' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(2);
+        $listView($model);
+        $id = $model->connect('items-changed', static fn() => null);
+        $view = new GtkNoSelection($model);
+        $view->get_n_items();
+        $view->set_model(null);
+        $model->handler_disconnect($id);
+        $model->fill(5);
+        $try(static fn() => $model->emit('items-changed', 0, 5, 5));
+        $try(static fn() => $model->emit('items-changed', 0, 2, 5));
+        $pump();
+    },
+    // A get_n_items() that suspends its fiber keeps the question open, but only that fiber's.
+    'count-in-a-fiber' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(2);
+        $model->counting = static fn() => Fiber::suspend();
+        $asking = new Fiber(static fn() => $model->emit('items-changed', 0, 0, 0));
+        $asking->start();
+        $model->counting = null;
+        $listView($model);
+        $model->fill(5);
+        $try(static fn() => $model->emit('items-changed', 0, 5, 5));
+        $try(static fn() => $model->emit('items-changed', 0, 2, 5));
+        $asking->resume();
+        $pump();
+    },
+    // Each change asks every view's count again: that took nine seconds with these.
+    'many-views' => static function (): void {
+        $model = new ArrayModel();
+        $model->fill(5);
+        $views = [];
+        for ($i = 0; $i < 200; $i++) {
+            $views[] = $view = new GtkDropDown();
+            $view->set_model($model);
+        }
+        $began = microtime(true);
+        for ($i = 0; $i < 20; $i++) {
+            $model->push($i);
+        }
+        echo microtime(true) - $began < 3 ? "quick\n" : "slow\n";
+    },
+    // The view goes after the request, when PHP answers no count: it still has its rows.
+    'list-view-at-the-end' => static function (): void {
+        $model = new ArrayModel();
+        $model->fill(5);
+        $GLOBALS['pages'] = [new GtkListView(new GtkNoSelection($model))];
+    },
+    // A context menu connects before it counts, so no count is left waiting for the next view.
+    'menu-in-one-after-another' => static function () use ($try, $pump): void {
+        // GDK 4.24 complains about its own frame clock when a popup's window goes
+        set_error_handler(static fn(int $no, string $message): bool => str_contains($message, 'gdk_frame_timings_submitted'));
+        $m = new CountedMenu();
+        foreach (['a', 'b', 'c'] as $name) {
+            $m->append($name, "app.$name");
+        }
+        foreach ([1, 3] as $shown) {
+            $m->shown = $shown;
+            $label = new GtkLabel('a');
+            $label->set_selectable(true);
+            $label->set_extra_menu($m);
+            $window = new GtkWindow();
+            $window->set_child($label);
+            $window->present();
+            $pump();
+            $label->activate_action('menu.popup', null);
+            $pump();
+            if ($shown === 1) {
+                $window->destroy();
+            }
+        }
+        $m->shown = 2;
+        $try(static fn() => $m->items_changed(2, 1, 0));
+        $pump();
+    },
+    // GTK asks for the section after the attributes, whose Throwable is still pending then.
+    'menu-attributes-throwing' => static function () use ($try, $showMenu): void {
+        $m = new class extends GMenu {
+            public function vfunc_get_item_attributes(int $item_index): array
+            {
+                throw new RuntimeException('no label');
+            }
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                return $link === 'section' ? new GMenu() : null;
+            }
+        };
+        $m->append('a', 'app.a');
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        $try(static fn() => $showMenu($m));
+    },
+    // The answer holds a reference to a property that the check for a loop makes PHP empty.
+    'menu-link-by-reference' => static function () use ($try, $showMenu, $pump): void {
+        $m = new class extends GMenu {
+            public ?GMenu $below = null;
+
+            public function vfunc_get_item_links(int $item_index): array
+            {
+                return $this->below !== null ? ['submenu' => &$this->below] : [];
+            }
+        };
+        $m->append('a', 'app.a');
+        $showMenu($m);
+        $m->below = new class (static function () use ($m): void {
+            $m->below = null;
+        }) extends GMenu {
+            public function __construct(private readonly Closure $counting)
+            {
+                parent::__construct();
+            }
+
+            public function vfunc_get_n_items(): int
+            {
+                ($this->counting)();
+                return parent::vfunc_get_n_items();
+            }
+        };
+        $try(static fn() => $m->append('b', 'app.b'));
+        $pump();
+    },
+    'menu-item-of-no-index' => static function () use ($try): void {
+        $m = new GMenu();
+        $m->append('a', 'app.a');
+        foreach ([-1, 1, 100000, 0] as $index) {
+            $try(static fn() => GMenuItem::new_from_model($m, $index));
+        }
+    },
+    // The two bars are there already: no other handler comes between the first one's and the count.
+    'menu-in-two-bars' => static function () use ($try, $pump): void {
+        $m = new CountedMenu();
+        foreach (['a', 'b', 'c'] as $name) {
+            $m->append_submenu($name, new GMenu());
+        }
+        $bars = [GtkPopoverMenuBar::new_from_model(null), GtkPopoverMenuBar::new_from_model(null)];
+        $bars[0]->set_menu_model($m);  // one of the three
+        $m->shown = 3;
+        $bars[1]->set_menu_model($m);  // all of them
+        $m->shown = 2;
+        $try(static fn() => $m->items_changed(2, 1, 0));
+        $pump();
+    },
+    'menu-in-two-popovers' => static function () use ($showMenu, $try, $pump): void {
+        $m = new CountedMenu();
+        foreach (['a', 'b', 'c'] as $name) {
+            $m->append($name, "app.$name");
+        }
+        $showMenu($m);  // one of the three
+        $m->shown = 3;
+        $showMenu($m);  // all of them
+        $try(static fn() => $m->remove(2));
+        $pump();
+    },
+    'menu-showing-fewer' => static function () use ($showMenu, $try, $pump): void {
+        $m = new CountedMenu();
+        foreach (['a', 'b', 'c'] as $name) {
+            $m->append($name, "app.$name");
+        }
+        $showMenu($m);  // one of the three
+        $try(static fn() => $m->items_changed(0, 4, 1));
+        $try(static fn() => $m->emit('items-changed', 0, 2, 1));
+        $try(static fn() => $m->append('d', 'app.d'));
+        $try(static fn() => $m->insert_section(2, null, new GMenu()));
+        $try(static fn() => $m->remove(1));
+        $try(static fn() => $m->remove_all());
+        $m->shown = 3;
+        $try(static fn() => $m->items_changed(1, 0, 2));  // now GTK has them all
+        $try(static fn() => $m->append('d', 'app.d'));
+        $try(static fn() => $m->remove(3));
         $pump();
     },
     'menu-items-changed' => static function () use ($menu, $showMenu, $try, $pump): void {

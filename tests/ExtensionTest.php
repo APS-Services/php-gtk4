@@ -95,7 +95,7 @@ final class ExtensionTest extends GtkTestCase
         $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-sapi');
         $server = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-dlog_errors=1', '-S', '127.0.0.1:0', '-t', $root],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($server);

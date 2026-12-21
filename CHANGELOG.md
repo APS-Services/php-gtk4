@@ -155,6 +155,63 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- Two Fibers adding PHP-written actions to an application at the same time could crash it later.
+- On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
+  one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.
+- A `GtkColumnView` that had lost rows could crash when it went, or when a column's factory was changed, if a
+  cell's child was all that kept its row (`$label->row = $row`, or a signal handler that captured it): the row
+  went while GTK was working on it. Its PHP object still goes at once; GTK's row now waits for the main loop.
+- A signal handler, callback or overridden method that throws while a finished script's objects are destroyed
+  goes to the handler of `Gtk::set_exception_handler()`, or is a warning without one. It ended the process with
+  a fatal error, past the exception handler. In `ExceptionMode::Rethrow` it still does, after the handler,
+  while the script's variables go.
+- A D-Bus method handler that keeps its `GDBusMethodInvocation` to answer later and then lets go of it
+  unanswered replies `org.freedesktop.DBus.Error.Failed` at that moment, with a warning; the caller used to wait
+  for its timeout, and the invocation leaked.
+- A sort, filter or create callback that suspends its `Fiber` keeps its list refused for changes until it
+  returns, whatever other callback runs in between; the check could lift for the wrong one, and a change to a
+  list GTK was still sorting crashed.
+- Dropping a `Fiber` that is suspended in a signal handler or callback no longer ends the main loop: only a loop
+  the fiber runs itself ends with it.
+- `GtkTextBuffer`, `GtkTextView` and `GtkTextIter` refuse an iterator of another buffer, or one made before the
+  buffer's text last changed, with a `ValueError`. GTK only complained and answered nothing, or worked on the
+  other buffer: `insert_range_interactive()` wrote into it. `insert_range()` still takes its text from any
+  buffer with the same tag table. Asking a stale `GtkTextIter` itself is a `LogicException` (all but `assign()`
+  and `equal()`); `get_text()`, `starts_word()`, `forward_word_end()` and others crashed.
+- A `GtkTextBuffer` subclass that overrides `vfunc_insert_text()` or `vfunc_delete_range()` leaves the caller's
+  iterator valid, as GTK does: a second `insert()` at it was lost, and so was some markup of `insert_markup()`.
+  The same holds for a handler of `insert-text`, `delete-range` and the like that changes the text and gives its
+  iterator a new place (`$iter->assign()`). One that leaves it stale crashed GTK; the signal now stops there,
+  with a warning.
+- `GtkTextBuffer::create_child_anchor()` no longer crashes when a handler stops `insert-child-anchor`.
+- Overriding `GtkTextView::vfunc_extend_selection()`, or connecting to `extend-selection`, broke selecting a word
+  with a double click. Both now run, and can answer through `$start` and `$end`.
+- A widget that is no child or page of the container is a `LogicException` also in `GtkFixed`'s, `GtkOverlay`'s
+  and `GtkNotebook`'s getters (`get_child_position()`, `get_clip_overlay()`, `get_tab_reorderable()`, ...),
+  `GtkGrid::query_child()` and `insert_next_to()`, `GtkBox::insert_child_after()`, `GtkWidget::snapshot_child()`
+  and `set_focus_child()`, and `GtkTextView::get_gutter()` refuses a window that has none (`ValueError`).
+- A count past the end of its string is a `ValueError` in `GtkEntryBuffer` (`new`, `set_text()`, `insert_text()`,
+  `emit_inserted_text()`; the count is in characters), `PangoLayout::set_markup()` and
+  `set_markup_with_accel()`, `WebKitInputMethodContext::notify_surrounding()` and
+  `parent::vfunc_insert_text()` of a `GtkTextBuffer`. GTK read on behind the string and could crash.
+- A window as the child of a `GtkListItem`, `GtkColumnViewCell` or `GtkListHeader`, or anywhere inside that
+  child, hung or ended the process, and so did a `.ui` document that binds a widget's `child` to the widget itself
+  or to one around it (a `<constant>`, or a property such as `parent` or `mnemonic-widget`). Both are a
+  `ValueError` now.
+- `GKeyFile::load_from_data_dirs()` no longer leaks the path it answers.
+- A PHP subclass of `GMenu` that answers a link with itself, with a menu that leads back to it, or with a new
+  menu each time, no longer ends the process when GTK takes it: `GtkPopoverMenu`, `GtkMenuButton`,
+  `set_menubar()`, `set_extra_menu()`, the menu properties and `GtkBuilder` throw a `ValueError`. An
+  override that starts to answer that way while the menu is shown is reported, and GTK sees no link there.
+  Menus nested more than 1000 deep are refused as well.
+- A `GMenu` subclass whose `vfunc_get_item_link()` answers a section it does not store no longer crashes a
+  `GtkPopoverMenu`, and a submenu it answers is shown.
+- `GMenuItem::new_from_model()` refuses a position the menu has no item at (`ValueError`); it crashed.
+- A `GtkListView` of a PHP `GListModel` that outlives the script (`$pages[] = $view`) no longer aborts the process
+  with GTK's `gtk_list_item_manager_clear_model` assertion.
+- `items_changed()` of a `GMenu` subclass and `emit('items-changed')` of a PHP `GListModel` that take away more
+  items than GTK was told of are a `ValueError` instead of a crash. So is, as a `LogicException`, a change to
+  stored items (`append()`, `remove()`, ...) that `vfunc_get_n_items()` never showed GTK.
 - A `GMenu` subclass whose `vfunc_get_n_items()` claims more items than it stores no longer ends the process
   when a `GtkPopoverMenu` shows it. An item nobody answers for is empty.
 - A process that had walked the rows of a `GtkColumnView` could crash as it ended, after all of its own work

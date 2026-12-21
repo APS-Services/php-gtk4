@@ -46,6 +46,14 @@ bool is_exit(const zend_object *exception) {
   return zend_is_unwind_exit(exception) || zend_is_graceful_exit(exception);
 }
 
+// Whether the pending exit only ends the running fiber: PHP dropped it while it was suspended (in a
+// callback, say) and unwinds it by a graceful exit of its own. exit() in one of its `finally`
+// blocks is an unwind exit and ends the script.
+bool fiber_unwinds() {
+  return zend_is_graceful_exit(EG(exception)) && EG(active_fiber) != nullptr &&
+         (EG(active_fiber)->flags & ZEND_FIBER_FLAG_DESTROYED) != 0;
+}
+
 // A Throwable that will not be rethrown because the script is ending (takes the reference). The
 // handler saw it when it was thrown - Rethrow mode calls it first - so it is not called again;
 // without one it gets its warning. Releasing it can run PHP, a __destruct(): never call this on
@@ -59,6 +67,9 @@ void forget_exception(zval *exception, const char *origin) {
 // RSHUTDOWN: a Throwable still parked (no boundary returned to PHP) is reported, not
 // dropped; then release the handler zval and reset the mode.
 void exception_state_shutdown() {
+  // a __destruct that threw during the shutdown
+  report_pending_exception("request shutdown");
+  zend_clear_exception();  // an exit: nothing is left to end
   if (!Z_ISUNDEF(GTK4_G(parked_exception))) {
     // Out of the slot first: the handler runs PHP, which may reach a boundary that takes what
     // is parked.
@@ -177,6 +188,12 @@ bool report_pending_exception(const char *origin_c) {
   if (EG(exception) == nullptr) return false;
   const char *origin = origin_c != nullptr ? origin_c : "";
 
+  if (is_exit(EG(exception)) && fiber_unwinds()) {
+    // Pending, so the C side unwinds to the PHP call that drove it in this fiber; the script and
+    // the loops outside go on. Never parked: the exit would surface outside the fiber.
+    quit_running_loops_of(EG(active_fiber));
+    return true;
+  }
   if (is_exit(EG(exception))) {
     // The script is ending: nothing for the handler or a warning, in either mode. It stays
     // pending, so no PHP runs any more, and the loops are stopped so the C side unwinds to the

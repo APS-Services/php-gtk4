@@ -942,7 +942,8 @@ class GDBusConnection extends GObject
      * `org.freedesktop.DBus.Properties` calls). A `$method_call` may answer later through an
      * invocation it keeps; one that throws before it answered, or returns without answering and
      * keeps no reference to the invocation (with a warning), replies
-     * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). The id is for
+     * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). So does an
+     * invocation that was kept and is let go of unanswered. The id is for
      * {@see unregister_object()}; an object still registered at request shutdown is unregistered
      * then.
      *
@@ -1834,7 +1835,8 @@ class GMenuModel extends GObject
      * implementation below any PHP subclass, for `parent::vfunc_get_item_attribute_value()` from
      * an override. Queries the item at position $item_index in $model for the attribute specified
      * by $attribute. GMenuModel itself cannot be subclassed (its constructor is private); override
-     * this from a PHP subclass of `GMenu`, which fills the slot natively.
+     * this from a PHP subclass of `GMenu`, which fills the slot natively. What GTK shows of an
+     * item it reads from `vfunc_get_item_attributes()`, not from here.
      */
     public function vfunc_get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed {}
 

@@ -280,7 +280,7 @@ final class CssTest extends GtkTestCase
         $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-css');
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, __DIR__ . '/scripts/css-parser.php', $entry],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($child);

@@ -289,6 +289,60 @@ final class ActionTest extends GtkTestCase
     }
 
     /**
+     * Two fibers whose getters suspend while add_action() asks end in the order they began: the
+     * question of the first is over then, and the second's answer is still its own.
+     */
+    public function testQuestionsOfTwoFibersEndInAnyOrder(): void
+    {
+        $app = new GtkApplication(sprintf('org.phpgtk4.tests.fibers.p%d', getmypid()), 1 << 5);
+        $app->register(null);
+        $actions = ['first' => new PhpAction('first', 's'), 'second' => new PhpAction('second', 's')];
+        $fibers = [];
+        foreach ($actions as $name => $action) {
+            $app->add_action($action);
+            $action->whileAsked = static function (): void {
+                if (\Fiber::getCurrent() !== null) {
+                    \Fiber::suspend();
+                }
+            };
+            $action->parameter_type = 'mi';
+            $fibers[$name] = new \Fiber(static function () use ($app, $action): string {
+                try {
+                    $app->add_action($action);
+                    return 'added';
+                } catch (\ValueError $e) {
+                    return $e->getMessage();
+                }
+            });
+        }
+        foreach ($fibers as $fiber) {
+            $fiber->start();
+        }
+        foreach ($fibers as $name => $fiber) {
+            while (!$fiber->isTerminated()) {
+                $fiber->resume();
+            }
+            $answer = $fiber->getReturn();
+            self::assertIsString($answer);
+            self::assertStringContainsString("parameter type mi of '$name' has no D-Bus form", $answer);
+        }
+        unset($fiber, $fibers);
+        gc_collect_cycles();   // the fibers' stacks go
+
+        // nobody is asking any more: the refusal is the getter's own error again
+        $captured = $this->captureHandlerException(
+            fn() => self::assertNull($app->get_action_parameter_type('first')),
+        );
+        foreach ($actions as $name => $action) {
+            $action->whileAsked = null;
+            $action->parameter_type = 's';
+            $app->remove_action($name);
+        }
+        self::assertNotNull($captured);
+        self::assertStringContainsString('Return value mi has no D-Bus form', $captured[0]);
+    }
+
+    /**
      * A valid action whose getter asks about another, refused one is admitted: the refusal is the
      * other action's own error, not the answer about the one being added.
      */

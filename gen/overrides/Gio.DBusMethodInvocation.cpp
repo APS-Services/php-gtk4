@@ -11,7 +11,7 @@ namespace {
 
 // qdata marking an invocation that answered.
 GQuark answered_quark() {
-  static const GQuark quark = g_quark_from_static_string("php-gtk4-invocation-answered");
+  static const GQuark quark = g_quark_from_static_string(INVOCATION_ANSWERED_KEY);
   return quark;
 }
 
