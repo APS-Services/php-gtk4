@@ -18,6 +18,7 @@ use Gtk4\GtkSortListModel;
 use Gtk4\GtkStringList;
 use Gtk4\GtkStringObject;
 use Gtk4\GtkTreeListModel;
+use Gtk4\PangoFontDescription;
 use Gtk4\PhpValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -41,12 +42,22 @@ final class CallbackReentrancyTest extends GtkTestCase
         yield 'a bound model changed by the create func' => ['list-box-bound-model', 'remove()', 'GtkStringList'];
         yield 'a flow box emptied by its sort func' => ['flow-box-sort', 'remove_all()', 'GtkFlowBox'];
         yield 'a flow box emptied by its filter func' => ['flow-box-filter', 'remove_all()', 'GtkFlowBox'];
+        yield 'a row re-sorted by its box\'s sort func' => ['list-box-row-changed', 'changed()', 'GtkListBox'];
+        yield 'a child re-sorted by its box\'s sort func' => ['flow-box-child-changed', 'changed()', 'GtkFlowBox'];
         yield 'a model spliced by a custom filter' => ['custom-filter-model', 'splice()', 'GtkStringList'];
         yield 'a filter model losing its filter in it' => [
             'custom-filter-filter-model', 'set_filter()', 'GtkFilterListModel',
         ];
         yield 'a model shrunk by an incremental sort' => ['custom-sorter-incremental', 'remove()', 'GtkStringList'];
         yield 'a sorter that changes itself' => ['custom-sorter-itself', 'changed()', 'GtkCustomSorter'];
+        yield 'a sorter that emits its own changed' => ['custom-sorter-emit-changed', 'emit()', 'GtkCustomSorter'];
+        yield 'a model spliced by a PHP filter' => ['filter-subclass-model', 'splice()', 'GtkStringList'];
+        yield 'a file filter changed by another filter' => [
+            'file-filter-in-a-filter', 'add_pattern()', 'GtkFileFilter',
+        ];
+        yield 'a PHP sorter that changes itself' => [
+            'sorter-subclass-itself', 'changed()', 'Php__PhpGtk4__Tests__Subclass__ChangingSorter',
+        ];
         yield 'a root shrunk by the tree\'s create func' => ['tree-list-model', 'remove()', 'GtkStringList'];
         yield 'a bound model changed by a flow box' => ['flow-box-bound-model', 'remove()', 'GtkStringList'];
         yield 'a sorter dropped by a property write' => [
@@ -54,6 +65,15 @@ final class CallbackReentrancyTest extends GtkTestCase
         ];
         yield 'a tree row expanded by a filter over it' => [
             'tree-row-expanded-by-filter', 'set_expanded()', 'GtkTreeListRow',
+        ];
+        yield 'a box emptied by the exception handler of its filter func' => [
+            'list-box-emptied-by-the-handler', 'remove_all()', 'GtkListBox',
+        ];
+        yield 'a box emptied by the destructor of its filter func\'s answer' => [
+            'list-box-emptied-by-a-destructor', 'remove_all()', 'GtkListBox',
+        ];
+        yield 'a list changed by the filter of a model a create func built over it' => [
+            'filter-model-built-by-a-create-func', 'remove()', 'GtkStringList',
         ];
         yield 'a PHP model emitting its own change' => [
             'php-model-emit', 'emit()', 'Php__PhpGtk4__Tests__Subclass__ArrayModel',
@@ -144,8 +164,11 @@ final class CallbackReentrancyTest extends GtkTestCase
         // a store another view shows: GTK iterates only the box's own rows here
         $picked = new GtkStringList([]);
         $shown = new GtkFilterListModel($picked, null);
-        $box->selected_foreach(function (GtkListBox $b, GtkListBoxRow $row) use ($picked): void {
+        $other = new GtkListBox();
+        $other->append(new GtkLabel('c'));
+        $box->selected_foreach(function (GtkListBox $b, GtkListBoxRow $row) use ($picked, $other): void {
             $picked->append((string) $row->get_index());
+            $other->get_row_at_index(0)?->changed();
         });
 
         self::assertSame(2, $shown->get_n_items());
@@ -165,6 +188,77 @@ final class CallbackReentrancyTest extends GtkTestCase
         $sorted->set_sorter(null);
         $model->append('c');
         self::assertSame(3, $sorted->get_n_items());
+    }
+
+    /** The filter model listens to the font map, and loading a font from it changes nothing. */
+    public function testLoadingFromTheFilteredFontMapIsNotRefused(): void
+    {
+        $context = new GtkLabel('a')->get_pango_context();
+        $map = $context->get_font_map();
+        self::assertNotNull($map);
+        $loaded = 0;
+        $captured = $this->captureHandlerException(function () use ($context, $map, &$loaded): void {
+            $loads = new GtkCustomFilter(function (GObject $item) use ($context, $map, &$loaded): bool {
+                $map->load_font($context, PangoFontDescription::from_string('Sans 10'));
+                $loaded++;
+                return true;
+            });
+            new GtkFilterListModel($map, $loads);
+        });
+
+        self::assertNull($captured);
+        self::assertGreaterThan(0, $loaded);
+    }
+
+    /** What the trampoline's own cleanup throws is reported at once: no later row loses its answer. */
+    public function testARefusalInTheAnswersDestructorIsReported(): void
+    {
+        $box = new GtkListBox();
+        foreach (['a', 'b', 'c', 'd'] as $text) {
+            $box->append(new GtkLabel($text));
+        }
+        $calls = 0;
+        $captured = $this->captureHandlerException(function () use ($box, &$calls): void {
+            $box->set_filter_func(static function (GtkListBoxRow $row) use ($box, &$calls): object {
+                $calls++;
+                return new class ($box) {
+                    public function __construct(private readonly GtkListBox $box) {}
+
+                    public function __destruct()
+                    {
+                        $this->box->remove_all();
+                    }
+                };
+            });
+        });
+
+        self::assertStringContainsString('GtkListBox::set_filter_func', $captured[0] ?? '');
+        self::assertSame(4, $calls);
+    }
+
+    public function testReadingTheBusyObjectIsNotRefused(): void
+    {
+        $box = new GtkListBox();
+        $box->append(new GtkLabel('b'));
+        $box->append(new GtkLabel('a'));
+        $model = new GtkStringList(['a', 'b']);
+        $read = [];
+        $captured = $this->captureHandlerException(function () use ($box, $model, &$read): void {
+            $box->set_sort_func(function (GtkListBoxRow $x, GtkListBoxRow $y) use ($box, &$read): int {
+                $read[] = $box->get_row_at_index(0) !== null;
+                return 0;
+            });
+            $reader = new GtkCustomFilter(function (GObject $item) use ($model, &$read): bool {
+                $read[] = $model->get_n_items() === 2 && $model->get_string(0) === 'a';
+                return true;
+            });
+            $filtered = new GtkFilterListModel($model, $reader);
+            $read[] = $filtered->get_n_items() === 2;
+        });
+
+        self::assertNull($captured);
+        self::assertNotContains(false, $read);
+        self::assertGreaterThan(2, count($read));
     }
 
     public function testTheBoxCanBeChangedOnceTheCallbackReturned(): void

@@ -21,13 +21,13 @@ bool menu_reaches(GMenuModel *from, GMenuModel *target) {
       break;
     }
     // A PHP subclass of GMenu may answer get_n_items() and get_item_link() itself, and GTK's menu
-    // tracker asks get_item_link(): its answers are walked then. Otherwise every link is read
-    // from GMenu's own array, which it indexes without a bound - so by GMenu's own count, not
-    // by one an override of get_n_items() claims.
+    // tracker asks get_item_link(): its answers are walked then. Otherwise every link comes from
+    // the item's table, GMenu's own or the one an override of get_item_links() answers.
     const GMenuModelClass *own = G_MENU_MODEL_GET_CLASS(model);
-    const auto *native = static_cast<const GMenuModelClass *>(subtype_native_class(G_OBJECT(model)));
+    const auto *native =
+        static_cast<const GMenuModelClass *>(subtype_native_class(G_OBJECT(model)));
     const bool php_links = own->get_item_link != native->get_item_link;
-    const gint n_items = php_links ? g_menu_model_get_n_items(model) : native->get_n_items(model);
+    const gint n_items = g_menu_model_get_n_items(model);
     for (gint i = 0; i < n_items; i++) {
       std::vector<GMenuModel *> linked;
       if (php_links) {

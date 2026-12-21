@@ -101,6 +101,12 @@ const BOXED_OWNERS = [
     'Gtk.TextIter' => 'gtk_text_iter_get_buffer',
 ];
 
+/**
+ * Other slots of the class to take over when PHP overrides this one. GMenu indexes its item array
+ * without a bound, so a PHP count above its own needs the bounded thunks of the two slots that read it.
+ */
+const VFUNC_INSTALLED_WITH = ['Gio.MenuModel.get_n_items' => ['get_item_attributes', 'get_item_links']];
+
 /** GMenuModel refuses `new` (gen/skip.txt); its slots are overridden from a subclass of GMenu. */
 const MENU_MODEL_SLOT_NOTE = 'GMenuModel itself cannot be subclassed (its constructor is private); '
     . 'override this from a PHP subclass of `GMenu`, which fills the slot natively.';
@@ -531,13 +537,13 @@ const STATEFUL_HANDLES = [
 /**
  * The objects GTK iterates while a sort, filter, create or foreach callback runs - the object the
  * callback belongs to (a GtkListBox, a GtkCustomSorter) and the list models under it - as
- * `<Ns>.<Type>`. Every method the class declares that may change it (all but the readers,
- * ITERATION_READERS) first asks callback_allows_change() (src/core/callback.cpp), a
- * LogicException while such a callback runs: changing them from inside it ended the process
- * (a SIGSEGV, GTK's timsort aborting on its own assertion). A property write asks the same in
- * core/action. A callback a method of the class takes marks `$this` busy while it runs. An
- * override of a changing method asks itself (the generator fails when it does not) and passes
- * the object to callback_new() for an iterating callback.
+ * `<Ns>.<Type>`. Every method the class, a subclass or an implementer declares that may change it
+ * (all but the readers, ITERATION_READERS) first asks callback_allows_change()
+ * (src/core/callback.cpp), a LogicException while such a callback runs: changing them from inside
+ * it ended the process (a SIGSEGV, GTK's timsort aborting on its own assertion). A property write asks the same in
+ * core/action. A callback a method of the class takes marks `$this` busy while its trampoline runs
+ * (a BusyRun). An override of a changing method asks itself (the generator fails when it does not),
+ * passes the object to callback_new() for an iterating callback and holds a BusyRun in its trampoline.
  */
 const ITERATED_BY_CALLBACKS = [
     // the callbacks' own objects
@@ -549,8 +555,15 @@ const ITERATED_BY_CALLBACKS = [
     'Gtk.TreeListRow',
 ];
 
+/**
+ * The vfuncs GTK calls on a PHP subclass in the middle of an iteration, as `<Ns>.<Type>.<vfunc>`:
+ * the PHP filter's or sorter's own answer. Their thunks mark `$this` busy (a BusyRun) for the
+ * call, as the trampolines of ITERATED_BY_CALLBACKS' callbacks do.
+ */
+const ITERATING_VFUNCS = ['Gtk.Filter.match', 'Gtk.Sorter.compare'];
+
 /** The methods of ITERATED_BY_CALLBACKS that only read: getters, lookups, a filter's or sorter's own question. */
-const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc)(_|$)/';
+const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc|to|load|reload|create)(_|$)/';
 
 /**
  * The static factory a generated smoke test builds its subject with instead of `new`, as
@@ -620,9 +633,10 @@ const ARG_PRECONDITIONS = [
     // parent is a CRITICAL and sets nothing.
     // An accessible parent that is the object itself hung GTK, which walks the parents without a
     // cycle check (SequenceSweepTest, `GtkStackPage::set_accessible_parent#self`); one of its
-    // accessible descendants closes the same cycle a step later.
+    // accessible descendants closes the same cycle a step later. A child whose accessible parent was
+    // set elsewhere is one still: it falls back to its container when that is cleared or finalized.
     'gtk_accessible_set_accessible_parent' => [
-        [1, 'parent_o == nullptr || !phpgtk::accessible_reaches(GTK_ACCESSIBLE(parent_o), self)',
+        [1, 'parent_o == nullptr || phpgtk::accessible_parent_allowed(self, GTK_ACCESSIBLE(parent_o))',
             'must not be this object or one of its accessible descendants'],
         [2, 'next_sibling_o == nullptr || parent_o != nullptr', 'must be null when argument #1 ($parent) is null'],
     ],

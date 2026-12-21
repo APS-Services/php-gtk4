@@ -1118,6 +1118,46 @@ final class ArgumentGuardTest extends GtkTestCase
         }
     }
 
+    /**
+     * A child whose accessible parent was set elsewhere falls back to its container when that one is
+     * cleared or freed: with the container below the child, every later walk up went round for good.
+     */
+    public function testAContainerDoesNotGoBelowAChildWithAnotherAccessibleParent(): void
+    {
+        $box = new GtkBox(GtkOrientation::Vertical, 0);
+        $child = new GtkButton();
+        $other = new GtkButton();
+        $box->append($child);
+        $child->set_accessible_parent($other, null);
+
+        try {
+            $box->set_accessible_parent($child, null);
+            self::fail('set_accessible_parent() took a child that falls back to the box');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString('one of its accessible descendants', $e->getMessage());
+        }
+        $child->set_accessible_parent(null, null);
+        self::assertSame($box, $child->get_accessible_parent());
+        $box->remove($child);
+        self::assertNull($child->get_parent());
+    }
+
+    /** The other order: the widget the container was put below becomes its child. */
+    public function testAContainerDoesNotTakeItsAccessibleAncestor(): void
+    {
+        $box = new GtkBox(GtkOrientation::Vertical, 0);
+        $child = new GtkButton();
+        $box->set_accessible_parent($child, null);
+
+        try {
+            $box->append($child);
+            self::fail('append() closed the cycle');
+        } catch (\LogicException $e) {
+            self::assertStringContainsString('is this GtkBox or one of its ancestors', $e->getMessage());
+        }
+        self::assertNull($child->get_parent());
+    }
+
     /** GLib asserts that the dbus-daemon it spawns started: where there is none, up() refuses. */
     public function testATestBusNeedsADaemonToStart(): void
     {

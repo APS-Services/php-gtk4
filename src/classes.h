@@ -24,4 +24,7 @@ void register_GdkEvent(GType type,
                        zend_class_entry *ce);  // fundamental, per event GType (Gdk/GdkEvent.cpp)
 void register_GdkEventSequence(
     zend_class_entry *ce);  // fundamental, identity only (Gdk/GdkEventSequence.cpp)
+// GtkLabel's dispose gives a label's primary selection up (gen/overrides/Gtk.Label.cpp)
+void label_primary_claim_minit();
+void label_primary_claim_mshutdown();
 }  // namespace phpgtk

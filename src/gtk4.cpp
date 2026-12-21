@@ -189,6 +189,7 @@ static PHP_MINIT_FUNCTION(gtk4) {
   phpgtk::object_threaded_type(G_TYPE_DBUS_CONNECTION);
   phpgtk::object_threaded_type(G_TYPE_DBUS_PROXY);
   phpgtk::object_threaded_type(G_TYPE_DBUS_METHOD_INVOCATION);
+  phpgtk::label_primary_claim_minit();  // a label that goes gives its primary selection up
 
   // dl() registers the classes at runtime, where OPcache leaves the enum case names un-interned.
   if (type == MODULE_TEMPORARY) phpgtk::enums_hold_case_names(module_number);
@@ -230,6 +231,7 @@ static void wait_for_font_thread() {
 static PHP_MSHUTDOWN_FUNCTION(gtk4) {
   if (module_active) {
     wait_for_font_thread();
+    phpgtk::label_primary_claim_mshutdown();
     phpgtk::diagnostics_mshutdown();  // the engine must not keep pointing into this .so
   }
   UNREGISTER_INI_ENTRIES();
@@ -247,7 +249,8 @@ static PHP_RINIT_FUNCTION(gtk4) {
 // Request shutdown: tear down callables before Zend goes away, reset the exception state.
 static PHP_RSHUTDOWN_FUNCTION(gtk4) {
   if (!module_active) return SUCCESS;
-  phpgtk::teardown_request();  // before anything that holds callables could finalize later
+  phpgtk::teardown_request();    // before anything that holds callables could finalize later
+  GTK4_G(busy_objects).clear();  // a fatal error's longjmp skipped the BusyRuns that held them
   phpgtk::phpvalue_request_shutdown();
   phpgtk::subtype_request_shutdown();
   phpgtk::exception_state_shutdown();

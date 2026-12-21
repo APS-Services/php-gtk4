@@ -1787,7 +1787,7 @@ class GMenuModel extends GObject
      * Queries the item at position $item_index in $model for the attribute specified by $attribute.
      *
      * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
-     * items the answering implementation stores ends the process instead of raising. See the prelude.
+     * model ends the process instead of raising. See the prelude.
      */
     public function get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed {}
 
@@ -1795,7 +1795,7 @@ class GMenuModel extends GObject
      * Queries the item at position $item_index in $model for the link specified by $link.
      *
      * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
-     * items the answering implementation stores ends the process instead of raising. See the prelude.
+     * model ends the process instead of raising. See the prelude.
      */
     public function get_item_link(int $item_index, string $link): ?GMenuModel {}
 
@@ -1807,6 +1807,27 @@ class GMenuModel extends GObject
 
     /** Requests emission of the #GMenuModel::items-changed signal on $model. */
     public function items_changed(int $position, int $removed, int $added): void {}
+
+    /**
+     * Native `get_item_attributes`: the attributes GMenu stores for an item, by name, for
+     * `parent::vfunc_get_item_attributes()` from an override in a PHP subclass of `GMenu`.
+     * What GTK shows of an item is read from here, so a menu that claims items it does not
+     * store (`vfunc_get_n_items()`) answers for them in an override; a value is converted as in
+     * `GMenuItem::set_attribute_value()`, and one handed back as the parent answered it keeps its type
+     * (an icon, an int64 target).
+     *
+     * @return array<string, mixed>
+     */
+    public function vfunc_get_item_attributes(int $item_index): array {}
+
+    /**
+     * Native `get_item_links`: the links GMenu stores for an item, by name, for
+     * `parent::vfunc_get_item_links()` from an override in a PHP subclass of `GMenu`.
+     * An item with a `section` or `submenu` shows that menu.
+     *
+     * @return array<string, GMenuModel>
+     */
+    public function vfunc_get_item_links(int $item_index): array {}
 
     /**
      * Native `get_item_attribute_value` (MenuModelClass.get_item_attribute_value): the GTK
