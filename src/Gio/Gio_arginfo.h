@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 90b6c513fa73fb7f20fa3af5a20830e8b5db0eb8 */
+ * Stub hash: 5cd327a27d92fcb8c2733b78f79216a517dadfd2 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GAction_change_state, 0, 0, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, value, IS_MIXED, 0, "null")
@@ -958,6 +958,12 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GMenuModel_items_changed arginfo_class_Gtk4_GListModelObject_items_changed
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GMenuModel_vfunc_get_item_attributes, 0, 1, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, item_index, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GMenuModel_vfunc_get_item_links arginfo_class_Gtk4_GMenuModel_vfunc_get_item_attributes
+
 #define arginfo_class_Gtk4_GMenuModel_vfunc_get_item_attribute_value arginfo_class_Gtk4_GMenuModel_get_item_attribute_value
 
 #define arginfo_class_Gtk4_GMenuModel_vfunc_get_item_link arginfo_class_Gtk4_GMenuModel_get_item_link
@@ -1480,6 +1486,8 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_link);
 ZEND_METHOD(Gtk4_GMenuModel, get_n_items);
 ZEND_METHOD(Gtk4_GMenuModel, is_mutable);
 ZEND_METHOD(Gtk4_GMenuModel, items_changed);
+ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attributes);
+ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_links);
 ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attribute_value);
 ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_link);
 ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_n_items);
@@ -1988,6 +1996,8 @@ static const zend_function_entry class_Gtk4_GMenuModel_methods[] = {
 	ZEND_ME(Gtk4_GMenuModel, get_n_items, arginfo_class_Gtk4_GMenuModel_get_n_items, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GMenuModel, is_mutable, arginfo_class_Gtk4_GMenuModel_is_mutable, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GMenuModel, items_changed, arginfo_class_Gtk4_GMenuModel_items_changed, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GMenuModel, vfunc_get_item_attributes, arginfo_class_Gtk4_GMenuModel_vfunc_get_item_attributes, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GMenuModel, vfunc_get_item_links, arginfo_class_Gtk4_GMenuModel_vfunc_get_item_links, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GMenuModel, vfunc_get_item_attribute_value, arginfo_class_Gtk4_GMenuModel_vfunc_get_item_attribute_value, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GMenuModel, vfunc_get_item_link, arginfo_class_Gtk4_GMenuModel_vfunc_get_item_link, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GMenuModel, vfunc_get_n_items, arginfo_class_Gtk4_GMenuModel_vfunc_get_n_items, ZEND_ACC_PUBLIC)

@@ -669,7 +669,9 @@ context fields marked required and blank issues disabled.
   unregistered enum types stay ints), `callback` (non-signal
   callables; `callback_free()` only parks the callable, `callback_drain()` releases it at a safe
   point because destroy notifies run inside GTK frames; a sort, filter, create or foreach callback
-  marks its object busy while it runs, and `callback_allows_change()` refuses a change to it, or to a
+  marks its object busy until its trampoline returns to GTK (`BusyRun`: the exception handler, deferred
+  releases and destructors included; a PHP filter's or sorter's vfunc thunk the same,
+  `ITERATING_VFUNCS`), and `callback_allows_change()` refuses a change to it, or to a
   list model, filter or sorter GTK may be iterating for it, with a `LogicException` -
   `ITERATED_BY_CALLBACKS` in `gen/gir/config.php`, property writes in `core/action`),
   `teardown` (RSHUTDOWN disconnects every
@@ -743,8 +745,10 @@ context fields marked required and blank issues disabled.
   for `allow-mechanism` refuses the mechanism, and a vfunc falls back to the native slot. A typed trampoline
   wraps its arguments *before* `callback_invoke()` asks, so a callback type GLib calls off-thread must ask in
   its trampoline before it is bound. Releasing is an entry too: a GObject other threads ref (the D-Bus
-  classes) is an `object_threaded_type()` (no toggle notify there), and a signal closure GLib finalizes on
-  another thread hands its callable back to the thread that connected it (`closure_reap_orphans()`).
+  classes) is an `object_threaded_type()` (no toggle notify there), any other object a worker lets go of last
+  (a `GTask`, its source and cancellable) has its hold released on the main loop (`on_toggle()`), and a
+  signal closure GLib finalizes on another thread hands its callable back to the thread that connected it
+  (`closure_reap_orphans()`).
   A new entry into PHP asks the same.
 - Exception rule (from php-gtk3, keep it): a PHP throwable must never unwind through GLib frames,
   and Zend refuses to run PHP while one is pending. Every trampoline ends with
@@ -764,8 +768,8 @@ context fields marked required and blank issues disabled.
   manager holding rows GTK believes gone, which a GTK built with assertions aborts on.
   Non-signal callbacks go through `src/core/callback.*` with the installing method as origin;
   typed C callbacks (`GtkDrawingAreaDrawFunc`, `GtkCustomFilterFunc`, `GCompareDataFunc`) follow
-  the trampoline rule in gen/README.md ("Typed C callbacks") — `gen/overrides/Gtk.DrawingArea.cpp`,
-  `Gtk.CustomFilter.cpp`, `Gtk.CustomSorter.cpp` are the templates.
+  the templates `gen/overrides/Gtk.DrawingArea.cpp`, `Gtk.CustomFilter.cpp`, `Gtk.CustomSorter.cpp`;
+  one GTK calls while it iterates holds a `BusyRun` from its first line (`core/callback.h`).
 - Main loop: `GtkApplication::run()` (preferred) or `GMainLoop` + `GLib::idle_add/timeout_add`;
   `GLib::main_context_iteration()` pumps one iteration without handing over control;
   `GLib::io_add_watch($stream, GIOCondition::IN, fn)` puts a socket on the loop (a `GIOChannel`

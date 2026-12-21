@@ -46,6 +46,14 @@ trait EmitsVfuncs
         $needs = [Header::Subtype, Header::Error];
         foreach ($n->vfuncs as $v) {
             $label = "vfunc {$v->name}";
+            foreach (VFUNC_INSTALLED_WITH[$n->qname() . '.' . $v->name] ?? [] as $other) {
+                $reg[] = "  register_vfunc($typeMacro, \"{$v->name}\", vfunc_install_$other);";
+            }
+            if (isset($this->overrides[$n->qname()]["vfunc_{$v->name}"])) {
+                // hand-written: the class prelude has the thunk and vfunc_install_<name>()
+                $reg[] = "  register_vfunc($typeMacro, \"{$v->name}\", vfunc_install_{$v->name});";
+                continue;
+            }
             if (!in_array($v->name, $struct->fields, true)) {
                 $this->skip($n, $label, "no field {$v->name} in {$struct->name}");
                 continue;
@@ -254,6 +262,9 @@ trait EmitsVfuncs
             }
         }
         $l[] = '  }';
+        if (in_array($n->qname() . '.' . $v->name, ITERATING_VFUNCS, true)) {
+            $l[] = "  const BusyRun busy_run(G_OBJECT(self), \"$php::$phpName\");  // GTK iterates (core/callback.h)";
+        }
         // Zend refuses to run PHP while an exception is pending, and answering GTK with the
         // slot's default instead is a lie about the object: a GListModel that says "0 items"
         // because PHP happens to be unwinding leaves GtkListView's item manager holding rows GTK

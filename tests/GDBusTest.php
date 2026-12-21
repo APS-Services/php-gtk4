@@ -348,6 +348,21 @@ final class GDBusTest extends GtkTestCase
         $made->close_sync(null);
     }
 
+    /** A process of its own: without the fix it segfaults on ZTS (see the script). */
+    public function testAWorkerMayLetGoOfAnAsyncResultLast(): void
+    {
+        self::address();
+        exec(sprintf(
+            '%s -n -dextension=%s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so')),
+            escapeshellarg(__DIR__ . '/scripts/worker-task.php'),
+        ), $out, $rc);
+
+        self::assertSame(0, $rc, "exit code $rc:\n" . implode("\n", $out));
+        self::assertSame(['done'], $out);
+    }
+
     public function testAHandlerGlibCallsOnAThreadOfItsOwnDoesNotRun(): void
     {
         // the asynchronous constructor authenticates on a GLib worker thread: running the PHP

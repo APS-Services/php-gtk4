@@ -166,16 +166,17 @@ $cases = [
     },
     // A GMenu subclass that answers get_n_items() for itself (GMenuVfuncTest): its links are
     // walked over the items it stores, not the 42 it claims, which were read past GMenu's array.
-    'menu-claiming-items' => static function () use ($menu, $try): void {
+    'menu-claiming-items' => static function () use ($menu, $showMenu, $try): void {
         $claims = new ClaimingMenu();
         $claims->append('a', 'app.a');
         $m = $menu();
         $try(static fn() => $m->append_section(null, $claims));
         $try(static fn() => $claims->append_submenu('x', $m));
-        // GMenu answers the queries itself, by its own array
-        $try(static fn() => $claims->get_item_link(41, 'section'));
-        $try(static fn() => $claims->get_item_attribute_value(41, 'label', null));
+        // nobody answers for the items GMenu does not store: they are empty, for GTK's tracker too
+        $try(static fn() => $claims->get_item_link(42, 'section'));
+        $try(static fn() => $claims->get_item_attribute_value(42, 'label', null));
         $try(static fn() => $claims->remove(41));
+        $showMenu($claims);
     },
     // ... and one that hands get_item_link() to GMenu's own: the walk asks it for every item
     // claimed, and parent::vfunc_get_item_link() read past GMenu's array for the ones it lacks.

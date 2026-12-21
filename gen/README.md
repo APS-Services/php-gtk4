@@ -97,11 +97,15 @@
   resource path): a `ValueError` naming the argument; a method whose object must be in a state
   (registered): a `LogicException`.
 - `ITERATED_BY_CALLBACKS` — the objects GTK iterates while a sort, filter, create or foreach callback
-  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them): every method the class
-  declares that is not a reader (`ITERATION_READERS`) asks `callback_allows_change()`
-  (`src/core/callback.cpp`) first, a `LogicException` while such a callback runs, and a callback one of
-  their methods takes marks `$this` busy (`callback_new(..., G_OBJECT(self))`). An override of such a
-  method asks itself; the generator fails when it does not. Property writes ask in `core/action`.
+  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them): every method the class, a
+  subclass or an implementer of a listed interface declares that is not a reader
+  (`ITERATION_READERS`) asks `callback_allows_change()` (`src/core/callback.cpp`) first, a
+  `LogicException` while such a callback runs, and a callback one of their methods takes marks `$this`
+  busy (`callback_new(..., G_OBJECT(self))`, and a `BusyRun` in the trampoline until it returns to
+  GTK). An override of such a method asks itself; the generator fails when it does not, or when the
+  `BusyRun` is missing. Property writes ask in `core/action`.
+- `ITERATING_VFUNCS` — the vfuncs GTK calls on a PHP subclass in the middle of an iteration (a PHP
+  `GtkFilter`'s `vfunc_match()`): their thunks hold a `BusyRun` for `$this`, as the trampolines do.
 - `NEEDS_DISPLAY` — functions that need GTK's default display without being a widget's constructor
   or a dialog object's method that takes the parent window (`GtkBuilder`'s `add_*()`, what asks GDK
   about a portal). They and those two call `check_display()` (`src/php_gtk4.h`) right after argument

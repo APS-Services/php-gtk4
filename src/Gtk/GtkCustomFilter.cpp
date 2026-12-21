@@ -14,6 +14,7 @@ namespace {
 // GtkCustomFilterFunc trampoline: (GObject $item) -> bool. A failed call hides the item.
 gboolean match_func(gpointer item, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;
