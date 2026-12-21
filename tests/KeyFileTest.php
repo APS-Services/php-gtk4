@@ -248,6 +248,40 @@ final class KeyFileTest extends GtkTestCase
         $file->load_from_data_dirs('php-gtk4-no-such-file.ini', 0);
     }
 
+    /** The path the file was found at was never freed: 5 000 calls kept 15 MB. */
+    public function testThePathAKeyFileWasFoundAtIsNotLeaked(): void
+    {
+        $data = getenv('XDG_DATA_HOME');
+        if ($data === false || !is_readable('/proc/self/statm')) {
+            self::markTestSkipped('needs XDG_DATA_HOME (tests/run.sh) and /proc');
+        }
+        // a path of 3 000 bytes, so that a leak of it stands out
+        $dirs = array_fill(0, 12, str_repeat('d', 249));
+        $file = implode('/', $dirs) . '/found.ini';
+        mkdir("$data/" . dirname($file), 0o700, true);
+        file_put_contents("$data/$file", "[A]\nb=c\n");
+        $resident = static fn(): int => (int) explode(' ', (string) file_get_contents('/proc/self/statm'))[1] * 4096;
+        try {
+            $keys = new GKeyFile();
+            self::assertSame("$data/$file", $keys->load_from_data_dirs($file, 0));
+            self::assertSame('c', $keys->get_string('A', 'b'));
+            if (str_contains((string) getenv('LD_PRELOAD'), 'asan')) {
+                return;   // it keeps freed memory for a while; LeakSanitizer sees the one call
+            }
+            $before = $resident();
+            for ($i = 0; $i < 5_000; $i++) {
+                $keys->load_from_data_dirs($file, 0);
+            }
+            self::assertLessThan(5_000_000, $resident() - $before);
+        } finally {
+            unlink("$data/$file");
+            while ($dirs !== []) {
+                rmdir("$data/" . implode('/', $dirs));
+                array_pop($dirs);
+            }
+        }
+    }
+
     /** What binding it was for: a page setup written to a key file and read back. */
     public function testAPageSetupRoundTripsThroughAKeyFile(): void
     {

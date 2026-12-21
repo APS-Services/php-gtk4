@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/boxed.h"
+#include "core/diagnostics.h"
 #include "core/subtype.h"
 #include "core/error.h"
 #include <array>
@@ -83,6 +84,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, add_mark) {
   if (mark_o == nullptr) RETURN_THROWS();
   gpointer where_b = unwrap_boxed(where, GTK_TYPE_TEXT_ITER);
   if (where_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(where_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gtk_text_buffer_add_mark(self, GTK_TEXT_MARK(mark_o), static_cast<GtkTextIter *>(where_b));
 }
 
@@ -122,8 +124,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, apply_tag) {
   if (tag_o == nullptr) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 3)) RETURN_THROWS();
   gtk_text_buffer_apply_tag(self, GTK_TEXT_TAG(tag_o), static_cast<GtkTextIter *>(start_b),
                             static_cast<GtkTextIter *>(end_b));
 }
@@ -146,8 +150,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, apply_tag_by_name) {
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 3)) RETURN_THROWS();
   gtk_text_buffer_apply_tag_by_name(self, ZSTR_VAL(name), static_cast<GtkTextIter *>(start_b),
                                     static_cast<GtkTextIter *>(end_b));
 }
@@ -170,6 +176,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, backspace) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_buffer_backspace(self, static_cast<GtkTextIter *>(iter_b), interactive,
                                         default_editable));
 }
@@ -214,24 +221,6 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, copy_clipboard) {
 }
 
 /**
- * Gtk4\GtkTextBuffer::create_child_anchor(GtkTextIter $iter): GtkTextChildAnchor
- *
- * Creates and inserts a child anchor.
- */
-ZEND_METHOD(Gtk4_GtkTextBuffer, create_child_anchor) {
-  zval *iter;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_OBJECT_OF_CLASS(iter, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
-  gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
-  if (iter_b == nullptr) RETURN_THROWS();
-  GtkTextChildAnchor *phpgtk_ret =
-      gtk_text_buffer_create_child_anchor(self, static_cast<GtkTextIter *>(iter_b));
-  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
-}
-
-/**
  * Gtk4\GtkTextBuffer::create_mark(?string $mark_name, GtkTextIter $where, bool $left_gravity):
  * GtkTextMark
  *
@@ -250,6 +239,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, create_mark) {
   if (mark_name != nullptr && !phpgtk::check_utf8(mark_name, 1)) RETURN_THROWS();
   gpointer where_b = unwrap_boxed(where, GTK_TYPE_TEXT_ITER);
   if (where_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(where_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   GtkTextMark *phpgtk_ret =
       gtk_text_buffer_create_mark(self, mark_name != nullptr ? ZSTR_VAL(mark_name) : nullptr,
                                   static_cast<GtkTextIter *>(where_b), left_gravity);
@@ -289,8 +279,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, delete) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gtk_text_buffer_delete(self, static_cast<GtkTextIter *>(start_b),
                          static_cast<GtkTextIter *>(end_b));
 }
@@ -313,8 +305,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, delete_interactive) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer start_iter_b = unwrap_boxed(start_iter, GTK_TYPE_TEXT_ITER);
   if (start_iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer end_iter_b = unwrap_boxed(end_iter, GTK_TYPE_TEXT_ITER);
   if (end_iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_iter_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_buffer_delete_interactive(self, static_cast<GtkTextIter *>(start_iter_b),
                                                  static_cast<GtkTextIter *>(end_iter_b),
                                                  default_editable));
@@ -748,8 +742,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, get_slice) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   char *phpgtk_ret =
       gtk_text_buffer_get_slice(self, static_cast<GtkTextIter *>(start_b),
                                 static_cast<GtkTextIter *>(end_b), include_hidden_chars);
@@ -801,14 +797,66 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, get_text) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   char *phpgtk_ret =
       gtk_text_buffer_get_text(self, static_cast<GtkTextIter *>(start_b),
                                static_cast<GtkTextIter *>(end_b), include_hidden_chars);
   if (phpgtk_ret == nullptr) RETURN_EMPTY_STRING();
   RETVAL_STRING(phpgtk_ret);
   g_free(phpgtk_ret);
+}
+
+/**
+ * Gtk4\GtkTextBuffer::insert(GtkTextIter $iter, string $text, int $len = -1): void
+ *
+ * Inserts $len bytes of $text at position $iter (-1, the default, inserts all of it; a
+ * given count must end on a UTF-8 character boundary). Emits the "insert-text" signal;
+ * $iter is revalidated to point to the end of the inserted text.
+ */
+ZEND_METHOD(Gtk4_GtkTextBuffer, insert) {
+  zval *iter;
+  zend_string *text;
+  zend_long len = -1;
+  ZEND_PARSE_PARAMETERS_START(2, 3)
+  Z_PARAM_OBJECT_OF_CLASS(iter, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
+  Z_PARAM_STR(text)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_LONG(len)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
+  gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
+  if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
+  if (!phpgtk::check_utf8(text, 2)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(len, 3)) RETURN_THROWS();
+  if (!check_text_len(text, len, 3)) RETURN_THROWS();
+  gtk_text_buffer_insert(self, static_cast<GtkTextIter *>(iter_b), ZSTR_VAL(text),
+                         static_cast<int>(len));
+}
+
+/**
+ * Gtk4\GtkTextBuffer::insert_at_cursor(string $text, int $len = -1): void
+ *
+ * Inserts $len bytes of $text at the cursor (-1, the default, inserts all of it; a given
+ * count must end on a UTF-8 character boundary). Calls `insert`, using the current cursor
+ * position as the insertion point.
+ */
+ZEND_METHOD(Gtk4_GtkTextBuffer, insert_at_cursor) {
+  zend_string *text;
+  zend_long len = -1;
+  ZEND_PARSE_PARAMETERS_START(1, 2)
+  Z_PARAM_STR(text)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_LONG(len)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
+  if (!phpgtk::check_utf8(text, 1)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(len, 2)) RETURN_THROWS();
+  if (!check_text_len(text, len, 2)) RETURN_THROWS();
+  gtk_text_buffer_insert_at_cursor(self, ZSTR_VAL(text), static_cast<int>(len));
 }
 
 /**
@@ -826,6 +874,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, insert_child_anchor) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
   gtk_text_buffer_insert_child_anchor(self, static_cast<GtkTextIter *>(iter_b),
@@ -854,6 +903,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, insert_interactive) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(text, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(len, 3)) RETURN_THROWS();
   if (!check_text_len(text, len, 3)) RETURN_THROWS();
@@ -888,6 +938,34 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, insert_interactive_at_cursor) {
 }
 
 /**
+ * Gtk4\GtkTextBuffer::insert_markup(GtkTextIter $iter, string $markup, int $len = -1): void
+ *
+ * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
+ * it; a given count must end on a UTF-8 character boundary). $iter is revalidated to
+ * point to the end of the inserted text.
+ */
+ZEND_METHOD(Gtk4_GtkTextBuffer, insert_markup) {
+  zval *iter;
+  zend_string *markup;
+  zend_long len = -1;
+  ZEND_PARSE_PARAMETERS_START(2, 3)
+  Z_PARAM_OBJECT_OF_CLASS(iter, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
+  Z_PARAM_STR(markup)
+  Z_PARAM_OPTIONAL
+  Z_PARAM_LONG(len)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
+  gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
+  if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
+  if (!phpgtk::check_utf8(markup, 2)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(len, 3)) RETURN_THROWS();
+  if (!check_text_len(markup, len, 3)) RETURN_THROWS();
+  gtk_text_buffer_insert_markup(self, static_cast<GtkTextIter *>(iter_b), ZSTR_VAL(markup),
+                                static_cast<int>(len));
+}
+
+/**
  * Gtk4\GtkTextBuffer::insert_paintable(GtkTextIter $iter, GdkPaintable $paintable): void
  *
  * Inserts an image into the text buffer at $iter.
@@ -902,6 +980,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, insert_paintable) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   GObject *paintable_o = unwrap(paintable, GDK_TYPE_PAINTABLE);
   if (paintable_o == nullptr) RETURN_THROWS();
   gtk_text_buffer_insert_paintable(self, static_cast<GtkTextIter *>(iter_b),
@@ -925,10 +1004,23 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, insert_range) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, nullptr, "a buffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(static_cast<GtkTextIter *>(start_b)),
+                               "the buffer $start is in", 3))
+    RETURN_THROWS();
+  const bool precondition_0 = gtk_text_buffer_get_tag_table(
+                                  phpgtk::text_iter_buffer(static_cast<GtkTextIter *>(start_b))) ==
+                              gtk_text_buffer_get_tag_table(self);
+  if (!precondition_0) {
+    zend_argument_value_error(
+        2, "must be an iterator of this GtkTextBuffer or of one sharing its tag table");
+    RETURN_THROWS();
+  }
   gtk_text_buffer_insert_range(self, static_cast<GtkTextIter *>(iter_b),
                                static_cast<GtkTextIter *>(start_b),
                                static_cast<GtkTextIter *>(end_b));
@@ -954,10 +1046,23 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, insert_range_interactive) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, nullptr, "a buffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(static_cast<GtkTextIter *>(start_b)),
+                               "the buffer $start is in", 3))
+    RETURN_THROWS();
+  const bool precondition_0 = gtk_text_buffer_get_tag_table(
+                                  phpgtk::text_iter_buffer(static_cast<GtkTextIter *>(start_b))) ==
+                              gtk_text_buffer_get_tag_table(self);
+  if (!precondition_0) {
+    zend_argument_value_error(
+        2, "must be an iterator of this GtkTextBuffer or of one sharing its tag table");
+    RETURN_THROWS();
+  }
   RETURN_BOOL(gtk_text_buffer_insert_range_interactive(
       self, static_cast<GtkTextIter *>(iter_b), static_cast<GtkTextIter *>(start_b),
       static_cast<GtkTextIter *>(end_b), default_editable));
@@ -980,6 +1085,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, move_mark) {
   if (mark_o == nullptr) RETURN_THROWS();
   gpointer where_b = unwrap_boxed(where, GTK_TYPE_TEXT_ITER);
   if (where_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(where_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   const bool precondition_0 = gtk_text_mark_get_buffer(GTK_TEXT_MARK(mark_o)) == self;
   if (!precondition_0) {
     zend_argument_value_error(1, "is not a mark in this buffer");
@@ -1004,6 +1110,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, move_mark_by_name) {
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   gpointer where_b = unwrap_boxed(where, GTK_TYPE_TEXT_ITER);
   if (where_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(where_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gtk_text_buffer_move_mark_by_name(self, ZSTR_VAL(name), static_cast<GtkTextIter *>(where_b));
 }
 
@@ -1030,6 +1137,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, paste_clipboard) {
     override_location_b = unwrap_boxed(override_location, GTK_TYPE_TEXT_ITER);
     if (override_location_b == nullptr) RETURN_THROWS();
   }
+  if (!phpgtk::check_text_iter(override_location_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gtk_text_buffer_paste_clipboard(self, GDK_CLIPBOARD(clipboard_o),
                                   static_cast<GtkTextIter *>(override_location_b),
                                   default_editable);
@@ -1048,6 +1156,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, place_cursor) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer where_b = unwrap_boxed(where, GTK_TYPE_TEXT_ITER);
   if (where_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(where_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gtk_text_buffer_place_cursor(self, static_cast<GtkTextIter *>(where_b));
 }
 
@@ -1077,8 +1186,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, remove_all_tags) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gtk_text_buffer_remove_all_tags(self, static_cast<GtkTextIter *>(start_b),
                                   static_cast<GtkTextIter *>(end_b));
 }
@@ -1118,8 +1229,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, remove_tag) {
   if (tag_o == nullptr) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 3)) RETURN_THROWS();
   gtk_text_buffer_remove_tag(self, GTK_TEXT_TAG(tag_o), static_cast<GtkTextIter *>(start_b),
                              static_cast<GtkTextIter *>(end_b));
 }
@@ -1142,8 +1255,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, remove_tag_by_name) {
   if (!phpgtk::check_utf8(name, 1)) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 3)) RETURN_THROWS();
   gtk_text_buffer_remove_tag_by_name(self, ZSTR_VAL(name), static_cast<GtkTextIter *>(start_b),
                                      static_cast<GtkTextIter *>(end_b));
 }
@@ -1163,8 +1278,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, select_range) {
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   gpointer ins_b = unwrap_boxed(ins, GTK_TYPE_TEXT_ITER);
   if (ins_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(ins_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer bound_b = unwrap_boxed(bound, GTK_TYPE_TEXT_ITER);
   if (bound_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(bound_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gtk_text_buffer_select_range(self, static_cast<GtkTextIter *>(ins_b),
                                static_cast<GtkTextIter *>(bound_b));
 }
@@ -1213,88 +1330,8 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, set_modified) {
 }
 
 /**
- * Gtk4\GtkTextBuffer::undo(): void
+ * Gtk4\GtkTextBuffer::set_text(string $text, int $len = -1): void
  *
- * Undoes the last undoable action on the buffer, if there is one.
- */
-ZEND_METHOD(Gtk4_GtkTextBuffer, undo) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
-  gtk_text_buffer_undo(self);
-}
-
-/**
- * public function insert(GtkTextIter $iter, string $text, int $len = -1): void
- * Inserts $len bytes of $text at position $iter (-1, the default, inserts all of it; a
- * given count must end on a UTF-8 character boundary). Emits the "insert-text" signal;
- * $iter is revalidated to point to the end of the inserted text.
- */
-ZEND_METHOD(Gtk4_GtkTextBuffer, insert) {
-  zval *iter;
-  zend_string *text;
-  zend_long len = -1;
-  ZEND_PARSE_PARAMETERS_START(2, 3)
-  Z_PARAM_OBJECT_OF_CLASS(iter, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
-  Z_PARAM_STR(text)
-  Z_PARAM_OPTIONAL
-  Z_PARAM_LONG(len)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
-  gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
-  if (iter_b == nullptr) RETURN_THROWS();
-  if (!phpgtk::check_utf8(text, 2)) RETURN_THROWS();
-  if (!check_text_len(text, len, 3)) RETURN_THROWS();
-  gtk_text_buffer_insert(self, static_cast<GtkTextIter *>(iter_b), ZSTR_VAL(text),
-                         static_cast<int>(len));
-}
-
-/**
- * public function insert_at_cursor(string $text, int $len = -1): void
- * Inserts $len bytes of $text at the cursor (-1, the default, inserts all of it; a given
- * count must end on a UTF-8 character boundary). Calls `insert`, using the current cursor
- * position as the insertion point.
- */
-ZEND_METHOD(Gtk4_GtkTextBuffer, insert_at_cursor) {
-  zend_string *text;
-  zend_long len = -1;
-  ZEND_PARSE_PARAMETERS_START(1, 2)
-  Z_PARAM_STR(text)
-  Z_PARAM_OPTIONAL
-  Z_PARAM_LONG(len)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
-  if (!phpgtk::check_utf8(text, 1)) RETURN_THROWS();
-  if (!check_text_len(text, len, 2)) RETURN_THROWS();
-  gtk_text_buffer_insert_at_cursor(self, ZSTR_VAL(text), static_cast<int>(len));
-}
-
-/**
- * public function insert_markup(GtkTextIter $iter, string $markup, int $len = -1): void
- * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
- * it; a given count must end on a UTF-8 character boundary). $iter is revalidated to
- * point to the end of the inserted text.
- */
-ZEND_METHOD(Gtk4_GtkTextBuffer, insert_markup) {
-  zval *iter;
-  zend_string *markup;
-  zend_long len = -1;
-  ZEND_PARSE_PARAMETERS_START(2, 3)
-  Z_PARAM_OBJECT_OF_CLASS(iter, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
-  Z_PARAM_STR(markup)
-  Z_PARAM_OPTIONAL
-  Z_PARAM_LONG(len)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
-  gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
-  if (iter_b == nullptr) RETURN_THROWS();
-  if (!phpgtk::check_utf8(markup, 2)) RETURN_THROWS();
-  if (!check_text_len(markup, len, 3)) RETURN_THROWS();
-  gtk_text_buffer_insert_markup(self, static_cast<GtkTextIter *>(iter_b), ZSTR_VAL(markup),
-                                static_cast<int>(len));
-}
-
-/**
- * public function set_text(string $text, int $len = -1): void
  * Deletes the current contents of the buffer and inserts $text instead. $len is a byte
  * count into $text (-1, the default, inserts all of it) and must end on a UTF-8 character
  * boundary. This is automatically marked as an irreversible action in the undo stack.
@@ -1309,8 +1346,43 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, set_text) {
   ZEND_PARSE_PARAMETERS_END();
   GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
   if (!phpgtk::check_utf8(text, 1)) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(len, 2)) RETURN_THROWS();
   if (!check_text_len(text, len, 2)) RETURN_THROWS();
   gtk_text_buffer_set_text(self, ZSTR_VAL(text), static_cast<int>(len));
+}
+
+/**
+ * Gtk4\GtkTextBuffer::undo(): void
+ *
+ * Undoes the last undoable action on the buffer, if there is one.
+ */
+ZEND_METHOD(Gtk4_GtkTextBuffer, undo) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
+  gtk_text_buffer_undo(self);
+}
+
+/**
+ * public function create_child_anchor(GtkTextIter $iter): GtkTextChildAnchor
+ * Creates and inserts a child anchor.
+ *
+ * It is in no buffer when a handler of `insert-child-anchor` stopped the signal.
+ */
+ZEND_METHOD(Gtk4_GtkTextBuffer, create_child_anchor) {
+  zval *iter;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_OBJECT_OF_CLASS(iter, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkTextBuffer *self = PHPGTK_SELF(GtkTextBuffer, GTK_TYPE_TEXT_BUFFER);
+  gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
+  if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
+  // not gtk_text_buffer_create_child_anchor(): only the buffer keeps the anchor that one answers,
+  // so it is freed memory when a handler stopped the insertion
+  GtkTextChildAnchor *anchor = gtk_text_child_anchor_new();
+  gtk_text_buffer_insert_child_anchor(self, static_cast<GtkTextIter *>(iter_b), anchor);
+  wrap(G_OBJECT(anchor), return_value);
+  g_object_unref(anchor);
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype
@@ -1424,6 +1496,8 @@ void vfunc_thunk_delete_range(GtkTextBuffer *self, GtkTextIter *start, GtkTextIt
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  text_iter_back(start, &argv[0], self);
+  text_iter_back(end, &argv[1], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1486,6 +1560,7 @@ void vfunc_thunk_insert_child_anchor(GtkTextBuffer *self, GtkTextIter *iter,
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  text_iter_back(iter, &argv[0], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1519,6 +1594,7 @@ void vfunc_thunk_insert_paintable(GtkTextBuffer *self, GtkTextIter *iter, GdkPai
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  text_iter_back(iter, &argv[0], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1557,6 +1633,7 @@ void vfunc_thunk_insert_text(GtkTextBuffer *self, GtkTextIter *pos, const char *
   zval ret;
   ZVAL_UNDEF(&ret);
   zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  text_iter_back(pos, &argv[0], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1810,8 +1887,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_apply_tag) {
   if (tag_o == nullptr) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 3)) RETURN_THROWS();
   if (klass->apply_tag == nullptr) {
     return;
   }
@@ -1893,8 +1972,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_delete_range) {
   auto *klass = GTK_TEXT_BUFFER_CLASS(subtype_native_class(G_OBJECT(self)));
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   if (klass->delete_range == nullptr) {
     return;
   }
@@ -1950,6 +2031,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_insert_child_anchor) {
   auto *klass = GTK_TEXT_BUFFER_CLASS(subtype_native_class(G_OBJECT(self)));
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
   if (klass->insert_child_anchor == nullptr) {
@@ -1984,6 +2066,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_insert_paintable) {
   auto *klass = GTK_TEXT_BUFFER_CLASS(subtype_native_class(G_OBJECT(self)));
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   GObject *paintable_o = unwrap(paintable, GDK_TYPE_PAINTABLE);
   if (paintable_o == nullptr) RETURN_THROWS();
   if (klass->insert_paintable == nullptr) {
@@ -2020,8 +2103,18 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_insert_text) {
   auto *klass = GTK_TEXT_BUFFER_CLASS(subtype_native_class(G_OBJECT(self)));
   gpointer pos_b = unwrap_boxed(pos, GTK_TYPE_TEXT_ITER);
   if (pos_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(pos_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(new_text, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(new_text_length, 3)) RETURN_THROWS();
+  const bool precondition_0 =
+      new_text_length == -1 ||
+      (new_text_length >= 0 && static_cast<gsize>(new_text_length) <= ZSTR_LEN(new_text) &&
+       g_utf8_validate(ZSTR_VAL(new_text), new_text_length, nullptr) == TRUE);
+  if (!precondition_0) {
+    zend_argument_value_error(
+        3, "must be -1 or a byte length of the text that cuts no UTF-8 character in half");
+    RETURN_THROWS();
+  }
   if (klass->insert_text == nullptr) {
     return;
   }
@@ -2083,6 +2176,7 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_mark_set) {
   auto *klass = GTK_TEXT_BUFFER_CLASS(subtype_native_class(G_OBJECT(self)));
   gpointer location_b = unwrap_boxed(location, GTK_TYPE_TEXT_ITER);
   if (location_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(location_b, self, "this GtkTextBuffer", 1)) RETURN_THROWS();
   GObject *mark_o = unwrap(mark, GTK_TYPE_TEXT_MARK);
   if (mark_o == nullptr) RETURN_THROWS();
   if (klass->mark_set == nullptr) {
@@ -2196,8 +2290,10 @@ ZEND_METHOD(Gtk4_GtkTextBuffer, vfunc_remove_tag) {
   if (tag_o == nullptr) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, self, "this GtkTextBuffer", 2)) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, self, "this GtkTextBuffer", 3)) RETURN_THROWS();
   if (klass->remove_tag == nullptr) {
     return;
   }

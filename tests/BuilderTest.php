@@ -11,6 +11,7 @@ use Gtk4\GtkBuilder;
 use Gtk4\GtkButton;
 use Gtk4\GtkLabel;
 use Gtk4\GtkShortcut;
+use Gtk4\GtkWindow;
 
 /**
  * A .ui document from PHP. Two things here are not the generator's mechanical translation: the
@@ -463,6 +464,34 @@ final class BuilderTest extends GtkTestCase
                     . '</object>'),
                 "must not hold the type name 'PhpGtk4NoSuchType', which no GIR file names",
             ],
+            'a widget bound to the parent of the object itself' => [
+                '<object class="GtkBox"><child><object class="GtkButton"><binding name="child">'
+                    . '<lookup name="parent"/></binding></object></child></object>',
+                'must not hold a widget inside itself',
+            ],
+            'a widget bound to the parent of the object the binding names' => [
+                '<object class="GtkBox"><child><object class="GtkButton" id="b"><binding name="child" object="b">'
+                    . '<lookup name="parent"/></binding></object></child></object>',
+                'must not hold a widget inside itself',
+            ],
+            'a widget bound to a parent that another binding gives' => [
+                '<object class="GtkBox" id="x"><child><object class="GtkButton"><binding name="child">'
+                    . '<lookup name="parent">x</lookup></binding></object></child></object>'
+                    . '<object class="GtkButton"><binding name="child"><constant>x</constant></binding></object>',
+                'must not hold a widget inside itself',
+            ],
+            'a widget bound to the one its controller is on' => [
+                '<object class="GtkBox"><child><object class="GtkGestureClick" id="click"/></child><child>'
+                    . '<object class="GtkButton"><binding name="child"><lookup name="widget" type="GtkEventController">'
+                    . 'click</lookup></binding></object></child></object>',
+                'must not hold a widget inside itself',
+            ],
+            'a widget inside itself that a paintable shows' => [
+                '<object class="GtkWidgetPaintable"><property name="widget">x</property></object>'
+                    . '<object class="GtkBox" id="x"><child><object class="GtkButton"><binding name="child">'
+                    . '<constant>x</constant></binding></object></child></object>',
+                'must not hold a widget inside itself',
+            ],
             "a widget inside itself, in a factory's document" => [
                 $factory('<object class="GtkButton" id="a"><property name="child">a</property></object>'),
                 'must not hold a widget inside itself (line 1 of the document in the `bytes`',
@@ -656,12 +685,18 @@ final class BuilderTest extends GtkTestCase
             . '<object class="GtkNamedAction" id="action()"><property name="action-name">win.close</property></object>'
             . '<object class="GtkShortcut" id="by-id"><binding name="action"><constant>action()</constant></binding>'
             . '</object>'
+            . '<object class="GtkButton" id="bound"><binding name="child"><constant>pipes</constant></binding></object>'
+            . '<object class="GtkLabel" id="mnemonic"><binding name="mnemonic-widget"><lookup name="parent">mnemonic'
+            . '</lookup></binding></object>'
             . '<object class="GListStore" id="store"><property name="item-type">GObject</property>'
             . '<child><object class="GObject"/></child></object>'
             . '<object class="GtkListStore" id="rows"><columns><column type="gchararray"/></columns>'
             . '<data><row><col id="0">a|b|c</col></row></data></object>'
             . '</interface>');
         self::assertNotNull($builder->get_object('plain'));
+        $bound = $builder->get_object('bound');
+        self::assertInstanceOf(GtkButton::class, $bound);
+        self::assertSame($builder->get_object('pipes'), $bound->get_child());
         // an untyped <constant> is the id of an object, not an action string
         self::assertInstanceOf(GtkShortcut::class, $builder->get_object('by-id'));
         $store = $builder->get_object('store');
@@ -676,5 +711,57 @@ final class BuilderTest extends GtkTestCase
         self::assertInstanceOf(GtkShortcut::class, $named);
         self::assertNotNull($named->get_arguments());
         self::assertInstanceOf(GtkShortcut::class, $builder->get_object('signal'));
+    }
+
+    /** Two ids that differ in a space, followed 22 times: each step doubled what the check looked at. */
+    public function testALongLookupIsCheckedAtOnce(): void
+    {
+        $label = '<object class="GtkLabel" id="%s"><property name="mnemonic-widget"> a</property></object>';
+        $lookup = str_repeat('<lookup name="mnemonic-widget" type="GtkLabel">', 22) . ' a' . str_repeat('</lookup>', 22);
+        $builder = new GtkBuilder();
+        $began = microtime(true);
+        $builder->add_from_string('<interface>' . sprintf($label, 'a') . sprintf($label, ' a')
+            . "<object class=\"GtkButton\" id=\"b\"><binding name=\"child\">$lookup</binding></object></interface>");
+        self::assertLessThan(1.5, microtime(true) - $began);
+        self::assertInstanceOf(GtkButton::class, $builder->get_object('b'));
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function childrenBoundToANamedWidget(): iterable
+    {
+        $window = '<object class="GtkWindow" id="window">%s</object>';
+        $bind = '<property name="child" bind-source="by" bind-property="%s"%s/>';
+        $lookup = '<binding name="child"><lookup name="%s">by</lookup></binding>';
+        $sync = ' bind-flags="sync-create"';
+        $switcher = '<object class="GtkStack" id="placed"/><object class="GtkStackSwitcher" id="by">'
+            . '<property name="stack">placed</property></object>';
+        $mnemonic = '<object class="GtkEntry" id="placed"/><object class="GtkLabel" id="by">'
+            . '<property name="mnemonic-widget">placed</property></object>';
+        $parent = '<object class="GtkBox" id="placed"><child><object class="GtkLabel" id="by"/></child></object>';
+        yield 'a stack' => [$switcher . sprintf($window, sprintf($bind, 'stack', $sync)), true];
+        yield 'a stack looked up' => [$switcher . sprintf($window, sprintf($lookup, 'stack')), true];
+        yield 'a mnemonic widget' => [$mnemonic . sprintf($window, sprintf($bind, 'mnemonic-widget', $sync)), true];
+        yield 'a parent' => [$parent . sprintf($window, sprintf($bind, 'parent', $sync)), true];
+        yield 'a parent looked up' => [$parent . sprintf($window, sprintf($lookup, 'parent')), true];
+        // only a later change of the source would set it
+        yield 'the widget around it, without sync-create' => ['<object class="GtkBox" id="placed"><child>'
+            . '<object class="GtkButton" id="window"><property name="child" bind-source="by" '
+            . 'bind-property="mnemonic-widget"/></object></child></object><object class="GtkLabel" id="by">'
+            . '<property name="mnemonic-widget">placed</property></object>', false];
+    }
+
+    /** A property that names a widget may name one without a parent, which the binding then places. */
+    #[\PHPUnit\Framework\Attributes\DataProvider('childrenBoundToANamedWidget')]
+    public function testAChildBoundToANamedWidgetBuilds(string $objects, bool $placed): void
+    {
+        $builder = new GtkBuilder();
+        $builder->add_from_string("<interface>$objects</interface>");
+        $owner = $builder->get_object('window');
+        self::assertTrue($owner instanceof GtkWindow || $owner instanceof GtkButton);
+        $child = $owner->get_child();
+        if ($owner instanceof GtkWindow) {
+            $owner->destroy();
+        }
+        self::assertSame($placed ? $builder->get_object('placed') : null, $child);
     }
 }

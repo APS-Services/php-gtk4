@@ -346,7 +346,7 @@ missing: that step goes before the first release without it (PHP_8.6_GTK's `BUIL
 
 Two places in `src/` are platform-specific: `GLib::io_add_watch()` in `src/GLib/GLib.cpp`, which makes the
 `GIOChannel` with GLib's Win32 socket constructor on Windows, where a `SOCKET` is not a C file descriptor, and
-`pin_gtk_library()` in `src/gtk4.cpp`, which keeps libgtk-4 mapped after PHP unloads the extension —
+`pin_module()` in `src/gtk4.cpp`, which keeps the extension and libgtk-4 mapped after PHP unloads it —
 `dlopen(RTLD_NODELETE)` on Linux, `GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_PIN)` on Windows. Keep it that
 way: GTK's API is identical on both, so new bindings never need an `#ifdef`. WebView on Windows will follow
 php-gtk3's `_Unix.cpp` / `_Windows.cpp` split when it arrives.

@@ -5,3 +5,4 @@
  * model ends the process instead of raising. See the prelude.
  */
 if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
+const OwnLook look(self);  // the answer as it is: PHP does not follow it (core/model.h)

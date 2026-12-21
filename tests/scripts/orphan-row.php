@@ -5,7 +5,8 @@
  * keep it alive, and its column still lists its cells. When the view goes, GTK takes the child out
  * of each of those cells. At the end of the process the handles on the cells may have been let go
  * already, so that a child's handle, freed right there, took the cell GTK was at along - a SIGSEGV
- * after all the script's work was done (issue 161). Run by ShutdownTest, and by stress.php for the
+ * after all the script's work was done (issue 161). While the script runs the same comes of a child
+ * that alone keeps its row, by a property or a signal handler; those rows wait for the main loop. Run by ShutdownTest, and by stress.php for the
  * leak check; prints `done` last.
  */
 
@@ -52,12 +53,14 @@ function walk(GtkWidget $widget): void
 
 /**
  * A window whose column view lost its rows, each of them kept by the handles on its widgets, or by a
- * property of its cells' children.
+ * property or signal handler of its cells' children. $gone gets an entry for each cell whose row is destroyed.
  * $box takes the label that holds the window once the cells' children exist and before PHP has
  * handles on the cells: the shutdown lets go of the handles in the order of an unordered_set, which
  * tends to be newest first with libstdc++. The dozen windows of each kind are for where it is not.
+ *
+ * @param ArrayObject<int, true> $gone
  */
-function window(GtkBox $box, bool $byProperty): GtkWindow
+function window(GtkBox $box, string $keptBy, ArrayObject $gone): GtkWindow
 {
     $cells = [];
     $store = new GListStore(GtkStringObject::class);
@@ -86,13 +89,20 @@ function window(GtkBox $box, bool $byProperty): GtkWindow
     $keeper = new Keeper('keeper');
     $keeper->window = $window;
     $box->append($keeper);
-    if ($byProperty) {
-        foreach ($cells as $label) {
-            $label->row = $label->get_parent()?->get_parent();
-        }
+    foreach ($cells as $label) {
+        $row = $label->get_parent()?->get_parent();
+        $row?->connect('destroy', static function () use ($gone): void {
+            $gone[] = true;
+        });
+        match ($keptBy) {
+            'property' => $label->row = $row,
+            'handler' => $label->connect('notify::label', static fn(): ?GtkWidget => $row),
+            default => null,
+        };
     }
+    unset($label, $row);
     $cells = [];
-    if (!$byProperty) {
+    if ($keptBy === 'handles') {
         walk($view);
     }
     $store->remove_all();
@@ -103,7 +113,37 @@ function window(GtkBox $box, bool $byProperty): GtkWindow
 $box = new GtkBox(GtkOrientation::Vertical, 0);
 $shown = new GtkWindow();
 $shown->set_child($box);
+$ignored = new ArrayObject();
 for ($i = 0; $i < 24; $i++) {
-    window($box, $i % 2 === 0)->destroy();
+    window($box, $i % 2 === 0 ? 'property' : 'handles', $ignored)->destroy();
+}
+// while the script runs: the view goes, or its columns build their cells anew
+foreach (['property', 'handler'] as $keptBy) {
+    foreach (['view', 'factory'] as $change) {
+        $gone = new ArrayObject();
+        $window = window($box, $keptBy, $gone);
+        $view = $window->get_child();
+        if ($change === 'factory' && $view instanceof GtkColumnView) {
+            foreach ([0, 1] as $i) {
+                $column = $view->get_columns()->get_item($i);
+                if ($column instanceof GtkColumnViewColumn) {
+                    $column->set_factory(new GtkSignalListItemFactory());
+                }
+            }
+        }
+        unset($view);
+        if ($change === 'view') {
+            $window->set_child(null);
+        }
+        $before = count($gone);
+        for ($i = 0; $i < 500 && count($gone) < 4; $i++) {
+            GLib::main_context_iteration(false) || usleep(1000);
+        }
+        $after = count($gone);
+        if ($before !== 0 || $after !== 4) {
+            echo "$keptBy, $change: $before of 4 cells' rows gone at once, $after after the main loop ran\n";
+            exit(1);
+        }
+    }
 }
 echo "done\n";

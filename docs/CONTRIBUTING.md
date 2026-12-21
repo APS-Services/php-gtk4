@@ -254,7 +254,7 @@ so a bug that reproduces in a `tests/` case is the most useful shape of all.
   don't bundle those. `./update-deps.sh` reports what it cannot see (the Windows
   devel packs in `PHP_DEVEL_PACKS`, the vendored `gen/gen_stub.php`).
 - Windows: the build is `config.w32` (PHP SDK + gvsbuild GTK, see the Windows section of `docs/BUILD.md`).
-  Nothing under `src/` may become platform-specific except `pin_gtk_library()` and the channel constructor in
+  Nothing under `src/` may become platform-specific except `pin_module()` and the channel constructor in
   `GLib::io_add_watch()`; anything that touches `config.m4` (sources, defines, features) needs the same change
   in `config.w32`. The hardening flags are the exception (GCC/Clang only; MSVC's defaults cover Windows):
   `config.m4` sets them for every build but the sanitizer and coverage variants, and `ci.sh --only=build`

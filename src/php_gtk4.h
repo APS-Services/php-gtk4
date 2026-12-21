@@ -42,6 +42,7 @@ extern "C" {
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 #include <type_traits>
@@ -373,13 +374,18 @@ inline bool accessible_reaches(GtkAccessible *accessible, GtkAccessible *self) {
 
 // Whether set_accessible_parent() was ever called with a parent (refused or not); never reset. A
 // process-wide flag: only a shortcut for would_contain_itself(), and it holds no Zend resources.
-inline bool accessible_parent_overridden = false;
+inline std::atomic<bool> accessible_parent_overridden = false;
 
 // Whether `parent` may become `self`'s accessible parent without closing such a cycle. Notes the
 // override for would_contain_itself() on the way.
 inline bool accessible_parent_allowed(GtkAccessible *self, GtkAccessible *parent) {
   accessible_parent_overridden = true;
   return !accessible_reaches(parent, self);
+}
+
+// Whether `n_chars` is a count of `text`'s characters, or GTK's -1 for all of them.
+inline bool char_count_fits(const zend_string *text, zend_long n_chars) {
+  return n_chars == -1 || (n_chars >= 0 && n_chars <= g_utf8_strlen(ZSTR_VAL(text), -1));
 }
 
 // Whether `child` put inside `parent` would sit inside itself: it is `parent` or one of its
@@ -393,12 +399,26 @@ inline bool would_contain_itself(GtkWidget *parent, GtkWidget *child) {
           accessible_reaches(GTK_ACCESSIBLE(parent), GTK_ACCESSIBLE(child)));
 }
 
+// Whether `widget` is a window (any GtkRoot) or has one somewhere below it.
+// shortcut: a window put into a row's child after set_child() is not seen, and GTK then aborts;
+// catch it in would_contain_itself() once a row's child knows its row.
+inline bool holds_window(GtkWidget *widget) {
+  if (GTK_IS_ROOT(widget)) return true;
+  for (GtkWidget *at = gtk_widget_get_first_child(widget); at != nullptr;
+       at = gtk_widget_get_next_sibling(at)) {
+    if (holds_window(at)) return true;
+  }
+  return false;
+}
+
 // Whether a property puts the widget it is set to inside its owner (`child`, `titlebar`, a stack
 // page's `child`, ...): every widget-typed one but those that only name a widget elsewhere or pick
 // one it already holds (`visible-child`). The method side, NOT_PLACED_PARAMS in
 // gen/gir/config.php, is wider: it refuses every widget parameter not listed there.
 inline bool property_places_widget(const GParamSpec *spec) {
   if (g_type_is_a(spec->value_type, GTK_TYPE_WIDGET) == FALSE) return false;
+  // a picture of its `widget`; GtkTreeViewColumn's `widget` does go inside
+  if (spec->owner_type == GTK_TYPE_WIDGET_PAINTABLE) return false;
   static constexpr std::array elsewhere{
       "child-widget",    "default-widget", "focus-widget", "group",         "key-capture-widget",
       "mnemonic-widget", "parent",         "stack",        "transient-for", "visible-child"};

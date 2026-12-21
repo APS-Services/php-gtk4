@@ -5,6 +5,7 @@
 #include "core/enums.h"
 #include "core/boxed.h"
 #include "core/subtype.h"
+#include "core/model.h"
 
 using namespace phpgtk;
 
@@ -353,6 +354,13 @@ ZEND_METHOD(Gtk4_GtkText, set_extra_menu) {
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_MENU_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
+  }
+  const bool precondition_0 = model_o == nullptr || !menu_is_endless(G_MENU_MODEL(model_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
   }
   gtk_text_set_extra_menu(self, model_o != nullptr ? G_MENU_MODEL(model_o) : nullptr);
 }

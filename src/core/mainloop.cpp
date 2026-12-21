@@ -1,7 +1,9 @@
 #include "mainloop.h"
 #include "globals.h"
 
+#include <algorithm>
 #include <atomic>
+#include <iterator>
 #include <utility>
 #include <vector>
 
@@ -17,17 +19,28 @@ std::vector<Entry> &stack() {
 
 // Push on construction (a run() started).
 RunningLoop::RunningLoop(QuitFn quit, gpointer data) {
-  stack().push_back({.quit = quit, .data = data, .depth = g_main_depth()});
+  stack().push_back(
+      {.quit = quit, .data = data, .depth = g_main_depth(), .fiber = EG(active_fiber)});
 }
-// Pop on destruction (the run() returned).
+// Pop on destruction (the run() returned): the innermost of this fiber, which need not be the last
+// one - another fiber's run() may have started since, while this one was suspended in a callback.
 RunningLoop::~RunningLoop() {
-  stack().pop_back();
+  const auto own =
+      std::ranges::find(stack().rbegin(), stack().rend(), EG(active_fiber), &Entry::fiber);
+  if (own != stack().rend()) stack().erase(std::next(own).base());
 }
 
 // Ask every running loop to quit, innermost first.
 void quit_running_loops() {
   // Iterate over a copy: quitting may run dispose handlers that re-enter here.
   const std::vector<Entry> loops = stack();
+  for (auto it = loops.rbegin(); it != loops.rend(); ++it) it->quit(it->data);
+}
+
+// The same for the loops `fiber` runs itself.
+void quit_running_loops_of(const zend_fiber *fiber) {
+  std::vector<Entry> loops = stack();
+  std::erase_if(loops, [fiber](const Entry &entry) { return entry.fiber != fiber; });
   for (auto it = loops.rbegin(); it != loops.rend(); ++it) it->quit(it->data);
 }
 

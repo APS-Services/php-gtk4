@@ -23,6 +23,7 @@ final class ExitTest extends TestCase
         yield 'exit in a signal handler, rethrow mode' => ['signal', 'exit', 'rethrow', 7];
         yield 'exit in a main loop callback' => ['idle', 'exit', 'log', 7];
         yield 'exit in a main loop callback, rethrow mode' => ['idle', 'exit', 'rethrow', 7];
+        yield 'exit in the finally of a dropped fiber' => ['fiber', 'exit', 'log', 7];
         yield 'exit in a context iteration' => ['iteration', 'exit', 'log', 7];
         yield 'exit in a nested loop' => ['nested', 'exit', 'log', 7];
         yield 'exit in a nested loop, rethrow mode' => ['nested', 'exit', 'rethrow', 7];
@@ -63,7 +64,7 @@ final class ExitTest extends TestCase
             [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
                 '-dgtk4.diagnostics=' . ($how === 'critical' ? 'fatal' : 'warning'),
                 __DIR__ . '/scripts/exit.php', $where, $how, $mode],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($child);

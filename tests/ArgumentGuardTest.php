@@ -27,14 +27,19 @@ use Gtk4\GtkButton;
 use Gtk4\GtkCalendar;
 use Gtk4\GtkDrawingArea;
 use Gtk4\GtkEntry;
+use Gtk4\GtkEntryBuffer;
+use Gtk4\GtkFixed;
 use Gtk4\GtkGestureLongPress;
 use Gtk4\GtkGrid;
 use Gtk4\GtkIconPaintable;
 use Gtk4\GtkLabel;
 use Gtk4\GtkNotebook;
 use Gtk4\GtkOrientation;
+use Gtk4\GtkOverlay;
+use Gtk4\GtkPositionType;
 use Gtk4\GtkScale;
 use Gtk4\GtkSingleSelection;
+use Gtk4\GtkSnapshot;
 use Gtk4\GtkSpinButton;
 use Gtk4\GtkStack;
 use Gtk4\GtkStringList;
@@ -42,6 +47,7 @@ use Gtk4\GtkTextBuffer;
 use Gtk4\GtkTextIter;
 use Gtk4\GtkTextView;
 use Gtk4\GtkTextWindowType;
+use Gtk4\GtkWidget;
 use Gtk4\GtkWindow;
 use Gtk4\GTlsCertificate;
 use Gtk4\PangoFontDescription;
@@ -655,6 +661,71 @@ final class ArgumentGuardTest extends GtkTestCase
         $box->reorder_child_after(new GtkButton(), null);
     }
 
+    /**
+     * The getters and the other calls that want a child of `$this`: GTK answered a default (0.0, false,
+     * null) after a CRITICAL, or did nothing.
+     *
+     * @return iterable<string, array{\Closure(GtkWidget): mixed, string}>
+     */
+    public static function callsThatWantAChild(): iterable
+    {
+        $box = static fn(): GtkBox => new GtkBox(GtkOrientation::Vertical, 0);
+        yield 'GtkFixed::get_child_position' => [
+            static fn(GtkWidget $w) => new GtkFixed()->get_child_position($w), 'child'];
+        yield 'GtkFixed::get_child_transform' => [
+            static fn(GtkWidget $w) => new GtkFixed()->get_child_transform($w), 'child'];
+        yield 'GtkOverlay::get_clip_overlay' => [
+            static fn(GtkWidget $w) => new GtkOverlay()->get_clip_overlay($w), 'child'];
+        yield 'GtkOverlay::get_measure_overlay' => [
+            static fn(GtkWidget $w) => new GtkOverlay()->get_measure_overlay($w), 'child'];
+        yield 'GtkGrid::query_child' => [static fn(GtkWidget $w) => new GtkGrid()->query_child($w), 'child'];
+        yield 'GtkGrid::insert_next_to' => [
+            static fn(GtkWidget $w) => new GtkGrid()->insert_next_to($w, GtkPositionType::Left), 'child'];
+        yield 'GtkBox::insert_child_after' => [
+            static fn(GtkWidget $w) => $box()->insert_child_after(new GtkLabel('new'), $w), 'child'];
+        yield 'GtkWidget::set_focus_child' => [static fn(GtkWidget $w) => $box()->set_focus_child($w), 'child'];
+        yield 'GtkWidget::snapshot_child' => [
+            static fn(GtkWidget $w) => $box()->snapshot_child($w, new GtkSnapshot()), 'child'];
+        yield 'GtkNotebook::get_menu_label' => [
+            static fn(GtkWidget $w) => new GtkNotebook()->get_menu_label($w), 'page'];
+        yield 'GtkNotebook::get_menu_label_text' => [
+            static fn(GtkWidget $w) => new GtkNotebook()->get_menu_label_text($w), 'page'];
+        yield 'GtkNotebook::get_tab_detachable' => [
+            static fn(GtkWidget $w) => new GtkNotebook()->get_tab_detachable($w), 'page'];
+        yield 'GtkNotebook::get_tab_reorderable' => [
+            static fn(GtkWidget $w) => new GtkNotebook()->get_tab_reorderable($w), 'page'];
+    }
+
+    /** @param \Closure(GtkWidget): mixed $call */
+    #[DataProvider('callsThatWantAChild')]
+    public function testACallRefusesAWidgetThatIsNotAChild(\Closure $call, string $kind): void
+    {
+        $elsewhere = new GtkBox(GtkOrientation::Vertical, 0);
+        $elsewhere->append($widget = new GtkButton());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches("/is not a $kind of this \w+$/");
+        $call($widget);
+    }
+
+    public function testTheGettersStillAnswerForAChild(): void
+    {
+        [$fixed, $overlay, $grid, $notebook] = [new GtkFixed(), new GtkOverlay(), new GtkGrid(), new GtkNotebook()];
+        $fixed->put($a = new GtkButton(), 3.0, 4.0);
+        $overlay->add_overlay($b = new GtkButton());
+        $overlay->set_clip_overlay($b, true);
+        $grid->attach($c = new GtkButton(), 1, 2, 3, 4);
+        $notebook->append_page($d = new GtkButton(), null);
+        $notebook->set_tab_reorderable($d, true);
+
+        self::assertNotNull($fixed->get_child_transform($a));
+        self::assertCount(2, $fixed->get_child_position($a));
+        self::assertTrue($overlay->get_clip_overlay($b));
+        self::assertSame([1, 2, 3, 4], $grid->query_child($c));
+        self::assertTrue($notebook->get_tab_reorderable($d));
+        self::assertNull($notebook->get_menu_label($d));
+    }
+
     public function testInsertAfterRefusesASiblingOfAnotherParent(): void
     {
         $box = new GtkBox(GtkOrientation::Vertical, 0);
@@ -916,6 +987,78 @@ final class ArgumentGuardTest extends GtkTestCase
         $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('must be one of the four border windows');
         $view->set_gutter(GtkTextWindowType::Text, null);
+    }
+
+    public function testAskingForTheGutterOfNoBorderWindowIsAValueError(): void
+    {
+        $view = new GtkTextView();
+        self::assertNull($view->get_gutter(GtkTextWindowType::Left));
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('must be one of the four border windows');
+        $view->get_gutter(GtkTextWindowType::Widget);
+    }
+
+    /**
+     * A length past the end of its string: GTK read on behind it. A count of 100 000 000 characters
+     * was a SIGSEGV, a smaller one left whatever lay there in the entry buffer.
+     *
+     * @return iterable<string, array{\Closure(int): mixed, int}>
+     */
+    public static function countsOfAString(): iterable
+    {
+        $entry = new class (null, -1) extends GtkEntryBuffer {};
+        // 'aü' is two characters and three bytes
+        yield 'new GtkEntryBuffer' => [static fn(int $n) => new GtkEntryBuffer('aü', $n), 2];
+        yield 'GtkEntryBuffer::set_text' => [static fn(int $n) => $entry->set_text('aü', $n), 2];
+        yield 'GtkEntryBuffer::insert_text' => [static fn(int $n) => $entry->insert_text(0, 'aü', $n), 2];
+        yield 'GtkEntryBuffer::emit_inserted_text' => [static fn(int $n) => $entry->emit_inserted_text(0, 'aü', $n), 2];
+        yield 'GtkEntryBuffer::vfunc_insert_text' => [static fn(int $n) => $entry->vfunc_insert_text(0, 'aü', $n), 2];
+        yield 'GtkEntryBuffer::vfunc_inserted_text' => [
+            static fn(int $n) => $entry->vfunc_inserted_text(0, 'aü', $n), 2];
+        yield 'PangoLayout::set_markup' => [
+            static fn(int $n) => new GtkLabel('')->create_pango_layout('')->set_markup('aü', $n), 3];
+        yield 'PangoLayout::set_markup_with_accel' => [
+            static fn(int $n) => new GtkLabel('')->create_pango_layout('')->set_markup_with_accel('aü', $n, 0), 3];
+    }
+
+    /** @param \Closure(int): mixed $call */
+    #[DataProvider('countsOfAString')]
+    public function testACountPastTheEndOfItsStringIsAValueError(\Closure $call, int $all): void
+    {
+        $call($all);   // exactly all of it is fine
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessageMatches('/must be (-1|at most|between)/');
+        $call($all + 1);
+    }
+
+    /** -1, all of the text, is no count an unsigned parameter takes: the message must not offer it. */
+    public function testAnUnsignedCountIsNotOfferedMinusOne(): void
+    {
+        $entry = new class (null, -1) extends GtkEntryBuffer {};
+        foreach (['emit_inserted_text', 'vfunc_inserted_text', 'vfunc_insert_text'] as $method) {
+            $refusal = static function (int $count) use ($entry, $method): string {
+                try {
+                    $entry->$method(0, 'aü', $count);
+                    return 'accepted';
+                } catch (\ValueError $e) {
+                    return $e->getMessage();
+                }
+            };
+            self::assertStringEndsWith('must be at most the number of characters in $chars', $refusal(3));
+            self::assertStringContainsString('must be', $refusal(-1), $method);
+        }
+    }
+
+    public function testAnEntryBufferTakesAPrefixOfItsTextInCharacters(): void
+    {
+        $buffer = new GtkEntryBuffer('äöü', 2);
+        self::assertSame('äö', $buffer->get_text());
+        self::assertSame(1, $buffer->insert_text(2, 'ßx', 1));
+        self::assertSame('äöß', $buffer->get_text());
+        self::assertSame(1, $buffer->insert_text(3, '€', -1));
+        self::assertSame('äöß€', $buffer->get_text());
     }
 
     public function testMovingAForeignOverlayIsALogicException(): void

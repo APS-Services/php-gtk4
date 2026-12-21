@@ -5,6 +5,7 @@
 #include "core/variant.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/model.h"
 #include <array>
 
 using namespace phpgtk;
@@ -20,9 +21,9 @@ namespace {
 // which is a g_error() and ends the process. Neither is a CRITICAL a test could survive, so
 // the range is checked here - a value the script can build must not end it (CLAUDE.md, "A
 // value PHP can build must not end the process"). An item only a PHP override of get_n_items()
-// claims is fine: item_table() answers for it.
+// claims is fine: answered_table() answers for it.
 bool menu_item_index_is_valid(GMenuModel *self, zend_long item_index) {
-  const gint n_items = g_menu_model_get_n_items(self);
+  const auto n_items = static_cast<gint>(model_count(self));
   if (item_index < 0 || item_index >= n_items) {
     if (n_items == 0) {
       zend_argument_value_error(1, "cannot be used on an empty menu, " ZEND_LONG_FMT " given",
@@ -42,16 +43,16 @@ struct ItemTable {
   const char *method;  // the PHP method, a literal: subtype_vfunc() keys by its address
   const char *origin;
   GDestroyNotify free_value;
-  // a full reference, nullptr with a Throwable; `stored` is GMenu's own value of that name or
-  // nullptr
-  gpointer (*from_php)(zval *value, gpointer stored);
+  // a full reference for `self`'s item, nullptr with a Throwable; `stored` is GMenu's own value of
+  // that name or nullptr
+  gpointer (*from_php)(GMenuModel *self, zval *value, gpointer stored);
   void (*to_php)(gpointer value, zval *rv);
 };
 
 // An attribute's value: whatever a GVariant can hold. PHP reads a stored one as a plain value,
 // which does not say its type (an icon's `(sv)`, an int64 target): handed back unchanged, it is
 // that one.
-gpointer attribute_from_php(zval *value, gpointer stored) {
+gpointer attribute_from_php(GMenuModel *, zval *value, gpointer stored) {
   if (stored != nullptr) {
     zval plain;
     variant_to_php(static_cast<GVariant *>(stored), &plain);
@@ -64,14 +65,19 @@ gpointer attribute_from_php(zval *value, gpointer stored) {
 }
 
 // A link's menu.
-gpointer link_from_php(zval *value, gpointer) {
+gpointer link_from_php(GMenuModel *self, zval *value, gpointer) {
   GObject *menu = Z_TYPE_P(value) == IS_OBJECT ? unwrap(value, G_TYPE_MENU_MODEL) : nullptr;
   if (menu == nullptr && EG(exception) == nullptr) {
     zend_type_error(
         "GMenuModel::vfunc_get_item_links(): Return value must hold only GMenuModel, %s given",
         zend_zval_value_name(value));
   }
-  return menu != nullptr ? g_object_ref(menu) : nullptr;
+  if (menu == nullptr) return nullptr;
+  g_object_ref(menu);  // `value` may be a reference, which PHP code run by the check changes
+  if (!link_ends(self, G_MENU_MODEL(menu), "GMenuModel::vfunc_get_item_links")) {
+    g_clear_object(&menu);
+  }
+  return menu;
 }
 
 const ItemTable item_attributes{
@@ -104,7 +110,8 @@ GHashTable *stored_item_table(const ItemTable &which, GMenuModel *self, zend_lon
 
 // The PHP answer (`name => value`) as the table GTK reads; what is wrong with it is thrown, and the
 // entries before it stay. Null is "the item has none".
-void fill_item_table(const ItemTable &which, zval *answer, GHashTable *stored, GHashTable *table) {
+void fill_item_table(const ItemTable &which, GMenuModel *self, zval *answer, GHashTable *stored,
+                     GHashTable *table) {
   if (Z_TYPE_P(answer) != IS_ARRAY) return;
   zend_string *name = nullptr;
   zval *value = nullptr;
@@ -121,7 +128,7 @@ void fill_item_table(const ItemTable &which, zval *answer, GHashTable *stored, G
       return;
     }
     gpointer converted = which.from_php(
-        value, stored != nullptr ? g_hash_table_lookup(stored, ZSTR_VAL(name)) : nullptr);
+        self, value, stored != nullptr ? g_hash_table_lookup(stored, ZSTR_VAL(name)) : nullptr);
     if (converted == nullptr) return;
     g_hash_table_insert(table, g_strdup(ZSTR_VAL(name)), converted);
   }
@@ -131,7 +138,7 @@ void fill_item_table(const ItemTable &which, zval *answer, GHashTable *stored, G
 // What the slot answers on a PHP subclass of GMenu: the override's array, else GMenu's own table -
 // empty for an item GMenu does not store. GTK's menu tracker asks for every item an override of
 // get_n_items() claims (issue 152).
-GHashTable *item_table(const ItemTable &which, GMenuModel *self, gint item_index) {
+GHashTable *answered_table(const ItemTable &which, GMenuModel *self, gint item_index) {
   zval zself;
   zend_function *fn = subtype_vfunc(G_OBJECT(self), which.method, &zself);
   if (fn == nullptr) {
@@ -148,7 +155,7 @@ GHashTable *item_table(const ItemTable &which, GMenuModel *self, gint item_index
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     GHashTable *stored = stored_item_table(which, self, item_index);
-    fill_item_table(which, &ret, stored, table);
+    fill_item_table(which, self, &ret, stored, table);
     if (stored != nullptr) g_hash_table_unref(stored);
   }
   zval_ptr_dtor(&ret);
@@ -158,14 +165,43 @@ GHashTable *item_table(const ItemTable &which, GMenuModel *self, gint item_index
   return table;
 }
 
+// A new reference to a table with what an override of get_item_link() answers added to `table`,
+// whose reference it takes. GTK asks that slot whether an item is a section and takes the section
+// from the table: without it there, its menu tracker read a NULL model (SIGSEGV).
+GHashTable *with_answered_links(GMenuModel *self, gint item_index, GHashTable *table) {
+  zval zself;
+  if (subtype_vfunc(G_OBJECT(self), "vfunc_get_item_link", &zself) == nullptr) return table;
+  zval_ptr_dtor(&zself);
+  if (OwnLook::at(self, LookFor::OwnLinks)) return table;  // that override's parent:: call
+  const OwnLook look(self, LookFor::OwnLinks);
+  GHashTable *all = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_object_unref);
+  GHashTableIter iter;
+  g_hash_table_iter_init(&iter, table);  // GMenu's own table: it stays as it is
+  gpointer name = nullptr;
+  gpointer link = nullptr;
+  while (g_hash_table_iter_next(&iter, &name, &link) == TRUE) {
+    g_hash_table_insert(all, g_strdup(static_cast<const char *>(name)), g_object_ref(link));
+  }
+  g_hash_table_unref(table);
+  // An exception that was pending (Rethrow) stops nothing: GTK was told of a section, and takes it
+  // from here. One of the override's own does.
+  const zend_object *pending = EG(exception);
+  for (const char *shown : {G_MENU_LINK_SECTION, G_MENU_LINK_SUBMENU}) {
+    link = G_MENU_MODEL_GET_CLASS(self)->get_item_link(self, item_index, shown);
+    if (link != nullptr) g_hash_table_insert(all, g_strdup(shown), link);
+    if (EG(exception) != pending) break;
+  }
+  return all;
+}
+
 // The get_item_attributes slot of a PHP subclass.
 void vfunc_thunk_get_item_attributes(GMenuModel *self, gint item_index, GHashTable **attributes) {
-  *attributes = item_table(item_attributes, self, item_index);
+  *attributes = answered_table(item_attributes, self, item_index);
 }
 
 // The get_item_links slot of a PHP subclass.
 void vfunc_thunk_get_item_links(GMenuModel *self, gint item_index, GHashTable **links) {
-  *links = item_table(item_links, self, item_index);
+  *links = with_answered_links(self, item_index, answered_table(item_links, self, item_index));
 }
 
 // Installer, also run for an override of get_n_items() (VFUNC_INSTALLED_WITH in
@@ -174,7 +210,7 @@ void vfunc_install_get_item_attributes(gpointer klass) {
   G_MENU_MODEL_CLASS(klass)->get_item_attributes = vfunc_thunk_get_item_attributes;
 }
 
-// The same for the links.
+// The same for the links, and for an override of get_item_link().
 void vfunc_install_get_item_links(gpointer klass) {
   G_MENU_MODEL_CLASS(klass)->get_item_links = vfunc_thunk_get_item_links;
 }
@@ -289,6 +325,7 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_link) {
   if (!phpgtk::check_range<gint>(item_index, 1)) RETURN_THROWS();
   if (!phpgtk::check_utf8(link, 2)) RETURN_THROWS();
   if (!menu_item_index_is_valid(self, item_index)) RETURN_THROWS();
+  const OwnLook look(self);  // the answer as it is: PHP does not follow it (core/model.h)
   GMenuModel *phpgtk_ret =
       g_menu_model_get_item_link(self, static_cast<gint>(item_index), ZSTR_VAL(link));
   wrap_new(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
@@ -303,6 +340,7 @@ ZEND_METHOD(Gtk4_GMenuModel, get_item_link) {
 ZEND_METHOD(Gtk4_GMenuModel, get_n_items) {
   ZEND_PARSE_PARAMETERS_NONE();
   GMenuModel *self = PHPGTK_SELF(GMenuModel, G_TYPE_MENU_MODEL);
+  const OwnLook look(self);  // PHP counts, not GTK (core/model.h)
   RETURN_LONG(static_cast<zend_long>(g_menu_model_get_n_items(self)));
 }
 
@@ -336,13 +374,13 @@ ZEND_METHOD(Gtk4_GMenuModel, items_changed) {
   if (!phpgtk::check_range<gint>(removed, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<gint>(added, 3)) RETURN_THROWS();
   const bool precondition_0 =
-      position >= 0 && position <= g_menu_model_get_n_items(self) && EG(exception) == nullptr;
+      position >= 0 && position <= model_count(self) && EG(exception) == nullptr;
   if (!precondition_0) {
     zend_argument_value_error(1, "must be a position in the menu, from 0 to get_n_items()");
     RETURN_THROWS();
   }
   const bool precondition_1 =
-      added >= 0 && position + added <= g_menu_model_get_n_items(self) && EG(exception) == nullptr;
+      added >= 0 && position + added <= model_count(self) && EG(exception) == nullptr;
   if (!precondition_1) {
     zend_argument_value_error(3,
                               "must not be negative, and $position plus it must not pass the end "
@@ -359,6 +397,20 @@ ZEND_METHOD(Gtk4_GMenuModel, items_changed) {
     zend_argument_value_error(2,
                               "must equal $added: this menu announces its own changes, only an "
                               "unchanged range can be re-announced");
+    RETURN_THROWS();
+  }
+  const bool precondition_4 = model_announced(self, position, removed);
+  if (!precondition_4) {
+    zend_argument_value_error(2,
+                              "plus $position must not pass the end of the menu as last announced");
+    RETURN_THROWS();
+  }
+  const bool state_holds = !menu_is_endless(self);
+  if (!state_holds) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): the menu contains itself or nests more than 1000 deep, through "
+                            "its own links or those of a menu in it",
+                            ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_model_items_changed(self, static_cast<gint>(position), static_cast<gint>(removed),
@@ -490,6 +542,9 @@ GMenuModel *vfunc_thunk_get_item_link(GMenuModel *self, gint item_index, const g
       if (result != nullptr) g_object_ref(result);  // transfer full
     }
   }
+  if (result != nullptr && !link_ends(self, result, "GMenuModel::vfunc_get_item_link")) {
+    g_clear_object(&result);
+  }
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -529,6 +584,7 @@ gint vfunc_thunk_get_n_items(GMenuModel *self) {
   zval_ptr_dtor(&zself);
   report_pending_exception("GMenuModel::vfunc_get_n_items");
   put_back_exception(set_aside);  // the parked one, previous of whatever this threw
+  model_counted(self, result);
   return result;
 }
 
@@ -580,7 +636,8 @@ void vfunc_install_is_mutable(gpointer klass) {
  * implementation below any PHP subclass, for `parent::vfunc_get_item_attribute_value()` from an
  * override. Queries the item at position $item_index in $model for the attribute specified by
  * $attribute. GMenuModel itself cannot be subclassed (its constructor is private); override this
- * from a PHP subclass of `GMenu`, which fills the slot natively.
+ * from a PHP subclass of `GMenu`, which fills the slot natively. What GTK shows of an item it
+ * reads from `vfunc_get_item_attributes()`, not from here.
  */
 ZEND_METHOD(Gtk4_GMenuModel, vfunc_get_item_attribute_value) {
   zend_long item_index;
@@ -733,6 +790,7 @@ void register_vfuncs_GMenuModel() {
   register_vfunc(G_TYPE_MENU_MODEL, "get_item_attribute_value",
                  vfunc_install_get_item_attribute_value);
   register_vfunc(G_TYPE_MENU_MODEL, "get_item_attributes", vfunc_install_get_item_attributes);
+  register_vfunc(G_TYPE_MENU_MODEL, "get_item_link", vfunc_install_get_item_links);
   register_vfunc(G_TYPE_MENU_MODEL, "get_item_link", vfunc_install_get_item_link);
   register_vfunc(G_TYPE_MENU_MODEL, "get_item_links", vfunc_install_get_item_links);
   register_vfunc(G_TYPE_MENU_MODEL, "get_n_items", vfunc_install_get_item_attributes);

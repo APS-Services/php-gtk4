@@ -212,6 +212,36 @@ final class GeneratorPlanTest extends TestCase
         self::assertSame('selected_foreach(callable $func)', $sig->declaration());
     }
 
+    /** The callable a setter keeps (scope notified): callback_install() takes over all but the trampoline. */
+    public function testANotifiedSetterAnswersAndInstallsItsCallback(): void
+    {
+        [$ins, $outs] = self::plan('Gtk.ListBox', 'set_sort_func');
+        self::assertCount(1, $ins, 'user_data and destroy are callback_install()\'s');
+        self::assertSame([], $outs);
+        self::assertSame('?callable', $ins[0]->phpType);
+        self::assertSame(
+            'cb_set_sort_func_sort_func, &fci_sort_func, "GtkListBox::set_sort_func"',
+            $ins[0]->carg,
+        );
+        self::assertStringContainsString('int cb_set_sort_func_sort_func(GtkListBoxRow *row1', $ins[0]->trampoline);
+        self::assertStringContainsString('const BusyRun busy_run(cb);', $ins[0]->trampoline);
+        self::assertStringContainsString('return answer;', $ins[0]->trampoline);
+        // GCompareDataFunc's items are bare pointers: no rule may guess what they are
+        $sorter = self::$gir?->types['Gtk.CustomSorter'] ?? self::fail('no GtkCustomSorter in GIR');
+        $set = array_find($sorter->funcs, fn(Func $f): bool => $f->name === 'set_sort_func');
+        self::assertNotNull($set);
+        self::assertNull(self::map()->callbackSignature($set->params[0]));
+    }
+
+    /** `len` after the text it counts is optional: all of the text. */
+    public function testALengthAfterItsTextDefaultsToAllOfIt(): void
+    {
+        [$ins] = self::plan('Gtk.TextBuffer', 'set_text');
+        self::assertSame(['-1', 'zend_long len = -1;'], [$ins[1]->default, $ins[1]->decl]);
+        [$ins] = self::plan('Gtk.TextBuffer', 'insert_interactive_at_cursor');
+        self::assertNull($ins[1]->default, 'a required parameter follows');
+    }
+
     /** A GVariant is a plain PHP value both ways (core/variant). */
     public function testAVariantIsAPlainPhpValue(): void
     {

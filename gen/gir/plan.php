@@ -92,9 +92,16 @@ final readonly class ParamPlan
         return clone($this, ['pos' => $pos]);
     }
 
-    public function withDefault(?string $default): self
+    /** The same parameter with a PHP default; $decl where the C variable has to start with it. */
+    public function withDefault(?string $default, ?string $decl = null): self
     {
-        return clone($this, ['default' => $default]);
+        return clone($this, ['default' => $default, 'decl' => $decl ?? $this->decl]);
+    }
+
+    /** The same parameter with one more check after its conversion, which needs $header. */
+    public function refusedIf(Refusal $check, Header $header): self
+    {
+        return clone($this, ['pre' => [...$this->pre, $check], 'needs' => [...$this->needs, $header]]);
     }
 }
 
@@ -290,10 +297,12 @@ enum Header: string
     case Variant = '"core/variant.h"';
     case Boxed = '"core/boxed.h"';
     case Fundamental = '"core/fundamental.h"';
+    case Diagnostics = '"core/diagnostics.h"';
     case CairoContext = '"Cairo/CairoContext.h"';
     case ParamSpec = '"core/paramspec.h"';
     case Subtype = '"core/subtype.h"';
     case Error = '"core/error.h"';
+    case Model = '"core/model.h"';
     case MainLoop = '"core/mainloop.h"';
     case Callback = '"core/callback.h"';
     case CairoGobject = '<cairo-gobject.h>';
@@ -318,12 +327,15 @@ enum Header: string
             self::Boxed => ['wrap_boxed', 'unwrap_boxed', 'boxed_class_for_type'],
             self::Fundamental => ['wrap_fundamental', 'unwrap_fundamental', 'fundamental_class_for_type',
                 'fundamental_self', 'fundamental_adopt'],
+            self::Diagnostics => ['check_text_iter', 'text_iter_buffer', 'QuietProbe'],
             self::CairoContext => ['wrap_cairo('],
             self::ParamSpec => ['wrap_param_spec'],
             self::Subtype => ['subtype_', 'php_counts_menu'],
             self::Error => ['report_pending_exception'],
+            self::Model => ['menu_is_endless', 'menu_item_is_endless', 'model_count', 'model_announced', 'model_last_count',
+                'stored_change_announced', 'link_ends', 'OwnLook'],
             self::MainLoop => ['assert_gui_thread', 'RunningLoop'],
-            self::Callback => ['callback_new', 'callback_allows_change'],
+            self::Callback => ['callback_new', 'callback_install', 'callback_allows_change'],
             self::CairoGobject => ['CAIRO_GOBJECT_TYPE'],
             self::GskRoundedRect => ['PHPGTK_TYPE_GSK_ROUNDED_RECT'],
             self::PangoRectangle => ['PHPGTK_TYPE_PANGO_RECTANGLE'],

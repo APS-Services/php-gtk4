@@ -52,6 +52,22 @@ final class WidgetCycleTest extends GtkTestCase
             [$document, $document]];
         yield 'a document with a markup error after the cycle' => ['builder-malformed-tail', [$document]];
         yield 'a document with the cycle in a bound property\'s initial value' => ['builder-bound', [$document]];
+        yield 'a document whose button is its own child by a <constant>' => ['builder-bound-constant', [$document]];
+        yield 'a document that binds a child to a property naming a widget around it' => ['builder-bound-elsewhere',
+            array_fill(0, 5, $document)];
+        $row = 'ValueError: Gtk4\%s::set_child(): Argument #1 ($child) must not be a window or hold one';
+        $write = 'ValueError: Gtk4\%s::$child: the child must not be a window or hold one';
+        yield 'the window a list is in as the child of its row, cell or header, or inside it' => ['list-item', [
+            sprintf($row, 'GtkListItem'),
+            sprintf($write, 'GtkListItem'),
+            sprintf($write, 'GtkListHeader'),
+            sprintf($row, 'GtkColumnViewCell'),
+            sprintf($row, 'GtkListHeader'),
+            sprintf($row, 'GtkListItem'),
+            sprintf($row, 'GtkListItem'),
+            sprintf($write, 'GtkListItem'),
+            sprintf($row, 'GtkColumnViewCell'),
+        ]];
     }
 
     /** @param list<string> $expected */
@@ -145,7 +161,7 @@ final class WidgetCycleTest extends GtkTestCase
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
                 __DIR__ . '/scripts/widget-cycle.php', $case],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($child);

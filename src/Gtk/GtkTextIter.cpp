@@ -5,6 +5,7 @@
 #include "core/object.h"
 #include <cstring>
 #include "core/collections.h"
+#include "core/diagnostics.h"
 
 using namespace phpgtk;
 
@@ -63,6 +64,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, assign) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_char) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_char")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_char(self));
 }
 
@@ -77,6 +79,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_chars) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_chars")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_chars(self, static_cast<int>(count)));
 }
@@ -89,6 +92,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_chars) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_cursor_position) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_cursor_position")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_cursor_position(self));
 }
 
@@ -103,6 +107,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_cursor_positions) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_cursor_positions")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_cursor_positions(self, static_cast<int>(count)));
 }
@@ -115,6 +120,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_cursor_positions) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_line")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_line(self));
 }
 
@@ -129,6 +135,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_lines) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_lines")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_lines(self, static_cast<int>(count)));
 }
@@ -148,6 +155,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_search) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(limit, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_search")) RETURN_THROWS();
   if (!phpgtk::check_utf8(str, 1)) RETURN_THROWS();
   if (!phpgtk::check_flags(GTK_TYPE_TEXT_SEARCH_FLAGS, flags, 2)) RETURN_THROWS();
   gpointer limit_b = nullptr;
@@ -155,6 +163,9 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_search) {
     limit_b = unwrap_boxed(limit, GTK_TYPE_TEXT_ITER);
     if (limit_b == nullptr) RETURN_THROWS();
   }
+  if (!phpgtk::check_text_iter(limit_b, phpgtk::text_iter_buffer(self),
+                               "the same buffer as this one", 3))
+    RETURN_THROWS();
   GtkTextIter match_start{};
   GtkTextIter match_end{};
   if (!gtk_text_iter_backward_search(self, ZSTR_VAL(str), static_cast<GtkTextSearchFlags>(flags),
@@ -181,6 +192,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_search) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_sentence_start) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_sentence_start")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_sentence_start(self));
 }
 
@@ -195,6 +207,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_sentence_starts) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_sentence_starts")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_sentence_starts(self, static_cast<int>(count)));
 }
@@ -211,6 +224,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_to_tag_toggle) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(tag, class_for_gtype(GTK_TYPE_TEXT_TAG))
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_to_tag_toggle")) RETURN_THROWS();
   GObject *tag_o = nullptr;
   if (tag != nullptr) {
     tag_o = unwrap(tag, GTK_TYPE_TEXT_TAG);
@@ -228,6 +242,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_to_tag_toggle) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_cursor_position) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_visible_cursor_position")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_visible_cursor_position(self));
 }
 
@@ -242,6 +257,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_cursor_positions) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_visible_cursor_positions")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_visible_cursor_positions(self, static_cast<int>(count)));
 }
@@ -254,6 +270,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_cursor_positions) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_visible_line")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_visible_line(self));
 }
 
@@ -268,6 +285,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_lines) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_visible_lines")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_visible_lines(self, static_cast<int>(count)));
 }
@@ -280,6 +298,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_lines) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_word_start) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_visible_word_start")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_visible_word_start(self));
 }
 
@@ -294,6 +313,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_word_starts) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_visible_word_starts")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_visible_word_starts(self, static_cast<int>(count)));
 }
@@ -306,6 +326,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_visible_word_starts) {
 ZEND_METHOD(Gtk4_GtkTextIter, backward_word_start) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_word_start")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_word_start(self));
 }
 
@@ -320,6 +341,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, backward_word_starts) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "backward_word_starts")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_backward_word_starts(self, static_cast<int>(count)));
 }
@@ -336,6 +358,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, can_insert) {
   Z_PARAM_BOOL(default_editability)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "can_insert")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_can_insert(self, default_editability));
 }
 
@@ -351,8 +374,12 @@ ZEND_METHOD(Gtk4_GtkTextIter, compare) {
   Z_PARAM_OBJECT_OF_CLASS(rhs, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "compare")) RETURN_THROWS();
   gpointer rhs_b = unwrap_boxed(rhs, GTK_TYPE_TEXT_ITER);
   if (rhs_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(rhs_b, phpgtk::text_iter_buffer(self), "the same buffer as this one",
+                               1))
+    RETURN_THROWS();
   RETURN_LONG(
       static_cast<zend_long>(gtk_text_iter_compare(self, static_cast<GtkTextIter *>(rhs_b))));
 }
@@ -368,6 +395,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, editable) {
   Z_PARAM_BOOL(default_setting)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "editable")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_editable(self, default_setting));
 }
 
@@ -379,6 +407,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, editable) {
 ZEND_METHOD(Gtk4_GtkTextIter, ends_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "ends_line")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_ends_line(self));
 }
 
@@ -390,6 +419,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, ends_line) {
 ZEND_METHOD(Gtk4_GtkTextIter, ends_sentence) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "ends_sentence")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_ends_sentence(self));
 }
 
@@ -404,6 +434,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, ends_tag) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(tag, class_for_gtype(GTK_TYPE_TEXT_TAG))
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "ends_tag")) RETURN_THROWS();
   GObject *tag_o = nullptr;
   if (tag != nullptr) {
     tag_o = unwrap(tag, GTK_TYPE_TEXT_TAG);
@@ -420,6 +451,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, ends_tag) {
 ZEND_METHOD(Gtk4_GtkTextIter, ends_word) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "ends_word")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_ends_word(self));
 }
 
@@ -447,6 +479,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, equal) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_char) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_char")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_char(self));
 }
 
@@ -461,6 +494,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_chars) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_chars")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_chars(self, static_cast<int>(count)));
 }
@@ -473,6 +507,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_chars) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_cursor_position) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_cursor_position")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_cursor_position(self));
 }
 
@@ -487,6 +522,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_cursor_positions) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_cursor_positions")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_cursor_positions(self, static_cast<int>(count)));
 }
@@ -499,6 +535,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_cursor_positions) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_line")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_line(self));
 }
 
@@ -513,6 +550,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_lines) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_lines")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_lines(self, static_cast<int>(count)));
 }
@@ -532,6 +570,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_search) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(limit, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_search")) RETURN_THROWS();
   if (!phpgtk::check_utf8(str, 1)) RETURN_THROWS();
   if (!phpgtk::check_flags(GTK_TYPE_TEXT_SEARCH_FLAGS, flags, 2)) RETURN_THROWS();
   gpointer limit_b = nullptr;
@@ -539,6 +578,9 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_search) {
     limit_b = unwrap_boxed(limit, GTK_TYPE_TEXT_ITER);
     if (limit_b == nullptr) RETURN_THROWS();
   }
+  if (!phpgtk::check_text_iter(limit_b, phpgtk::text_iter_buffer(self),
+                               "the same buffer as this one", 3))
+    RETURN_THROWS();
   GtkTextIter match_start{};
   GtkTextIter match_end{};
   if (!gtk_text_iter_forward_search(self, ZSTR_VAL(str), static_cast<GtkTextSearchFlags>(flags),
@@ -565,6 +607,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_search) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_sentence_end) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_sentence_end")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_sentence_end(self));
 }
 
@@ -579,6 +622,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_sentence_ends) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_sentence_ends")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_sentence_ends(self, static_cast<int>(count)));
 }
@@ -592,6 +636,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_sentence_ends) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_to_end) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_to_end")) RETURN_THROWS();
   gtk_text_iter_forward_to_end(self);
 }
 
@@ -603,6 +648,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_to_end) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_to_line_end) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_to_line_end")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_to_line_end(self));
 }
 
@@ -618,6 +664,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_to_tag_toggle) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(tag, class_for_gtype(GTK_TYPE_TEXT_TAG))
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_to_tag_toggle")) RETURN_THROWS();
   GObject *tag_o = nullptr;
   if (tag != nullptr) {
     tag_o = unwrap(tag, GTK_TYPE_TEXT_TAG);
@@ -635,6 +682,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_to_tag_toggle) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_cursor_position) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_visible_cursor_position")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_visible_cursor_position(self));
 }
 
@@ -649,6 +697,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_cursor_positions) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_visible_cursor_positions")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_visible_cursor_positions(self, static_cast<int>(count)));
 }
@@ -661,6 +710,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_cursor_positions) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_visible_line")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_visible_line(self));
 }
 
@@ -675,6 +725,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_lines) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_visible_lines")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_visible_lines(self, static_cast<int>(count)));
 }
@@ -687,6 +738,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_lines) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_word_end) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_visible_word_end")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_visible_word_end(self));
 }
 
@@ -701,6 +753,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_word_ends) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_visible_word_ends")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_visible_word_ends(self, static_cast<int>(count)));
 }
@@ -713,6 +766,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_visible_word_ends) {
 ZEND_METHOD(Gtk4_GtkTextIter, forward_word_end) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_word_end")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_word_end(self));
 }
 
@@ -727,6 +781,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_word_ends) {
   Z_PARAM_LONG(count)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "forward_word_ends")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 1)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_forward_word_ends(self, static_cast<int>(count)));
 }
@@ -739,6 +794,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, forward_word_ends) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_buffer) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_buffer")) RETURN_THROWS();
   GtkTextBuffer *phpgtk_ret = gtk_text_iter_get_buffer(self);
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -751,6 +807,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_buffer) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_bytes_in_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_bytes_in_line")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_bytes_in_line(self)));
 }
 
@@ -762,6 +819,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_bytes_in_line) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_char) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_char")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_char(self)));
 }
 
@@ -774,6 +832,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_char) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_chars_in_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_chars_in_line")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_chars_in_line(self)));
 }
 
@@ -785,6 +844,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_chars_in_line) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_child_anchor) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_child_anchor")) RETURN_THROWS();
   GtkTextChildAnchor *phpgtk_ret = gtk_text_iter_get_child_anchor(self);
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -797,6 +857,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_child_anchor) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_language) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_language")) RETURN_THROWS();
   PangoLanguage *phpgtk_ret = gtk_text_iter_get_language(self);
   wrap_boxed(PANGO_TYPE_LANGUAGE, phpgtk_ret, return_value);
   if (phpgtk_ret != nullptr) g_boxed_free(PANGO_TYPE_LANGUAGE, phpgtk_ret);
@@ -810,6 +871,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_language) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_line")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_line(self)));
 }
 
@@ -821,6 +883,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_line) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_line_index) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_line_index")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_line_index(self)));
 }
 
@@ -833,6 +896,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_line_index) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_line_offset) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_line_offset")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_line_offset(self)));
 }
 
@@ -844,6 +908,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_line_offset) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_marks) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_marks")) RETURN_THROWS();
   gslist_to_php(gtk_text_iter_get_marks(self), GTK_TYPE_TEXT_MARK, Transfer::Container,
                 return_value);
 }
@@ -856,6 +921,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_marks) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_offset) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_offset")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_offset(self)));
 }
 
@@ -867,6 +933,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_offset) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_paintable) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_paintable")) RETURN_THROWS();
   GdkPaintable *phpgtk_ret = gtk_text_iter_get_paintable(self);
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -882,8 +949,12 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_slice) {
   Z_PARAM_OBJECT_OF_CLASS(end, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_slice")) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(self), "the same buffer as this one",
+                               1))
+    RETURN_THROWS();
   char *phpgtk_ret = gtk_text_iter_get_slice(self, static_cast<GtkTextIter *>(end_b));
   if (phpgtk_ret == nullptr) RETURN_EMPTY_STRING();
   RETVAL_STRING(phpgtk_ret);
@@ -898,6 +969,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_slice) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_tags) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_tags")) RETURN_THROWS();
   gslist_to_php(gtk_text_iter_get_tags(self), GTK_TYPE_TEXT_TAG, Transfer::Container, return_value);
 }
 
@@ -912,8 +984,12 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_text) {
   Z_PARAM_OBJECT_OF_CLASS(end, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_text")) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(self), "the same buffer as this one",
+                               1))
+    RETURN_THROWS();
   char *phpgtk_ret = gtk_text_iter_get_text(self, static_cast<GtkTextIter *>(end_b));
   if (phpgtk_ret == nullptr) RETURN_EMPTY_STRING();
   RETVAL_STRING(phpgtk_ret);
@@ -931,6 +1007,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_toggled_tags) {
   Z_PARAM_BOOL(toggled_on)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_toggled_tags")) RETURN_THROWS();
   gslist_to_php(gtk_text_iter_get_toggled_tags(self, toggled_on), GTK_TYPE_TEXT_TAG,
                 Transfer::Container, return_value);
 }
@@ -944,6 +1021,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_toggled_tags) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_visible_line_index) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_visible_line_index")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_visible_line_index(self)));
 }
 
@@ -956,6 +1034,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_visible_line_index) {
 ZEND_METHOD(Gtk4_GtkTextIter, get_visible_line_offset) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_visible_line_offset")) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gtk_text_iter_get_visible_line_offset(self)));
 }
 
@@ -970,8 +1049,12 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_visible_slice) {
   Z_PARAM_OBJECT_OF_CLASS(end, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_visible_slice")) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(self), "the same buffer as this one",
+                               1))
+    RETURN_THROWS();
   char *phpgtk_ret = gtk_text_iter_get_visible_slice(self, static_cast<GtkTextIter *>(end_b));
   if (phpgtk_ret == nullptr) RETURN_EMPTY_STRING();
   RETVAL_STRING(phpgtk_ret);
@@ -989,8 +1072,12 @@ ZEND_METHOD(Gtk4_GtkTextIter, get_visible_text) {
   Z_PARAM_OBJECT_OF_CLASS(end, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "get_visible_text")) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(self), "the same buffer as this one",
+                               1))
+    RETURN_THROWS();
   char *phpgtk_ret = gtk_text_iter_get_visible_text(self, static_cast<GtkTextIter *>(end_b));
   if (phpgtk_ret == nullptr) RETURN_EMPTY_STRING();
   RETVAL_STRING(phpgtk_ret);
@@ -1008,6 +1095,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, has_tag) {
   Z_PARAM_OBJECT_OF_CLASS(tag, class_for_gtype(GTK_TYPE_TEXT_TAG))
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "has_tag")) RETURN_THROWS();
   GObject *tag_o = unwrap(tag, GTK_TYPE_TEXT_TAG);
   if (tag_o == nullptr) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_has_tag(self, GTK_TEXT_TAG(tag_o)));
@@ -1026,10 +1114,17 @@ ZEND_METHOD(Gtk4_GtkTextIter, in_range) {
   Z_PARAM_OBJECT_OF_CLASS(end, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "in_range")) RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(start_b, phpgtk::text_iter_buffer(self),
+                               "the same buffer as this one", 1))
+    RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);
   if (end_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(end_b, phpgtk::text_iter_buffer(self), "the same buffer as this one",
+                               2))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_in_range(self, static_cast<GtkTextIter *>(start_b),
                                      static_cast<GtkTextIter *>(end_b)));
 }
@@ -1043,6 +1138,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, in_range) {
 ZEND_METHOD(Gtk4_GtkTextIter, inside_sentence) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "inside_sentence")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_inside_sentence(self));
 }
 
@@ -1055,6 +1151,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, inside_sentence) {
 ZEND_METHOD(Gtk4_GtkTextIter, inside_word) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "inside_word")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_inside_word(self));
 }
 
@@ -1066,6 +1163,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, inside_word) {
 ZEND_METHOD(Gtk4_GtkTextIter, is_cursor_position) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "is_cursor_position")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_is_cursor_position(self));
 }
 
@@ -1077,6 +1175,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, is_cursor_position) {
 ZEND_METHOD(Gtk4_GtkTextIter, is_end) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "is_end")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_is_end(self));
 }
 
@@ -1088,6 +1187,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, is_end) {
 ZEND_METHOD(Gtk4_GtkTextIter, is_start) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "is_start")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_is_start(self));
 }
 
@@ -1102,8 +1202,12 @@ ZEND_METHOD(Gtk4_GtkTextIter, order) {
   Z_PARAM_OBJECT_OF_CLASS(second, boxed_class_for_type(GTK_TYPE_TEXT_ITER)->ce)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "order")) RETURN_THROWS();
   gpointer second_b = unwrap_boxed(second, GTK_TYPE_TEXT_ITER);
   if (second_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(second_b, phpgtk::text_iter_buffer(self),
+                               "the same buffer as this one", 1))
+    RETURN_THROWS();
   gtk_text_iter_order(self, static_cast<GtkTextIter *>(second_b));
 }
 
@@ -1118,6 +1222,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_line) {
   Z_PARAM_LONG(line_number)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "set_line")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(line_number, 1)) RETURN_THROWS();
   gtk_text_iter_set_line(self, static_cast<int>(line_number));
 }
@@ -1135,6 +1240,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_line_index) {
   Z_PARAM_LONG(byte_on_line)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "set_line_index")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(byte_on_line, 1)) RETURN_THROWS();
   if (byte_on_line < 0) {
     zend_argument_value_error(1, "must be greater than or equal to 0");
@@ -1159,6 +1265,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_line_offset) {
   Z_PARAM_LONG(char_on_line)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "set_line_offset")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(char_on_line, 1)) RETURN_THROWS();
   if (char_on_line < 0) {
     zend_argument_value_error(1, "must be greater than or equal to 0");
@@ -1182,6 +1289,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_offset) {
   Z_PARAM_LONG(char_offset)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "set_offset")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(char_offset, 1)) RETURN_THROWS();
   gtk_text_iter_set_offset(self, static_cast<int>(char_offset));
 }
@@ -1198,6 +1306,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_visible_line_index) {
   Z_PARAM_LONG(byte_on_line)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "set_visible_line_index")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(byte_on_line, 1)) RETURN_THROWS();
   gtk_text_iter_set_visible_line_index(self, static_cast<int>(byte_on_line));
 }
@@ -1214,6 +1323,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_visible_line_offset) {
   Z_PARAM_LONG(char_on_line)
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "set_visible_line_offset")) RETURN_THROWS();
   if (!phpgtk::check_range<int>(char_on_line, 1)) RETURN_THROWS();
   gtk_text_iter_set_visible_line_offset(self, static_cast<int>(char_on_line));
 }
@@ -1226,6 +1336,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, set_visible_line_offset) {
 ZEND_METHOD(Gtk4_GtkTextIter, starts_line) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "starts_line")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_starts_line(self));
 }
 
@@ -1237,6 +1348,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, starts_line) {
 ZEND_METHOD(Gtk4_GtkTextIter, starts_sentence) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "starts_sentence")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_starts_sentence(self));
 }
 
@@ -1251,6 +1363,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, starts_tag) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(tag, class_for_gtype(GTK_TYPE_TEXT_TAG))
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "starts_tag")) RETURN_THROWS();
   GObject *tag_o = nullptr;
   if (tag != nullptr) {
     tag_o = unwrap(tag, GTK_TYPE_TEXT_TAG);
@@ -1267,6 +1380,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, starts_tag) {
 ZEND_METHOD(Gtk4_GtkTextIter, starts_word) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "starts_word")) RETURN_THROWS();
   RETURN_BOOL(gtk_text_iter_starts_word(self));
 }
 
@@ -1281,6 +1395,7 @@ ZEND_METHOD(Gtk4_GtkTextIter, toggles_tag) {
   Z_PARAM_OBJECT_OF_CLASS_OR_NULL(tag, class_for_gtype(GTK_TYPE_TEXT_TAG))
   ZEND_PARSE_PARAMETERS_END();
   GtkTextIter *self = PHPGTK_BOXED_SELF(GtkTextIter);
+  if (!phpgtk::check_text_iter_self(self, "toggles_tag")) RETURN_THROWS();
   GObject *tag_o = nullptr;
   if (tag != nullptr) {
     tag_o = unwrap(tag, GTK_TYPE_TEXT_TAG);

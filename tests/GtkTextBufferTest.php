@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\GdkClipboard;
+use Gtk4\GdkPaintable;
+use Gtk4\GtkSnapshot;
 use Gtk4\GtkTextBuffer;
+use Gtk4\GtkTextChildAnchor;
 use Gtk4\GtkTextIter;
 use Gtk4\GtkTextMark;
 use Gtk4\GtkTextTag;
 use Gtk4\GtkTextTagTable;
+use Gtk4\GtkTextView;
 use PhpGtk4\Tests\Subclass\ShoutingBuffer;
 
 /**
@@ -220,18 +225,149 @@ final class GtkTextBufferTest extends GtkTestCase
         self::assertTrue($this->latched(), 'set_text emits changed');
     }
 
-    public function testStaleIterSurvivesTheBufferChangingUnderIt(): void
+    public function testAStaleIteratorRefusesToBeAsked(): void
     {
-        // The point is what GTK does when the rule is broken: it warns about the stale iterator
-        // and carries on, rather than reading freed memory.
-        $this->expectsGtkCritical('Invalid text buffer iterator');
         $b = new GtkTextBuffer();
         $b->set_text('some text');
         $stale = $b->get_end_iter();
         $b->set_text('changed');
-        // GTK warns ("Invalid text buffer iterator") and answers with a safe value; the
-        // process must survive - iterators are snapshots, marks track positions.
-        self::assertGreaterThanOrEqual(0, $stale->get_offset());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('GtkTextIter::get_offset(): the iterator is stale');
+        $stale->get_offset();
+    }
+
+    /** GTK goes on with its own iterator after the handler, which changed the text through a copy of it. */
+    public function testAHandlerThatChangesTheTextLeavesGtkAValidIterator(): void
+    {
+        $b = new GtkTextBuffer();
+        $b->connect('insert-text', static function (GtkTextBuffer $b, GtkTextIter $at, string $text): void {
+            if ($text !== '> ') {
+                $b->insert($at, '> ');
+            }
+        });
+        $iter = $b->get_start_iter();
+        $b->insert($iter, 'one');
+        $b->insert($iter, ' two');
+
+        self::assertSame('> one>  two', $b->text);
+        self::assertTrue($iter->is_end());
+    }
+
+    /** A handler that only looks around with its iterator does not move the insertion. */
+    public function testAHandlersIteratorIsItsOwn(): void
+    {
+        $b = new GtkTextBuffer();
+        $b->set_text('ab');
+        $b->connect('insert-text', static fn(GtkTextBuffer $b, GtkTextIter $at) => $at->forward_to_end());
+        $b->insert($b->get_start_iter(), 'x');
+        self::assertSame('xab', $b->text);
+    }
+
+    /**
+     * Every iterator argument of the buffer's, the view's and the iterator's own methods refuses one of
+     * another buffer and a stale one. GTK only complained and carried on, and some methods did not even
+     * that: insert_range_interactive() wrote into the other buffer.
+     */
+    public function testAnIteratorOfAnotherBufferOrAStaleOneIsRefused(): void
+    {
+        $anyWillDo = ['GtkTextIter::assign $other', 'GtkTextIter::equal $rhs',
+            'GtkTextView::vfunc_extend_selection $start', 'GtkTextView::vfunc_extend_selection $end'];
+        $otherOnly = [...$anyWillDo, 'GtkTextBuffer::insert_range $start',
+            'GtkTextBuffer::insert_range_interactive $start'];   // from a buffer with the same tag table
+        $table = new GtkTextTagTable();
+        $table->add($tag = new GtkTextTag('t'));
+        $buffer = new class ($table) extends GtkTextBuffer {};
+        $other = new GtkTextBuffer($table);
+        $view = new class extends GtkTextView {};
+        $view->set_buffer($buffer);
+        $accepted = [];
+        $checked = 0;
+        foreach ([$buffer, $view, $buffer->get_start_iter()] as $object) {
+            $class = new \ReflectionClass(match (true) {
+                $object instanceof GtkTextBuffer => GtkTextBuffer::class,
+                $object instanceof GtkTextView => GtkTextView::class,
+                default => GtkTextIter::class,
+            });
+            foreach ($class->getMethods() as $method) {
+                foreach ($method->getParameters() as $bad => $parameter) {
+                    $name = "{$class->getShortName()}::{$method->getName()} \${$parameter->getName()}";
+                    if (ltrim((string) $parameter->getType(), '?') !== GtkTextIter::class) {
+                        continue;
+                    }
+                    foreach (['stale' => $anyWillDo, 'foreign' => $otherOnly] as $kind => $allowed) {
+                        if (in_array($name, $allowed, true)) {
+                            continue;
+                        }
+                        $buffer->set_text('hello world');
+                        $other->set_text('another text');
+                        $mark = $buffer->create_mark('m', $buffer->get_start_iter(), false);
+                        $stale = $buffer->get_iter_at_offset(3);
+                        $buffer->insert_at_cursor('!');
+                        $arguments = [];
+                        foreach ($method->getParameters() as $i => $p) {
+                            $arguments[] = match (ltrim((string) $p->getType(), '?')) {
+                                GtkTextIter::class => match (true) {
+                                    $i !== $bad => $buffer->get_iter_at_offset(2 + $i),
+                                    $kind === 'stale' => $stale,
+                                    default => $other->get_iter_at_offset(4),
+                                },
+                                GtkTextTag::class => $tag,
+                                GtkTextMark::class => $method->getName() === 'add_mark'
+                                    ? new GtkTextMark(null, false) : $mark,
+                                GtkTextChildAnchor::class => new GtkTextChildAnchor(),
+                                GdkPaintable::class => new GtkSnapshot()->to_paintable(null),
+                                GdkClipboard::class => $view->get_clipboard(),
+                                'string' => str_ends_with($method->getName(), 'mark_by_name') ? 'm' : 't',
+                                'int' => 1,
+                                'float' => 0.0,
+                                'bool' => true,
+                                default => self::fail("$name: no value for {$p->getName()}"),
+                            };
+                        }
+                        try {
+                            $method->invokeArgs(
+                                $object instanceof GtkTextIter ? $buffer->get_iter_at_offset(1) : $object,
+                                $arguments,
+                            );
+                            $accepted[] = "$name ($kind)";
+                        } catch (\ValueError $e) {
+                            $argument = $bad + 1;
+                            self::assertStringContainsString("Argument #$argument ", $e->getMessage(), $name);
+                            self::assertStringContainsString('must be an iterator ', $e->getMessage(), $name);
+                        }
+                        self::assertSame('another text', $other->text, "$name ($kind) wrote into the other buffer");
+                        $checked++;
+                    }
+                }
+            }
+        }
+        self::assertSame([], $accepted);
+        self::assertGreaterThan(100, $checked);
+    }
+
+    public function testARangeIsCopiedFromABufferThatSharesTheTagTable(): void
+    {
+        $table = new GtkTextTagTable();
+        [$to, $from, $stranger] = [new GtkTextBuffer($table), new GtkTextBuffer($table), new GtkTextBuffer()];
+        $from->set_text('copied');
+        $to->insert_range($to->get_start_iter(), $from->get_start_iter(), $from->get_end_iter());
+        self::assertSame('copied', $to->text);
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('one sharing its tag table');
+        $to->insert_range($to->get_start_iter(), $stranger->get_start_iter(), $stranger->get_end_iter());
+    }
+
+    public function testAnotherBuffersIteratorCanBeComparedAndTakenOver(): void
+    {
+        [$a, $b] = [new GtkTextBuffer(), new GtkTextBuffer()];
+        $b->set_text('text');
+        $iter = $a->get_start_iter();
+        self::assertFalse($iter->equal($b->get_end_iter()));
+        $iter->assign($b->get_end_iter());
+        self::assertSame(4, $iter->get_offset());
+        self::assertTrue($iter->equal($b->get_end_iter()));
     }
 
     public function testPhpSubclassOverridesTheInsertTextSlot(): void

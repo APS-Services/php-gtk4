@@ -104,6 +104,12 @@ void attach(Object *self, GObject *obj);
 // reference) - use attach(); attach_new() detects and corrects it with a diagnostic().
 void attach_new(Object *self, GObject *obj);
 
+// qdata a method-call handler that returned without an answer but kept the invocation leaves on it
+// (gen/overrides/Gio.DBusConnection.cpp): when its handle goes and no return_*() set the answered
+// mark, the caller gets an error reply - nobody else can answer any more.
+inline constexpr const char *INVOCATION_KEPT_KEY = "php-gtk4-invocation-kept";
+inline constexpr const char *INVOCATION_ANSWERED_KEY = "php-gtk4-invocation-answered";
+
 // Call once from MINIT before registering classes.
 void object_handlers_init();
 // RSHUTDOWN (teardown_request): release every hold a GObject has on a PHP handle and stop
@@ -111,6 +117,10 @@ void object_handlers_init();
 // ("so they show up as leaks" - zend_objects_store_free_object_storage), and a widget kept
 // alive by its window at exit is exactly that unless the hold goes first.
 void object_release_holds();
+// RSHUTDOWN (teardown_request), first: the widgets whose last reference waits for the main loop,
+// because their handle went while GTK was letting go of another object, go while their signal
+// handlers are still connected.
+void object_drop_spared_widgets();
 // RINIT: re-arm holding for the next request.
 void object_request_init();
 // Install create_object on a class entry (subclasses inherit it) and add the

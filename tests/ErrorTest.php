@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace PhpGtk4\Tests;
 
 use Gtk4\GLib;
+use Gtk4\GListStore;
 use Gtk4\Gtk;
+use Gtk4\GtkBox;
 use Gtk4\GtkEntry;
+use Gtk4\GtkLabel;
+use Gtk4\GtkOrientation;
 use PhpGtk4\Tests\Subclass\ThrowingDestructObject;
 
 /** src/core/error: the C++/PHP exception boundary. */
@@ -196,6 +200,71 @@ final class ErrorTest extends GtkTestCase
         });
         self::assertNull($escaped);
         self::assertSame(['from __destruct', '__destruct', 0], $captured);
+    }
+
+    /**
+     * A widget that went with a handle GTK let go of is released by the main loop. A __destruct() its
+     * signal handler held, and that throws there, stayed pending: no callback ran any more.
+     */
+    public function testAThrowingDestructOfASparedWidgetGoesToTheBoundary(): void
+    {
+        $told = [];
+        Gtk::set_exception_handler(static function (\Throwable $e, string $origin) use (&$told): void {
+            $told[] = "$origin: {$e->getMessage()}";
+        });
+        try {
+            $tree = new GtkBox(GtkOrientation::Vertical, 0);
+            $tree->append($holder = new class (GtkOrientation::Vertical, 0) extends GtkBox {
+                public ?GtkLabel $label = null;
+            });
+            $holder->label = new GtkLabel('spared');
+            $throws = new class {
+                public function __destruct()
+                {
+                    throw new \RuntimeException('from __destruct');
+                }
+            };
+            $holder->label->connect('notify::label', static fn(): object => $throws);
+            unset($throws, $holder, $tree);
+            self::assertSame([], $told);
+            GLib::idle_add(static function () use (&$told): void {
+                $told[] = 'the next callback';
+            });
+            self::pumpUntil(static function () use (&$told): bool {
+                return count($told) > 1;
+            });
+        } finally {
+            Gtk::set_exception_handler(null);
+        }
+        self::assertSame(['__destruct: from __destruct', 'the next callback'], $told);
+    }
+
+    /** Two releases that overlap in fibers: a widget let go of afterwards goes at once again. */
+    public function testReleasesThatOverlapInFibersEnd(): void
+    {
+        $release = static fn(): \Fiber => new \Fiber(static function (): void {
+            $store = new GListStore(GtkLabel::class);
+            $store->append(new class ('x') extends GtkLabel {
+                public function __destruct()
+                {
+                    \Fiber::suspend();
+                }
+            });
+            $store->remove_all();
+        });
+        [$first, $second] = [$release(), $release()];
+        $first->start();
+        $second->start();
+        $first->resume();
+        $second->resume();
+        self::assertTrue($first->isTerminated() && $second->isTerminated());
+        $gone = false;
+        $label = new GtkLabel('y');
+        $label->connect('destroy', static function () use (&$gone): void {
+            $gone = true;
+        });
+        unset($label);
+        self::assertTrue($gone);
     }
 
     /**
