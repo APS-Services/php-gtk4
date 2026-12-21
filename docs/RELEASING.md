@@ -231,7 +231,8 @@ passed, rather than keying off the result of `tests.yml`. That re-runs work the 
 minutes per merge. It buys a release job that cannot publish a broken artifact because of a `workflow_run`
 race, which at this stage is the better half of the trade. `concurrency: release-main` with
 `cancel-in-progress: false` serialises two merges landing back to back — which also keeps the prune step from
-racing itself.
+racing itself. The gate does not depend on there being anything to publish: `verify` runs on every merge,
+`coverage` whenever it passed, also while `VERSION` names a version already released (`WorkflowsTest`).
 
 Because that gate exists, `tests.yml`, `php-qa.yml` and `windows.yml` run on pull requests only: the commit
 being merged is the one the pull request just validated, and this job validates it again on `main`. Leaving
@@ -254,26 +255,31 @@ Only two jobs hold a token that can write to the repository: `publish` and `cove
 job, which needs PHPUnit and its dependencies, measures read-only and hands its one number to
 `coverage-badge`, which checks its shape and pushes the badge.
 
+**A README badge may only come from a workflow that runs on `main`** (`WorkflowsTest`).
+`badge.svg?branch=main` shows that workflow's newest run on main, so a pull-request-only workflow freezes its
+badge at whatever it last said there: `php-qa.yml` and `tests.yml` claimed "passing" while the release run on
+main was failing. The coverage badge reads `coverage.json` from the orphan `badges` branch and is rewritten
+after every push to main whose `verify` passed, also when the coverage misses the floor.
+
 The Windows assets are built for real releases only. They are what `pie install` puts on a Windows machine,
 and four Windows jobs per merge, billed at nearly twice the Linux rate, would be most of what a dev build
 costs. So a dev build installs through PIE on Linux, where PIE builds from source, and not on Windows.
 `windows.yml` is what says whether Windows still compiles at all, on the pull requests that touch anything
 it depends on and once a week regardless.
 
-Branch protection on `main` should require the `C++ static analysis`, `PHP QA (...)` and `PHP 8.5` /
-`PHP 8.6` checks (the job names in `.github/workflows/`), with squash merges — one merge
-is one commit is one dev build. A required check must come from a workflow that always starts:
-a `paths:` filter on one would mean it never runs for a change outside those paths, never reports,
-and the pull request waits for a check that cannot arrive. That is why `cpp-lint.yml` is not filtered
-and leans on its cache instead, and why `windows.yml` — which is filtered — is not a required check.
-`WorkflowsTest` holds both ends of that to each other.
+Branch protection on `main` should require the checks `.github/ruleset-main.json` lists (by the job names in
+`.github/workflows/`), with squash merges — one merge is one commit is one dev build. A required check must
+come from a workflow that always starts: a `paths:` filter on one would mean it never runs for a change
+outside those paths, never reports, and the pull request waits for a check that cannot arrive. That is why
+`cpp-lint.yml` is not filtered and leans on its cache instead, and why `windows.yml` — which is filtered — is
+not a required check. `WorkflowsTest` holds both ends of that to each other.
 
-The same reasoning moved two checks off every push. `gcov` runs once per merge here rather than on every
-push, because what matters is the floor (`COVERAGE_MIN_LINES`), not a number per commit. The ZTS cells in
-`tests.yml` run when something under `src/core/` changed - ZTS is there to catch per-request state put in a
-plain static instead of the module globals, so that is the change that can break it - and unconditionally
-before a release. Both are safe to make conditional only because neither is a required status check; the
-`changes` job always includes NTS, which is.
+The same reasoning moved two checks off every push. `gcov` runs once per merge here rather than on every push,
+because what matters is the floor (`COVERAGE_MIN_LINES`), not a number per commit. The ZTS cells in
+`tests.yml` run when `src/core/`, `src/php_gtk4.h`, `src/classes.h` or `config.m4` changed - ZTS is there to
+catch per-request state put in a plain static instead of the module globals, so that is the change that can
+break it - and unconditionally before a release. Both are safe to make conditional only because neither is a
+required status check; the `changes` job always includes NTS, which is.
 
 ## Not covered yet
 
