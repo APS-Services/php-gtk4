@@ -44,7 +44,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   `get_first_child()`. A qdata back-pointer makes `===` hold. The D-Bus classes are the exception:
   GLib's worker thread refs a connection for every message, and GObject runs a toggle notify on
   whichever thread's ref crossed the line, so their handles hold a plain reference and a PHP
-  subclass' state lives only as long as the script's own reference (`object_threaded_type()`). The
+  subclass' state lives only as long as the script's own reference (`object_threaded_type()`). Any
+  other object a worker drops last (a `GTask`) has its handle released on the main loop. The
   ownership rule at construction is fixed, not per class: floating references are sunk, `transfer
   full` results adopted, a `GtkRoot`
   belongs to GTK's toplevel list. Only what the caller owns is sunk (constructors, `attach_new()`; static
@@ -63,6 +64,9 @@ A decision leaves this file when it stops being true, not when it stops being ne
   a stack's pages it makes the stack's GObject hold the stack's handle, so a `GtkStack` subclass
   storing its pages would never be collected (`WrapTest`), and a text iter holding its buffer's
   GObject did the same to a `GtkTextBuffer` subclass storing an iter (`OwnerCycleTest`).
+  While the request shutdown drops the holds, a handle GTK lets go of is parked and freed between
+  two of them: freed on the spot, its owner link or a property took along the cell GTK was working
+  on (issue 161).
   A signal handler or callback that captures its way back to the object it is connected to is a
   cycle through C as well (handle, GObject, closure, handle). A handle with the toggle reference
   reports the callables its GObject keeps (`teardown_callables_of()`), so the collector frees the

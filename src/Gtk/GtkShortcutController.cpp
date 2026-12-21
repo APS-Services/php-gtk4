@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/enums.h"
 #include "core/subtype.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -39,6 +40,9 @@ ZEND_METHOD(Gtk4_GtkShortcutController, add_shortcut) {
   GtkShortcutController *self = PHPGTK_SELF(GtkShortcutController, GTK_TYPE_SHORTCUT_CONTROLLER);
   GObject *shortcut_o = unwrap(shortcut, GTK_TYPE_SHORTCUT);
   if (shortcut_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   if (shortcut_o != nullptr) g_object_ref(shortcut_o);  // transfer full
   gtk_shortcut_controller_add_shortcut(self, GTK_SHORTCUT(shortcut_o));
 }
@@ -78,6 +82,9 @@ ZEND_METHOD(Gtk4_GtkShortcutController, remove_shortcut) {
   GtkShortcutController *self = PHPGTK_SELF(GtkShortcutController, GTK_TYPE_SHORTCUT_CONTROLLER);
   GObject *shortcut_o = unwrap(shortcut, GTK_TYPE_SHORTCUT);
   if (shortcut_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_shortcut_controller_remove_shortcut(self, GTK_SHORTCUT(shortcut_o));
 }
 
@@ -93,6 +100,9 @@ ZEND_METHOD(Gtk4_GtkShortcutController, set_mnemonics_modifiers) {
   ZEND_PARSE_PARAMETERS_END();
   GtkShortcutController *self = PHPGTK_SELF(GtkShortcutController, GTK_TYPE_SHORTCUT_CONTROLLER);
   if (!phpgtk::check_flags(GDK_TYPE_MODIFIER_TYPE, modifiers, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_shortcut_controller_set_mnemonics_modifiers(self, static_cast<GdkModifierType>(modifiers));
 }
 
@@ -109,5 +119,8 @@ ZEND_METHOD(Gtk4_GtkShortcutController, set_scope) {
   GtkShortcutController *self = PHPGTK_SELF(GtkShortcutController, GTK_TYPE_SHORTCUT_CONTROLLER);
   gint scope_v = 0;
   if (!enum_from_php(scope, GTK_TYPE_SHORTCUT_SCOPE, &scope_v)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_shortcut_controller_set_scope(self, static_cast<GtkShortcutScope>(scope_v));
 }

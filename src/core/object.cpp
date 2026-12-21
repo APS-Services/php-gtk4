@@ -118,27 +118,61 @@ void release_hold(Object *self) {
   if (!self->held) return;
   self->held = false;
   GTK4_G(held).erase(self);
+  if (GTK4_G(releasing_holds)) {  // never inside a GTK frame then: object_release_holds()
+    zval handle;
+    ZVAL_OBJ(&handle, &self->std);
+    callback_park(&handle);
+    return;
+  }
   OBJ_RELEASE(&self->std);
 }
 }  // namespace
 
 // RSHUTDOWN: drop every hold (freeing handles only GTK still referenced) and refuse new ones.
+// Until the last one is dropped a handle whose hold went may be all that keeps an object GTK is
+// using: letting go of a window made GTK take the child out of each cell of a column, the child's
+// handle went, its owner link and properties with it, and that freed the cell GTK was at (issue
+// 161). So release_hold() parks the handle meanwhile, and it goes here, with no GTK frame below.
 void object_release_holds() {
   GTK4_G(shutting_down) = true;
-  while (!GTK4_G(held).empty()) release_hold(*GTK4_G(held).begin());
+  GTK4_G(releasing_holds) = true;
+  while (!GTK4_G(held).empty()) {
+    release_hold(*GTK4_G(held).begin());
+    callback_drain_parked();
+  }
+  GTK4_G(releasing_holds) = false;
 }
 
 // RINIT: holding is allowed again for the new request.
 void object_request_init() {
   GTK4_G(shutting_down) = false;
+  GTK4_G(releasing_holds) = false;  // a fatal error's longjmp may have left object_release_holds()
 }
 
 namespace {
 
+// A worker thread's release (on_toggle()), on the main loop: does it still stand? The handle may be
+// gone by now, and only a held one is surely alive: it is not touched before that is known.
+gboolean release_hold_late(gpointer data) {
+  auto *self = static_cast<Object *>(data);
+  if (on_request_thread() && GTK4_G(held).contains(self) &&
+      g_atomic_int_get(&self->obj->ref_count) == 1) {
+    release_hold(self);
+  }
+  return G_SOURCE_REMOVE;
+}
+
 // GToggleNotify: our reference became the last one (release the hold) or stopped being
-// it (take it).
+// it (take it). It runs on the thread whose reference crossed the line, and GLib's workers drop
+// the GTask they ran, with its source and cancellable, at times after everyone else: Zend and the
+// module globals are not theirs, so the release goes to the main loop. A hold a worker would take
+// is not taken: PHP's own reference keeps the handle, as with a threaded type.
 void on_toggle(gpointer data, GObject *, gboolean is_last_ref) {
   auto *self = static_cast<Object *>(data);
+  if (!on_request_thread()) {
+    if (is_last_ref == TRUE) g_idle_add(release_hold_late, self);
+    return;
+  }
   if (is_last_ref == TRUE) {
     release_hold(self);
   } else {
@@ -341,6 +375,15 @@ void forget_owner(Object *self) {
   if (it->second.empty()) GTK4_G(dependents).erase(it);
 }
 
+// Whether the cycle collector is at work: what goes now may go through its garbage (the variable of
+// a closure freed before the handle), a plain release whose callables are garbage all the same. So
+// a handle a collected object's __destruct lets go of loses its handlers before its dispose, too.
+bool collector_running() {
+  zend_gc_status status;
+  zend_gc_get_status(&status);
+  return status.active;
+}
+
 // free_obj handler: release the C object, then the standard zend_object parts.
 void free_obj(zend_object *o) {
   Object *self = object_from_zend(o);
@@ -356,7 +399,7 @@ void free_obj(zend_object *o) {
     // find an entry under an address a new object may take.
     GTK4_G(dependents).erase(o);
   }
-  if (collected && self->obj != nullptr && self->toggled) {
+  if (self->obj != nullptr && self->toggled && (collected || collector_running())) {
     teardown_drop_callables_of(self->obj);
   }
   detach(self);

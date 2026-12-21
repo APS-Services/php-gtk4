@@ -113,7 +113,7 @@ final class IoWatchTest extends GtkTestCase
             return $events !== [];
         });
         self::assertNotEmpty($events);
-        [$condition, $data] = end($events) ?: [0, null];
+        [$condition, $data] = end($events);
         self::assertTrue(
             ($condition & GIOCondition::HUP) !== 0 || $data === '' || $data === false,
             'the peer closing the connection reached the watch',

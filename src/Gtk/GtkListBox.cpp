@@ -22,6 +22,7 @@ namespace {
 // GtkListBoxFilterFunc trampoline: (GtkListBoxRow $row) -> bool. A failed call hides the row.
 gboolean list_box_filter_func(GtkListBoxRow *row, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval arg;
   wrap(G_OBJECT(row), &arg);
   zval retval;
@@ -47,6 +48,7 @@ void list_box_filter_func_clear(GObject *owner) {
 // negative/zero/positive. A failed call leaves the two rows in the order they were in.
 int list_box_sort_func(GtkListBoxRow *row1, GtkListBoxRow *row2, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   std::array<zval, 2> args{};
   wrap(G_OBJECT(row1), args.data());
   wrap(G_OBJECT(row2), &args[1]);
@@ -77,6 +79,7 @@ void list_box_sort_func_clear(GObject *owner) {
 // PHP decides by calling GtkListBoxRow::set_header() on $row, which is what GTK asks for here.
 void list_box_header_func(GtkListBoxRow *row, GtkListBoxRow *before, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   std::array<zval, 2> args{};
   wrap(G_OBJECT(row), args.data());
   wrap(before != nullptr ? G_OBJECT(before) : nullptr, &args[1]);
@@ -104,6 +107,7 @@ void list_box_header_func_clear(GObject *owner) {
 // because GTK dereferences a NULL return.
 GtkWidget *list_box_create_widget_func(gpointer item, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;
@@ -506,6 +510,7 @@ namespace {
 // the PHP callable (call scope: released after the call).
 void cb_selected_foreach_func(GtkListBox *box, GtkListBoxRow *row, gpointer user_data) {
   auto *cb = static_cast<Callback *>(user_data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   std::array<zval, 2> args{};
   zval *argv = args.data();
   wrap(box != nullptr ? G_OBJECT(box) : nullptr, &argv[0]);

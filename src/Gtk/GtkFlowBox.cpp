@@ -22,6 +22,7 @@ namespace {
 // GtkFlowBoxFilterFunc trampoline: (GtkFlowBoxChild $child) -> bool. A failed call hides it.
 gboolean flow_box_filter_func(GtkFlowBoxChild *child, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval arg;
   wrap(G_OBJECT(child), &arg);
   zval retval;
@@ -47,6 +48,7 @@ void flow_box_filter_func_clear(GObject *owner) {
 // usual negative/zero/positive. A failed call leaves the two where they were.
 int flow_box_sort_func(GtkFlowBoxChild *child1, GtkFlowBoxChild *child2, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   std::array<zval, 2> args{};
   wrap(G_OBJECT(child1), args.data());
   wrap(G_OBJECT(child2), &args[1]);
@@ -78,6 +80,7 @@ void flow_box_sort_func_clear(GObject *owner) {
 // widget is reported and answered with an empty label, because GTK dereferences a NULL child.
 GtkWidget *flow_box_create_widget_func(gpointer item, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;
@@ -447,6 +450,7 @@ namespace {
 // the PHP callable (call scope: released after the call).
 void cb_selected_foreach_func(GtkFlowBox *box, GtkFlowBoxChild *child, gpointer user_data) {
   auto *cb = static_cast<Callback *>(user_data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   std::array<zval, 2> args{};
   zval *argv = args.data();
   wrap(box != nullptr ? G_OBJECT(box) : nullptr, &argv[0]);

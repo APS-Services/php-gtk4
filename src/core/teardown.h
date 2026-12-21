@@ -55,7 +55,8 @@ const std::vector<zval *> *teardown_callables_of(GObject *owner);
 // Disconnect the handlers and clear the callbacks teardown_callables_of() reports for `owner`.
 // For a handle the collector frees, before it lets go of the GObject: a widget's dispose emits
 // `destroy`, and a handler run from there would be garbage running on garbage - what it stored
-// away, the collector frees all the same.
+// away, the collector frees all the same. All its callables are disarmed before the first is
+// cleared: clearing one can make GTK call another.
 void teardown_drop_callables_of(GObject *owner);
 
 }  // namespace phpgtk

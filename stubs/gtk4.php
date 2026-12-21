@@ -9496,7 +9496,7 @@ class GMenuModel extends GObject
      * Queries the item at position $item_index in $model for the attribute specified by $attribute.
      *
      * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
-     * items the answering implementation stores ends the process instead of raising. See the prelude.
+     * model ends the process instead of raising. See the prelude.
      */
     public function get_item_attribute_value(int $item_index, string $attribute, ?string $expected_type): mixed
     {
@@ -9509,7 +9509,7 @@ class GMenuModel extends GObject
      * Queries the item at position $item_index in $model for the link specified by $link.
      *
      * Generated but for the index check: GLib reads the item array unguarded, so an index outside the
-     * items the answering implementation stores ends the process instead of raising. See the prelude.
+     * model ends the process instead of raising. See the prelude.
      */
     public function get_item_link(int $item_index, string $link): ?GMenuModel
     {
@@ -9533,6 +9533,33 @@ class GMenuModel extends GObject
         unset($position);
         unset($removed);
         unset($added);
+    }
+    /**
+     * Native `get_item_attributes`: the attributes GMenu stores for an item, by name, for
+     * `parent::vfunc_get_item_attributes()` from an override in a PHP subclass of `GMenu`.
+     * What GTK shows of an item is read from here, so a menu that claims items it does not
+     * store (`vfunc_get_n_items()`) answers for them in an override; a value is converted as in
+     * `GMenuItem::set_attribute_value()`, and one handed back as the parent answered it keeps its type
+     * (an icon, an int64 target).
+     *
+     * @return array<string, mixed>
+     */
+    public function vfunc_get_item_attributes(int $item_index): array
+    {
+        unset($item_index);
+        return [];
+    }
+    /**
+     * Native `get_item_links`: the links GMenu stores for an item, by name, for
+     * `parent::vfunc_get_item_links()` from an override in a PHP subclass of `GMenu`.
+     * An item with a `section` or `submenu` shows that menu.
+     *
+     * @return array<string, GMenuModel>
+     */
+    public function vfunc_get_item_links(int $item_index): array
+    {
+        unset($item_index);
+        return [];
     }
     /**
      * Native `get_item_attribute_value` (MenuModelClass.get_item_attribute_value): the GTK
@@ -19978,7 +20005,13 @@ class GtkFlowBoxChild extends GtkWidget implements GtkAccessible
     public function __construct()
     {
     }
-    /** Marks $child as changed, causing any state that depends on this to be updated. */
+    /**
+     * Marks $child as changed, causing any state that depends on this to be updated.
+     *
+     * Refused while a callback of its box runs (sort, filter, create, foreach): GTK sorts and
+     * filters it again at once, which called that callback again until the
+     * stack ran out.
+     */
     public function changed(): void
     {
     }
@@ -22066,6 +22099,12 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     {
         return 0.0;
     }
+    /** Selects a range of characters in the label, if the label is selectable. */
+    public function select_region(int $start_offset, int $end_offset): void
+    {
+        unset($start_offset);
+        unset($end_offset);
+    }
     /** Apply attributes to the label text. */
     public function set_attributes(?PangoAttrList $attrs): void
     {
@@ -22180,17 +22219,6 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     public function set_yalign(float $yalign): void
     {
         unset($yalign);
-    }
-    /**
-     * Selects a range of characters in the label, if the label is selectable.
-     *
-     * The selection is the display's primary selection while the label has it; the label gives it
-     * up when it goes, also one that was never shown.
-     */
-    public function select_region(int $start_offset, int $end_offset): void
-    {
-        unset($start_offset);
-        unset($end_offset);
     }
     public function get_accessible_parent(): ?GtkAccessible
     {
@@ -22692,7 +22720,13 @@ class GtkListBoxRow extends GtkWidget implements GtkAccessible, GtkActionable
     public function __construct()
     {
     }
-    /** Marks $row as changed, causing any state that depends on this to be updated. */
+    /**
+     * Marks $row as changed, causing any state that depends on this to be updated.
+     *
+     * Refused while a callback of its box runs (sort, filter, header, create, foreach): GTK sorts and
+     * filters it again and updates its header at once, which called that callback again until the
+     * stack ran out.
+     */
     public function changed(): void
     {
     }

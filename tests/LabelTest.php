@@ -8,7 +8,10 @@ use Gtk4\GdkDisplay;
 use Gtk4\GtkButton;
 use Gtk4\GtkJustification;
 use Gtk4\GtkLabel;
+use Gtk4\GtkWindow;
 use Gtk4\PangoEllipsizeMode;
+use PhpGtk4\Tests\Subclass\HelloLabel;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** GtkLabel beyond text in / text out: markup, mnemonics, layout enums (generated wave 0 API). */
 final class LabelTest extends GtkTestCase
@@ -84,6 +87,76 @@ final class LabelTest extends GtkTestCase
 
         self::assertNull($gone->get());
         self::assertNull($primary->get_content(), 'and went with the label');
+    }
+
+    /**
+     * A selection made without select_region() is the primary selection too: GTK's own
+     * `selection.select-all` action, `move-cursor` with an extended selection, the focus selecting
+     * the text (`gtk-label-select-on-focus`). Such a label gives it up when it goes as well, and so
+     * does a PHP subclass, whose GType copied the wrapped dispose (found in review).
+     *
+     * @return array<string, array{\Closure(GtkLabel, GtkWindow): void, class-string<GtkLabel>}>
+     */
+    public static function selectionsGtkMakes(): array
+    {
+        return [
+            'select-all action' => [static function (GtkLabel $label): void {
+                $label->activate_action('selection.select-all', null);
+            }, GtkLabel::class],
+            'move-cursor extending the selection' => [static function (GtkLabel $label): void {
+                $label->emit('move-cursor', 8, 1, true);  // GTK_MOVEMENT_BUFFER_ENDS, an unbound enum
+            }, GtkLabel::class],
+            'focus selecting the text' => [static function (GtkLabel $label, GtkWindow $win): void {
+                $win->set_child($label);
+                $label->grab_focus();
+                $win->set_focus(null);  // the window, never shown, must not be what keeps the label
+                $win->set_child(null);
+            }, GtkLabel::class],
+            'select_region() on a PHP subclass' => [static function (GtkLabel $label): void {
+                $label->select_region(0, 5);
+            }, HelloLabel::class],
+        ];
+    }
+
+    /**
+     * @param \Closure(GtkLabel, GtkWindow): void $select
+     * @param class-string<GtkLabel> $class
+     */
+    #[DataProvider('selectionsGtkMakes')]
+    public function testALabelThatGoesGivesUpASelectionGtkMade(\Closure $select, string $class): void
+    {
+        $primary = GdkDisplay::get_default()?->get_primary_clipboard();
+        self::assertNotNull($primary);
+        $label = new $class('hello world');
+        $label->set_selectable(true);
+        $select($label, $this->window());
+        self::assertNotNull($label->get_selection_bounds(), 'GTK selected');
+        self::assertNotNull($primary->get_content(), 'the selection is the primary selection');
+
+        $gone = \WeakReference::create($label);
+        unset($label);
+
+        self::assertNull($gone->get());
+        self::assertNull($primary->get_content(), 'and went with the label');
+    }
+
+    /** A label without a selection leaves another label's claim alone when it goes. */
+    public function testALabelWithoutASelectionLeavesAnotherClaimAlone(): void
+    {
+        $primary = GdkDisplay::get_default()?->get_primary_clipboard();
+        self::assertNotNull($primary);
+        $holder = new GtkLabel('holder');
+        $holder->set_selectable(true);
+        $holder->select_region(0, 4);
+        $content = $primary->get_content();
+        self::assertNotNull($content);
+
+        $other = new GtkLabel('other');
+        $other->set_selectable(true);
+        unset($other);
+
+        self::assertSame($content, $primary->get_content());
+        self::assertSame([0, 4], $holder->get_selection_bounds());
     }
 
     /** The next label's claim is what met the freed one: it is an ordinary claim now. */

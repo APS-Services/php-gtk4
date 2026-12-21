@@ -209,9 +209,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `get_item_attribute` — varargs
 - `iterate_item_attributes` — return type Gio.MenuAttributeIter (not in the closure)
 - `iterate_item_links` — return type Gio.MenuLinkIter (not in the closure)
-- `__construct` — skip.txt: abstract with NULL class-struct slots (get_n_items ...) and vfuncs on GHashTables that cannot be thunked; a PHP subtype would segfault on first use - build menus with GMenu, whose PHP subclasses do reach the vfunc_* slots (GMenuVfuncTest)
-- `vfunc get_item_attributes` — out parameter `attributes` of type GLib.HashTable
-- `vfunc get_item_links` — out parameter `links` of type GLib.HashTable
+- `__construct` — skip.txt: abstract with NULL class-struct slots (get_n_items ...): a PHP subtype that leaves one out would segfault on first use - build menus with GMenu, whose PHP subclasses do reach the vfunc_* slots (GMenuVfuncTest)
 - `vfunc_iterate_item_attributes` — return type Gio.MenuAttributeIter (not in the closure)
 - `vfunc_iterate_item_links` — return type Gio.MenuLinkIter (not in the closure)
 - `smoke test` — no constructor or factory whose parameters can be sampled
@@ -1628,6 +1626,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gio.DBusMethodInvocation`: return_value
 - `Gio.DBusProxy`: call, call_sync
 - `Gio.ListStore`: __construct
+- `Gio.MenuModel`: vfunc_get_item_attributes, vfunc_get_item_links
 - `Gio.SimpleAction`: set_state
 - `Graphene.Rect`: inset, normalize, offset
 - `Gsk.BorderNode`: __construct, get_widths
@@ -1655,7 +1654,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.EntryBuffer`: __construct
 - `Gtk.FileFilter`: new_from_gvariant
 - `Gtk.FlowBox`: bind_model, set_filter_func, set_sort_func
-- `Gtk.Label`: select_region
 - `Gtk.LayoutManager`: get_layout_child
 - `Gtk.ListBox`: bind_model, set_filter_func, set_header_func, set_sort_func
 - `Gtk.MenuButton`: set_create_popup_func
@@ -1690,9 +1688,11 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gio.Task`: propagate_boolean (pre), propagate_int (pre), return_boolean (post+pre), return_error (post+pre), return_error_if_cancelled (post+pre), return_int (post+pre)
 - `Gtk.Entry`: grab_focus_without_selecting (pre)
 - `Gtk.EventControllerKey`: get_group (pre)
+- `Gtk.FlowBoxChild`: changed (pre)
 - `Gtk.Gesture`: get_bounding_box_center (pre)
 - `Gtk.IconTheme`: set_theme_name (pre)
 - `Gtk.LayoutManager`: get_request_mode (pre)
+- `Gtk.ListBoxRow`: changed (pre)
 - `Gtk.Popover`: get_pointing_to (pre), popup (pre)
 - `Gtk.PrintOperation`: draw_page_finish (pre), get_error (pre), set_defer_drawing (post+pre)
 - `Gtk.SelectionModel`: selection_changed (pre)

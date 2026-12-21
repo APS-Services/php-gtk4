@@ -165,7 +165,7 @@ final class TypeMap
         $cbVar = "cb_$name";
         $origin = "$php::$phpName";
         // a callback of an object GTK iterates while it runs marks that object busy (core/callback)
-        $busy = $f->kind === 'method' && in_array($n->qname(), ITERATED_BY_CALLBACKS, true) ? ', G_OBJECT(self)' : '';
+        $busy = $f->kind === 'method' && $this->gir->iteratedByCallbacks($n) ? ', G_OBJECT(self)' : '';
         // --- the trampoline
         $cParams = [];
         $conv = [];
@@ -194,6 +194,9 @@ final class TypeMap
                 : ' (call scope: released after the call).');
         $l[] = "void $tramp(" . implode(', ', $cParams) . ') {';
         $l[] = "  auto *cb = static_cast<Callback *>($userDataName);";
+        if ($busy !== '') {
+            $l[] = '  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)';
+        }
         if ($argc > 0) {
             $l[] = "  std::array<zval, $argc> args{};";
             $l[] = '  zval *argv = args.data();';
