@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -261,6 +262,109 @@ final class WorkflowsTest extends TestCase
             $job,
             'the stubs keep a different number of dev builds than the releases page',
         );
+    }
+
+    /**
+     * A scheduled run belongs to no pull request: the weekly Windows run failed twice in a row and
+     * nobody saw it. So every workflow with a `schedule:` reports what did not succeed, through the
+     * one shared recipe, and only that job may write issues.
+     */
+    public function testEveryScheduledWorkflowReportsAFailedRun(): void
+    {
+        $scheduled = 0;
+        foreach (glob(self::WORKFLOWS . '/*.yml') ?: [] as $path) {
+            $yml = (string) file_get_contents($path);
+            if (preg_match('/^  schedule:/m', $yml) !== 1) {
+                continue;
+            }
+            $file = basename($path);
+            $jobs = $this->jobs($yml);
+            self::assertArrayHasKey('report', $jobs, "$file runs on a schedule and tells nobody when it fails");
+            $report = $jobs['report'];
+            unset($jobs['report']);
+            // one other job today; a workflow that grows a second has to report that one as well
+            self::assertCount(1, $jobs, "$file: the report job covers one job only");
+            $job = array_key_first($jobs);
+            foreach ([
+                "needs: $job",
+                "if: always() && github.event_name == 'schedule' && needs.$job.result != 'success'",
+                "permissions:\n      issues: write",
+                'uses: ./.github/workflows/scheduled-failure.yml',
+            ] as $line) {
+                self::assertStringContainsString("    $line\n", $report, "$file: the report job lost a line");
+            }
+            self::assertSame(1, substr_count($yml, 'issues: write'), "$file: only the report job writes issues");
+            $scheduled++;
+        }
+        self::assertGreaterThan(0, $scheduled, 'no workflow runs on a schedule any more');
+    }
+
+    /**
+     * The recipe's script against a gh that records its calls and answers as GitHub would.
+     *
+     * @param list<non-empty-string> $calls the calls that write
+     */
+    #[TestWith(['true', false, ['issue create --title Scheduled run failed: Windows build']], 'no open issue')]
+    #[TestWith(['true', true, ['issue comment 7']], 'one still open')]
+    #[TestWith(['false', false, []], 'a repository without issues')]
+    public function testAFailedScheduledRunOpensOneIssue(string $enabled, bool $open, array $calls): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('the job runs on Linux; the Linux legs cover it');
+        }
+        if (shell_exec('command -v jq') === null) {
+            self::markTestSkipped('needs jq');
+        }
+        $yml = (string) file_get_contents(self::WORKFLOWS . '/scheduled-failure.yml');
+        if (preg_match('/^        run: \|\n((?: {10}.*\n|\n)+)/m', $yml, $m) !== 1) {
+            self::fail('scheduled-failure.yml has no script any more');
+        }
+        $log = tempnam(sys_get_temp_dir(), 'php-gtk4-gh-');
+        self::assertIsString($log);
+        $gh = <<<'BASH'
+            gh() {
+                case "$1 $2" in
+                    "repo view") echo "$ENABLED" ;;
+                    "issue list")
+                        [[ $ENABLED == true ]] || return 1
+                        # anyone may open an issue of that title: only the job's own counts
+                        [[ "$*" == *"--author github-actions[bot] "* ]] || return 1
+                        echo "$ISSUES" | jq -r "${@: -1}" ;;
+                    *) printf '%s ' "$@" >> "$LOG"; echo >> "$LOG" ;;
+                esac
+            }
+
+            BASH;
+        $issues = [['number' => 3, 'title' => 'Scheduled run failed: Newest GTK']];
+        if ($open) {
+            $issues[] = ['number' => 7, 'title' => 'Scheduled run failed: Windows build'];
+        }
+        $env = [
+            'ENABLED' => $enabled, 'ISSUES' => json_encode($issues, JSON_THROW_ON_ERROR), 'LOG' => $log,
+            'GH_REPO' => 'o/r', 'GITHUB_REPOSITORY' => 'o/r',
+            'GITHUB_WORKFLOW' => 'Windows build', 'GITHUB_SERVER_URL' => 'https://github.com',
+            'GITHUB_RUN_ID' => '42', 'GITHUB_SHA' => 'abc',
+        ];
+        $assignments = '';
+        foreach ($env as $name => $value) {
+            $assignments .= "$name=" . escapeshellarg($value) . ' ';
+        }
+        try {
+            // -e: what GitHub runs a step with
+            exec("$assignments bash -e -c " . escapeshellarg($gh . $m[1]) . ' 2>&1', $out, $code);
+            $written = file($log, FILE_IGNORE_NEW_LINES) ?: [];
+        } finally {
+            unlink($log);
+        }
+        self::assertSame(0, $code, implode("\n", $out));
+        self::assertCount(count($calls), $written);
+        foreach ($calls as $i => $call) {
+            self::assertStringStartsWith($call, $written[$i]);
+            self::assertStringContainsString('https://github.com/o/r/actions/runs/42 did not succeed', $written[$i]);
+        }
+        if ($enabled === 'false') {
+            self::assertStringStartsWith('::warning title=Scheduled run failed: Windows build::', $out[0] ?? '');
+        }
     }
 
     /** Windows minutes bill at nearly twice Linux's, so the Windows matrix is not on every push. */

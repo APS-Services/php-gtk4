@@ -96,10 +96,15 @@ final class ShutdownTest extends TestCase
                 usleep(20_000);   // poll: proc_get_status() has nothing to block on
             }
             self::assertStringContainsString($expected, $out, 'the script did not reach its last line');
+            // n (non-blocking) opens only once fontconfig's thread has the other end: what is written
+            // to a FIFO nobody reads yet is gone with its writer, and the thread would wait forever
+            $deadline = microtime(true) + 30.0;
+            while (($writer = @fopen($fifo, 'wn')) === false && microtime(true) < $deadline
+                && proc_get_status($child)['running']) {
+                usleep(20_000);
+            }
+            self::assertIsResource($writer, 'exited before fontconfig opened its configuration, or it never did');
             self::assertNull(self::exitCode($child, 0.5), 'exited while fontconfig was still loading');
-            // r+ never blocks on a FIFO (Linux), so a child that is gone cannot hang the test
-            $writer = fopen($fifo, 'r+');
-            self::assertIsResource($writer);
             fwrite($writer, '<?xml version="1.0"?><fontconfig></fontconfig>');
             fclose($writer);
             self::assertSame(0, self::exitCode($child, 30.0), (string) stream_get_contents($pipes[2]));
