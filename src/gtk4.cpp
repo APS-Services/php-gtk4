@@ -72,7 +72,6 @@ static PHP_INI_MH(on_update_diagnostics) {
 }
 
 PHP_INI_BEGIN()
-PHP_INI_ENTRY("gtk4.build_info", PHPGTK_BUILD_INFO, PHP_INI_SYSTEM, nullptr)
 PHP_INI_ENTRY("gtk4.features", PHPGTK_BUILD_FEATURES, PHP_INI_SYSTEM, nullptr)
 PHP_INI_ENTRY("gtk4.diagnostics", "warning", PHP_INI_ALL, on_update_diagnostics)
 PHP_INI_END()
@@ -113,6 +112,7 @@ static int module_pid = 0;
 // Module init: ini entries, constants, handlers, class registration (parents first).
 static PHP_MINIT_FUNCTION(gtk4) {
   REGISTER_INI_ENTRIES();
+  phpgtk::build_info_minit(type, module_number);  // gtk4.build_info
   // Not FAILURE: PHP ends the whole process on a module that fails to start, so a web server
   // with the extension enabled for every SAPI (phpenmod's default) would not start at all.
   if (strcmp(sapi_module.name, "cli") != 0 && strcmp(sapi_module.name, "phpdbg") != 0) {

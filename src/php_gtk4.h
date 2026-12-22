@@ -33,9 +33,8 @@ extern "C" {
 
 #define PHP_GTK4_NAMESPACE "Gtk4"
 
-#ifndef PHPGTK_BUILD_INFO
-#define PHPGTK_BUILD_INFO "built unknown, git unknown"
-#endif
+// Gtk4\BUILD_INFO's @cvalue: "built <date>, git <commit>", defined in src/build_info.cpp alone
+#define PHPGTK_BUILD_INFO phpgtk::build_info
 #ifndef PHPGTK_BUILD_FEATURES
 #define PHPGTK_BUILD_FEATURES "webkit=no"
 #endif
@@ -52,6 +51,13 @@ extern "C" {
 extern zend_module_entry gtk4_module_entry;
 // NOLINTNEXTLINE(readability-identifier-naming) the name Zend's static-build glue expects
 #define phpext_gtk4_ptr &gtk4_module_entry
+
+// ---- build metadata (src/build_info.cpp) -----------------------------------------------
+namespace phpgtk {
+extern const char build_info[];
+// Registers gtk4.build_info, whose default is build_info (MINIT).
+void build_info_minit(int type, int module_number);
+}  // namespace phpgtk
 
 // ---- argument checks shared by hand-written and generated methods --------------------
 // GLib strings are NUL-terminated UTF-8. A PHP string is neither by definition, and passing

@@ -148,4 +148,45 @@ final class CiGatesTest extends TestCase
             exec('rm -rf ' . escapeshellarg($dir));
         }
     }
+
+    /**
+     * gtk_free_ini_dir() runs inside `$(...)`, where bash drops `set -e`: a failed mktemp left it an empty
+     * directory name, it filtered the conf.d inis into `/` and (as root) php-qa ran with no scan dir at all.
+     */
+    public function testPhpQaStopsWithoutATemporaryDirectory(): void
+    {
+        $env = 'TMPDIR=/nonexistent/php-gtk4 PHP=' . escapeshellarg(PHP_BINARY);
+        [$code, $out] = $this->ciSh($env, '--only=php-qa --skip=style,stan');
+        self::assertSame(1, $code, $out);
+        self::assertStringContainsString('FAILED: no temporary directory for the GTK-free ini scan dir', $out);
+        self::assertStringNotContainsString('Permission denied', $out, 'it filtered into /');
+    }
+
+    /**
+     * PHP reads a PHPRC pipe once: the GTK check of php-qa copied it into a `$(...)` that kept the copy to
+     * itself, and the QA tools read the drained pipe instead (precision=9 came back as 14).
+     */
+    public function testAPhprcPipeReachesTheQaTools(): void
+    {
+        // in the checkout's gitignored .ci/: the double must be executable, the system temp dir may be noexec
+        $php = self::ROOT . '/.ci/qa-php-' . bin2hex(random_bytes(4));
+        // this PHP, which answers for php-cs-fixer with the precision it was given
+        $double = <<<'SH'
+            #!/usr/bin/env bash
+            [[ $* == *vendor/bin/php-cs-fixer* ]] && set -- -r 'echo "precision=", ini_get("precision");'
+            exec "$REAL_PHP" "$@"
+            SH;
+        file_put_contents($php, $double);
+        chmod($php, 0o755);
+        try {
+            $env = sprintf('PHP=%s REAL_PHP=%s PHPRC=/dev/stdin', escapeshellarg($php), escapeshellarg(PHP_BINARY));
+            // ciSh() runs `env ... sh -c ... ./ci.sh <args>`: the pipe becomes ci.sh's stdin
+            $feed = "sh -c 'printf precision=9 | \"\$0\" \"\$@\"'";
+            [$code, $out] = $this->ciSh("$env $feed", '--only=php-qa --skip=stan');
+        } finally {
+            unlink($php);
+        }
+        self::assertSame(0, $code, $out);
+        self::assertStringContainsString('precision=9', $out);
+    }
 }

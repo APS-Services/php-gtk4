@@ -90,25 +90,37 @@ if enabled phpdevel; then
 fi
 
 # ---------------------------------------------------------------- vendored gen/gen_stub.php
-# gen/gen_stub.php is php-src's build/gen_stub.php with two local hunks (the licence header and the
-# initPhpParser() patch that uses composer's nikic/php-parser - gen/README.md). Two hunks means only
-# our patch differs, so upstream has not moved; more means it has and the file wants re-vendoring.
+# gen/gen_stub.php is php-src's build/gen_stub.php plus local lines fenced by `// php-gtk4 begin` and
+# `// php-gtk4 end` (the licence header, the initPhpParser() patch that uses composer's nikic/php-parser -
+# gen/README.md). Without those it must equal the php-src copy line for line: anything else means upstream
+# has moved (or the patch spread past its fences) and the file wants re-vendoring.
 # It follows the 8.5 floor, not the PHP the scripts default to: a newer generator can emit arginfo the
-# floor does not compile, so it is compared against 8.5's copy (GENSTUB_PHP_CONFIG to change that).
+# floor does not compile, so it is compared against 8.5's copy (GENSTUB_PHP_CONFIG to change that, or
+# GENSTUB_UPSTREAM for a copy of build/gen_stub.php elsewhere).
 if enabled genstub; then
     step "gen/gen_stub.php (vendored from php-src)"
-    api=$("${GENSTUB_PHP_CONFIG:-/usr/bin/php-config8.5}" --phpapi 2>/dev/null || true)
-    sys="/usr/lib/php/${api}/build/gen_stub.php"
-    if [[ -z "$api" || ! -f "$sys" ]]; then
-        note "no php-src copy at ${sys:-/usr/lib/php/<api>/build/gen_stub.php} (install php8.5-dev, the floor, to compare)"
+    sys=${GENSTUB_UPSTREAM:-}
+    if [[ -z "$sys" ]]; then
+        api=$("${GENSTUB_PHP_CONFIG:-/usr/bin/php-config8.5}" --phpapi 2>/dev/null || true)
+        sys="/usr/lib/php/${api}/build/gen_stub.php"
+    fi
+    if [[ ! -f "$sys" ]]; then
+        if [[ -n ${GENSTUB_UPSTREAM:-} ]]; then behind; note "GENSTUB_UPSTREAM=$sys is no file"
+        else note "no php-src copy at $sys (install php8.5-dev, the floor, to compare)"; fi
     else
-        hunks=$(diff -u "$sys" gen/gen_stub.php | grep -c '^@@' || true)
-        if [[ "$hunks" -le 2 ]]; then
-            ok "in sync with $sys (only the local patch differs)"
-        else
+        rc=0; drift=$(diff -u "$sys" <(sed '/^ *\/\/ php-gtk4 begin/,/^ *\/\/ php-gtk4 end/d' gen/gen_stub.php)) || rc=$?
+        if [[ $rc -gt 1 ]]; then
             behind
-            note "$sys has moved on ($hunks differing hunks, 2 of them ours)"
-            todo "re-vendor gen/gen_stub.php: copy $sys, re-apply the header + initPhpParser() patch (gen/README.md), then ./ci.sh --only=stubs"
+            note "could not compare $sys with gen/gen_stub.php (diff exit $rc, see above)"
+        elif [[ -n "$drift" ]]; then
+            behind
+            note "$sys differs from gen/gen_stub.php outside its php-gtk4 fences:"
+            sed -n '3,40p' <<<"$drift"
+            lines=$(wc -l <<<"$drift")
+            [[ $lines -le 40 ]] || echo "  ... and $((lines - 40)) more lines"
+            todo "re-vendor gen/gen_stub.php: copy $sys, re-apply the fenced php-gtk4 blocks (gen/README.md), then ./ci.sh --only=stubs"
+        else
+            ok "in sync with $sys (only the fenced php-gtk4 lines differ)"
         fi
     fi
 fi

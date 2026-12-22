@@ -9,7 +9,7 @@ gtk4.features=spoofed
 <?php
 // PHP_INI_SYSTEM: php.ini (and -d) may override the directive...
 var_dump(ini_get('gtk4.build_info'), ini_get('gtk4.features'));
-// ...but the constants are baked in at configure time and cannot be.
+// ...but the constants are compiled in and cannot be.
 var_dump(Gtk4\BUILD_INFO === 'spoofed', Gtk4\FEATURES === 'spoofed');
 var_dump(str_contains(Gtk4\BUILD_INFO, 'git'));
 var_dump((bool) preg_match('/^webkit=(yes|no)$/', Gtk4\FEATURES));

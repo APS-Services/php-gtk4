@@ -133,20 +133,26 @@ cleanup_on_exit() { [[ ${#CLEANUP_DIRS[@]} -gt 0 ]] && rm -rf "${CLEANUP_DIRS[@]
 trap cleanup_on_exit EXIT
 
 # ---------------------------------------------------------------- helpers
-# ini scan dir with gtk3/gtk4 removed, for tools that must not load GTK
+# ini scan dir with gtk3/gtk4 removed, for tools that must not load GTK; the rule is bin/php-gtk4's
+# shellcheck source=bin/php-gtk4
+source bin/php-gtk4
 gtk_free_ini_dir() {
-    local scan tmp
-    scan=$("$PHP" -n -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')
-    tmp=$(mktemp -d)
-    if [[ -d "$scan" ]]; then
-        for ini in "$scan"/*.ini; do
-            [[ -e "$ini" ]] || continue
-            grep -qE '^\s*extension\s*=\s*"?(php_)?gtk[34]?(\.so)?"?\s*$' "$ini" && continue
-            ln -s "$ini" "$tmp/$(basename "$ini")"
-        done
-    fi
+    # inside the caller's $(...), where bash drops set -e: every step checks its own status, and the caller
+    # assigns apart from `local`, whose status would hide fail()'s
+    local tmp; tmp=$(mktemp -d) || fail "no temporary directory for the GTK-free ini scan dir (see above)"
+    gtk_free_scan_dir "$PHP" "$tmp" || { rm -rf "$tmp"; fail "no GTK-free ini scan dir (see above)"; }
     echo "$tmp"
 }
+# PHP reads a PHPRC pipe (PHPRC=/dev/stdin) once: every PHP of every stage reads one copy of it
+if [[ -p ${PHPRC-} ]]; then
+    phprc_dir=$(mktemp -d) || fail "no temporary directory for a copy of the PHPRC pipe (see above)"
+    CLEANUP_DIRS+=("$phprc_dir")
+    ini_source "$PHPRC" "$phprc_dir/php.ini" || fail "cannot copy the PHPRC pipe $PHPRC (see above)"
+    export PHPRC=$src
+fi
+
+# changed_files <before> <after>: the files whose line differs between two md5sum listings, indented
+changed_files() { diff <(echo "$1") <(echo "$2") | sed -n 's/^> [0-9a-f]*  */    /p' || true; }
 
 ensure_vendor() {
     if [[ ! -x vendor/bin/phpunit || ! -x vendor/bin/phpstan ]]; then
@@ -167,21 +173,35 @@ stage_commits() {
 
 # ---------------------------------------------------------------- stubs
 # src/gtk4.stub.php is the API source of truth. Both derived files are
-# committed; this stage regenerates them and fails if they changed.
+# committed; this stage regenerates them and fails if they changed. -f: gen_stub.php skips a
+# header whose embedded stub hash matches, so a hand-edited or stale header would pass unseen.
 stage_stubs() {
     ensure_vendor
     step "stubs: gen_stub.php src/**/*.stub.php -> *_arginfo.h, ide-stub.php -> stubs/gtk4.php"
-    local -a stubs; mapfile -t stubs < <(ls src/gtk4.stub.php src/*/*.stub.php 2>/dev/null)
-    local before; before=$(md5sum src/gtk4_arginfo.h src/*/*_arginfo.h stubs/gtk4.php 2>/dev/null)
-    local f; for f in "${stubs[@]}"; do "$PHP" gen/gen_stub.php "$f" >/dev/null || fail "gen_stub.php $f"; done
+    local -a stubs=(src/gtk4.stub.php src/*/*.stub.php)   # a missing one stays a name gen_stub.php fails on
+    # what the run must write: gen_stub.php puts X.stub.php's arginfo into X_arginfo.h beside it
+    local -a outs=("${stubs[@]/%.stub.php/_arginfo.h}" stubs/gtk4.php)
+    # a file missing before the run is allowed here and shows as a change below (`|| true`: md5sum exits 1)
+    local before; before=$(md5sum "${outs[@]}" 2>/dev/null || true)
+    # -f rewrites every header: an unchanged one gets its time back below, or the next make rebuilds all
+    local times; times=$(mktemp -d); CLEANUP_DIRS+=("$times")
+    cp -p --parents -- "${outs[@]}" "$times" 2>/dev/null || true
+    local f; for f in "${stubs[@]}"; do "$PHP" gen/gen_stub.php -f "$f" >/dev/null || fail "gen_stub.php $f"; done
     "$PHP" gen/ide-stub.php >/dev/null || fail "ide-stub.php"
     # Comment blocks above every ZEND_METHOD are derived from the stub too; other
     # functions must carry a hand-written comment (checked, not generated).
     if [[ $FIX -eq 1 ]]; then "$PHP" gen/method-comments.php >/dev/null || true; fi
     "$PHP" gen/method-comments.php --check || fail "method comments (run: php gen/method-comments.php, then comment the listed functions)"
-    local after; after=$(md5sum src/gtk4_arginfo.h src/*/*_arginfo.h stubs/gtk4.php 2>/dev/null)
+    for f in "${outs[@]}"; do
+        if cmp -s "$times/$f" "$f"; then touch -r "$times/$f" "$f"; fi
+    done
+    # after it every output must be there: a generator that could not write one may still exit 0
+    local after; after=$(md5sum "${outs[@]}") || fail "generated stubs: an output is missing or unreadable (above)"
     if [[ "$before" != "$after" ]]; then
-        if [[ $FIX -eq 1 ]]; then echo "  regenerated (commit the result)"; else fail "generated stubs were out of date (now regenerated - commit them)"; fi
+        echo "  changed by this run:"
+        changed_files "$before" "$after"
+        if [[ $FIX -eq 1 ]]; then echo "  regenerated (commit the result)"; return; fi
+        fail "generated stubs were out of date (now regenerated - commit them)"
     fi
     echo "  up to date"
 }
@@ -217,16 +237,17 @@ stage_gen() {
         # Name them: on a runner the tree is thrown away with the job, so "review and commit
         # them" is only actionable when the message says which files and how they differ.
         echo "  changed by this run:"
-        # `|| true` after each `| head`: a long diff ends in SIGPIPE, which set -e + pipefail would
-        # turn into an exit before the fail below, without its message
-        diff <(echo "$before") <(echo "$after") | sed -n 's/^> [0-9a-f]* /    /p' | head -20 || true
-        local diff_count; diff_count=$(diff <(echo "$before") <(echo "$after") | grep -c '^>' || true)
+        local changed diff_count; changed=$(changed_files "$before" "$after")
+        head -20 <<<"$changed"
+        diff_count=$(grep -c . <<<"$changed" || true)
         [[ "$diff_count" -gt 20 ]] && echo "    ... and $((diff_count - 20)) more"
         if command -v git >/dev/null && git rev-parse --git-dir >/dev/null 2>&1; then
             git --no-pager diff --stat -- "${gen_files[@]}" | tail -5
+            # `|| true`: a long diff ends in SIGPIPE, which set -e + pipefail would turn into a silent exit
             git --no-pager diff -U2 -- "${gen_files[@]}" | head -40 || true
         fi
-        if [[ $FIX -eq 1 ]]; then echo "  regenerated (commit the result)"; else fail "generated files were out of date (now regenerated - review and commit them)"; fi
+        if [[ $FIX -eq 1 ]]; then echo "  regenerated (commit the result)"; return; fi
+        fail "generated files were out of date (now regenerated - review and commit them)"
     fi
     echo "  up to date (${#gen_files[@]} generated files)"
 }
@@ -237,7 +258,7 @@ stage_gen() {
 # it exists - phpize + configure only, no compile. (release.yml's verify job hit this.)
 # One older than config.m4 may lack what config.m4 now defines, so it is written again; the next
 # build then reconfigures too (this configure's arguments are not the build's). configure always
-# rewrites config.h (PHPGTK_BUILD_INFO carries the time), so a refreshed one is never older again.
+# rewrites config.h (PHPGTK_BUILD_DATE carries the time), so a refreshed one is never older again.
 ensure_config_h() {
     [[ -f config.h && config.h -nt config.m4 ]] && return 0
     step "configure (config.h for clang-tidy)"
