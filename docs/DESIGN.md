@@ -161,14 +161,16 @@ A decision leaves this file when it stops being true, not when it stops being ne
   much as a warning. The symbols and the GIR are there; the feature is not. Binding it against
   the WebKitGTK this project builds and tests on would ship a class whose every constructor
   throws. Revisit when a distribution enables it.
-- **What is deliberately not bound**, and why - the classes `docs/GTK3-MAP.md` still marks ❌
-  are not a backlog:
+- **What is deliberately not bound**, and why - none of it is a backlog:
   - *deprecated in GTK 4.10* - `GtkDialog`, `GtkInfoBar`, `GtkStatusbar`, `GtkEntryCompletion`,
-    `GtkAppChooser*`, and the `GtkColorButton`/`GtkFontButton` pair. The binding exposes the
-    modern API only and every replacement is bound (`GtkAlertDialog` and the other async dialogs,
-    `GtkRevealer` with a label, `GtkDropDown`, the colour and font dialogs with their
-    `GtkColorDialogButton`/`GtkFontDialogButton`). Port one only if a real program turns out to
-    need it.
+    `GtkAppChooser*`, `GtkStyleContext` and `GtkTreeIter`, which no current class replaces one to
+    one (`docs/GTK3-MAP.md` marks them 🚫 and says what to use instead: the async dialogs, a
+    `GtkRevealer` with a label, CSS classes, a position in a `GListModel`; the application choosers
+    have no current widget in their place). The binding exposes the modern API only. A deprecated
+    class with a bound successor is listed there under it as ✅, for example
+    `GtkColorButton`/`GtkFontButton` under `GtkColorDialogButton`/`GtkFontDialogButton` and
+    `GtkComboBox`/`GtkComboBoxText` under `GtkDropDown`. Binding one would mean lifting this rule and
+    its check in `tests/DeprecationTest.php`: only if a real program turns out to need it.
   - *out of scope by design* - `GtkPrinter`/`GtkPrintJob`/`GtkPrintUnixDialog` (a separate
     library, gtk4-unix-print, built on the deprecated `GtkDialog`), `GskGLShader` (deprecated in
     4.16), the Broadway/NGL/Vulkan renderer classes, and GIO's stream hierarchy beyond the memory
