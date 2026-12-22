@@ -100,7 +100,7 @@ struct PreflightEntry {
 // diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
 // file/line that was executing when it arrived.
 struct Diagnostic {
-  int type = E_WARNING;  // or E_ERROR
+  int type = E_WARNING;  // or E_NOTICE, E_ERROR; 0 once diagnostics_flush() took it
   std::string message;
   std::string filename;  // empty when no PHP frame was executing
   uint32_t lineno = 0;
@@ -143,8 +143,9 @@ std::unordered_map<gpointer, zend_object *> fundamental_handles;  // instance ->
 std::vector<phpgtk::Diagnostic> diagnostics;  // recorded, waiting for a VM safe point
 phpgtk::DiagnosticsMode diagnostics_mode;     // gtk4.diagnostics
 bool reporting_diagnostic;                    // diagnostics_flush() re-entrancy guard
-bool shutting_down;                           // RSHUTDOWN: no new holds, Zend is going away
-bool releasing_holds;                         // object_release_holds() runs: only it drains
+bool diagnostic_fatal_queued;  // an E_ERROR may wait in diagnostics; false: none does
+bool shutting_down;            // RSHUTDOWN: no new holds, Zend is going away
+bool releasing_holds;          // object_release_holds() runs: only it drains
 std::vector<const phpgtk::Object *>
     releasing;                            // object.cpp: release_hold() is freeing these handles
 std::vector<GtkWidget *> spared_widgets;  // object.cpp: detach()'s, waiting for their unref

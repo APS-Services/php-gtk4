@@ -104,8 +104,9 @@ void text_iter_back(GtkTextIter *iter, zval *handle, GtkTextBuffer *buffer, bool
 // promises GTK keeps running, and its report must not be what stops it.
 void diagnostic(const char *format, ...) G_GNUC_PRINTF(1, 2);
 
-// Report everything recorded so far. This is the interrupt handler; calling it anywhere
-// else is only safe where PHP itself may run.
+// Report what is recorded, in order; what cannot go now (an exception in flight, a handler that
+// threw) waits for the next safe point. This is the interrupt handler; calling it anywhere else is
+// only safe where PHP itself may run.
 void diagnostics_flush();
 
 }  // namespace phpgtk
