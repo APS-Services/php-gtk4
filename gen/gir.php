@@ -122,6 +122,7 @@ final class Generator
         }
     }
 
+    /** @param array<string, string> $skip 'Ns.Type.member' (member may be *) -> reason (gen/smoke-skip.txt) */
     public function setSmokeSkip(array $skip): void
     {
         $this->smokeSkip = $skip;
@@ -192,6 +193,11 @@ final class Generator
         }
     }
 
+    /**
+     * @param list<string> $allow 'Ns.Type' per line of gen/allowlist.txt
+     * @param list<string> $handwritten 'Ns.Type' per line of gen/handwritten.txt
+     * @param array<string, string> $skip 'Ns.Type.member' -> reason (gen/skip.txt)
+     */
     public function configure(array $allow, array $handwritten, array $skip): void
     {
         foreach ($handwritten as $q) {
@@ -664,7 +670,9 @@ final class Generator
         $guard = 0;
         while ($pending !== [] && $guard++ < 1000) {
             foreach ($pending as $k => [$decl, $reg]) {
-                preg_match('/zend_class_entry \*(ce_\w+) = \w+\(([^)]*)\)/', $decl, $m);
+                if (preg_match('/zend_class_entry \*(ce_\w+) = \w+\(([^)]*)\)/', $decl, $m) !== 1) {
+                    throw new \RuntimeException("MINIT ordering: not a class registration: $decl");
+                }
                 $deps = array_filter(array_map('trim', explode(',', $m[2])));
                 if (array_diff($deps, array_keys($defined)) === []) {
                     $ordered[] = $decl;
@@ -729,6 +737,11 @@ final class Generator
 
 // ---------------------------------------------------------------- main
 
+/**
+ * The lines of one of the gen/*.txt lists, without comments, surrounding blanks and empty lines.
+ *
+ * @return list<string>
+ */
 function readList(string $file): array
 {
     if (!is_file($file)) {
