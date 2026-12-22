@@ -168,6 +168,10 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   the announcement leaves a view off the model's count, also where it happened to work before (a
   `GtkFilterListModel`, a `GtkListBox`): announce a change once it is made, all of it at once, and none
   without.
+- `php-gtk4/stubs` gets a `vX.Y.Z-rc.<run>` tag for every dev build: the release workflow skipped the stubs
+  job for every dev build, and a build whose API had not changed since the previous one would have ended it
+  before the tag, so `composer require --dev php-gtk4/stubs:X.Y.Z-rc.<run>` found nothing. The stubs now
+  keep exactly the dev builds the releases page keeps.
 - Two Fibers adding PHP-written actions to an application at the same time could crash it later.
 - On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
   one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.
