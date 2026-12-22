@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+#
+# The publish-stubs job of release.yml, from the point where the job has put the package
+# files into a checkout of the stubs repository (docs/RELEASING.md "The stubs package"):
+# commit them, tag the commit, push main and the tag, then delete every dev-build tag
+# (vX.Y.Z-rc.<run>) that is not among the extension's tags. Run it in that checkout, with the
+# extension's v* tags one per line in EXTENSION_TAGS, <tag> among them:
+#
+#   EXTENSION_TAGS="$(...)" publish-stubs <tag> <commit subject> <commit body>
+#
+# Safe to retry a run that failed: an unchanged API tags the commit that already holds those
+# files, a tag that exists with the same files is kept, and main and the tag are pushed together
+# or not at all. tests/PublishStubsTest.php replays these cases. (Re-running an old build after
+# newer ones were published puts its older files back on main until the next build.)
+set -euo pipefail
+
+tag=$1 subject=$2 body=$3
+extension_tags=${EXTENSION_TAGS?EXTENSION_TAGS is not set}
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+
+# publish has just created <tag>, for a dev build and a release alike. A listing without it is
+# wrong (empty, a pattern that stopped matching) and taken at its word would delete every dev
+# build - or this job was re-run on its own after newer builds pruned that pre-release. Neither
+# may publish or prune anything.
+if ! grep -qxF -- "$tag" <<< "$extension_tags"; then
+    echo "::error::the extension has no tag $tag (EXTENSION_TAGS); nothing published or pruned"
+    exit 1
+fi
+
+# actions/checkout fetches one commit and no tags; the tag check and the prune need every tag.
+# --prune-tags also drops a local tag the remote lacks (a failed push in a reused checkout).
+git fetch -q --prune --prune-tags origin
+
+git add -A
+if git rev-parse -q --verify "refs/tags/$tag^{commit}" >/dev/null; then
+    if ! git diff --cached --quiet "$tag"; then
+        echo "::error::the stubs repository already has $tag with other files; a tag is never moved"
+        exit 1
+    fi
+    echo "::notice::the stubs repository already has $tag - nothing to publish"
+else
+    # An API that did not change between two builds leaves nothing to commit: tag the
+    # commit that already has these files rather than failing on an empty commit.
+    if ! git diff --cached --quiet HEAD; then
+        git -c user.name=github-actions -c user.email=github-actions@github.com \
+            commit -q -m "$subject" -m "$body"
+    fi
+    git tag "$tag"
+    git push -q --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
+    echo "pushed $tag" >> "$summary"
+fi
+
+# Release tags (no -rc.) are never touched. The extension's prune (release.yml, by release date)
+# decides which dev builds stay, the one just published among them (checked above); run numbers
+# are no order: a re-run keeps its number.
+# A plain assignment, so a failing git fails the script under set -e.
+listing=$(git tag --list 'v*-rc.*')
+declare -A kept=()
+while IFS= read -r t; do [[ -z $t ]] || kept[$t]=1; done <<< "$extension_tags"
+stale=()
+while IFS= read -r t; do
+    [[ -z $t || -n ${kept[$t]:-} ]] || stale+=("$t")
+done <<< "$listing"
+if ((${#stale[@]} == 0)); then
+    echo "no dev-build stubs to prune" >> "$summary"
+    exit 0
+fi
+git push -q origin --delete "${stale[@]}"
+printf "pruned \`%s\`\n" "${stale[@]}" >> "$summary"
