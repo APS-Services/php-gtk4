@@ -228,40 +228,51 @@ final class WorkflowsTest extends TestCase
     /**
      * The stub is the only description of the API a dev build has, and it changes between
      * builds - so a project on `pie install php-gtk4/php-gtk4:X.Y.Z-rc.<run>` needs
-     * `php-gtk4/stubs:X.Y.Z-rc.<run>` to exist. The tags are pruned like the pre-releases so the
-     * version list stays the release list.
+     * `php-gtk4/stubs:X.Y.Z-rc.<run>` to exist. publish needs jobs a dev build skips, and an `if`
+     * without a status function inherits that skip: the job never ran for a dev build until its
+     * `if` got `!cancelled()` and checked publish's result itself. What the job does in git is
+     * tests/PublishStubsTest.php's.
      */
     public function testTheStubsArePublishedForDevBuildsToo(): void
     {
         $yml = (string) file_get_contents(self::WORKFLOWS . '/release.yml');
         $job = substr($yml, (int) strpos($yml, "\n  publish-stubs:"));
+        preg_match('/^    if: \|\n((?:      .*\n)+)/m', $job, $m);
+        $if = $m[1] ?? '';
 
-        self::assertMatchesRegularExpression(
-            "/^    if: needs\\.plan\\.outputs\\.publish == 'true'$/m",
-            $job,
-            'publish-stubs is gated on a real release again; dev builds need their stub on Packagist',
+        // All four, and all four required: without !cancelled() a skipped build-windows skips the
+        // stubs again, and without the repository a fork pushes its own tags to the one stubs repository.
+        self::assertSame(
+            "      !cancelled()\n"
+            . "      && github.repository == 'apss-pohl/php-gtk4'\n"
+            . "      && needs.plan.outputs.publish == 'true'\n"
+            . "      && needs.publish.result == 'success'\n",
+            $if,
         );
-        self::assertStringNotContainsString(
-            "kind == 'release'",
-            $job,
-            'publish-stubs must not depend on the kind',
-        );
+        self::assertStringNotContainsString("kind == 'release'", $job, 'publish-stubs must not depend on the kind');
         self::assertStringContainsString(
-            'commit -q -m "php-gtk4 $relver"',
+            '../.github/scripts/publish-stubs "$TAG" "php-gtk4 $RELVER"',
             $job,
             'the stubs commit names the build, not X.Y.Z-dev',
         );
-        self::assertStringContainsString(
-            "git tag --list 'v*-rc.*' --sort=-creatordate",
+        // The stubs keep the dev builds publish's prune kept (by date, not run number): the
+        // extension's tags, bare names, read in its checkout before the script runs in the stubs
+        // one. A plain assignment under pipefail, so a failed listing fails the step.
+        self::assertMatchesRegularExpression(
+            '/^          set -euo pipefail\n(?:          #.*\n)*'
+            . preg_quote("          extension_tags=$(git ls-remote --tags --refs origin 'refs/tags/v*'", '/')
+            . preg_quote(" | sed 's|^.*refs/tags/||')\n          cd stubs-repo\n", '/')
+            . '(?:.*\n)*?          EXTENSION_TAGS=\$extension_tags \.\.\/\.github\/scripts\/publish-stubs /m',
             $job,
-            'dev-build stub tags are never pruned',
+            'publish-stubs prunes to the extension\'s remaining pre-releases',
         );
-        self::assertStringContainsString('git push origin --delete "$tag"', $job);
+        // A release whose stubs were not published must not look green.
         self::assertStringContainsString(
-            'KEEP_PRERELEASES + 1',
+            "        if: env.HAS_DEPLOY_KEY != 'true'\n        run: |\n"
+            . '          echo "::error::STUBS_DEPLOY_KEY is not set',
             $job,
-            'the stubs keep a different number of dev builds than the releases page',
         );
+        self::assertMatchesRegularExpression('/STUBS_DEPLOY_KEY is not set.*\n.*\n          exit 1\n/', $job);
     }
 
     /**
