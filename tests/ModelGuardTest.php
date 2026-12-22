@@ -195,6 +195,15 @@ final class ModelGuardTest extends GtkTestCase
         ]];
         $emitGone = 'ValueError: Gtk4\GObject::emit(): Argument #3 plus argument #2 (the position) must not pass the '
             . 'end of the model as last announced';
+        $early = 'ValueError: Gtk4\GObject::emit(): Argument #4 plus the count a view was told, less argument #3, must be '
+            . 'the model\'s count now (%d items): announce a change after it is made, all of it at once, and none without '
+            . '(views told different counts take none)';
+        yield 'a change to a model PHP implements announced before it is made' => ['php-model-announced-early', [
+            sprintf($early, 3),
+            'ACCEPTED',
+            sprintf($early, 4),
+            'ACCEPTED',
+        ]];
         yield 'more items gone from a model PHP implements than a list view has' => ['php-model-items-removed', [
             $emitGone,
             $emitGone,
@@ -202,7 +211,13 @@ final class ModelGuardTest extends GtkTestCase
             $emitGone,
             'ACCEPTED',
         ]];
-        yield 'more items gone than the first of two views has' => ['second-view-told-more', [$emitGone, 'ACCEPTED']];
+        yield 'more items gone than the first of two views has' => ['second-view-told-more', [
+            $emitGone,
+            sprintf($early, 0),
+            'ACCEPTED',
+        ]];
+        yield 'a change right for the second of two views only' => ['second-view-right-only', [sprintf($early, 3)]];
+        yield 'a change right for both of two views' => ['second-view-agrees', ['ACCEPTED']];
         yield 'more items gone than the view that stayed has' => ['second-view-gone', [$emitGone, 'ACCEPTED']];
         yield 'more items gone after a handler of PHP came and went' => ['php-handler-gone', [$emitGone, 'ACCEPTED']];
         yield 'more items gone while a fiber still counts' => ['count-in-a-fiber', [$emitGone, 'ACCEPTED']];
@@ -232,6 +247,28 @@ final class ModelGuardTest extends GtkTestCase
         yield 'an item gone that the first of two menu bars never had' => ['menu-in-two-bars', [$gone]];
         yield 'an item gone that the first of two popovers never had' => ['menu-in-two-popovers', [
             sprintf($fewer, 'remove'),
+        ]];
+        $answering = 'LogicException: append(): GTK is iterating this Php__AnsweringLate for the callback of '
+            . 'GMenuModel::vfunc_get_item_%s, which is still running - change it after the callback returns';
+        yield 'a menu changed while it answers for an item' => ['menu-changed-while-answering', [
+            sprintf($answering, 'attributes'),
+            'ACCEPTED',
+            sprintf($answering, 'links'),
+            'ACCEPTED',
+            sprintf($answering, 'link'),
+            'ACCEPTED',
+        ]];
+        yield 'a list changed while a menu answers for an item' => ['menu-answering-changes-a-list', ['ACCEPTED']];
+        yield 'a menu announcing a change while it answers for an item' => ['menu-announced-while-answering', [
+            'LogicException: emit(): GTK is iterating this Php__AnnouncingLate for the callback of '
+                . 'GMenuModel::vfunc_get_item_attributes, which is still running - change it after the callback returns',
+            $emitGone,
+        ]];
+        $inLinks = 'LogicException: %s(): GTK is iterating this Php__AnnouncingInLinks for the callback of '
+            . 'GMenuModel::vfunc_get_item_links, which is still running - change it after the callback returns';
+        yield 'a menu announcing a change while it answers for its links' => ['menu-announced-in-its-links', [
+            sprintf($inLinks, 'items_changed'),
+            sprintf($inLinks, 'emit'),
         ]];
         $menuPast = 'ValueError: Gtk4\GMenuModel::items_changed(): Argument #3 ($added) must not be negative, and '
             . '$position plus it must not pass the end of the menu (get_n_items())';

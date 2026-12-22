@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/model.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -46,6 +47,9 @@ ZEND_METHOD(Gtk4_GMenu, append) {
     zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
     RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
     zend_throw_exception_ex(
@@ -72,6 +76,9 @@ ZEND_METHOD(Gtk4_GMenu, append_item) {
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   GObject *item_o = unwrap(item, G_TYPE_MENU_ITEM);
   if (item_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(1, "must not link to this menu or a menu containing it or itself");
@@ -106,6 +113,9 @@ ZEND_METHOD(Gtk4_GMenu, append_section) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *section_o = unwrap(section, G_TYPE_MENU_MODEL);
   if (section_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(
@@ -142,6 +152,9 @@ ZEND_METHOD(Gtk4_GMenu, append_submenu) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *submenu_o = unwrap(submenu, G_TYPE_MENU_MODEL);
   if (submenu_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(
@@ -169,6 +182,9 @@ ZEND_METHOD(Gtk4_GMenu, append_submenu) {
 ZEND_METHOD(Gtk4_GMenu, freeze) {
   ZEND_PARSE_PARAMETERS_NONE();
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_menu_freeze(self);
 }
 
@@ -193,6 +209,9 @@ ZEND_METHOD(Gtk4_GMenu, insert) {
   if (detailed_action != nullptr && !phpgtk::check_utf8(detailed_action, 3)) RETURN_THROWS();
   if (detailed_action != nullptr && !(phpgtk::is_detailed_action(ZSTR_VAL(detailed_action)))) {
     zend_argument_value_error(3, "must be a detailed action: name, name::target or name(value)");
+    RETURN_THROWS();
+  }
+  if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
   const bool state_holds = stored_change_announced(self, position, 0);
@@ -224,6 +243,9 @@ ZEND_METHOD(Gtk4_GMenu, insert_item) {
   if (!phpgtk::check_range<gint>(position, 1)) RETURN_THROWS();
   GObject *item_o = unwrap(item, G_TYPE_MENU_ITEM);
   if (item_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(2, "must not link to this menu or a menu containing it or itself");
@@ -261,6 +283,9 @@ ZEND_METHOD(Gtk4_GMenu, insert_section) {
   if (label != nullptr && !phpgtk::check_utf8(label, 2)) RETURN_THROWS();
   GObject *section_o = unwrap(section, G_TYPE_MENU_MODEL);
   if (section_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(
@@ -300,6 +325,9 @@ ZEND_METHOD(Gtk4_GMenu, insert_submenu) {
   if (label != nullptr && !phpgtk::check_utf8(label, 2)) RETURN_THROWS();
   GObject *submenu_o = unwrap(submenu, G_TYPE_MENU_MODEL);
   if (submenu_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(
@@ -339,6 +367,9 @@ ZEND_METHOD(Gtk4_GMenu, prepend) {
     zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
     RETURN_THROWS();
   }
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   g_menu_prepend(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
                  detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }
@@ -356,6 +387,9 @@ ZEND_METHOD(Gtk4_GMenu, prepend_item) {
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   GObject *item_o = unwrap(item, G_TYPE_MENU_ITEM);
   if (item_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(1, "must not link to this menu or a menu containing it or itself");
@@ -381,6 +415,9 @@ ZEND_METHOD(Gtk4_GMenu, prepend_section) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *section_o = unwrap(section, G_TYPE_MENU_MODEL);
   if (section_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(
@@ -408,6 +445,9 @@ ZEND_METHOD(Gtk4_GMenu, prepend_submenu) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *submenu_o = unwrap(submenu, G_TYPE_MENU_MODEL);
   if (submenu_o == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(
@@ -430,6 +470,9 @@ ZEND_METHOD(Gtk4_GMenu, remove) {
   ZEND_PARSE_PARAMETERS_END();
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   if (!phpgtk::check_range<gint>(position, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 =
       position >= 0 &&
       position <
@@ -458,6 +501,9 @@ ZEND_METHOD(Gtk4_GMenu, remove) {
 ZEND_METHOD(Gtk4_GMenu, remove_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
     zend_throw_exception_ex(

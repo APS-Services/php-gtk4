@@ -620,7 +620,8 @@ const STATEFUL_HANDLES = [
 
 /**
  * The objects GTK iterates while a sort, filter, create or foreach callback runs - the object the
- * callback belongs to (a GtkListBox, a GtkCustomSorter) and the list models under it - as
+ * callback belongs to (a GtkListBox, a GtkCustomSorter) and the list models under it, and a menu
+ * while it answers for one of its items (ITERATING_VFUNCS) - as
  * `<Ns>.<Type>`. Every method the class, a subclass or an implementer declares that may change it
  * (all but the readers, ITERATION_READERS) first asks callback_allows_change()
  * (src/core/callback.cpp), a LogicException while such a callback runs: changing them from inside
@@ -638,14 +639,19 @@ const ITERATED_BY_CALLBACKS = [
     'Gtk.TreeListModel', 'Gtk.SingleSelection', 'Gtk.MultiSelection', 'Gtk.NoSelection',
     // expanding or collapsing a row adds or removes its tree's items
     'Gtk.TreeListRow',
+    // GTK's menu tracker counts a menu, asks for its items and only then listens: a change made while
+    // the menu answers for an item went unheard, and removing it later crashed (issue 170)
+    'Gio.MenuModel',
 ];
 
 /**
  * The vfuncs GTK calls on a PHP subclass in the middle of an iteration, as `<Ns>.<Type>.<vfunc>`:
- * the PHP filter's or sorter's own answer. Their thunks mark `$this` busy (a BusyRun) for the
- * call, as the trampolines of ITERATED_BY_CALLBACKS' callbacks do.
+ * the PHP filter's or sorter's own answer, a menu's answer for one of its items. Their thunks mark
+ * `$this` busy (a BusyRun) for the call, as the trampolines of ITERATED_BY_CALLBACKS' callbacks do;
+ * so does answered_table() (gen/overrides/Gio.MenuModel.cpp) for a menu's two table slots.
  */
-const ITERATING_VFUNCS = ['Gtk.Filter.match', 'Gtk.Sorter.compare'];
+const ITERATING_VFUNCS = ['Gtk.Filter.match', 'Gtk.Sorter.compare', 'Gio.MenuModel.get_item_link',
+    'Gio.MenuModel.get_item_attribute_value'];
 
 /** The vfuncs GTK counts a model's items with: their thunks note the answer (model_counted(), core/model). */
 const COUNTING_VFUNCS = ['Gio.ListModel.get_n_items', 'Gio.MenuModel.get_n_items'];
@@ -653,8 +659,11 @@ const COUNTING_VFUNCS = ['Gio.ListModel.get_n_items', 'Gio.MenuModel.get_n_items
 /** The vfuncs whose answer GTK follows to another menu: an endless one is refused (link_ends(), core/model). */
 const LINKING_VFUNCS = ['Gio.MenuModel.get_item_link'];
 
-/** The methods of ITERATED_BY_CALLBACKS that only read: getters, lookups, a filter's or sorter's own question. */
-const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc|to|load|reload|create)(_|$)/';
+/**
+ * The methods of ITERATED_BY_CALLBACKS that only read: getters, lookups, iterators, a filter's or
+ * sorter's own question.
+ */
+const ITERATION_READERS = '/^(get|is|has|find|match|compare|vfunc|to|load|reload|create|iterate)(_|$)/';
 
 /**
  * The static factory a generated smoke test builds its subject with instead of `new`, as
@@ -955,7 +964,7 @@ const ARG_PRECONDITIONS = [
     // items-changed has to describe the model as it is now: a GtkListView or a menu tracker trusts
     // the counts, and a range the model does not have was a SIGSEGV or an abort there. Only native
     // models have the method (a PHP class implementing GListModel emits the signal, which
-    // items_change_fits() in core/gsignal checks the same way), and a native model announces its
+    // items_change_fits() in core/gsignal checks the same way and more), and a native model announces its
     // own changes: a script can only re-announce an unchanged range.
     'g_list_model_items_changed' => [
         [1, 'position <= g_list_model_get_n_items(self)', 'must not be past the end of the model (get_n_items())'],
