@@ -43,7 +43,8 @@ void callback_mark_fresh(GObject *obj);
 // it returns to GTK: GTK is iterating for it all that time, and PHP runs not only in the callable
 // but also in the exception handler, in the deferred releases and in the trampoline's own cleanup
 // (a returned object's destructor). No-op for a callback without one. The thunk of a vfunc GTK
-// calls while it iterates (a PHP GtkFilter's match) holds one for `$this` the same way.
+// calls while it iterates (a PHP GtkFilter's match, a menu's answer for one of its items) holds
+// one for `$this` the same way; a busy menu refuses changes to itself only.
 class BusyRun {
  public:
   explicit BusyRun(const Callback *cb);

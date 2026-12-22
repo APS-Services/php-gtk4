@@ -133,6 +133,8 @@ GHashTable *answered_table(const ItemTable &which, GMenuModel *self, gint item_i
     GHashTable *stored = stored_item_table(which, self, item_index);
     return stored != nullptr ? stored : g_hash_table_new(g_str_hash, g_str_equal);
   }
+  const BusyRun busy_run(G_OBJECT(self),
+                         which.origin);  // GTK walks the menu, as for ITERATING_VFUNCS
   GHashTable *table = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, which.free_value);
   const SetAsideException set_aside = set_aside_exception();  // as the generated thunks do
   zval arg;

@@ -6,6 +6,7 @@
 #include "core/subtype.h"
 #include "core/error.h"
 #include "core/model.h"
+#include "core/callback.h"
 #include <array>
 
 using namespace phpgtk;
@@ -145,6 +146,8 @@ GHashTable *answered_table(const ItemTable &which, GMenuModel *self, gint item_i
     GHashTable *stored = stored_item_table(which, self, item_index);
     return stored != nullptr ? stored : g_hash_table_new(g_str_hash, g_str_equal);
   }
+  const BusyRun busy_run(G_OBJECT(self),
+                         which.origin);  // GTK walks the menu, as for ITERATING_VFUNCS
   GHashTable *table = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, which.free_value);
   const SetAsideException set_aside = set_aside_exception();  // as the generated thunks do
   zval arg;
@@ -373,6 +376,9 @@ ZEND_METHOD(Gtk4_GMenuModel, items_changed) {
   if (!phpgtk::check_range<gint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<gint>(removed, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<gint>(added, 3)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 =
       position >= 0 && position <= model_count(self) && EG(exception) == nullptr;
   if (!precondition_0) {
@@ -468,6 +474,9 @@ GVariant *vfunc_thunk_get_item_attribute_value(GMenuModel *self, gint item_index
                ? native->get_item_attribute_value(self, item_index, attribute, expected_type)
                : nullptr;
   }
+  const BusyRun busy_run(
+      G_OBJECT(self),
+      "GMenuModel::vfunc_get_item_attribute_value");  // GTK iterates (core/callback.h)
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
@@ -519,6 +528,8 @@ GMenuModel *vfunc_thunk_get_item_link(GMenuModel *self, gint item_index, const g
     return native->get_item_link != nullptr ? native->get_item_link(self, item_index, link)
                                             : nullptr;
   }
+  const BusyRun busy_run(G_OBJECT(self),
+                         "GMenuModel::vfunc_get_item_link");  // GTK iterates (core/callback.h)
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();

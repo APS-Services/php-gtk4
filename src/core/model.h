@@ -50,6 +50,10 @@ void model_counted(gpointer model, gint64 n_items);
 // Whether every view of `model`, as far as it was told, has `removed` items at `position`. True for
 // a model GTK has not counted or lets go of; handlers PHP connected were told nothing.
 bool model_announced(gpointer model, gint64 position, gint64 removed);
+// Whether the count every view of the list model `model` was told, less `removed` and plus `added`,
+// is `n_items`, the model's count now: a list view counts again after an items-changed. True for a
+// model GTK has not counted or that no view has.
+bool list_change_made(gpointer model, gint64 removed, gint64 added, gint64 n_items);
 // The count the views of `model` go by: what it answers once PHP can't (the request is over).
 gint64 model_last_count(gpointer model);
 // The same for a change GMenu makes to the items it stores and announces itself: `position` as
