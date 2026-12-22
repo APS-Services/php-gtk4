@@ -33,6 +33,7 @@ use Gtk4\GtkPopoverMenu;
 use Gtk4\GtkPopoverMenuBar;
 use Gtk4\GtkSignalListItemFactory;
 use Gtk4\GtkStringList;
+use Gtk4\GtkStringObject;
 use Gtk4\GtkText;
 use Gtk4\GtkTextBuffer;
 use Gtk4\GtkTextIter;
@@ -53,6 +54,82 @@ require_once __DIR__ . '/../Subclass/ClaimingMenu.php';
 require_once __DIR__ . '/../Subclass/CountedMenu.php';
 require_once __DIR__ . '/../Subclass/EndlessMenu.php';
 require_once __DIR__ . '/../Subclass/LinkingMenu.php';
+
+/**
+ * Runs `$answering` once, inside the answer of the slot `$slot` names to GTK's menu tracker: it asks for an
+ * item's attributes before its links, the popover's own walk for links only (MENU_WITHOUT_CYCLE), and earlier.
+ */
+final class AnsweringLate extends GMenu
+{
+    public string $slot = '';
+    public ?Closure $answering = null;
+    private bool $tracked = false;
+
+    public function vfunc_get_item_attributes(int $item_index): array
+    {
+        $this->tracked = true;
+        $this->answer('attributes');
+        return parent::vfunc_get_item_attributes($item_index);
+    }
+
+    public function vfunc_get_item_links(int $item_index): array
+    {
+        $this->answer('links');
+        return parent::vfunc_get_item_links($item_index);
+    }
+
+    public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+    {
+        $this->answer('link');
+        return parent::vfunc_get_item_link($item_index, $link);
+    }
+
+    private function answer(string $slot): void
+    {
+        if ($this->tracked && $slot === $this->slot && $this->answering !== null) {
+            $this->slot = '';
+            ($this->answering)();
+        }
+    }
+}
+
+/** Counts `$shown` items and announces one more the first time it answers for an item. */
+final class AnnouncingLate extends GMenu
+{
+    public int $shown = 2;
+    public ?Closure $try = null;
+
+    public function vfunc_get_n_items(): int
+    {
+        return $this->shown;
+    }
+
+    public function vfunc_get_item_attributes(int $item_index): array
+    {
+        if ($this->try !== null && $this->shown === 2) {
+            $this->shown = 3;
+            ($this->try)(fn() => $this->emit('items-changed', 2, 0, 1));
+        }
+        return parent::vfunc_get_item_attributes($item_index);
+    }
+}
+
+/** Announces its one item while it first answers for its links; the walk of an announcement asked this again. */
+final class AnnouncingInLinks extends GMenu
+{
+    public ?Closure $try = null;
+
+    public function vfunc_get_item_links(int $item_index): array
+    {
+        $try = $this->try;
+        if ($try !== null) {
+            $try(fn() => $this->items_changed(0, 1, 1));
+            $try(fn() => $this->emit('items-changed', 0, 1, 1));
+            $this->try = null;
+        }
+        return parent::vfunc_get_item_links($item_index);
+    }
+}
 
 if (!Gtk::init()) {
     exit(77);
@@ -503,6 +580,20 @@ $cases = [
         $try(static fn() => $model->emit('items-changed', 0, 0, 5));
         $pump();
     },
+    // A list view counts the model again after each items-changed, and aborted when the model's count was not what the
+    // announcement left the view with: one made before the change, or two changes announced one by one.
+    'php-model-announced-early' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(3);
+        $listView($model);
+        $try(static fn() => $model->emit('items-changed', 2, 1, 0));  // still three
+        $model->fill(2);
+        $try(static fn() => $model->emit('items-changed', 2, 1, 0));
+        $model->fill(4);
+        $try(static fn() => $model->emit('items-changed', 2, 0, 1));  // one of the two
+        $try(static fn() => $model->emit('items-changed', 2, 0, 2));
+        $pump();
+    },
     'php-model-items-removed' => static function () use ($listView, $try, $pump): void {
         $model = new ArrayModel();
         $model->fill(2);
@@ -516,8 +607,9 @@ $cases = [
         $try(static fn() => $model->emit('items-changed', 0, 1, 0));
         $pump();
     },
-    // Two views were told two counts: neither may lose more than its own. (Each case ends with the
-    // truth, or GTK aborts on the difference when the view goes.)
+    // Two views were told two counts: neither may lose more than its own, and no change is right
+    // for both until one lets go. (Each case ends with the truth, or GTK aborts on the difference
+    // when the view goes.)
     'second-view-told-more' => static function () use ($listView, $try, $pump): void {
         $model = new ArrayModel();
         $model->fill(2);
@@ -528,6 +620,32 @@ $cases = [
         $model->fill(0);
         $try(static fn() => $model->emit('items-changed', 0, 10, 0));
         $try(static fn() => $model->emit('items-changed', 0, 2, 0));
+        $second->set_model(null);
+        $try(static fn() => $model->emit('items-changed', 0, 2, 0));
+        $pump();
+    },
+    // Right for the second view only: the list view would lose the row the model still has.
+    'second-view-right-only' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(3);
+        $listView($model);
+        $model->fill(4);  // without a word
+        $second = new GtkNoSelection($model);
+        $second->get_n_items();
+        $model->fill(3);
+        $try(static fn() => $model->emit('items-changed', 2, 1, 0));
+        $second->set_model(null);
+        $pump();
+    },
+    // Views told one count take a change that is right for that count.
+    'second-view-agrees' => static function () use ($listView, $try, $pump): void {
+        $model = new ArrayModel();
+        $model->fill(3);
+        $listView($model);
+        $second = new GtkNoSelection($model);
+        $second->get_n_items();
+        $model->fill(2);
+        $try(static fn() => $model->emit('items-changed', 2, 1, 0));
         $pump();
     },
     'second-view-gone' => static function () use ($listView, $try, $pump): void {
@@ -714,6 +832,51 @@ $cases = [
         $try(static fn() => $m->items_changed(1, 0, 2));  // now GTK has them all
         $try(static fn() => $m->append('d', 'app.d'));
         $try(static fn() => $m->remove(3));
+        $pump();
+    },
+    // GTK's menu tracker counts a menu, asks for its items and only then listens: an item the menu
+    // added while it answered went unheard, and removing it later crashed.
+    'menu-changed-while-answering' => static function () use ($showMenu, $try, $pump): void {
+        foreach (['attributes', 'links', 'link'] as $slot) {
+            $m = new AnsweringLate();
+            $m->append('a', 'app.a');
+            $m->append('b', 'app.b');
+            $m->slot = $slot;
+            $m->answering = static fn() => $try(static fn() => $m->append('late', 'app.late'));
+            $showMenu($m);
+            $try(static fn() => $m->remove($m->get_n_items() - 1));
+        }
+        $pump();
+    },
+    // The same with emit(): the tracker was told of an item it never had, and taking it away crashed.
+    'menu-announced-while-answering' => static function () use ($showMenu, $try, $pump): void {
+        $m = new AnnouncingLate();
+        foreach (['a', 'b', 'c'] as $label) {
+            $m->append($label, "app.$label");
+        }
+        $m->try = $try;
+        $showMenu($m);
+        $m->shown = 2;
+        $try(static fn() => $m->emit('items-changed', 2, 1, 0));
+        $pump();
+    },
+    // The busy check comes before the walk over the menu, which asks the same override again.
+    'menu-announced-in-its-links' => static function () use ($showMenu, $try, $pump): void {
+        $m = new AnnouncingInLinks();
+        $m->append('a', 'app.a');
+        $m->try = $try;
+        $showMenu($m);
+        $pump();
+    },
+    // A menu that answers blocks only itself: GTK's menu tracker iterates no list model.
+    'menu-answering-changes-a-list' => static function () use ($listView, $showMenu, $try, $pump): void {
+        $store = new GListStore(GtkStringObject::class);
+        $listView($store);
+        $m = new AnsweringLate();
+        $m->append('a', 'app.a');
+        $m->slot = 'attributes';
+        $m->answering = static fn() => $try(static fn() => $store->append(new GtkStringObject('x')));
+        $showMenu($m);
         $pump();
     },
     'menu-items-changed' => static function () use ($menu, $showMenu, $try, $pump): void {

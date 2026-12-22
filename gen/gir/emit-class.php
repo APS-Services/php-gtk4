@@ -812,6 +812,13 @@ trait EmitsClasses
         }
         // the same releases inside a top-level `if` block of the method
         $releasedInBlock = array_map(fn(string $l): string => "    $l", $released);
+        // first, as emit() does: a check may ask the object, a menu walk its overrides, which call this again
+        if ($f->kind === 'method' && $this->changesIterated($n, $phpName)) {
+            $lines[] = '  if (!callback_allows_change(G_OBJECT(self))) {';
+            array_push($lines, ...$releasedInBlock);
+            $lines[] = '    RETURN_THROWS();';
+            $lines[] = '  }';
+        }
         foreach ($preconditions as $i => [$argNum, $predicate, $wording]) {
             // a named bool rather than `if (!(a || b))`: clang-tidy would rewrite the latter
             $lines[] = "  const bool precondition_$i = $predicate;";
@@ -834,12 +841,6 @@ trait EmitsClasses
         $selfHook = STATEFUL_HANDLES[$n->qname()]['self'] ?? null;
         if ($f->kind === 'method' && $selfHook !== null) {
             $lines[] = "  if (!$selfHook(self, \"$phpName\")) {";
-            array_push($lines, ...$releasedInBlock);
-            $lines[] = '    RETURN_THROWS();';
-            $lines[] = '  }';
-        }
-        if ($f->kind === 'method' && $this->changesIterated($n, $phpName)) {
-            $lines[] = '  if (!callback_allows_change(G_OBJECT(self))) {';
             array_push($lines, ...$releasedInBlock);
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';

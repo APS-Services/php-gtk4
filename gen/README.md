@@ -106,7 +106,8 @@
 - `SYNTHETIC_GTYPES` / `TYPE_MACROS` — a record GIR gives no GType (`GskRoundedRect`): the class is written by
   hand on `core/boxed` with a boxed GType of its own, and these tables let generated signatures use it.
 - `ITERATED_BY_CALLBACKS` — the objects GTK iterates while a sort, filter, create or foreach callback
-  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them): every method the class, a
+  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them), and a `GMenuModel` while it
+  answers for one of its items: every method the class, a
   subclass or an implementer of a listed interface declares that is not a reader
   (`ITERATION_READERS`) asks `callback_allows_change()` (`src/core/callback.cpp`) first, a
   `LogicException` while such a callback runs, and a callback one of their methods takes marks `$this`
@@ -114,10 +115,13 @@
   GTK). An override of such a method asks itself; the generator fails when it does not, or when the
   `BusyRun` is missing. Property writes ask in `core/action`.
 - `ITERATING_VFUNCS` — the vfuncs GTK calls on a PHP subclass in the middle of an iteration (a PHP
-  `GtkFilter`'s `vfunc_match()`): their thunks hold a `BusyRun` for `$this`, as the trampolines do.
+  `GtkFilter`'s `vfunc_match()`, a `GMenu` subclass's `vfunc_get_item_link()`): their thunks hold a
+  `BusyRun` for `$this`, as the trampolines do; `answered_table()` holds one for a menu's two table slots,
+  and a busy menu refuses changes to itself only.
 - `COUNTING_VFUNCS` — the slots GTK counts a model's items with: their thunks note the answer
   (`model_counted()`, `src/core/model.h`), so an `items-changed` that takes away more items than GTK
-  was told of is refused. A binding call that asks for the count itself uses `model_count()`.
+  was told of is refused, and on a list model one that leaves any view off the model's count now
+  (`list_change_made()`). A binding call that asks for the count itself uses `model_count()`.
 - `LINKING_VFUNCS` — the slot whose PHP answer GTK follows to another menu: its thunk drops one that
   leads back (`link_ends()`, `src/core/model.h`) and reports a `ValueError`.
 - `MENU_WITHOUT_CYCLE` — emitted for every `GMenuModel` parameter outside `GMenu` and its items: a

@@ -136,8 +136,10 @@ BusyRun::BusyRun(const Callback *cb)
 BusyRun::BusyRun(GObject *busy, const char *origin) {
   if (busy == nullptr || !on_request_thread()) return;
   before = EG(exception);
-  // a box iterates only its own rows, unless it is bound to a model
-  const bool models = !GTK_IS_WIDGET(busy) || g_object_get_data(busy, BOUND_MODEL_KEY) != nullptr;
+  // a box iterates only its own rows, unless it is bound to a model; a menu's tracker only the menu
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_MENU_MODEL() macro expansion
+  const bool models = G_IS_MENU_MODEL(busy) == FALSE &&
+                      (!GTK_IS_WIDGET(busy) || g_object_get_data(busy, BOUND_MODEL_KEY) != nullptr);
   id = ++GTK4_G(busy_runs);
   GTK4_G(busy_objects).push_back({busy, origin, models, id});
 }

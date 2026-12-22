@@ -160,6 +160,14 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - Reporting thousands of GTK messages that had waited for the same point took time growing with the square of
   their number (20 ms for 4,000 instead of under 1 ms), such as GTK warnings that pile up while `run()` has no
   PHP callback to run (a warning on every frame).
+- A PHP subclass of `GMenu` that changed itself while it answered for an item (one of its `vfunc_get_item_*()`
+  methods), for example to fill itself the first time it is asked, crashed a `GtkPopoverMenu` later. Such a
+  change now throws a `LogicException`: fill the menu before it is shown.
+- A PHP `GListModel` that emitted `items-changed` before it changed, or announced a change in parts (two items
+  added, announced one by one), ended the process in a `GtkListView`. `emit()` now throws a `ValueError` when
+  the announcement leaves a view off the model's count, also where it happened to work before (a
+  `GtkFilterListModel`, a `GtkListBox`): announce a change once it is made, all of it at once, and none
+  without.
 - Two Fibers adding PHP-written actions to an application at the same time could crash it later.
 - On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
   one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.

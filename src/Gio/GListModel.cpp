@@ -67,6 +67,9 @@ ZEND_METHOD(Gtk4_GListModel, items_changed) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(removed, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(added, 3)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = position <= g_list_model_get_n_items(self);
   if (!precondition_0) {
     zend_argument_value_error(1, "must not be past the end of the model (get_n_items())");
@@ -83,9 +86,6 @@ ZEND_METHOD(Gtk4_GListModel, items_changed) {
     zend_argument_value_error(2,
                               "must equal $added: this model announces its own changes, only an "
                               "unchanged range can be re-announced");
-    RETURN_THROWS();
-  }
-  if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
   g_list_model_items_changed(self, static_cast<guint>(position), static_cast<guint>(removed),

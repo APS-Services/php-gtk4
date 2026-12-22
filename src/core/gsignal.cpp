@@ -282,8 +282,9 @@ bool text_lengths_fit(const GValue *params, uint32_t argc) {
 // model holds at least `position + added` items now; one GTK implements announces its own
 // changes, so only an unchanged range (removed == added) can be re-announced - a model or menu
 // whose count PHP answers may have changed, but had no more items than GTK was told of
-// (model_announced(), core/model). False with a ValueError (or the exception PHP's
-// get_n_items() threw) pending, numbered as emit()'s argument.
+// (model_announced(), core/model); and a list model's change must take every view's count to the
+// model's count now, a list view aborted otherwise (list_change_made()). False with a ValueError
+// (or the exception PHP's get_n_items() threw) pending, numbered as emit()'s argument.
 bool items_change_fits(GObject *obj, const GSignalQuery &query, const GValue *params) {
   const bool list = query.itype == G_TYPE_LIST_MODEL;  // guint counts; a GMenuModel's are gint
   auto count = [&](guint i) -> gint64 {
@@ -318,6 +319,15 @@ bool items_change_fits(GObject *obj, const GSignalQuery &query, const GValue *pa
     zend_argument_value_error(3,
                               "plus argument #2 (the position) must not pass the end of the model "
                               "as last announced");
+    return false;
+  }
+  if (list && !list_change_made(obj, removed, added, n_items)) {
+    zend_argument_value_error(4,
+                              "plus the count a view was told, less argument #3, must be the "
+                              "model's count now (%" G_GINT64_FORMAT
+                              " items): announce a change after it is made, all of it at once, and "
+                              "none without (views told different counts take none)",
+                              n_items);
     return false;
   }
   if (!list && menu_is_endless(G_MENU_MODEL(obj))) {
@@ -358,14 +368,14 @@ bool arguments_fit_handler(GObject *obj, const GSignalQuery &query, const GValue
 
 // Throws (naming `caller`) and answers false when emit_guards (gen_emit_guards.h) refuses the
 // signal `query` here: one GTK or WebKit runs itself, or a widget not in the state its handler
-// needs; or when it is a change to what a running sort, filter or create callback iterates
-// (callback_allows_change()).
+// needs; or when it is a change to what a running sort, filter or create callback iterates, or to
+// a menu while it answers for an item (callback_allows_change()).
 bool emit_allowed(GObject *obj, const GSignalQuery &query, const char *caller) {
-  // emitting a list model's, filter's or sorter's change by hand is a change like any other
-  const bool change =
-      (query.itype == G_TYPE_LIST_MODEL && g_strcmp0(query.signal_name, "items-changed") == 0) ||
-      ((query.itype == GTK_TYPE_FILTER || query.itype == GTK_TYPE_SORTER) &&
-       g_strcmp0(query.signal_name, "changed") == 0);
+  // emitting a list model's, menu's, filter's or sorter's change by hand is a change like any other
+  const bool change = ((query.itype == G_TYPE_LIST_MODEL || query.itype == G_TYPE_MENU_MODEL) &&
+                       g_strcmp0(query.signal_name, "items-changed") == 0) ||
+                      ((query.itype == GTK_TYPE_FILTER || query.itype == GTK_TYPE_SORTER) &&
+                       g_strcmp0(query.signal_name, "changed") == 0);
   if (change && !callback_allows_change(obj, caller)) return false;
   const auto *refusal = std::ranges::find_if(emit_guards, [&](const EmitGuard &guard) {
     return guard.arg == 0 && guards(guard, query) &&

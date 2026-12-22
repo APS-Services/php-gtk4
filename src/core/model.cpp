@@ -271,6 +271,18 @@ bool model_announced(gpointer model, gint64 position, gint64 removed) {
                              [&](const View &view) { return position + removed <= view.count; });
 }
 
+// A list view aborted when its count after the change was not the model's (issue 166): announced
+// before the change was made, or two changes announced one by one. Every view hears it, and any of
+// them may be a list view: views told different counts (a change made without a word) fit no
+// announcement - refused until the views left were told one count.
+bool list_change_made(gpointer model, gint64 removed, gint64 added, gint64 n_items) {
+  Announced *told = announced(model);
+  if (told == nullptr) return true;
+  update_views(model, told, -1);
+  return std::ranges::all_of(
+      told->views, [&](const View &view) { return view.count - removed + added == n_items; });
+}
+
 // GMenu counts what it stores, whatever an override of get_n_items() says.
 bool stored_change_announced(GMenu *menu, gint64 position, gint64 removed) {
   const auto *native = static_cast<const GMenuModelClass *>(subtype_native_class(G_OBJECT(menu)));
