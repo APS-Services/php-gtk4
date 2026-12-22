@@ -56,6 +56,10 @@ ZEND_METHOD(Gtk4_GtkBox, append) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_box_append(self, GTK_WIDGET(child_o));
 }
 
@@ -124,6 +128,10 @@ ZEND_METHOD(Gtk4_GtkBox, insert_child_after) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *sibling_o = nullptr;
   if (sibling != nullptr) {
     sibling_o = unwrap(sibling, GTK_TYPE_WIDGET);
@@ -140,6 +148,10 @@ ZEND_METHOD(Gtk4_GtkBox, insert_child_after) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($sibling) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (sibling_o != nullptr && GTK_IS_ROOT(sibling_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   gtk_box_insert_child_after(self, GTK_WIDGET(child_o),
@@ -165,6 +177,10 @@ ZEND_METHOD(Gtk4_GtkBox, prepend) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_box_prepend(self, GTK_WIDGET(child_o));
 }
 
@@ -185,6 +201,10 @@ ZEND_METHOD(Gtk4_GtkBox, remove) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_box_remove(self, GTK_WIDGET(child_o));
@@ -217,6 +237,10 @@ ZEND_METHOD(Gtk4_GtkBox, reorder_child_after) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *sibling_o = nullptr;
   if (sibling != nullptr) {
     sibling_o = unwrap(sibling, GTK_TYPE_WIDGET);
@@ -233,6 +257,10 @@ ZEND_METHOD(Gtk4_GtkBox, reorder_child_after) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($sibling) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (sibling_o != nullptr && GTK_IS_ROOT(sibling_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   gtk_box_reorder_child_after(self, GTK_WIDGET(child_o),

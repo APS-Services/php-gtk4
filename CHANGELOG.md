@@ -194,6 +194,21 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - `./ci.sh --only=stubs` passed an `*_arginfo.h` edited by hand as long as its embedded stub hash still
   matched: the stage now regenerates every header instead of trusting the hash, names the files it changed,
   and fails when the run cannot write an output (`gen/gen_stub.php` and `gen/ide-stub.php` now exit 1 then).
+- `GtkTextView::emit('extend-selection', ...)` with `null` for one of its three iterators ended the process
+  on a subclass that overrides `vfunc_extend_selection()`; it is a `ValueError` now.
+- A Fiber that ran a main loop, suspended in one of its callbacks and was resumed from a callback of another
+  loop left GLib pointing at a freed source: the next widget built could hang or crash. `Fiber::suspend()` in
+  a callback of a loop the fiber runs itself (`GMainLoop::run()`, `GLib::main_context_iteration()`, GTK's
+  own) now throws a `FiberError`, also where the fiber would have been resumed outside any loop; such a
+  callback can still start and resume other fibers, and a fiber suspends as before outside its own loop's
+  callbacks.
+- A window put inside another widget (`$box->append($window)`, `$frame->child = $window`,
+  `$window->set_parent($box)`) ended the process once it was shown, before or after: GTK aborted in
+  `gtk_css_node_validate()`. Every method and property that places a widget, `GtkTooltip::set_custom()`,
+  a `bind_model()` create function of a `GtkListBox` or `GtkFlowBox` and a GtkBuilder document (the `bytes`
+  of a `GtkBuilderListItemFactory` in it too, with a window as the `child` of its row, cell or header) now
+  refuse a window (any `GtkRoot`) with a `ValueError` (a `LogicException` for `set_parent()` and
+  `insert_after()`/`insert_before()` on the window itself); a window that was never shown did nothing there.
 - Two Fibers adding PHP-written actions to an application at the same time could crash it later.
 - On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
   one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.
@@ -242,7 +257,8 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   menu each time, no longer ends the process when GTK takes it: `GtkPopoverMenu`, `GtkMenuButton`,
   `set_menubar()`, `set_extra_menu()`, the menu properties and `GtkBuilder` throw a `ValueError`. An
   override that starts to answer that way while the menu is shown is reported, and GTK sees no link there.
-  Menus nested more than 1000 deep are refused as well.
+  Menus nested more than 1000 deep are refused as well, and so is a loop through the links GMenu stores
+  when the subclass's `vfunc_get_n_items()` hides them (`append_submenu()` and the like).
 - A `GMenu` subclass whose `vfunc_get_item_link()` answers a section it does not store no longer crashes a
   `GtkPopoverMenu`, and a submenu it answers is shown.
 - `GMenuItem::new_from_model()` refuses a position the menu has no item at (`ValueError`); it crashed.

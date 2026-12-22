@@ -32,7 +32,12 @@ GtkWidget *flow_box_create_widget_func(gpointer item, gpointer data) {
   GtkWidget *widget = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) == IS_OBJECT) {
     GObject *obj = unwrap(&retval, GTK_TYPE_WIDGET);
-    if (obj != nullptr) widget = GTK_WIDGET(g_object_ref(obj));  // transfer full
+    // GTK puts it into a row: a window there aborted GTK once shown (gtk_css_node_validate())
+    if (obj != nullptr && GTK_IS_ROOT(obj)) {
+      zend_value_error("%s(): the create function must not return a window", origin);
+    } else if (obj != nullptr) {
+      widget = GTK_WIDGET(g_object_ref(obj));  // transfer full
+    }
   }
   if (widget == nullptr) {
     if (EG(exception) == nullptr && ok) {
@@ -90,6 +95,10 @@ ZEND_METHOD(Gtk4_GtkFlowBox, append) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!callback_allows_change(G_OBJECT(self))) {
@@ -244,6 +253,10 @@ ZEND_METHOD(Gtk4_GtkFlowBox, insert) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(position, 2)) RETURN_THROWS();
   if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
@@ -298,6 +311,10 @@ ZEND_METHOD(Gtk4_GtkFlowBox, prepend) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
@@ -321,6 +338,10 @@ ZEND_METHOD(Gtk4_GtkFlowBox, remove) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!callback_allows_change(G_OBJECT(self))) {
@@ -374,6 +395,10 @@ ZEND_METHOD(Gtk4_GtkFlowBox, select_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!callback_allows_change(G_OBJECT(self))) {
@@ -696,6 +721,10 @@ ZEND_METHOD(Gtk4_GtkFlowBox, unselect_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!callback_allows_change(G_OBJECT(self))) {

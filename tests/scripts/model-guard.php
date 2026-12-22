@@ -316,6 +316,26 @@ $cases = [
         unset($other, $mark);  // the other buffer's tree is freed with it: here it aborted
         gc_collect_cycles();
     },
+    // a subclass's vfunc_extend_selection() starts both ends from the location: a null one of the
+    // three was written through or read from (SIGSEGV)
+    'text-extend-selection-null' => static function () use ($try): void {
+        $view = new class extends GtkTextView {
+            public function vfunc_extend_selection(
+                int $granularity,
+                GtkTextIter $location,
+                GtkTextIter $start,
+                GtkTextIter $end,
+            ): bool {
+                return true;
+            }
+        };
+        $view->get_buffer()->set_text('hello', -1);
+        $at = $view->get_buffer()->get_start_iter();
+        $try(static fn() => $view->emit('extend-selection', 0, null, $at, $at));
+        $try(static fn() => $view->emit('extend-selection', 0, $at, null, $at));
+        $try(static fn() => $view->emit('extend-selection', 0, $at, $at, null));
+        $try(static fn() => $view->emit('extend-selection', 0, $at, $at, $at));
+    },
     'menu-self' => static function () use ($menu, $showMenu, $try): void {
         $m = $menu();
         $try(static fn() => $m->append_submenu('x', $m));
@@ -446,6 +466,27 @@ $cases = [
         $m = $menu();
         $hides->append_submenu('x', $m);
         $try(static fn() => $m->append_submenu('y', $hides));
+        $showMenu($m);
+    },
+    // ... and one that claims no items at all: the walk counted with PHP's answer and saw no link
+    'menu-hiding-its-items' => static function () use ($menu, $showMenu, $try): void {
+        $hides = new class extends GMenu {
+            public function vfunc_get_n_items(): int
+            {
+                return 0;
+            }
+        };
+        $m = $menu();
+        $hides->append_submenu('back', $m);
+        $try(static fn() => $m->append_submenu('child', $hides));
+        $try(static fn() => $m->append_section(null, $hides));
+        $try(static fn() => $m->append_item(GMenuItem::new_submenu('item', $hides)));
+        $mid = new GMenu();
+        $mid->append_submenu('hides', $hides);
+        $try(static fn() => $m->append_submenu('mid', $mid));  // the loop one level down
+        $unrelated = new $hides();
+        $unrelated->append_submenu('elsewhere', $menu());
+        $try(static fn() => $m->append_submenu('ok', $unrelated));
         $showMenu($m);
     },
     'menu-answering-itself' => static function () use ($menu, $showMenu, $try): void {

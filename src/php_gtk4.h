@@ -405,9 +405,9 @@ inline bool would_contain_itself(GtkWidget *parent, GtkWidget *child) {
           accessible_reaches(GTK_ACCESSIBLE(parent), GTK_ACCESSIBLE(child)));
 }
 
-// Whether `widget` is a window (any GtkRoot) or has one somewhere below it.
-// shortcut: a window put into a row's child after set_child() is not seen, and GTK then aborts;
-// catch it in would_contain_itself() once a row's child knows its row.
+// Whether `widget` is a window (any GtkRoot) or has one somewhere below it. Every placing method
+// and property, a GtkBuilder document and a bind_model() create function refuse a window as well:
+// below them this only catches what places one past the binding.
 inline bool holds_window(GtkWidget *widget) {
   if (GTK_IS_ROOT(widget)) return true;
   for (GtkWidget *at = gtk_widget_get_first_child(widget); at != nullptr;

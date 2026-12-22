@@ -425,6 +425,8 @@ const VFUNC_FILLED_IN = ['Gtk.TextView.extend_selection' => ['start' => 'locatio
  * without a cycle check - `$box->append($box)` hung, `$window->set_child($window)` ended the
  * process - and the rest want a child of `$this`, which neither is. So a parameter that only names
  * a widget somewhere else is listed here, or the generated check refuses a legitimate call.
+ * Every parameter checked so is also refused when it is a window (any GtkRoot), which GTK aborted
+ * on once shown (TypeMap::cycleCheck()); one listed here is spared that too.
  * The property side is narrower: phpgtk::property_places_widget() (src/php_gtk4.h) refuses only
  * the properties that place the widget.
  */
@@ -911,6 +913,10 @@ const ARG_PRECONDITIONS = [
     // ended the process. The factory's `setup` runs before the row has a parent, so no walk up from
     // it finds the list (would_contain_itself()); but no window belongs in a row, so all are refused.
     // The `child` property write is refused the same way (core/action, property_write_allowed()).
+    // GTK puts the custom widget into the tooltip's own window: a window there aborted GTK
+    // (gtk_css_node_validate()). A GtkTooltip is no widget, so cycleCheck() does not see it.
+    'gtk_tooltip_set_custom' => [[1, 'custom_widget_o == nullptr || !GTK_IS_ROOT(custom_widget_o)',
+        'must not be a window']],
     'gtk_list_item_set_child' => NO_WINDOW_CHILD,
     'gtk_list_header_set_child' => NO_WINDOW_CHILD,
     'gtk_column_view_cell_set_child' => NO_WINDOW_CHILD,
@@ -1260,6 +1266,10 @@ const EMIT_GUARDS = [
     'GtkTextBuffer::mark-set' => [[2, ...EMIT_ITER_CURRENT], [2, ...EMIT_ITER_OF_BUFFER]],
     'GtkTextBuffer::apply-tag' => [[[3, 4], ...EMIT_ITER_CURRENT], [[3, 4], ...EMIT_ITER_OF_BUFFER]],
     'GtkTextBuffer::remove-tag' => [[[3, 4], ...EMIT_ITER_CURRENT], [[3, 4], ...EMIT_ITER_OF_BUFFER]],
+    // a subclass's vfunc_extend_selection() starts both ends from the location (VFUNC_FILLED_IN):
+    // a null one of the three was written through or read from (SIGSEGV)
+    'GtkTextView::extend-selection' => [[[3, 4, 5], 'g_value_get_boxed(arg) != nullptr',
+        'must be a GtkTextIter, not null']],
     // switch-page looked the child up and used the miss (SIGSEGV)
     'GtkNotebook::switch-page' => [[2, 'g_value_get_object(arg) != nullptr'
         . ' && gtk_notebook_page_num(GTK_NOTEBOOK(obj), GTK_WIDGET(g_value_get_object(arg))) != -1',

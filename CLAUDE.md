@@ -166,8 +166,8 @@ Each prevents a crash. The header of the named module explains it.
 - **A changed lifetime mechanism** (refs, holds, closures, callbacks, sources, teardown) extends
   `tests/scripts/stress.php` in the same change: it is the only leak check. `tests/lsan.supp` and
   `tests/valgrind.supp` hold third-party symbols only.
-- `G_TYPE_POINTER` is unsupported on purpose. Three places lean on engine internals: re-check them on every
-  PHP minor (docs/DESIGN.md).
+- `G_TYPE_POINTER` is unsupported on purpose. Four places lean on engine internals, the `Fiber::suspend()`
+  guard (`core/mainloop`) among them: re-check them on every PHP minor (docs/DESIGN.md).
 
 ## Conventions
 
