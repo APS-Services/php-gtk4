@@ -1,10 +1,13 @@
 # gen/
 
-- `gen_stub.php` — vendored from php-src (`/usr/lib/php/<api>/build/gen_stub.php`, PHP 8.5). Turns
-  every `*.stub.php` into its `*_arginfo.h`. Its `initPhpParser()` is patched to use composer's
-  `nikic/php-parser` (`vendor/`, the pin in `composer.json`) and only falls back to php-src's own
-  download of PHP-Parser 5.0.0 (`gen/PHP-Parser-5.0.0/`, gitignored) when `vendor/` is absent -
-  `ci.sh` runs `composer install` first, so that copy never appears in a normal checkout.
+- `gen_stub.php` — vendored from php-src (`/usr/lib/php/<api>/build/gen_stub.php`, PHP 8.5). Turns every
+  `*.stub.php` into its `*_arginfo.h`. The local lines are fenced by `// php-gtk4 begin` and `// php-gtk4
+  end`: the licence header, `reportFilePutContents()` failing on a file it cannot write, and `initPhpParser()`
+  taking composer's `nikic/php-parser` (`vendor/`, the version `composer.lock` pins) instead of php-src's
+  download of its own PHP-Parser. Without `vendor/` it stops with "run `composer install`" before it parses or
+  writes anything; a header whose stub hash still matches needs no parser, so building from the committed
+  headers needs neither. `./update-deps.sh --only=genstub` compares the file without its fences with php-src's
+  copy line for line.
 - `ide-stub.php` — derives `stubs/gtk4.php` (dummy bodies) from the stub source.
 - `method-comments.php` — writes the comment block above every `ZEND_METHOD` from the stub's
   signature/docblock; `--check` also reports any other C++ function without a comment.

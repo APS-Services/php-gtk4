@@ -172,6 +172,28 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   job for every dev build, and a build whose API had not changed since the previous one would have ended it
   before the tag, so `composer require --dev php-gtk4/stubs:X.Y.Z-rc.<run>` found nothing. The stubs now
   keep exactly the dev builds the releases page keeps.
+- `Gtk4\BUILD_INFO` (and `gtk4.build_info`) kept naming the commit a checkout was configured at: an
+  incremental build after a new commit, or of a newer source archive, reported the old one. A Linux build
+  now looks the commit up on every `make` and, only when it changed, recompiles one small file, not the
+  module; a `make install` as another user that git refuses keeps the commit the build had.
+- Regenerating an `*_arginfo.h` without `composer install` (`php gen/gen_stub.php -f ...`) downloaded another
+  PHP-Parser version from GitHub; it now stops before it parses or writes anything and says to run
+  `composer install`. `./update-deps.sh` compares the vendored `gen/gen_stub.php` with php-src's line for
+  line instead of counting diff hunks, which called a changed upstream in sync.
+- `bin/php-gtk4` filters every line that loads php-gtk3 out of the ini scan dir: PHP itself evaluates each
+  `extension=` value, so a path, quotes (`extension="/home/O'Neil/gtk3.so"`), a trailing comment, another case
+  (`Extension=`), `${VAR}` or joined pieces (`"/opt/"gtk3.so`) count as PHP reads them, also behind a UTF-8
+  byte order mark or after a lone carriage return (a line end to PHP). It keeps the other settings of an ini
+  that loads gtk3 next to them, also a line that is not UTF-8, stops with a message when the `php.ini` PHP
+  loads (chosen by `-c`, `-n`, `PHPRC`, also one in `PHP_GTK4_ENV`, or its search) itself loads php-gtk3 or an
+  ini cannot be read, and no longer leaves a temporary directory behind after each run. A `php.ini` given as a
+  pipe (`-c <(...)`, `PHPRC=/dev/stdin`) works, and a `PHP_INI_SCAN_DIR` in `PHP_GTK4_ENV` no longer brings
+  php-gtk3 back. An application that waits for all of its child processes (`pcntl_wait()`) no longer waits
+  forever for the launcher's cleanup. `./ci.sh` filters with the same rule, and every one of its stages reads
+  one copy of a `PHPRC` pipe.
+- `./ci.sh --only=stubs` passed an `*_arginfo.h` edited by hand as long as its embedded stub hash still
+  matched: the stage now regenerates every header instead of trusting the hash, names the files it changed,
+  and fails when the run cannot write an output (`gen/gen_stub.php` and `gen/ide-stub.php` now exit 1 then).
 - Two Fibers adding PHP-written actions to an application at the same time could crash it later.
 - On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
   one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.

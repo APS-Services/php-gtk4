@@ -142,7 +142,7 @@ if (PHP_GTK4 != "no") {
 	AC_DEFINE("PHP_GTK4_VERSION", want, "php-gtk4 version, from ./VERSION", true);
 	STDOUT.WriteLine("php-gtk4 version " + want);
 
-	// ---- Build metadata (what config.m4 bakes into PHPGTK_BUILD_INFO / PHPGTK_BUILD_FEATURES).
+	// ---- Build metadata (Gtk4\BUILD_INFO, src/build_info.cpp, and PHPGTK_BUILD_FEATURES).
 	// The commit comes from .git-commit when this is a source archive (git archive's
 	// export-subst has replaced the placeholder: the release tarball, the GitHub zipball PIE
 	// builds from), else from the checkout's own git - "own", because a tree extracted under
@@ -167,7 +167,9 @@ if (PHP_GTK4 != "no") {
 	var build_date = d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "T" +
 		pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()) + "Z";
 	var features = "webkit=no";
-	AC_DEFINE("PHPGTK_BUILD_INFO", "built " + build_date + ", git " + git_hash, "Build info", true);
+	// two defines, joined by src/build_info.cpp; a Linux build reads the commit on every make instead
+	AC_DEFINE("PHPGTK_BUILD_DATE", build_date, "Build date", true);
+	AC_DEFINE("PHPGTK_GIT_REVISION", git_hash, "Build commit", true);
 	AC_DEFINE("PHPGTK_BUILD_FEATURES", features, "Compiled-in optional features", true);
 
 	// ---- Sources: every .cpp under src/, recursively (relative paths; the object tree mirrors

@@ -229,7 +229,7 @@ jobs:
           # Last line of defence: the file we are about to publish must report the
           # version in ./VERSION. On a dev build the filename says -rc.<run> where the
           # binary says -dev - two dev builds are different files and must not
-          # share a name in someone's downloads folder. PHPGTK_BUILD_INFO (git hash)
+          # share a name in someone's downloads folder. Gtk4\BUILD_INFO (git hash)
           # identifies the exact commit from inside the module.
           got=$(php -n -dextension="$PWD/dist/$name" -r 'echo phpversion("gtk4");')
           [[ "$got" == "$version" ]] || { echo "::error::$name reports $got, expected $version"; exit 1; }

@@ -113,11 +113,13 @@ gh release list --limit 5 --json tagName,isPrerelease --jq '[.[]|select(.isPrere
 
 A dev build's assets carry `-rc.<run>` in their filenames while the module itself reports the plain
 `0.2.0-dev` — two dev builds are different files and must not collide in a downloads folder, but the version
-the binary reports still comes from `VERSION` and nowhere else. `PHPGTK_BUILD_INFO` (baked in by `config.m4`)
+the binary reports still comes from `VERSION` and nowhere else. `Gtk4\BUILD_INFO` (`src/build_info.cpp`)
 carries the git hash, so a build identifies its exact commit from the inside. That holds for a build without
 a `.git` too - the source tarball and the GitHub zipball PIE installs from - because `.git-commit` is marked
 `export-subst` in `.gitattributes`: `git archive` (which is what GitHub serves) replaces its `$Format:%h$`
-placeholder with the commit, and `config.m4`/`config.w32` read the file before asking git.
+placeholder with the commit, and the build reads the file before asking git: `Makefile.frag` on every
+`make` (it writes `build_revision.h` when the commit changed, so an incremental build recompiles
+`src/build_info.cpp` alone), `config.w32` at configure time.
 
 ### Installing a dev build with PIE
 

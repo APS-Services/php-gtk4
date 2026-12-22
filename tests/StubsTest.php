@@ -101,6 +101,97 @@ final class StubsTest extends TestCase
         self::assertStringNotContainsString('/build/gen_stub.php', $plan);
     }
 
+    /**
+     * gen_stub.php skips a header whose embedded stub hash matches the stub, so `./ci.sh
+     * --only=stubs` passed an arginfo header with one parameter type changed by hand. The stage now
+     * forces regeneration; this runs it on a copy of the tree with exactly that mutation.
+     */
+    public function testTheStubsStageCatchesAHandEditedHeaderUnderAnUnchangedHash(): void
+    {
+        $root = dirname(__DIR__);
+        if (PHP_OS_FAMILY === 'Windows' || !is_file("$root/vendor/autoload.php")) {
+            self::markTestSkipped('ci.sh is a bash script and needs vendor/');
+        }
+        // in the checkout's gitignored .ci/, not the system temp dir, which may be mounted noexec
+        $copy = "$root/.ci/stubs-stage-" . bin2hex(random_bytes(4));
+        $stage = static function (string $args = '') use ($copy): array {
+            $cmd = sprintf(
+                'cd %s && env -u LD_PRELOAD PHP=%s ./ci.sh --only=stubs %s 2>&1',
+                escapeshellarg($copy),
+                escapeshellarg(PHP_BINARY),
+                $args,
+            );
+            exec($cmd, $out, $code);
+            return [$code, implode("\n", $out)];
+        };
+        $header = "$copy/src/GLib/GLib_arginfo.h";
+        $mutate = static function () use ($header): void {
+            $src = (string) file_get_contents($header);
+            self::assertStringContainsString('0, year, IS_LONG', $src);
+            file_put_contents($header, preg_replace('/0, year, IS_LONG/', '0, year, IS_STRING', $src, 1));
+        };
+        mkdir($copy, 0o777, true);
+        try {
+            // src/ also holds the build's objects; the stage reads only sources
+            exec(sprintf(
+                'cd %s && find ci.sh bin/php-gtk4 gen stubs src -type f \\( ! -path "src/*" -o -name "*.php" -o -name "*.h"'
+                    . ' -o -name "*.cpp" -o -name "*.inc" \\) -print0 | tar --null -T - -cf - | tar -xf - -C %s 2>&1',
+                escapeshellarg($root),
+                escapeshellarg($copy),
+            ), $out, $code);
+            self::assertSame(0, $code, implode("\n", $out));
+            symlink("$root/vendor", "$copy/vendor");
+            $clean = (string) file_get_contents($header);
+            touch($header, 1_000_000_000);
+            [$code, $out] = $stage();
+            self::assertSame(0, $code, "a clean tree must pass:\n$out");
+            // -f rewrites every header: one that came out the same keeps its time, or the next make
+            // recompiles the whole module
+            clearstatcache();
+            self::assertSame(1_000_000_000, filemtime($header), 'an unchanged header got a new mtime');
+
+            $mutate();
+            [$code, $out] = $stage();
+            self::assertSame(1, $code, $out);
+            self::assertStringContainsString('src/GLib/GLib_arginfo.h', $out);
+
+            $mutate();
+            [$code, $out] = $stage('--fix');
+            self::assertSame(0, $code, $out);
+            self::assertSame($clean, file_get_contents($header), '--fix must restore the header');
+
+            // a missing header fails too, named; md5sum's exit for a missing fixed name ended ci.sh silently
+            unlink("$copy/src/gtk4_arginfo.h");
+            [$code, $out] = $stage();
+            self::assertSame(1, $code, $out);
+            self::assertStringContainsString('src/gtk4_arginfo.h', $out);
+            // and a namespace stub's, as a new stub's header that was never committed is
+            unlink($header);
+            [$code, $out] = $stage();
+            self::assertSame(1, $code, $out);
+            self::assertStringContainsString('src/GLib/GLib_arginfo.h', $out);
+
+            // outputs the run cannot write: the generators only warned and exited 0. A read-only header kept
+            // its hand edit and the stage said "up to date"; so did a missing stubs/, which neither listing had
+            if (function_exists('posix_geteuid') && posix_geteuid() !== 0) {
+                $mutate();
+                chmod($header, 0o444);
+                [$code, $out] = $stage();
+                chmod($header, 0o644);
+                self::assertSame(1, $code, $out);
+                self::assertStringContainsString('cannot write src/GLib/GLib_arginfo.h', $out);
+                [$code, $out] = $stage('--fix');
+                self::assertSame(0, $code, $out);
+            }
+            exec('rm -rf ' . escapeshellarg("$copy/stubs"));
+            [$code, $out] = $stage();
+            self::assertSame(1, $code, $out);
+            self::assertStringContainsString("cannot write $copy/stubs/gtk4.php", $out);
+        } finally {
+            exec('rm -rf ' . escapeshellarg($copy));
+        }
+    }
+
     public function testIdeStubIsGeneratedFromTheStubSource(): void
     {
         // stubs/gtk4.php is derived from src/gtk4.stub.php by gen/ide-stub.php.

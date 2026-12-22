@@ -58,8 +58,8 @@ export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=${WEBKIT_DISABLE_SANDBOX_THIS_IS
 # php -n and never load it.
 export XDEBUG_MODE=off
 [[ -x vendor/bin/phpunit ]] || { echo "vendor/bin/phpunit missing - run: $PHP /usr/local/bin/composer install" >&2; exit 1; }
-# PHP_GTK4_ENV (optional): extra VAR=value pairs bin/php-gtk4 applies to the php
-# process only (ci.sh --only=asan uses it for LD_PRELOAD=libasan etc.).
+# PHP_GTK4_ENV (optional): extra VAR=value pairs bin/php-gtk4 applies to its php
+# processes only (ci.sh --only=asan uses it for LD_PRELOAD=libasan etc.).
 export PHP_GTK4_ENV=${PHP_GTK4_ENV:-}
 # gtk4.diagnostics is left at its default (warning), so the suite runs what ships: GLib's own
 # CRITICAL/WARNING messages arrive as PHP warnings that GtkTestCase collects and fails the
