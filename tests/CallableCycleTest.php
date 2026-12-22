@@ -161,6 +161,40 @@ final class CallableCycleTest extends GtkTestCase
         self::assertSame([], array_filter($gone, static fn(\WeakReference $box): bool => $box->get() !== null));
     }
 
+    /**
+     * One object with several handlers, one of them disconnected between the others, and two functions:
+     * the collector drops all it keeps (core/teardown, per owner), and none of it runs on the garbage.
+     */
+    public function testAnOwnerWithHandlersAndFunctionsIsCollectedWithoutRunningAny(): void
+    {
+        $ran = [];
+        $box = new GtkListBox();
+        $box->append(new GtkButton());
+        $box->append(new GtkButton());
+        $box->connect('destroy', static function () use ($box, &$ran): void {
+            $ran[] = 'first destroy ' . $box->get_name();
+        });
+        $id = $box->connect('notify', static function () use ($box, &$ran): void {
+            $ran[] = 'notify ' . $box->get_name();
+        });
+        $box->handler_disconnect($id);
+        $box->set_header_func(static function () use ($box, &$ran): void {
+            $ran[] = 'header ' . $box->get_name();
+        });
+        $box->set_filter_func(static fn(): bool => $box->get_visible());
+        $box->connect('destroy', static function () use ($box, &$ran): void {
+            $ran[] = 'second destroy ' . $box->get_name();
+        });
+        $gone = \WeakReference::create($box);
+        unset($box);
+        $ran = [];
+
+        gc_collect_cycles();
+
+        self::assertSame([], $ran);
+        self::assertNull($gone->get());
+    }
+
     /** A handler disconnected, or a draw func replaced, is no longer the object's to report. */
     public function testAReplacedCallbackAndADisconnectedHandlerAreLetGo(): void
     {
