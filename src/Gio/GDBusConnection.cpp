@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/enums.h"
+#include "core/model.h"
 
 using namespace phpgtk;
 
@@ -181,11 +182,15 @@ void method_call_trampoline(GDBusConnection *connection, const gchar *sender,
   for (zval &a : args) zval_ptr_dtor(&a);
   // still alive after a reply consumed the reference handed here: GLib's idle source that
   // dispatches the call (call_in_idle_cb) holds its own until this returns
-  const GQuark answered = g_quark_from_static_string("php-gtk4-invocation-answered");
+  const GQuark answered = g_quark_from_static_string(INVOCATION_ANSWERED_KEY);
   if (g_object_get_qdata(G_OBJECT(invocation), answered) != nullptr) return;
   // a handle PHP still holds can answer later; the D-Bus classes' handles hold a plain
   // reference (object_threaded_type()), so with PHP's last reference the handle is gone
-  if (ok && object_handle(G_OBJECT(invocation)) != nullptr) return;
+  if (ok && object_handle(G_OBJECT(invocation)) != nullptr) {
+    // answered by core/object once PHP lets go of that handle without having done it
+    g_object_set_data(G_OBJECT(invocation), INVOCATION_KEPT_KEY, invocation);
+    return;
+  }
   if (ok) {
     diagnostic(
         "%s: the handler returned without answering %s and kept no "
@@ -634,6 +639,13 @@ ZEND_METHOD(Gtk4_GDBusConnection, export_menu_model) {
   }
   GObject *menu_o = unwrap(menu, G_TYPE_MENU_MODEL);
   if (menu_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 = menu_o == nullptr || !menu_is_endless(G_MENU_MODEL(menu_o));
+  if (!precondition_0) {
+    zend_argument_value_error(2,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
+  }
   GError *error = nullptr;
   const auto value = static_cast<zend_long>(g_dbus_connection_export_menu_model(
       self, ZSTR_VAL(object_path), G_MENU_MODEL(menu_o), &error));
@@ -1241,7 +1253,8 @@ ZEND_METHOD(Gtk4_GDBusConnection, emit_signal) {
  * `org.freedesktop.DBus.Properties` calls). A `$method_call` may answer later through an
  * invocation it keeps; one that throws before it answered, or returns without answering and
  * keeps no reference to the invocation (with a warning), replies
- * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). The id is for
+ * `org.freedesktop.DBus.Error.Failed` (the invocation then counts as answered). So does an
+ * invocation that was kept and is let go of unanswered. The id is for
  * {@see unregister_object()}; an object still registered at request shutdown is unregistered
  * then.
  *

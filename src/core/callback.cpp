@@ -63,13 +63,24 @@ void callback_free(gpointer p) {
   efree(cb);
 }
 
+// GDestroyNotify of a notified callback: callback_free() for one teardown tracks.
+void callback_notified_free(gpointer p) {
+  teardown_untrack_notified(p);
+  callback_free(p);
+}
+
 // Park a zval for callback_drain() (takes over the reference).
 void callback_park(zval *zv) {
   graveyard().push_back(*zv);
 }
 
-// Release parked callables; re-entrant (a release may park more).
+// Release parked callables, unless the shutdown is releasing the holds (object_release_holds()).
 void callback_drain() {
+  if (!GTK4_G(releasing_holds)) callback_drain_parked();
+}
+
+// Release what is parked; re-entrant (a release may park more).
+void callback_drain_parked() {
   while (!graveyard().empty()) {
     std::vector<zval> batch;
     batch.swap(graveyard());
@@ -80,6 +91,7 @@ void callback_drain() {
 // Invoke the callable; a Throwable goes through the exception policy with cb->origin.
 bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   ZVAL_UNDEF(retval);
+  if (Z_ISUNDEF(cb->callable)) return false;  // disarmed (core/teardown)
   if (!on_request_thread()) {
     refuse_foreign_thread(nullptr, cb->origin);
     return false;
@@ -99,17 +111,10 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
     return false;
   }
   const char *origin = cb->origin;  // the call may free cb: a callable that removes itself
-  GObject *busy = cb->busy;
   fci.retval = retval;
   fci.params = args;
   fci.param_count = argc;
-  if (busy != nullptr) {
-    // a box iterates only its own rows, unless it is bound to a model
-    const bool models = !GTK_IS_WIDGET(busy) || g_object_get_data(busy, BOUND_MODEL_KEY) != nullptr;
-    GTK4_G(busy_objects).push_back({busy, origin, models, ++GTK4_G(busy_runs)});
-  }
   zend_call_function(&fci, &fcc);
-  if (busy != nullptr) GTK4_G(busy_objects).pop_back();
   if (Z_ISREF_P(retval)) zend_unwrap_reference(retval);  // a function &() returns a reference
   const bool ok = EG(exception) == nullptr;
   if (!ok) {
@@ -117,8 +122,39 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
     ZVAL_UNDEF(retval);
     report_pending_exception(origin);
   }
-  callback_drain();  // the call may have replaced/removed callbacks
+  callback_drain();                          // the call may have replaced/removed callbacks
+  if (ok) report_pending_exception(origin);  // from the destructor of one of those
   return ok;
+}
+
+// Mark cb's busy object busy until the trampoline returns (callback.h); nothing off the request
+// thread, where callback_invoke() runs no PHP and the module globals are not ours.
+BusyRun::BusyRun(const Callback *cb)
+    : BusyRun(cb != nullptr ? cb->busy : nullptr, cb != nullptr ? cb->origin : nullptr) {}
+
+// The same for a vfunc GTK calls while it iterates (`busy` is its `$this`).
+BusyRun::BusyRun(GObject *busy, const char *origin) {
+  if (busy == nullptr || !on_request_thread()) return;
+  before = EG(exception);
+  // a box iterates only its own rows, unless it is bound to a model
+  const bool models = !GTK_IS_WIDGET(busy) || g_object_get_data(busy, BOUND_MODEL_KEY) != nullptr;
+  id = ++GTK4_G(busy_runs);
+  GTK4_G(busy_objects).push_back({busy, origin, models, id});
+}
+
+// The trampoline returns to GTK: the run is over. It need not be the innermost: a callback that
+// suspended its fiber is still running (GTK iterates for it, the object stays busy), and one of a
+// run started since may resume it. What the trampoline's own cleanup threw (a returned object's
+// destructor changing what is iterated) has met no boundary yet: left pending in Log mode, it kept
+// the next callback and every signal handler from running.
+BusyRun::~BusyRun() {
+  if (id == 0) return;
+  std::vector<BusyEntry> &busy = GTK4_G(busy_objects);
+  if (EG(exception) != nullptr && EG(exception) != before &&
+      exception_mode() == ExceptionMode::Log) {
+    report_pending_exception(std::ranges::find(busy, id, &BusyEntry::id)->origin);
+  }
+  std::erase_if(busy, [this](const BusyEntry &entry) { return entry.id == id; });
 }
 
 // Refuse a change to `obj` while a sort/filter/create callback iterates it (callback.h).
@@ -127,11 +163,18 @@ bool callback_allows_change(GObject *obj, const char *what) {
   if (busy.empty()) return true;
   const auto own = std::ranges::find(busy, obj, &BusyEntry::obj);
   const BusyEntry *refusing = own != busy.end() ? &*own : nullptr;
-  // fresh: built by a callback run still on the stack, so GTK has not taken it over yet
+  // fresh: built by a callback run still on the stack, so none of the iterations running then has
+  // taken it over - but one started since (a filter model it built filtering it) may have
   const guint built_in = GPOINTER_TO_UINT(g_object_get_data(obj, FRESH_KEY));
-  if (refusing == nullptr && std::ranges::find(busy, built_in, &BusyEntry::id) == busy.end()) {
+  const bool fresh =
+      built_in != 0 && std::ranges::find(busy, built_in, &BusyEntry::id) != busy.end();
+  if (refusing == nullptr) {
+    // ids grow inwards: the innermost iteration is the newest
     const auto iterating = std::ranges::find(busy.rbegin(), busy.rend(), true, &BusyEntry::models);
-    if (iterating != busy.rend() && feeds_iteration(obj)) refusing = &*iterating;
+    // a fresh object is exempt only from the iterations already running when it was built
+    if (iterating != busy.rend() && (!fresh || iterating->id > built_in) && feeds_iteration(obj)) {
+      refusing = &*iterating;
+    }
   }
   if (refusing == nullptr) return true;
   zend_throw_exception_ex(spl_ce_LogicException, 0,

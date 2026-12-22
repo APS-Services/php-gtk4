@@ -846,6 +846,12 @@ ZEND_METHOD(Gtk4_PangoLayout, set_markup) {
   PangoLayout *self = PHPGTK_SELF(PangoLayout, PANGO_TYPE_LAYOUT);
   if (!phpgtk::check_utf8(markup, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(length, 2)) RETURN_THROWS();
+  const bool precondition_0 =
+      length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(markup));
+  if (!precondition_0) {
+    zend_argument_value_error(2, "must be -1 or at most the length of the markup");
+    RETURN_THROWS();
+  }
   pango_layout_set_markup(self, ZSTR_VAL(markup), static_cast<int>(length));
 }
 
@@ -867,6 +873,12 @@ ZEND_METHOD(Gtk4_PangoLayout, set_markup_with_accel) {
   if (!phpgtk::check_utf8(markup, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(length, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<gunichar>(accel_marker, 3)) RETURN_THROWS();
+  const bool precondition_0 =
+      length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(markup));
+  if (!precondition_0) {
+    zend_argument_value_error(2, "must be -1 or at most the length of the markup");
+    RETURN_THROWS();
+  }
   gunichar accel_char = 0;
   pango_layout_set_markup_with_accel(self, ZSTR_VAL(markup), static_cast<int>(length),
                                      static_cast<gunichar>(accel_marker), &accel_char);

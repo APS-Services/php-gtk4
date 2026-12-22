@@ -55,6 +55,7 @@ if (!Gtk::init()) {
 $rounds = (int) ($argv[1] ?? 200);
 
 require_once __DIR__ . '/StressSquare.php';
+require_once __DIR__ . '/../Subclass/AnsweringMenu.php';
 $reported = 0;
 Gtk::set_exception_handler(function () use (&$reported): void {
     $reported++;
@@ -465,8 +466,19 @@ for ($i = 0; $i < $rounds; $i++) {
     $pages->connect('notify', function () use ($pages, &$keep): void {
         $keep[] = $pages;
     });
+    // clearing one of a collected list box's functions makes GTK ask another: all are disarmed first
+    $list = new Gtk4\GtkListBox();
+    $list->append(new GtkButton());
+    $list->set_filter_func(static fn(): bool => $list->get_visible());
+    $list->set_header_func(static function () use ($list, &$keep): void {
+        $keep[0] = $list->get_name();
+    });
+    // a selection GTK made, given up by the label's dispose
+    $label = new GtkLabel('selected');
+    $label->set_selectable(true);
+    $label->activate_action('selection.select-all', null);
     $button->emit('clicked');
-    unset($button, $area, $filter, $box, $child, $stack, $pages);
+    unset($button, $area, $filter, $box, $child, $stack, $pages, $list, $label);
     if ($i % 2 === 0) {
         gc_collect_cycles();
     }
@@ -490,5 +502,46 @@ if ($reported !== $expected) {
     fwrite(STDERR, "expected $expected reported exceptions, got $reported\n");
     exit(1);
 }
+
+// work GLib does on a thread of its own: in about every tenth round that thread lets go of the
+// cancellable or the result last, and the main loop releases the handle - none stays until shutdown
+$handles = [];
+$answered = 0;
+for ($i = 1; $i <= $rounds; $i++) {
+    $cancellable = new Gtk4\GCancellable();
+    $handles[] = WeakReference::create($cancellable);
+    Gtk4\GdkPixbuf::get_file_info_async(
+        __DIR__ . '/missing.png',
+        $cancellable,
+        static function (?object $source, Gtk4\GAsyncResult $result) use (&$handles, &$answered): void {
+            $handles[] = WeakReference::create($result);
+            $answered++;
+        },
+    );
+    unset($cancellable);
+    while ($answered < $i) {
+        GLib::main_context_iteration(true);
+    }
+}
+$deadline = microtime(true) + 10;
+while (($left = count(array_filter($handles, static fn(WeakReference $h): bool => $h->get() !== null))) > 0) {
+    if (microtime(true) > $deadline) {
+        fwrite(STDERR, "$left handles a worker thread let go of were not released\n");
+        exit(1);
+    }
+    GLib::main_context_iteration(false);
+    usleep(1000);  // the worker's turn: valgrind runs one thread at a time
+}
+
+// a menu whose items PHP answers for, as GTK's menu tracker reads them
+$answering = new \PhpGtk4\Tests\Subclass\AnsweringMenu();
+$answering->append('stored', 'app.stored');
+$answering->section = new Gtk4\GMenu();
+for ($i = 0; $i < 10; $i++) {
+    Gtk4\GtkPopoverMenu::new_from_model($answering);
+}
+
+// column view rows only their handles keep, let go at shutdown
+require __DIR__ . '/orphan-row.php';
 
 echo "stress ok: $rounds rounds, ", count($keep), " handles alive at shutdown\n";

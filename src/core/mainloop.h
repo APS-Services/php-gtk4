@@ -2,6 +2,7 @@
 // the Rethrow exception mode can stop them when a callback throws.
 #pragma once
 #include "php_gtk4.h"
+#include "Zend/zend_fibers.h"
 
 namespace phpgtk {
 
@@ -20,6 +21,8 @@ class RunningLoop {
 
 // Ask every registered loop (innermost first) to quit.
 void quit_running_loops();
+// Only those `fiber` runs itself: it is being destroyed, which ends the fiber and not the script.
+void quit_running_loops_of(const zend_fiber *fiber);
 
 // True while a callback runs inside a main loop that is *not* registered here
 // (GTK-internal g_main_context_iteration() loops: DnD, portals, or PHP driving

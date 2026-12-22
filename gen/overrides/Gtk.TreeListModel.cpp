@@ -26,7 +26,8 @@ GListModel *create_model_func(gpointer item, gpointer data) {
   auto *tf = static_cast<TreeFunc *>(data);
   Callback *cb = tf->cb;
   GObject *tree = tf->tree;  // the call may free tf with cb, like cb below
-  if (Z_ISUNDEF(cb->callable)) return nullptr;  // disarmed by request teardown
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
+  if (Z_ISUNDEF(cb->callable)) return nullptr;  // disarmed (core/teardown)
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;

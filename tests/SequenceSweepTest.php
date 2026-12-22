@@ -245,7 +245,7 @@ final class SequenceSweepTest extends TestCase
                 PHP_BINARY, '-dextension=' . $so, '-dgtk4.diagnostics=warning',
                 __DIR__ . '/scripts/sequence-sweep.php', ...$arguments,
             ],
-            [1 => ['file', $output, 'a'], 2 => ['file', $output, 'a']],   // appending, neither overwrites
+            ChildOutput::to($output),
             $pipes,
             $arguments[1],
         );

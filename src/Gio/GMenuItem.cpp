@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/variant.h"
+#include "core/model.h"
 
 using namespace phpgtk;
 
@@ -50,6 +51,11 @@ ZEND_METHOD(Gtk4_GMenuItem, new_from_model) {
   GObject *model_o = unwrap(model, G_TYPE_MENU_MODEL);
   if (model_o == nullptr) RETURN_THROWS();
   if (!phpgtk::check_range<gint>(item_index, 2)) RETURN_THROWS();
+  const bool precondition_0 = item_index >= 0 && item_index < model_count(model_o);
+  if (!precondition_0) {
+    zend_argument_value_error(2, "must be the position of an item");
+    RETURN_THROWS();
+  }
   GObject *obj =
       G_OBJECT(g_menu_item_new_from_model(G_MENU_MODEL(model_o), static_cast<gint>(item_index)));
   if (obj == nullptr) {

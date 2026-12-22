@@ -15,8 +15,15 @@ final class LinkingMenu extends GMenu
 {
     public ?GMenuModel $section = null;
 
+    /** answers no link at all, not even the ones it stores */
+    public bool $hidden = false;
+
     public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
     {
+        if ($this->hidden) {
+            return null;
+        }
+
         return $link === 'section' ? $this->section : parent::vfunc_get_item_link($item_index, $link);
     }
 }

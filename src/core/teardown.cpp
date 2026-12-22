@@ -50,7 +50,27 @@ void disown(GObject *owner, zval *callable) {
   std::erase(it->second, callable);
   if (it->second.empty()) owned().erase(it);
 }
+
+// The function of enter_script_end()'s frame, like the one at the bottom of a Fiber: internal and
+// nameless, so nothing takes it for PHP code and a backtrace ends there.
+zend_function script_end_function = {ZEND_INTERNAL_FUNCTION};
 }  // namespace
+
+// The engine's test for "no frame", see teardown.h. Not while the script's uncaught exception is on
+// its way out: that one is the engine's to report, once, and no PHP runs meanwhile.
+bool enter_script_end() {
+  if (EG(current_execute_data) != nullptr || EG(exception) != nullptr) return false;
+  GTK4_G(script_end_frame).func = &script_end_function;
+  EG(current_execute_data) = &GTK4_G(script_end_frame);
+  return true;
+}
+
+// Off the GTK frames now, the engine may end the process (zend_call_function() does the same).
+void leave_script_end(bool entered) {
+  if (!entered) return;
+  EG(current_execute_data) = nullptr;
+  if (EG(exception) != nullptr) zend_throw_exception_internal(nullptr);
+}
 
 // Called by connect(): remember a closure until its finalize notifier untracks it.
 void teardown_track_closure(GClosure *closure, GObject *instance, gulong handler_id) {
@@ -152,6 +172,13 @@ void teardown_drop_callables_of(GObject *owner) {
   for (const auto &[key, n] : notified()) {
     if (n.owner == owner && n.callable != nullptr) keys.push_back(key);
   }
+  // All disarmed before the first is cleared: a clear can make GTK call another that is still
+  // installed (a list box without its filter asks the header func), and that one is garbage too.
+  for (const gpointer key : keys) {
+    zval *callable = notified().at(key).callable;
+    callback_park(callable);
+    ZVAL_UNDEF(callable);
+  }
   for (const gpointer key : keys) {
     const auto it = notified().find(key);  // an earlier clear may have taken this one along
     if (it != notified().end()) it->second.clear(owner);
@@ -164,6 +191,7 @@ void teardown_drop_callables_of(GObject *owner) {
 // which untracks), so each step takes the *current* first entry rather than iterating a snapshot:
 // one disconnect/clear may finalize other tracked objects and remove their entries too.
 void teardown_request() {
+  object_drop_spared_widgets();
   closure_reap_orphans();  // an orphan's instance is gone: its entry must not reach the loop
   while (!closures().empty()) {
     auto [closure, h] = *closures().begin();
@@ -207,11 +235,6 @@ void teardown_request() {
   }
   object_release_holds();  // may free handles -> finalize GObjects -> more destroy notifies
   callback_drain();
-  // A __destruct that threw during the above: nothing is left to rethrow to, report it.
-  if (EG(exception) != nullptr) {
-    set_exception_mode(ExceptionMode::Log);
-    report_pending_exception("request shutdown");
-  }
 }
 
 }  // namespace phpgtk

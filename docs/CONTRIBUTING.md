@@ -1,8 +1,8 @@
 # Contributing
 
 Everything below is enforced by `./ci.sh` and GitHub Actions; this page is the short version of
-what those checks expect. `CLAUDE.md` is the exhaustive reference (it is written for an AI pair
-programmer, but it is the same set of rules).
+what those checks expect. `CLAUDE.md` has the rules to know before changing code (it is written for an AI
+pair programmer, but it is the same set of rules).
 
 ## Setup
 
@@ -21,7 +21,7 @@ pre-commit hook runs it), `glib-networking` (without a TLS backend `GTlsCertific
 "TLS support is not available") and Node.js with `npx` (`md-lint`).
 
 The hooks are the local gate: `commit-msg` checks the commit message (see below), `pre-commit` runs
-version/stub checks, PHP style (without phpstan),
+the generated-file and stub checks, PHP style (without phpstan),
 clang-format and markdownlint in about ten seconds and remembers which tree passed; `pre-push` runs
 the rest of `ci.sh` (clang-tidy, phpstan, build, load, tests, phpt) and only repeats the pre-commit
 steps if the tree being pushed was never checked (a `--no-verify` commit). Skip once with
@@ -33,7 +33,8 @@ steps if the tree being pushed was never checked (a `--no-verify` commit). Skip 
   Distributions ship NTS, so testing a ZTS build takes a one-off source build into a prefix of
   your own — docs/BUILD.md "Testing a ZTS build locally". Worth it before touching
   `src/core/globals.h` or adding a callback GLib can run on a thread of its own.
-- **C++20**, **GTK 4.14+** — guard anything newer with `GTK_CHECK_VERSION`. Never GTK 3 APIs.
+- **C++20**, **GTK 4.14+**. API newer than 4.14 is not bound yet (`GTK_FLOOR` in `gen/gir/config.php`); where
+  GTK behaves differently between versions, ask at runtime (`gtk_get_minor_version()`). Never GTK 3 APIs.
 - **Naming is snake_case, final.** Methods mirror the C API minus the type prefix
   (`gtk_window_set_title` → `set_title`); properties keep GTK's names with underscores. No
   camelCase aliases.
@@ -60,7 +61,7 @@ classes automatically and must not be edited for one.
 
 - A PHP `Throwable` must never unwind through GLib frames. Every trampoline ends with
   `phpgtk::report_pending_exception(origin)`; non-signal callbacks go through `src/core/callback.*`.
-  `gen/overrides/Gtk.DrawingArea.cpp`, `Gtk.CustomFilter.cpp`, `Gtk.CustomSorter.cpp` are the templates.
+  `gen/overrides/Gtk.CustomSorter.cpp` is the template.
 - Errors raised to PHP use the PHP 8 vocabulary: bad argument → `ValueError`/`TypeError`; wrong
   object state → `LogicException`; the handle itself cannot do it → plain `Error`.
 - Every C++ function has a comment block above it. For `ZEND_METHOD`s it is generated from the
@@ -103,6 +104,26 @@ half a minute; the same run pays ~200 s of clang-tidy and ~50 s of compiling whe
 header, which is the work, not overhead. `pre-push` therefore runs the whole thing —
 `GTK4_PREPUSH=fast git push` drops `build,load,test,phpt` if you are in a hurry, and CI still runs
 them on the PR.
+
+## What CI runs on a pull request
+
+Required are the checks `.github/ruleset-main.json` lists.
+
+| Workflow | Job | Required | Checks |
+| -------- | --- | -------- | ------ |
+| `cpp-lint.yml` | C++ static analysis | yes | `gen`, `stubs`, `cpp-lint` with clang 20; also runs on `main`, to keep the clang-tidy cache warm |
+| `php-qa.yml` | Commit messages, PHP QA | yes | PR title and commits, php-cs-fixer, phpstan, markdownlint |
+| `tests.yml` | PHP 8.5, PHP 8.6 | yes | build, suite and phpt on GTK 4.14; ZTS as well when `src/core/`, `src/php_gtk4.h`, `src/classes.h` or `config.m4` changed (not required) |
+| `tests.yml` | Valgrind / ASan / UBSan / LSan | yes | memory errors in the suite, leaks in `tests/scripts/stress.php` |
+| `tests.yml` | WebKitGTK build & tests | no | the only Linux run on a PR in which the `WebKit*`, `JSC*` and `Soup*` classes exist |
+| `tests.yml` | GL renderer | no | the suite on GTK's GL renderer, which applications use; the other runs draw with cairo, except that the WebKit job repeats `WebKitWebViewTest` on GL |
+| `tests.yml` | Newer GTK (Debian 13) | no | the same checks on GTK 4.18: later deprecations, version workarounds |
+| `windows.yml` | Windows | no | build and suite, NTS and ZTS, only for changes its `paths:` list names, and weekly |
+| `gtk-drift.yml` | Newest GTK (Arch Linux) | no | weekly, and when the workflow itself changes: build, suite and phpt on the newest stable GTK |
+
+A check `ci.sh` cannot run on your machine (the `gen` stage on another GTK or clang-format, clang-tidy without
+the WebKit headers) is a visible skip there and a failure in CI. A new pkg-config module in `config.m4` goes
+into the package list of every workflow that builds. What runs on `main` is in `docs/RELEASING.md` "Gating".
 
 ## Debugging
 
@@ -232,15 +253,16 @@ so a bug that reproduces in a `tests/` case is the most useful shape of all.
 - Renovate (`.github/renovate.json5`) handles composer, npm, actions, pip and the hash-pinned downloads;
   don't bundle those. `./update-deps.sh` reports what it cannot see (the Windows
   devel packs in `PHP_DEVEL_PACKS`, the vendored `gen/gen_stub.php`).
-- Windows: the build is `config.w32` (PHP SDK + gvsbuild GTK, see the Windows section of
-  `docs/BUILD.md`). Nothing under `src/` may become platform-specific except `pin_gtk_library()`;
-  anything that touches `config.m4` (sources, defines, features) needs the same change in `config.w32`.
-  The hardening flags are the exception (GCC/Clang only; MSVC's defaults cover Windows): `config.m4` sets
-  them for every build but the sanitizer and coverage variants, and `ci.sh --only=build` checks the module.
-- WebKit (`--enable-gtk4-webkit`): the `WebKit*`/`JSC*` classes are generated like the rest, from
-  `WebKit-6.0.gir` and `JavaScriptCore-6.0.gir` (installed with `libwebkitgtk-6.0-dev`, which the
-  `gen` stage therefore needs), into `src/WebKit/` and `src/JavaScriptCore/` - the two namespaces
-  `CONDITIONAL_NAMESPACES` in `gen/gir/config.php` gates. Their tests skip themselves in a build
-  without the flag (`tests/Features.php`). `./ci.sh` enables WebKit for you wherever the headers
-  are installed, so the local suite covers them by default; run the other build as well when
-  touching them (`GTK4_CONFIGURE_ARGS= ./ci.sh --only=build,test`, an empty value forcing it off).
+- Windows: the build is `config.w32` (PHP SDK + gvsbuild GTK, see the Windows section of `docs/BUILD.md`).
+  Nothing under `src/` may become platform-specific except `pin_module()` and the channel constructor in
+  `GLib::io_add_watch()`; anything that touches `config.m4` (sources, defines, features) needs the same change
+  in `config.w32`. The hardening flags are the exception (GCC/Clang only; MSVC's defaults cover Windows):
+  `config.m4` sets them for every build but the sanitizer and coverage variants, and `ci.sh --only=build`
+  checks the module.
+- WebKit (`--enable-gtk4-webkit`): the `WebKit*`/`JSC*`/`Soup*` classes are generated like the rest, from GIR
+  files `libwebkitgtk-6.0-dev` installs (which the `gen` stage therefore needs), into `src/WebKit/`,
+  `src/JavaScriptCore/` and `src/Soup/` - the three namespaces `CONDITIONAL_NAMESPACES` in
+  `gen/gir/config.php` gates. Their tests skip themselves in a build without the flag (`tests/Features.php`).
+  `./ci.sh` enables WebKit for you wherever the headers are installed, so the local suite covers them by
+  default; run the other build as well when touching them (`GTK4_CONFIGURE_ARGS= ./ci.sh --only=build,test`,
+  an empty value forcing it off).

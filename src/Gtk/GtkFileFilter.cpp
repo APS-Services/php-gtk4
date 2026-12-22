@@ -5,6 +5,7 @@
 #include "core/collections.h"
 #include "core/variant.h"
 #include "core/subtype.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -39,6 +40,9 @@ ZEND_METHOD(Gtk4_GtkFileFilter, add_mime_type) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFileFilter *self = PHPGTK_SELF(GtkFileFilter, GTK_TYPE_FILE_FILTER);
   if (!phpgtk::check_utf8(mime_type, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_file_filter_add_mime_type(self, ZSTR_VAL(mime_type));
 }
 
@@ -54,6 +58,9 @@ ZEND_METHOD(Gtk4_GtkFileFilter, add_pattern) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFileFilter *self = PHPGTK_SELF(GtkFileFilter, GTK_TYPE_FILE_FILTER);
   if (!phpgtk::check_utf8(pattern, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_file_filter_add_pattern(self, ZSTR_VAL(pattern));
 }
 
@@ -69,6 +76,9 @@ ZEND_METHOD(Gtk4_GtkFileFilter, add_suffix) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFileFilter *self = PHPGTK_SELF(GtkFileFilter, GTK_TYPE_FILE_FILTER);
   if (!phpgtk::check_utf8(suffix, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_file_filter_add_suffix(self, ZSTR_VAL(suffix));
 }
 
@@ -106,6 +116,9 @@ ZEND_METHOD(Gtk4_GtkFileFilter, set_name) {
   ZEND_PARSE_PARAMETERS_END();
   GtkFileFilter *self = PHPGTK_SELF(GtkFileFilter, GTK_TYPE_FILE_FILTER);
   if (name != nullptr && !phpgtk::check_utf8(name, 1)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   gtk_file_filter_set_name(self, name != nullptr ? ZSTR_VAL(name) : nullptr);
 }
 

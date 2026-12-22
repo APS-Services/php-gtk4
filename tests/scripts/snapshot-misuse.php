@@ -213,7 +213,8 @@ try {
         case 'child-into-finished':
             $s->to_node();
             $parent = new GtkBox(GtkOrientation::Vertical, 0);
-            $parent->snapshot_child(new GtkBox(GtkOrientation::Vertical, 0), $s);
+            $parent->append($child = new GtkBox(GtkOrientation::Vertical, 0));
+            $parent->snapshot_child($child, $s);
             break;
         case 'pop-in-vfunc':
             $paint($widget(static function (GtkSnapshot $s): void {

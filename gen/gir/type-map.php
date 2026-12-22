@@ -112,24 +112,27 @@ final class TypeMap
 
     /**
      * The C signature of a GIR <callback> as [return Type, list<Param> without the user_data
-     * slot, user_data index], or null when an argument does not convert to a zval.
+     * slot, user_data index], or null when an argument or the return value does not convert.
      *
      * @return array{Type, list<Param>, int}|null
      */
-    public function callbackSignature(Type $t): ?array
+    public function callbackSignature(Param $callback): ?array
     {
-        $node = $this->gir->types[$t->name] ?? null;
+        $node = $this->gir->types[$callback->type->name] ?? null;
         if ($node === null || $node->kind !== 'callback' || $node->funcs === []) {
             return null;
         }
         $sig = $node->funcs[0];
-        if ($sig->ret->name !== 'none') {
-            return null;  // returning callbacks (compare funcs) stay overrides
+        if ($sig->ret->name !== 'none' && ($callback->scope !== 'notified' || self::callbackAnswer($node, '') === null)) {
+            return null;  // returning async/call callbacks stay overrides
         }
         $args = [];
         $userData = null;
         foreach ($sig->params as $i => $p) {
             if (in_array($p->type->name, ['gpointer', 'gconstpointer'], true)) {
+                if ($userData !== null) {
+                    return null;  // an untyped argument besides the user_data (GCompareDataFunc)
+                }
                 $userData = $i;
                 continue;
             }
@@ -145,17 +148,52 @@ final class TypeMap
     }
 
     /**
-     * A callable parameter with scope async/call: parsed with Z_PARAM_FUNC, carried by a
-     * core/callback Callback, invoked by a generated trampoline (the plan's trampoline, emitted
-     * before the method).
+     * A setter that keeps a callable until it is replaced (scope notified) and takes null to drop
+     * it: `void set(self, func, user_data, destroy)`, the shape callback_install() drives.
+     */
+    public static function isNotifiedSetter(Func $f): bool
+    {
+        return $f->kind === 'method' && $f->ret->name === 'none' && count($f->params) === 3
+            && $f->params[0]->scope === 'notified' && $f->params[0]->nullable && $f->params[0]->closure === 1;
+    }
+
+    /**
+     * What a notified callback answers GTK (`answer`) from the callable's return value (`ret`,
+     * undefined after a failed call: false, 0 or ""), or null for a return no rule covers.
+     *
+     * @return array{list<string>, list<Header>}|null
+     */
+    private static function callbackAnswer(Node $callback, string $origin): ?array
+    {
+        $f = $callback->funcs[0];
+        return match (true) {
+            $f->ret->name === 'gboolean' => [['const gboolean answer = zend_is_true(&ret) ? TRUE : FALSE;'], []],
+            // a compare func: only the sign counts, and a zend_long does not fit an int
+            $f->ret->name === 'gint' && str_ends_with($callback->name, 'SortFunc') => [
+                ['const int answer = ZEND_NORMALIZE_BOOL(zval_get_long(&ret));'], [],
+            ],
+            $f->ret->name === 'utf8' && $f->retTransfer === 'full' => [[
+                'zend_string *text = zval_try_get_string(&ret);',
+                "if (text == nullptr) report_pending_exception(\"$origin\");  // __toString() threw",
+                'char *answer = g_strdup(text != nullptr ? ZSTR_VAL(text) : "");',
+                'if (text != nullptr) zend_string_release(text);',
+            ], [Header::Error]],
+            default => null,
+        };
+    }
+
+    /**
+     * A callable parameter: parsed with Z_PARAM_FUNC, carried by a core/callback Callback, invoked
+     * by a generated trampoline (the plan's trampoline, emitted before the method). For a notified
+     * setter the C argument is what callback_install() takes, which makes the Callback itself.
      */
     public function callbackParam(Node $n, Func $f, Param $p, int $argNum, bool $trailingNullable = false): ?ParamPlan
     {
-        $sig = $this->callbackSignature($p->type);
+        $sig = $this->callbackSignature($p);
         if ($sig === null) {
             return null;
         }
-        [, $args] = $sig;
+        [$ret, $args] = $sig;
         $cbNode = $this->gir->types[$p->type->name];
         $name = $p->name;
         $php = phpClass($n);
@@ -165,7 +203,7 @@ final class TypeMap
         $cbVar = "cb_$name";
         $origin = "$php::$phpName";
         // a callback of an object GTK iterates while it runs marks that object busy (core/callback)
-        $busy = $f->kind === 'method' && in_array($n->qname(), ITERATED_BY_CALLBACKS, true) ? ', G_OBJECT(self)' : '';
+        $busy = $f->kind === 'method' && $this->gir->iteratedByCallbacks($n) ? ', G_OBJECT(self)' : '';
         // --- the trampoline
         $cParams = [];
         $conv = [];
@@ -189,11 +227,16 @@ final class TypeMap
         $l = [];
         $l[] = 'namespace {';
         $l[] = "// {$cbNode->name} trampoline for $origin(): wraps the C arguments, invokes the PHP callable"
-            . ($p->scope === 'async'
-                ? ' once and releases it (async scope).'
-                : ' (call scope: released after the call).');
-        $l[] = "void $tramp(" . implode(', ', $cParams) . ') {';
+            . match ($p->scope) {
+                'async' => ' once and releases it (async scope).',
+                'notified' => ' (notified scope: kept until replaced or its owner dies).',
+                default => ' (call scope: released after the call).',
+            };
+        $l[] = ($ret->name === 'none' ? 'void' : $ret->ctype) . " $tramp(" . implode(', ', $cParams) . ') {';
         $l[] = "  auto *cb = static_cast<Callback *>($userDataName);";
+        if ($busy !== '') {
+            $l[] = '  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)';
+        }
         if ($argc > 0) {
             $l[] = "  std::array<zval, $argc> args{};";
             $l[] = '  zval *argv = args.data();';
@@ -203,6 +246,11 @@ final class TypeMap
         }
         $l[] = '  zval ret;';
         $l[] = "  callback_invoke(cb, $argc, " . ($argc > 0 ? 'argv' : 'nullptr') . ', &ret);';
+        if ($ret->name !== 'none') {
+            [$answer, $answerNeeds] = self::callbackAnswer($cbNode, $origin) ?? [[], []];
+            array_push($l, ...array_map(fn(string $x): string => "  $x", $answer));
+            array_push($needs, ...$answerNeeds);
+        }
         $l[] = '  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);';
         if ($argc > 0) {
             $l[] = '  for (zval &arg : args) zval_ptr_dtor(&arg);';
@@ -211,27 +259,34 @@ final class TypeMap
             $l[] = '  callback_free(cb);';
             $l[] = '  callback_drain();';
         }
+        if ($ret->name !== 'none') {
+            $l[] = '  return answer;';
+        }
         $l[] = '}';
         $l[] = '}  // namespace';
         $trampoline = implode("\n", $l) . "\n\n";
         // --- the parameter
         $nullable = $p->nullable;
+        $new = "callback_new(&fci_$name.function_name, \"$origin\"$busy)";
+        [$carg, $pre] = match (true) {
+            $p->scope === 'notified' => ["$tramp, &fci_$name, \"$origin\"", []],
+            $nullable => ["$cbVar != nullptr ? $tramp : nullptr",
+                ["Callback *$cbVar = ZEND_FCI_INITIALIZED(fci_$name) ? $new : nullptr;"]],
+            default => [$tramp, ["Callback *$cbVar = $new;"]],
+        };
         return new ParamPlan(
             phpName: $name,
-            carg: $nullable ? "$cbVar != nullptr ? $tramp : nullptr" : $tramp,
+            carg: $carg,
             phpType: ($nullable ? '?' : '') . 'callable',
             default: $nullable && $trailingNullable ? 'null' : null,
             decl: "zend_fcall_info fci_$name = empty_fcall_info;\n"
                 . "  zend_fcall_info_cache fcc_$name = empty_fcall_info_cache;",
             zpp: 'Z_PARAM_FUNC' . ($nullable ? '_OR_NULL' : '') . "(fci_$name, fcc_$name)",
-            pre: $nullable
-                ? ["Callback *$cbVar = ZEND_FCI_INITIALIZED(fci_$name)"
-                    . " ? callback_new(&fci_$name.function_name, \"$origin\"$busy) : nullptr;"]
-                : ["Callback *$cbVar = callback_new(&fci_$name.function_name, \"$origin\"$busy);"],
+            pre: $pre,
             post: $p->scope === 'call'
                 ? ["if ($cbVar != nullptr) {", "  callback_free($cbVar);", '  callback_drain();', '}']
                 : [],
-            callback: $cbVar,
+            callback: $p->scope === 'notified' ? null : $cbVar,
             trampoline: $trampoline,
             needs: $needs,
         );
@@ -279,6 +334,9 @@ final class TypeMap
             return [["if ($c == nullptr) {", "  ZVAL_NULL(&$zv);", '} else {',
                 "  ZVAL_STRINGL(&$zv, g_variant_type_peek_string($c), g_variant_type_get_string_length($c));", '}'],
                 []];
+        }
+        if ($t->name === 'cairo.Context') {
+            return [["wrap_cairo($c, &$zv);"], [Header::CairoContext]];
         }
         $node = $this->gir->types[$t->name] ?? null;
         if ($node === null || $t->isArray) {
@@ -624,6 +682,9 @@ final class TypeMap
                 if ($cb === null) {
                     return "callback parameter {$p->name}";
                 }
+                if (self::isNotifiedSetter($f)) {
+                    return [[$cb->at($i)], []];  // callback_install() fills user_data and destroy
+                }
                 $closures[$p->closure] = $cb->callback ?? throw new \LogicException('a callable names its Callback');
                 $ins[] = $cb->at($i);
                 continue;
@@ -638,23 +699,41 @@ final class TypeMap
             if ($m === null) {
                 return "parameter `{$p->name}` of type {$p->type->name}" . ($p->type->isArray ? ' (C array)' : '');
             }
+            if ($p->type->name === 'Gtk.TextIter' && $f->kind === 'method') {
+                $m = $this->iterOfBuffer($m, $n, $f->cid, count($ins) + 1);
+            }
             // A GVariant (`mixed`, null for "none") defaults to null where PHP allows it: as the
             // last parameter, or followed only by parameters that get a default themselves - a
             // parameter without one after it would make `= null` implicitly required (deprecated).
             if ($p->type->name === 'GLib.Variant' && ($lastIn || ($trailingNullable && $f->kind !== 'method'))) {
                 $m = $m->withDefault('null');
             }
+            // a trailing `len` after the text it counts (GtkTextBuffer::set_text()): all of it by default
+            if ($p->name === 'len' && $lastIn && ($f->params[$i - 1] ?? null)?->type->name === 'utf8') {
+                $m = $m->withDefault('-1', "zend_long {$p->name} = -1;");
+            }
             $ins[] = $m->at($i);
         }
         return [$ins, $outs];
     }
 
+    /** A GtkTextIter argument, refused unless it is a current iterator of the buffer ITER_BUFFERS names. */
+    private function iterOfBuffer(ParamPlan $m, Node $n, ?string $cid, int $argNum): ParamPlan
+    {
+        $key = "$cid.{$m->phpName}";
+        $of = array_key_exists($key, ITER_PARAMS) ? ITER_PARAMS[$key] : ITER_BUFFERS[$n->qname()]
+            ?? throw new \LogicException("$key: ITER_BUFFERS names no buffer for {$n->qname()}");
+        if ($of === null) {
+            return $m;
+        }
+        [$buffer, $wording] = $of;
+        $check = "phpgtk::check_text_iter({$m->phpName}_b, $buffer, \"$wording\", $argNum)";
+        return $m->refusedIf(new Refusal("!$check"), Header::Diagnostics);
+    }
+
     /**
-     * How an out parameter is declared, passed and turned into a PHP value (OutPlan).
-     *
-     * shortcut: a transfer-full string or object out is not freed after its conversion (the one
-     * generated today, GKeyFile::load_from_data_dirs()' full_path, leaks); free it after the
-     * conversion once that fix comes with its LeakSanitizer proof.
+     * How an out parameter is declared, passed and turned into a PHP value (OutPlan). The
+     * conversion frees a transfer-full string and adopts a transfer-full object (wrap_new()).
      */
     public function outMapping(Param $p): ?OutPlan
     {
@@ -712,7 +791,7 @@ final class TypeMap
                 'string',
                 '?string',
                 fn(string $z) => ["if ($name == nullptr) {", "  ZVAL_NULL($z);", '} else {',
-                    "  ZVAL_STRING($z, $name);", '}'],
+                    "  ZVAL_STRING($z, $name);", '}', ...($p->transfer === 'full' ? ["g_free($name);"] : [])],
             );
         }
         $node = $this->gir->types[$t->name] ?? null;

@@ -8,6 +8,8 @@ use Gtk4\GtkBox;
 use Gtk4\GtkOrientation;
 use Gtk4\GtkSnapshot;
 use Gtk4\GtkTextBuffer;
+use Gtk4\GtkTextIter;
+use Gtk4\GtkTextView;
 use PhpGtk4\Tests\Subclass\RecordingTextView;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -72,6 +74,78 @@ final class GtkTextViewVfuncTest extends GtkTestCase
         $view->emit('extend-selection', 0, $start, $start, $buffer->get_end_iter());
 
         self::assertSame(['extend_selection'], $view->calls);
+    }
+
+    /** The slot answers through $start and $end, which it is handed for that. */
+    public function testExtendSelectionAnswersTheRange(): void
+    {
+        $view = new class extends GtkTextView {
+            public function vfunc_extend_selection(
+                int $granularity,
+                GtkTextIter $location,
+                GtkTextIter $start,
+                GtkTextIter $end,
+            ): bool {
+                $start->set_offset(2);
+                $end->set_offset(7);
+                return false;   // so the emission goes on to the handler below
+            }
+        };
+        $buffer = $view->get_buffer();
+        $buffer->set_text('hello world');
+        $range = [];
+        $view->connect_after('extend-selection', static function (
+            GtkTextView $view,
+            int $granularity,
+            GtkTextIter $location,
+            GtkTextIter $start,
+            GtkTextIter $end,
+        ) use (&$range): bool {
+            $range = [$start->get_offset(), $end->get_offset()];
+            return false;
+        });
+
+        $start = $buffer->get_start_iter();
+        $view->emit('extend-selection', 0, $start, $start, $start);
+
+        self::assertSame([2, 7], $range);
+    }
+
+    /** GTK leaves both ends uninitialised for a double click, so neither may be read as it comes. */
+    public function testExtendSelectionStartsFromTheLocation(): void
+    {
+        $view = new class extends GtkTextView {
+            /** @var list<list<int>> */
+            public array $given = [];
+
+            public function vfunc_extend_selection(
+                int $granularity,
+                GtkTextIter $location,
+                GtkTextIter $start,
+                GtkTextIter $end,
+            ): bool {
+                $this->given[] = [$start->get_offset(), $end->get_offset()];
+                return true;
+            }
+        };
+        $buffer = $view->get_buffer();
+        $buffer->set_text('hello world');
+        $view->connect('extend-selection', static function (
+            GtkTextView $view,
+            int $granularity,
+            GtkTextIter $location,
+            GtkTextIter $start,
+            GtkTextIter $end,
+        ) use (&$given): bool {
+            $given = [$start->get_offset(), $end->get_offset()];
+            $start->set_offset(8);
+            return false;
+        });
+
+        $view->emit('extend-selection', 0, $buffer->get_iter_at_offset(3), $buffer->get_end_iter(), $buffer->get_end_iter());
+
+        self::assertSame([3, 3], $given);
+        self::assertSame([[3, 3]], $view->given);
     }
 
     public function testSnapshotLayerReachesItsSlotWhileTheViewPaints(): void

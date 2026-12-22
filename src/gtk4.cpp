@@ -39,7 +39,7 @@
 ZEND_DECLARE_MODULE_GLOBALS(gtk4)
 
 // Per-thread globals. ZTS hands us zeroed storage per thread: construct the C++ members in
-// place. NTS: the struct is a real C++ global, already constructed (and destroyed at unload).
+// place. NTS: the struct is a real C++ global, already constructed (and destroyed at exit).
 static PHP_GINIT_FUNCTION(gtk4) {
 #ifdef ZTS
   new (gtk4_globals) zend_gtk4_globals{};
@@ -77,26 +77,29 @@ PHP_INI_ENTRY("gtk4.features", PHPGTK_BUILD_FEATURES, PHP_INI_SYSTEM, nullptr)
 PHP_INI_ENTRY("gtk4.diagnostics", "warning", PHP_INI_ALL, on_update_diagnostics)
 PHP_INI_END()
 
-// GTK, like GLib, cannot be unloaded from a process: it registers GTypes, atexit handlers
-// and starts helper threads - gtk_init() spawns a fontconfig warm-up thread that outlives a
-// *failed* init (no display). PHP dlclose()s every extension at MSHUTDOWN, and gtk4.so is
-// normally the only thing holding libgtk-4, so the whole stack would be unmapped under that
-// thread (SIGSEGV in FcInit on machines with a cold fontconfig cache, i.e. CI runners).
-// Re-open the library that defines gtk_init with RTLD_NODELETE: glibc applies the flag to
-// the already loaded mapping, and it (with everything it depends on) then stays mapped for
-// the life of the process. Our own gtk4.so is still unloaded normally.
-static void pin_gtk_library() {
+// CLI only (docs/DESIGN.md): one script per process. Under a server SAPI the process outlives
+// the request, and what the binding leaves process-wide - GLib's log writer, the chained
+// zend_interrupt_function, GTK itself - assumes it does not. phpdbg runs a script from the command
+// line too. Process-wide on purpose: MINIT decides it once for the process.
+static bool module_active = false;
+
+// Neither GTK nor this module may be unloaded from a process, and PHP unloads every extension at
+// its end. GTK registers GTypes and atexit handlers and starts threads that outlive the script:
+// gtk_init() the fontconfig warm-up, a window on Windows GIO's look through the registry. Those
+// threads call back into this module: GLib's log writer is ours (core/diagnostics), and GLib offers
+// no way to take it back. On Windows one script in ten that showed a window ended with an access
+// violation in the unmapped writer. So the module is pinned for the life of the process, and with
+// it all it links to.
+static void pin_module() {
 #ifdef _WIN32
-  // Same idea with the Win32 loader: pin the module that contains gtk_init so FreeLibrary()
-  // (which PHP calls on every extension at MSHUTDOWN) never unmaps libgtk-4 and its deps.
   HMODULE module = nullptr;
   // GetModuleHandleEx wants an LPCSTR
   (void)GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
-                           reinterpret_cast<LPCSTR>(&gtk_init), &module);
+                           reinterpret_cast<LPCSTR>(&module_active), &module);
 #else
   Dl_info info{};
-  // dladdr wants a data pointer
-  if (dladdr(reinterpret_cast<const void *>(&gtk_init), &info) != 0 && info.dli_fname != nullptr) {
+  if (dladdr(&module_active, &info) != 0 && info.dli_fname != nullptr) {
+    // glibc applies the flag to the mapping that is already there
     void *handle = dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD | RTLD_NODELETE);
     (void)handle;  // deliberately leaked: the reference is the point
   }
@@ -106,12 +109,6 @@ static void pin_gtk_library() {
 // The process that loaded the module (wait_for_font_thread()); process-wide on purpose, it is what
 // fork() changes. int: getpid() on POSIX, _getpid() on Windows (php.h maps it) both return one.
 static int module_pid = 0;
-
-// CLI only (docs/DESIGN.md): one script per process. Under a server SAPI the process outlives
-// the request, and what the binding leaves process-wide - GLib's log writer, the chained
-// zend_interrupt_function, GTK itself - assumes it does not. phpdbg runs a script from the command
-// line too. Process-wide on purpose: MINIT decides it once for the process.
-static bool module_active = false;
 
 // Module init: ini entries, constants, handlers, class registration (parents first).
 static PHP_MINIT_FUNCTION(gtk4) {
@@ -127,7 +124,7 @@ static PHP_MINIT_FUNCTION(gtk4) {
     return SUCCESS;
   }
   module_active = true;
-  pin_gtk_library();
+  pin_module();
   module_pid = getpid();
   phpgtk::diagnostics_minit();           // before anything can log
   register_gtk4_symbols(module_number);  // Gtk4\VERSION, BUILD_INFO, FEATURES
@@ -189,6 +186,7 @@ static PHP_MINIT_FUNCTION(gtk4) {
   phpgtk::object_threaded_type(G_TYPE_DBUS_CONNECTION);
   phpgtk::object_threaded_type(G_TYPE_DBUS_PROXY);
   phpgtk::object_threaded_type(G_TYPE_DBUS_METHOD_INVOCATION);
+  phpgtk::label_primary_claim_minit();  // a label that goes gives its primary selection up
 
   // dl() registers the classes at runtime, where OPcache leaves the enum case names un-interned.
   if (type == MODULE_TEMPORARY) phpgtk::enums_hold_case_names(module_number);
@@ -230,7 +228,8 @@ static void wait_for_font_thread() {
 static PHP_MSHUTDOWN_FUNCTION(gtk4) {
   if (module_active) {
     wait_for_font_thread();
-    phpgtk::diagnostics_mshutdown();  // the engine must not keep pointing into this .so
+    phpgtk::label_primary_claim_mshutdown();
+    phpgtk::diagnostics_mshutdown();  // the engine must not call into it any more
   }
   UNREGISTER_INI_ENTRIES();
   return SUCCESS;
@@ -247,11 +246,17 @@ static PHP_RINIT_FUNCTION(gtk4) {
 // Request shutdown: tear down callables before Zend goes away, reset the exception state.
 static PHP_RSHUTDOWN_FUNCTION(gtk4) {
   if (!module_active) return SUCCESS;
-  phpgtk::teardown_request();  // before anything that holds callables could finalize later
+  const bool script_end = phpgtk::enter_script_end();
+  phpgtk::set_exception_mode(phpgtk::ExceptionMode::Log);  // nothing is left to rethrow to
+  phpgtk::teardown_request();    // before anything that holds callables could finalize later
+  GTK4_G(busy_objects).clear();  // a fatal error's longjmp skipped the BusyRuns that held them
+  GTK4_G(own_looks).clear();     // and the OwnLooks
+  GTK4_G(preflights).clear();    // and the Preflights
   phpgtk::phpvalue_request_shutdown();
   phpgtk::subtype_request_shutdown();
   phpgtk::exception_state_shutdown();
   phpgtk::diagnostics_request_shutdown();  // last: the three above can still report
+  phpgtk::leave_script_end(script_end);
   return SUCCESS;
 }
 
@@ -271,6 +276,10 @@ static PHP_MINFO_FUNCTION(gtk4) {
                               std::to_string(gtk_get_minor_version()) + "." +
                               std::to_string(gtk_get_micro_version());
   php_info_print_table_row(2, "gtk (runtime)", runtime.c_str());
+  const std::string glib = std::to_string(glib_major_version) + "." +
+                           std::to_string(glib_minor_version) + "." +
+                           std::to_string(glib_micro_version);
+  php_info_print_table_row(2, "glib (runtime)", glib.c_str());
   php_info_print_table_end();
   DISPLAY_INI_ENTRIES();
 }

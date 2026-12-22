@@ -271,7 +271,7 @@ final class DiagnosticsTest extends GtkTestCase
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-r',
                 '$e = Gtk4\Gtk::init() ? new Gtk4\GtkEntry() : exit(77); $e->get_chars(1, 0); echo "WENT ON";'],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
             null,
             ['G_DEBUG' => 'fatal-criticals'] + getenv(),

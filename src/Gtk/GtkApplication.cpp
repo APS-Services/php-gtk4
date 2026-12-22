@@ -5,6 +5,7 @@
 #include "core/collections.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/model.h"
 #include <array>
 
 using namespace phpgtk;
@@ -229,6 +230,13 @@ ZEND_METHOD(Gtk4_GtkApplication, set_menubar) {
   if (menubar != nullptr) {
     menubar_o = unwrap(menubar, G_TYPE_MENU_MODEL);
     if (menubar_o == nullptr) RETURN_THROWS();
+  }
+  const bool precondition_0 = menubar_o == nullptr || !menu_is_endless(G_MENU_MODEL(menubar_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
   }
   const bool state_holds = g_application_get_is_registered(G_APPLICATION(self)) == TRUE;
   if (!state_holds) {

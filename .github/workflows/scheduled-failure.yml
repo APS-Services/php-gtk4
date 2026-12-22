@@ -1,0 +1,38 @@
+name: Report a failed scheduled run (reusable)
+
+# A scheduled run belongs to no pull request, so a red one is seen by nobody: the weekly Windows run
+# failed on 2026-11-30 and 2026-12-07 unnoticed. Every workflow with a `schedule:` calls this as its last job
+# (tests/WorkflowsTest.php), which opens an issue, or comments on the one it left open last time.
+# The caller grants `issues: write` to that job alone; a repository without issues (a fork's default)
+# gets a warning on the run instead.
+
+on:
+  workflow_call:
+
+jobs:
+  report:
+    name: Open or update the issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # GITHUB_WORKFLOW is the caller's name, not this file's.
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          export TITLE="Scheduled run failed: $GITHUB_WORKFLOW"
+          body="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID did not succeed (commit $GITHUB_SHA)."
+          enabled=$(gh repo view "$GH_REPO" --json hasIssuesEnabled --jq .hasIssuesEnabled)
+          if [ "$enabled" != true ]; then
+            echo "::warning title=$TITLE::Issues are disabled in $GH_REPO, so none was opened for this run."
+            exit 0
+          fi
+          # --author and not --app: that one never matches a bot's issue in a plain list
+          open=$(gh issue list --author 'github-actions[bot]' --state open --limit 1000 --json number,title \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body Close this once the cause is fixed; until then every further failure is a comment here."
+          fi

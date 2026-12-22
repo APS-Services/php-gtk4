@@ -19,6 +19,7 @@ use Gtk4\GApplication;
 use Gtk4\GApplicationFlags;
 use Gtk4\GLib;
 use Gtk4\GMainLoop;
+use Gtk4\GSimpleAction;
 use Gtk4\Gtk;
 use Gtk4\GtkEntry;
 use Gtk4\GtkOrientation;
@@ -85,6 +86,24 @@ switch ($where) {
     case 'idle':
         $loop = new GMainLoop();
         GLib::idle_add($end);
+        GLib::timeout_add(200, $later);
+        $loop->run();
+        break;
+    case 'fiber':   // in the `finally` of a fiber dropped while a signal handler of it was suspended
+        $loop = new GMainLoop();
+        GLib::idle_add(static function () use ($end): void {
+            $action = new GSimpleAction('a');
+            $action->connect('activate', static function () use ($end): void {
+                try {
+                    Fiber::suspend();
+                } finally {
+                    $end();
+                }
+            });
+            $fiber = new Fiber(static fn() => $action->emit('activate', null));
+            $fiber->start();
+            unset($fiber);
+        });
         GLib::timeout_add(200, $later);
         $loop->run();
         break;

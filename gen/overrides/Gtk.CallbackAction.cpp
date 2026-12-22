@@ -27,12 +27,6 @@ gboolean shortcut_func(GtkWidget *widget, GVariant *args, gpointer data) {
   return handled;
 }
 
-// GDestroyNotify: GTK dropped the callback (the action was finalized).
-void shortcut_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
-}
-
 // teardown clear hook: the action keeps its callback to the grave, so release the callable while
 // Zend is up and leave an inert Callback behind for GTK's notify.
 void shortcut_func_clear(GObject *owner) {

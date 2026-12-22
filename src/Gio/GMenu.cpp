@@ -3,82 +3,9 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/subtype.h"
+#include "core/model.h"
 
 using namespace phpgtk;
-
-// Prelude for Gtk4\GMenu: the cycle check its submenu, section and item insertions share.
-#include <unordered_set>
-#include <vector>
-
-namespace {
-
-// Whether `target` is `from` or a menu `from` links to at any depth. A menu that contains itself
-// sends GTK's menu tracker into endless recursion (SIGSEGV) or its `submenu != model` assertion
-// (an abort) once a GtkPopoverMenu shows it, so ARG_PRECONDITIONS refuses the link that would
-// close the loop. Each model is walked once, and held (once) while the walk runs.
-bool menu_reaches(GMenuModel *from, GMenuModel *target) {
-  std::unordered_set<GMenuModel *> seen{from};
-  std::vector<GMenuModel *> todo{from};
-  std::vector<GMenuModel *> held;
-  bool found = false;
-  while (!todo.empty() && EG(exception) == nullptr) {
-    GMenuModel *model = todo.back();
-    todo.pop_back();
-    if (model == target) {
-      found = true;
-      break;
-    }
-    // A PHP subclass of GMenu may answer get_n_items() and get_item_link() itself, and GTK's menu
-    // tracker asks get_item_link(): its answers are walked then. Otherwise every link is read
-    // from GMenu's own array, which it indexes without a bound - so by GMenu's own count, not
-    // by one an override of get_n_items() claims.
-    const GMenuModelClass *own = G_MENU_MODEL_GET_CLASS(model);
-    const auto *native =
-        static_cast<const GMenuModelClass *>(subtype_native_class(G_OBJECT(model)));
-    const bool php_links = own->get_item_link != native->get_item_link;
-    const gint n_items = php_links ? g_menu_model_get_n_items(model) : native->get_n_items(model);
-    for (gint i = 0; i < n_items; i++) {
-      std::vector<GMenuModel *> linked;
-      if (php_links) {
-        for (const char *name : {G_MENU_LINK_SECTION, G_MENU_LINK_SUBMENU}) {
-          if (EG(exception) != nullptr) break;
-          GMenuModel *link = g_menu_model_get_item_link(model, i, name);
-          if (link != nullptr) linked.push_back(link);
-        }
-      } else {
-        GMenuLinkIter *links = g_menu_model_iterate_item_links(model, i);
-        GMenuModel *link = nullptr;
-        while (g_menu_link_iter_get_next(links, nullptr, &link) == TRUE) linked.push_back(link);
-        g_object_unref(links);
-      }
-      for (GMenuModel *link : linked) {
-        if (seen.insert(link).second) {
-          held.push_back(link);
-          todo.push_back(link);
-        } else {
-          g_object_unref(link);  // its first reference keeps it until the walk ends
-        }
-      }
-    }
-  }
-  for (GMenuModel *model : held) g_object_unref(model);
-  // A PHP answer that threw and stays pending (Rethrow mode) leaves the walk unfinished: refused,
-  // so nothing is inserted and that exception is what the call throws. One parked inside a nested
-  // loop is not pending: the walk goes on with the slot's default answers, as in Log mode.
-  return found || EG(exception) != nullptr;
-}
-
-// Whether a link `item` carries reaches `target`. A GMenuItem cannot list its links, so a scratch
-// menu holding a copy of the item is walked instead.
-bool item_reaches(GMenuItem *item, GMenuModel *target) {
-  GMenu *scratch = g_menu_new();
-  g_menu_append_item(scratch, item);
-  const bool found = menu_reaches(G_MENU_MODEL(scratch), target);
-  g_object_unref(scratch);
-  return found;
-}
-
-}  // namespace
 
 /**
  * Gtk4\GMenu::__construct()
@@ -119,6 +46,15 @@ ZEND_METHOD(Gtk4_GMenu, append) {
     zend_argument_value_error(2, "must be a detailed action: name, name::target or name(value)");
     RETURN_THROWS();
   }
+  const bool state_holds = stored_change_announced(self, -1, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   g_menu_append(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
                 detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }
@@ -136,9 +72,18 @@ ZEND_METHOD(Gtk4_GMenu, append_item) {
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   GObject *item_o = unwrap(item, G_TYPE_MENU_ITEM);
   if (item_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(1, "must not link to this menu or a menu containing it");
+    zend_argument_value_error(1, "must not link to this menu or a menu containing it or itself");
+    RETURN_THROWS();
+  }
+  const bool state_holds = stored_change_announced(self, -1, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_append_item(self, G_MENU_ITEM(item_o));
@@ -161,9 +106,19 @@ ZEND_METHOD(Gtk4_GMenu, append_section) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *section_o = unwrap(section, G_TYPE_MENU_MODEL);
   if (section_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(2, "must not be this menu or contain it");
+    zend_argument_value_error(
+        2, "must not be this menu, contain it or itself, or nest more than 1000 deep");
+    RETURN_THROWS();
+  }
+  const bool state_holds = stored_change_announced(self, -1, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_append_section(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -187,9 +142,19 @@ ZEND_METHOD(Gtk4_GMenu, append_submenu) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *submenu_o = unwrap(submenu, G_TYPE_MENU_MODEL);
   if (submenu_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(2, "must not be this menu or contain it");
+    zend_argument_value_error(
+        2, "must not be this menu, contain it or itself, or nest more than 1000 deep");
+    RETURN_THROWS();
+  }
+  const bool state_holds = stored_change_announced(self, -1, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_append_submenu(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -230,6 +195,15 @@ ZEND_METHOD(Gtk4_GMenu, insert) {
     zend_argument_value_error(3, "must be a detailed action: name, name::target or name(value)");
     RETURN_THROWS();
   }
+  const bool state_holds = stored_change_announced(self, position, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   g_menu_insert(self, static_cast<gint>(position), label != nullptr ? ZSTR_VAL(label) : nullptr,
                 detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }
@@ -250,9 +224,18 @@ ZEND_METHOD(Gtk4_GMenu, insert_item) {
   if (!phpgtk::check_range<gint>(position, 1)) RETURN_THROWS();
   GObject *item_o = unwrap(item, G_TYPE_MENU_ITEM);
   if (item_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(2, "must not link to this menu or a menu containing it");
+    zend_argument_value_error(2, "must not link to this menu or a menu containing it or itself");
+    RETURN_THROWS();
+  }
+  const bool state_holds = stored_change_announced(self, position, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_insert_item(self, static_cast<gint>(position), G_MENU_ITEM(item_o));
@@ -278,9 +261,19 @@ ZEND_METHOD(Gtk4_GMenu, insert_section) {
   if (label != nullptr && !phpgtk::check_utf8(label, 2)) RETURN_THROWS();
   GObject *section_o = unwrap(section, G_TYPE_MENU_MODEL);
   if (section_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(3, "must not be this menu or contain it");
+    zend_argument_value_error(
+        3, "must not be this menu, contain it or itself, or nest more than 1000 deep");
+    RETURN_THROWS();
+  }
+  const bool state_holds = stored_change_announced(self, position, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_insert_section(self, static_cast<gint>(position),
@@ -307,9 +300,19 @@ ZEND_METHOD(Gtk4_GMenu, insert_submenu) {
   if (label != nullptr && !phpgtk::check_utf8(label, 2)) RETURN_THROWS();
   GObject *submenu_o = unwrap(submenu, G_TYPE_MENU_MODEL);
   if (submenu_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(3, "must not be this menu or contain it");
+    zend_argument_value_error(
+        3, "must not be this menu, contain it or itself, or nest more than 1000 deep");
+    RETURN_THROWS();
+  }
+  const bool state_holds = stored_change_announced(self, position, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
     RETURN_THROWS();
   }
   g_menu_insert_submenu(self, static_cast<gint>(position),
@@ -353,9 +356,9 @@ ZEND_METHOD(Gtk4_GMenu, prepend_item) {
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
   GObject *item_o = unwrap(item, G_TYPE_MENU_ITEM);
   if (item_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !item_reaches(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(1, "must not link to this menu or a menu containing it");
+    zend_argument_value_error(1, "must not link to this menu or a menu containing it or itself");
     RETURN_THROWS();
   }
   g_menu_prepend_item(self, G_MENU_ITEM(item_o));
@@ -378,9 +381,10 @@ ZEND_METHOD(Gtk4_GMenu, prepend_section) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *section_o = unwrap(section, G_TYPE_MENU_MODEL);
   if (section_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !menu_reaches(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(section_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(2, "must not be this menu or contain it");
+    zend_argument_value_error(
+        2, "must not be this menu, contain it or itself, or nest more than 1000 deep");
     RETURN_THROWS();
   }
   g_menu_prepend_section(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -404,9 +408,10 @@ ZEND_METHOD(Gtk4_GMenu, prepend_submenu) {
   if (label != nullptr && !phpgtk::check_utf8(label, 1)) RETURN_THROWS();
   GObject *submenu_o = unwrap(submenu, G_TYPE_MENU_MODEL);
   if (submenu_o == nullptr) RETURN_THROWS();
-  const bool precondition_0 = !menu_reaches(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
+  const bool precondition_0 = !menu_is_endless(G_MENU_MODEL(submenu_o), G_MENU_MODEL(self));
   if (!precondition_0) {
-    zend_argument_value_error(2, "must not be this menu or contain it");
+    zend_argument_value_error(
+        2, "must not be this menu, contain it or itself, or nest more than 1000 deep");
     RETURN_THROWS();
   }
   g_menu_prepend_submenu(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -433,6 +438,15 @@ ZEND_METHOD(Gtk4_GMenu, remove) {
     zend_argument_value_error(1, "must be the position of an item");
     RETURN_THROWS();
   }
+  const bool state_holds = stored_change_announced(self, position, 1);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   g_menu_remove(self, static_cast<gint>(position));
 }
 
@@ -444,5 +458,14 @@ ZEND_METHOD(Gtk4_GMenu, remove) {
 ZEND_METHOD(Gtk4_GMenu, remove_all) {
   ZEND_PARSE_PARAMETERS_NONE();
   GMenu *self = PHPGTK_SELF(GMenu, G_TYPE_MENU);
+  const bool state_holds = stored_change_announced(self, -1, 0);
+  if (!state_holds) {
+    zend_throw_exception_ex(
+        spl_ce_LogicException, 0,
+        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
+        "this position - announce them with items_changed() first",
+        ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   g_menu_remove_all(self);
 }

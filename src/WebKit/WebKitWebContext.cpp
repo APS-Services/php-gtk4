@@ -21,8 +21,6 @@ using namespace phpgtk;
 #include "core/callback.h"
 #include "core/teardown.h"
 
-#include <dlfcn.h>
-
 namespace {
 
 // Where a context keeps its live scheme handlers, for the teardown hook and the duplicate check.
@@ -46,23 +44,6 @@ GPtrArray *scheme_handlers(GObject *context, bool create) {
                            reinterpret_cast<GDestroyNotify>(g_ptr_array_unref));
   }
   return handlers;
-}
-
-// PHP dlclose()s the extension at the end of MSHUTDOWN, but WebKit finalizes its web context
-// from an atexit handler that runs *after* that, and finalizing it calls the destroy notify
-// below. With the module unmapped, that call is a jump into freed address space: a SIGSEGV after
-// the script's last line, in a frame with no symbols. So a context that has been handed one of
-// our function pointers pins the module, exactly the way pin_gtk_library() (src/gtk4.cpp) pins
-// libgtk against the same unload. The handle is deliberately leaked - the reference is the point
-// - and taking it per registration rather than once keeps this free of process-wide state.
-void pin_this_module() {
-  Dl_info info{};
-  // dladdr wants a data pointer
-  if (dladdr(reinterpret_cast<const void *>(&scheme_handlers), &info) != 0 &&
-      info.dli_fname != nullptr) {
-    void *handle = dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD | RTLD_NODELETE);
-    (void)handle;
-  }
 }
 
 // RFC 3986: a scheme is a letter followed by letters, digits, '+', '-' or '.'. WebKit refuses
@@ -460,7 +441,6 @@ ZEND_METHOD(Gtk4_WebKitWebContext, register_uri_scheme) {
     zend_argument_value_error(1, "is already registered on this context");
     RETURN_THROWS();
   }
-  pin_this_module();  // WebKit calls the destroy notify below from an atexit handler
   auto *handler = g_new0(SchemeHandler, 1);
   handler->cb = callback_new(&fci.function_name, "WebKitWebContext::register_uri_scheme");
   handler->context = G_OBJECT(self);

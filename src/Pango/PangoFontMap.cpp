@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/boxed.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -25,6 +26,9 @@ ZEND_METHOD(Gtk4_PangoFontMap, __construct) {
 ZEND_METHOD(Gtk4_PangoFontMap, changed) {
   ZEND_PARSE_PARAMETERS_NONE();
   PangoFontMap *self = PHPGTK_SELF(PangoFontMap, PANGO_TYPE_FONT_MAP);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   pango_font_map_changed(self);
 }
 

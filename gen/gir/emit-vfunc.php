@@ -46,6 +46,14 @@ trait EmitsVfuncs
         $needs = [Header::Subtype, Header::Error];
         foreach ($n->vfuncs as $v) {
             $label = "vfunc {$v->name}";
+            foreach (VFUNC_INSTALLED_WITH[$n->qname() . '.' . $v->name] ?? [] as $other) {
+                $reg[] = "  register_vfunc($typeMacro, \"{$v->name}\", vfunc_install_$other);";
+            }
+            if (isset($this->overrides[$n->qname()]["vfunc_{$v->name}"])) {
+                // hand-written: the class prelude has the thunk and vfunc_install_<name>()
+                $reg[] = "  register_vfunc($typeMacro, \"{$v->name}\", vfunc_install_{$v->name});";
+                continue;
+            }
             if (!in_array($v->name, $struct->fields, true)) {
                 $this->skip($n, $label, "no field {$v->name} in {$struct->name}");
                 continue;
@@ -198,6 +206,7 @@ trait EmitsVfuncs
         $cParams = ["{$n->ctype} *self"];
         $passArgs = ['self'];
         $conv = [];
+        $back = [];
         $loans = [];
         $needs = [];
         $argIndex = 0;
@@ -220,8 +229,18 @@ trait EmitsVfuncs
             if ($mapped === null) {
                 return null;
             }
+            $startsAs = VFUNC_FILLED_IN[$n->qname() . '.' . $v->name][$p->name] ?? null;
+            if ($startsAs !== null) {
+                $conv[] = "  *{$p->name} = *$startsAs;";
+            }
             array_push($conv, ...$mapped[0]);
             array_push($needs, ...$mapped[1]);
+            // PHP gets a copy of GTK's iterator: what it did to the text made GTK's own stale
+            if ($p->type->name === 'Gtk.TextIter' && !str_starts_with($ct, 'const ')) {
+                $back[] = "  text_iter_back({$p->name}, &argv[$argIndex], " . ITER_BUFFERS[$n->qname()][0]
+                    . ($startsAs !== null ? ', true' : '') . ');';
+                $needs[] = Header::Diagnostics;
+            }
             $argIndex++;
         }
         $argc = $argIndex;
@@ -242,7 +261,9 @@ trait EmitsVfuncs
         $l[] = '  if (fn == nullptr) {  // no handle (mid-construction, after shutdown)';
         if ($n->kind === 'interface') {
             $l[] = '    // an interface implemented in PHP has no native implementation below it';
-            $l[] = $retCt === 'void' ? '    return;' : "    return {$resultDecl['default']};";
+            $counts = in_array($n->qname() . '.' . $v->name, COUNTING_VFUNCS, true);
+            $default = $counts ? "static_cast<$retCt>(model_last_count(self))" : $resultDecl['default'];
+            $l[] = $retCt === 'void' ? '    return;' : "    return $default;";
         } else {
             $l[] = "    auto *native = $classMacro(subtype_native_class(G_OBJECT(self)));";
             $nativeCall = "native->{$v->name}(" . implode(', ', $passArgs) . ')';
@@ -254,6 +275,9 @@ trait EmitsVfuncs
             }
         }
         $l[] = '  }';
+        if (in_array($n->qname() . '.' . $v->name, ITERATING_VFUNCS, true)) {
+            $l[] = "  const BusyRun busy_run(G_OBJECT(self), \"$php::$phpName\");  // GTK iterates (core/callback.h)";
+        }
         // Zend refuses to run PHP while an exception is pending, and answering GTK with the
         // slot's default instead is a lie about the object: a GListModel that says "0 items"
         // because PHP happens to be unwinding leaves GtkListView's item manager holding rows GTK
@@ -288,6 +312,13 @@ trait EmitsVfuncs
             }
             $l[] = '  }';
         }
+        if (in_array($n->qname() . '.' . $v->name, LINKING_VFUNCS, true)) {
+            $l[] = "  if ($resultRet != nullptr && !link_ends(self, $resultRet, \"$php::$phpName\")) {";
+            $l[] = "    g_clear_object(&$resultRet);";
+            $l[] = '  }';
+            $needs[] = Header::Model;
+        }
+        array_push($l, ...$back);
         if ($argc > 0) {
             $l[] = '  for (zval &arg : args) zval_ptr_dtor(&arg);';
         }
@@ -295,6 +326,10 @@ trait EmitsVfuncs
         $l[] = '  zval_ptr_dtor(&zself);';
         $l[] = "  report_pending_exception(\"$php::$phpName\");";
         $l[] = '  put_back_exception(set_aside);  // the parked one, previous of whatever this threw';
+        if (in_array($n->qname() . '.' . $v->name, COUNTING_VFUNCS, true)) {
+            $l[] = "  model_counted(self, $resultRet);";
+            $needs[] = Header::Model;
+        }
         if ($retCt !== 'void') {
             $l[] = "  return $resultRet;";
         }

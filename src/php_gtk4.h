@@ -42,6 +42,7 @@ extern "C" {
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 #include <type_traits>
@@ -341,10 +342,73 @@ inline bool anchor_in_buffer(GtkTextChildAnchor *anchor, GtkTextBuffer *buffer) 
   return gtk_text_iter_get_child_anchor(&back) == anchor;
 }
 
+// Whether `accessible` is `self` or has it as an accessible ancestor: as `self`'s accessible
+// parent, GTK walked the cycle forever. An object with a parent set by set_accessible_parent() has
+// two: that one, and its own (a widget's container), which GTK goes back to when the other is
+// cleared or finalized. Both count, or the cycle closes then, with nobody left to ask.
+inline bool accessible_reaches(GtkAccessible *accessible, GtkAccessible *self) {
+  std::vector<GtkAccessible *> todo;  // each holds a reference
+  std::unordered_set<GtkAccessible *> seen;
+  auto visit = [&](GtkAccessible *reffed) {
+    if (reffed == nullptr) return;
+    if (seen.insert(reffed).second) {
+      todo.push_back(reffed);
+    } else {
+      g_object_unref(reffed);
+    }
+  };
+  if (accessible != nullptr) visit(GTK_ACCESSIBLE(g_object_ref(accessible)));
+  bool found = false;
+  while (!todo.empty()) {
+    GtkAccessible *at = todo.back();
+    todo.pop_back();
+    found = found || at == self;
+    if (!found) {
+      visit(gtk_accessible_get_accessible_parent(at));                 // transfer full
+      visit(GTK_ACCESSIBLE_GET_IFACE(at)->get_accessible_parent(at));  // transfer full
+    }
+    g_object_unref(at);
+  }
+  return found;
+}
+
+// Whether set_accessible_parent() was ever called with a parent (refused or not); never reset. A
+// process-wide flag: only a shortcut for would_contain_itself(), and it holds no Zend resources.
+inline std::atomic<bool> accessible_parent_overridden = false;
+
+// Whether `parent` may become `self`'s accessible parent without closing such a cycle. Notes the
+// override for would_contain_itself() on the way.
+inline bool accessible_parent_allowed(GtkAccessible *self, GtkAccessible *parent) {
+  accessible_parent_overridden = true;
+  return !accessible_reaches(parent, self);
+}
+
+// Whether `n_chars` is a count of `text`'s characters, or GTK's -1 for all of them.
+inline bool char_count_fits(const zend_string *text, zend_long n_chars) {
+  return n_chars == -1 || (n_chars >= 0 && n_chars <= g_utf8_strlen(ZSTR_VAL(text), -1));
+}
+
 // Whether `child` put inside `parent` would sit inside itself: it is `parent` or one of its
 // ancestors. GTK walks the widget tree without a cycle check, so that hung or ended the process.
+// The accessible tree follows the widget tree, so with an override in it (`$box` below `$child`,
+// then `$box->append($child)`) the accessible ancestors count too; asked only then, because it
+// makes GTK create an accessibility context for every widget on the way.
 inline bool would_contain_itself(GtkWidget *parent, GtkWidget *child) {
-  return child == parent || gtk_widget_is_ancestor(parent, child) == TRUE;
+  return child == parent || gtk_widget_is_ancestor(parent, child) == TRUE ||
+         (accessible_parent_overridden &&
+          accessible_reaches(GTK_ACCESSIBLE(parent), GTK_ACCESSIBLE(child)));
+}
+
+// Whether `widget` is a window (any GtkRoot) or has one somewhere below it.
+// shortcut: a window put into a row's child after set_child() is not seen, and GTK then aborts;
+// catch it in would_contain_itself() once a row's child knows its row.
+inline bool holds_window(GtkWidget *widget) {
+  if (GTK_IS_ROOT(widget)) return true;
+  for (GtkWidget *at = gtk_widget_get_first_child(widget); at != nullptr;
+       at = gtk_widget_get_next_sibling(at)) {
+    if (holds_window(at)) return true;
+  }
+  return false;
 }
 
 // Whether a property puts the widget it is set to inside its owner (`child`, `titlebar`, a stack
@@ -353,6 +417,8 @@ inline bool would_contain_itself(GtkWidget *parent, GtkWidget *child) {
 // gen/gir/config.php, is wider: it refuses every widget parameter not listed there.
 inline bool property_places_widget(const GParamSpec *spec) {
   if (g_type_is_a(spec->value_type, GTK_TYPE_WIDGET) == FALSE) return false;
+  // a picture of its `widget`; GtkTreeViewColumn's `widget` does go inside
+  if (spec->owner_type == GTK_TYPE_WIDGET_PAINTABLE) return false;
   static constexpr std::array elsewhere{
       "child-widget",    "default-widget", "focus-widget", "group",         "key-capture-widget",
       "mnemonic-widget", "parent",         "stack",        "transient-for", "visible-child"};
@@ -419,20 +485,6 @@ inline bool test_dbus_daemon_found() {
   const bool found = path != nullptr;
   g_free(path);
   return found;
-}
-
-// Whether `accessible` is `self` or has it as an accessible ancestor: as `self`'s accessible
-// parent, GTK walked the cycle forever.
-inline bool accessible_reaches(GtkAccessible *accessible, GtkAccessible *self) {
-  GtkAccessible *at = accessible != nullptr ? GTK_ACCESSIBLE(g_object_ref(accessible)) : nullptr;
-  while (at != nullptr && at != self) {
-    GtkAccessible *parent = gtk_accessible_get_accessible_parent(at);  // transfer full
-    g_object_unref(at);
-    at = parent;
-  }
-  if (at == nullptr) return false;
-  g_object_unref(at);
-  return true;
 }
 
 // A flags value must be a combination of the type's own bits: GLib otherwise rejects the

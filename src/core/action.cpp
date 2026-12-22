@@ -1,9 +1,13 @@
 #include "action.h"
 #include "callback.h"
+#include "globals.h"
+#include "model.h"
 
 #include "variant.h"
 
+#include <algorithm>
 #include <cstring>
+#include <ranges>
 #include <string>
 
 namespace phpgtk {
@@ -145,9 +149,11 @@ bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, c
 }
 
 // The same for a property write: a GtkShortcut's `action` or `arguments`; a widget property that
-// would put the widget inside itself (property_places_widget(), php_gtk4.h); and a wrapping list
-// model's `model` that would be the model itself or one built on it, which GTK followed forever
-// (model_reaches(), the setters' check in gen/gir/config.php).
+// would put the widget inside itself (property_places_widget(), php_gtk4.h), and a list row's
+// `child` that is or holds a window (NO_WINDOW_CHILD, gen/gir/config.php); a wrapping list model's
+// `model` that would be the model itself or one built on it, which GTK followed forever
+// (model_reaches(), the setters' check in gen/gir/config.php); and a menu that contains itself
+// (menu_is_endless(), core/model).
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WIDGET() macro expansion
@@ -160,11 +166,29 @@ bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *
       return false;
     }
   }
+  const bool list_child =
+      (GTK_IS_LIST_ITEM(obj) || GTK_IS_LIST_HEADER(obj)) && g_strcmp0(spec->name, "child") == 0;
+  auto *row_child = list_child ? static_cast<GtkWidget *>(g_value_get_object(value)) : nullptr;
+  if (row_child != nullptr && holds_window(row_child)) {
+    zend_value_error("%s: the child must not be a window or hold one", caller);
+    return false;
+  }
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_LIST_MODEL() macro expansion
   if (G_IS_LIST_MODEL(obj) && g_strcmp0(spec->name, "model") == 0 && G_VALUE_HOLDS_OBJECT(value) &&
       model_reaches(static_cast<GObject *>(g_value_get_object(value)), obj)) {
     zend_value_error("%s: the model must not be this %s or a model built on it", caller,
                      G_OBJECT_TYPE_NAME(obj));
+    return false;
+  }
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_MENU_MODEL() macro expansion
+  if (G_VALUE_HOLDS(value, G_TYPE_MENU_MODEL) && g_value_get_object(value) != nullptr &&
+      menu_is_endless(G_MENU_MODEL(g_value_get_object(value)))) {
+    if (EG(exception) == nullptr) {  // what a PHP answer threw stands
+      zend_value_error(
+          "%s: the menu must not contain itself or nest more than 1000 deep, through its own links "
+          "or those of a menu in it",
+          caller);
+    }
     return false;
   }
   if (!callback_allows_change(obj, caller))
@@ -209,8 +233,15 @@ char *unexportable_type(const GVariantType *type) {
 // refusal during the question is that one's own error, raised as usual. The caller frees.
 class Preflight {
  public:
-  explicit Preflight(GObject *target) : target(target), outer(active) { active = this; }
-  ~Preflight() { active = outer; }
+  explicit Preflight(GObject *target) {
+    GTK4_G(preflights)
+        .push_back({.target = target, .fiber = EG(active_fiber), .refused = &refused});
+  }
+  // Not always the newest: the answer may suspend its fiber, and another one's began since.
+  ~Preflight() {
+    std::erase_if(GTK4_G(preflights),
+                  [this](const PreflightEntry &e) { return e.refused == &refused; });
+  }
   Preflight(const Preflight &) = delete;
   Preflight &operator=(const Preflight &) = delete;
   Preflight(Preflight &&) = delete;
@@ -224,18 +255,17 @@ class Preflight {
     return g_strdup(refused.c_str());
   }
 
-  // the innermost preflight asking about obj, if any: where its refusal goes
-  static std::string *capturing(GObject *obj) {
-    return active != nullptr && active->target == obj ? &active->refused : nullptr;
+  // the innermost preflight of this fiber, if it asks about obj: where its refusal goes
+  static std::string *capturing(const GObject *obj) {
+    for (const PreflightEntry &e : std::views::reverse(GTK4_G(preflights))) {
+      if (e.fiber == EG(active_fiber)) return e.target == obj ? e.refused : nullptr;
+    }
+    return nullptr;
   }
 
  private:
-  static thread_local Preflight *active;
-  GObject *target;
   std::string refused;
-  Preflight *outer;
 };
-thread_local Preflight *Preflight::active = nullptr;
 
 }  // namespace
 

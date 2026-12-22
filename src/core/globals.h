@@ -9,7 +9,9 @@
 // see gui_thread below.
 #pragma once
 #include "php_gtk4.h"
+#include "Zend/zend_fibers.h"
 
+#include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
 #include <string>
@@ -20,13 +22,15 @@
 
 namespace phpgtk {
 
-struct Object;  // object.h
+struct Object;                      // object.h
+enum class LookFor : std::uint8_t;  // model.h
 
 // mainloop.cpp: a run() in progress.
 struct RunningLoopEntry {
   void (*quit)(gpointer data);
   gpointer data;
   int depth;  // g_main_depth() when run() started; its own dispatches run at depth + 1
+  const zend_fiber *fiber;  // the fiber that called run(), nullptr for none; only compared
 };
 // teardown.cpp: a connected PHP signal handler.
 struct TrackedHandler {
@@ -60,16 +64,32 @@ struct TrackedNotified {
   void (*clear_keyed)(GObject *, gpointer);  // set instead of clear when the key is needed
   zval *callable;  // what the owner's handle reports to the cycle collector, or nullptr
 };
-// diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
-// file/line that was executing when it arrived.
-// callback_invoke(): an object whose sort, filter or create callback is running.
+// BusyRun (core/callback.h): an object whose sort, filter, create or foreach callback, or whose own
+// iterating vfunc (a PHP GtkFilter's match), is running.
 struct BusyEntry {
   GObject *obj;        // not a ref: only compared
-  const char *origin;  // the installing method, for the refusal's message
+  const char *origin;  // the installing method or the vfunc, for the refusal's message
   bool models;         // GTK iterates list models for it (not a box without a bound model)
   guint id;            // this run of the callback: what callback_mark_fresh() stamps
 };
 
+// OwnLook (core/model.h): a question of ours to a model that PHP is answering.
+struct OwnLookEntry {
+  const void *look;         // the OwnLook that asks
+  const void *model;        // not a ref: only compared; nullptr for every model
+  const zend_fiber *fiber;  // the fiber that asks, nullptr for none; only compared
+  LookFor what;
+};
+
+// Preflight (core/action.cpp): a question for a parameter type that PHP is answering.
+struct PreflightEntry {
+  const GObject *target;    // the action or group asked; not a ref: only compared
+  const zend_fiber *fiber;  // the fiber that asks, nullptr for none; only compared
+  std::string *refused;     // the Preflight's: where a refusal goes, and which entry is whose
+};
+
+// diagnostics.cpp: a GLib/php-gtk4 message waiting for a VM safe point, with the PHP
+// file/line that was executing when it arrived.
 struct Diagnostic {
   int type = E_WARNING;  // or E_ERROR
   std::string message;
@@ -87,10 +107,11 @@ zval exception_handler;  // Gtk::set_exception_handler(); IS_UNDEF when none
 zval parked_exception;   // Rethrow mode, nested unregistered loop: waiting for a boundary
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
-std::vector<zval> callback_graveyard;                 // callback_free() deferred releases
-std::vector<phpgtk::BusyEntry>
-    busy_objects;  // callback_invoke(): whose callback runs, innermost last
-guint busy_runs;   // numbers the BusyEntry ids
+std::vector<zval> callback_graveyard;                 // callback_free()/callback_park() releases
+std::vector<phpgtk::BusyEntry> busy_objects;     // BusyRun: whose callback runs, innermost last
+std::vector<phpgtk::OwnLookEntry> own_looks;     // OwnLook: the questions of ours PHP is answering
+std::vector<phpgtk::PreflightEntry> preflights;  // Preflight: the same, for parameter types
+guint busy_runs;                                 // numbers the BusyEntry ids
 std::unordered_map<GClosure *, phpgtk::TrackedHandler> closures;
 std::unordered_set<guint> sources;
 std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
@@ -113,7 +134,12 @@ std::vector<phpgtk::Diagnostic> diagnostics;  // recorded, waiting for a VM safe
 phpgtk::DiagnosticsMode diagnostics_mode;     // gtk4.diagnostics
 bool reporting_diagnostic;                    // diagnostics_flush() re-entrancy guard
 bool shutting_down;                           // RSHUTDOWN: no new holds, Zend is going away
-phpgtk::Object *constructing;                 // subtype.cpp: handle a g_object_new() is for
+bool releasing_holds;                         // object_release_holds() runs: only it drains
+std::vector<const phpgtk::Object *>
+    releasing;                            // object.cpp: release_hold() is freeing these handles
+std::vector<GtkWidget *> spared_widgets;  // object.cpp: detach()'s, waiting for their unref
+zend_execute_data script_end_frame;       // teardown.cpp: enter_script_end()'s, all zero
+phpgtk::Object *constructing;             // subtype.cpp: handle a g_object_new() is for
 ZEND_END_MODULE_GLOBALS(gtk4)
 // NOLINTEND(modernize-use-using,cppcoreguidelines-pro-type-member-init,bugprone-reserved-identifier)
 

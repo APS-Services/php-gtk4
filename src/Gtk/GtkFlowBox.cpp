@@ -5,79 +5,25 @@
 #include "core/enums.h"
 #include "core/collections.h"
 #include "core/subtype.h"
+#include <array>
 
 using namespace phpgtk;
 
-// The three callbacks a GtkFlowBox takes (all GIR scope "notified"), the same shape as
-// GtkListBox's: the PHP callable lives in a Callback owned by GTK, and the box can be told to
-// drop it again - which is what the teardown clear hooks do.
+// The create func of GtkFlowBox::bind_model() (GIR scope "notified"): the PHP callable lives in a
+// Callback owned by GTK, and the teardown clear hook makes the box drop it again by unbinding the
+// model. The setters' funcs are generated.
 #include "core/callback.h"
 #include "core/teardown.h"
 #include "core/error.h"
 
-#include <array>
-
 namespace {
-
-// GtkFlowBoxFilterFunc trampoline: (GtkFlowBoxChild $child) -> bool. A failed call hides it.
-gboolean flow_box_filter_func(GtkFlowBoxChild *child, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
-  zval arg;
-  wrap(G_OBJECT(child), &arg);
-  zval retval;
-  const bool ok = callback_invoke(cb, 1, &arg, &retval);
-  const gboolean keep = ok && !Z_ISUNDEF(retval) && zend_is_true(&retval) ? TRUE : FALSE;
-  zval_ptr_dtor(&retval);
-  zval_ptr_dtor(&arg);
-  return keep;
-}
-
-// GDestroyNotify for the filter func.
-void flow_box_filter_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
-}
-
-// teardown clear hook: drop the PHP callable from the box.
-void flow_box_filter_func_clear(GObject *owner) {
-  gtk_flow_box_set_filter_func(GTK_FLOW_BOX(owner), nullptr, nullptr, nullptr);
-}
-
-// GtkFlowBoxSortFunc trampoline: (GtkFlowBoxChild $child1, GtkFlowBoxChild $child2) -> int, the
-// usual negative/zero/positive. A failed call leaves the two where they were.
-int flow_box_sort_func(GtkFlowBoxChild *child1, GtkFlowBoxChild *child2, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
-  std::array<zval, 2> args{};
-  wrap(G_OBJECT(child1), args.data());
-  wrap(G_OBJECT(child2), &args[1]);
-  zval retval;
-  const bool ok = callback_invoke(cb, 2, args.data(), &retval);
-  const zend_long order = ok && !Z_ISUNDEF(retval) ? zval_get_long(&retval) : 0;
-  int sorted = 0;
-  if (order < 0) sorted = -1;
-  if (order > 0) sorted = 1;
-  zval_ptr_dtor(&retval);
-  zval_ptr_dtor(args.data());
-  zval_ptr_dtor(&args[1]);
-  return sorted;
-}
-
-// GDestroyNotify for the sort func.
-void flow_box_sort_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
-}
-
-// teardown clear hook: drop the PHP callable from the box.
-void flow_box_sort_func_clear(GObject *owner) {
-  gtk_flow_box_set_sort_func(GTK_FLOW_BOX(owner), nullptr, nullptr, nullptr);
-}
 
 // GtkFlowBoxCreateWidgetFunc trampoline: (GObject $item) -> GtkWidget, one child per model item.
 // Transfer full, so GTK is handed a reference of its own; a throw or a return that is not a
 // widget is reported and answered with an empty label, because GTK dereferences a NULL child.
 GtkWidget *flow_box_create_widget_func(gpointer item, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   zval arg;
   wrap(static_cast<GObject *>(item), &arg);
   zval retval;
@@ -98,12 +44,6 @@ GtkWidget *flow_box_create_widget_func(gpointer item, gpointer data) {
   zval_ptr_dtor(&retval);
   zval_ptr_dtor(&arg);
   return widget;
-}
-
-// GDestroyNotify for the create-widget func.
-void flow_box_create_widget_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
 }
 
 // teardown clear hook: unbind the model, which drops the PHP callable with it.
@@ -447,6 +387,7 @@ namespace {
 // the PHP callable (call scope: released after the call).
 void cb_selected_foreach_func(GtkFlowBox *box, GtkFlowBoxChild *child, gpointer user_data) {
   auto *cb = static_cast<Callback *>(user_data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
   std::array<zval, 2> args{};
   zval *argv = args.data();
   wrap(box != nullptr ? G_OBJECT(box) : nullptr, &argv[0]);
@@ -516,6 +457,44 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_column_spacing) {
     RETURN_THROWS();
   }
   gtk_flow_box_set_column_spacing(self, static_cast<guint>(spacing));
+}
+
+namespace {
+// FlowBoxFilterFunc trampoline for GtkFlowBox::set_filter_func(): wraps the C arguments, invokes
+// the PHP callable (notified scope: kept until replaced or its owner dies).
+gboolean cb_set_filter_func_filter_func(GtkFlowBoxChild *child, gpointer user_data) {
+  auto *cb = static_cast<Callback *>(user_data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
+  std::array<zval, 1> args{};
+  zval *argv = args.data();
+  wrap(child != nullptr ? G_OBJECT(child) : nullptr, &argv[0]);
+  zval ret;
+  callback_invoke(cb, 1, argv, &ret);
+  const gboolean answer = zend_is_true(&ret) ? TRUE : FALSE;
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  return answer;
+}
+}  // namespace
+
+/**
+ * Gtk4\GtkFlowBox::set_filter_func(?callable $filter_func): void
+ *
+ * Keep only the children `function (GtkFlowBoxChild $child): bool` answers true for; null shows
+ * every child again.
+ */
+ZEND_METHOD(Gtk4_GtkFlowBox, set_filter_func) {
+  zend_fcall_info fci_filter_func = empty_fcall_info;
+  zend_fcall_info_cache fcc_filter_func = empty_fcall_info_cache;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_FUNC_OR_NULL(fci_filter_func, fcc_filter_func)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
+  callback_install<gtk_flow_box_set_filter_func>(self, cb_set_filter_func_filter_func,
+                                                 &fci_filter_func, "GtkFlowBox::set_filter_func");
 }
 
 /**
@@ -627,6 +606,46 @@ ZEND_METHOD(Gtk4_GtkFlowBox, set_selection_mode) {
   gtk_flow_box_set_selection_mode(self, static_cast<GtkSelectionMode>(mode_v));
 }
 
+namespace {
+// FlowBoxSortFunc trampoline for GtkFlowBox::set_sort_func(): wraps the C arguments, invokes the
+// PHP callable (notified scope: kept until replaced or its owner dies).
+int cb_set_sort_func_sort_func(GtkFlowBoxChild *child1, GtkFlowBoxChild *child2,
+                               gpointer user_data) {
+  auto *cb = static_cast<Callback *>(user_data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
+  std::array<zval, 2> args{};
+  zval *argv = args.data();
+  wrap(child1 != nullptr ? G_OBJECT(child1) : nullptr, &argv[0]);
+  wrap(child2 != nullptr ? G_OBJECT(child2) : nullptr, &argv[1]);
+  zval ret;
+  callback_invoke(cb, 2, argv, &ret);
+  const int answer = ZEND_NORMALIZE_BOOL(zval_get_long(&ret));
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  return answer;
+}
+}  // namespace
+
+/**
+ * Gtk4\GtkFlowBox::set_sort_func(?callable $sort_func): void
+ *
+ * Order the children by `function (GtkFlowBoxChild $child1, GtkFlowBoxChild $child2): int` -
+ * negative, zero or positive as usual; null leaves them in the order they were added.
+ */
+ZEND_METHOD(Gtk4_GtkFlowBox, set_sort_func) {
+  zend_fcall_info fci_sort_func = empty_fcall_info;
+  zend_fcall_info_cache fcc_sort_func = empty_fcall_info_cache;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_FUNC_OR_NULL(fci_sort_func, fcc_sort_func)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
+  callback_install<gtk_flow_box_set_sort_func>(self, cb_set_sort_func_sort_func, &fci_sort_func,
+                                               "GtkFlowBox::set_sort_func");
+}
+
 /**
  * Gtk4\GtkFlowBox::set_vadjustment(GtkAdjustment $adjustment): void
  *
@@ -726,53 +745,7 @@ ZEND_METHOD(Gtk4_GtkFlowBox, bind_model) {
     Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::bind_model", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), flow_box_create_widget_func_clear);
     gtk_flow_box_bind_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
-                            flow_box_create_widget_func, cb, flow_box_create_widget_func_free);
+                            flow_box_create_widget_func, cb, callback_notified_free);
   }
   callback_drain();  // the previous func's notify ran inside bind_model()
-}
-
-/**
- * public function set_filter_func(?callable $filter_func): void
- * Keep only the children `function (GtkFlowBoxChild $child): bool` answers true for; null shows
- * every child again.
- */
-ZEND_METHOD(Gtk4_GtkFlowBox, set_filter_func) {
-  zend_fcall_info fci;
-  zend_fcall_info_cache fcc;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_FUNC_OR_NULL(fci, fcc)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
-  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
-  if (!ZEND_FCI_INITIALIZED(fci)) {
-    gtk_flow_box_set_filter_func(self, nullptr, nullptr, nullptr);
-  } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::set_filter_func", G_OBJECT(self));
-    teardown_track_notified(cb, G_OBJECT(self), flow_box_filter_func_clear);
-    gtk_flow_box_set_filter_func(self, flow_box_filter_func, cb, flow_box_filter_func_free);
-  }
-  callback_drain();  // the previous func's notify ran inside the setter
-}
-
-/**
- * public function set_sort_func(?callable $sort_func): void
- * Order the children by `function (GtkFlowBoxChild $child1, GtkFlowBoxChild $child2): int` -
- * negative, zero or positive as usual; null leaves them in the order they were added.
- */
-ZEND_METHOD(Gtk4_GtkFlowBox, set_sort_func) {
-  zend_fcall_info fci;
-  zend_fcall_info_cache fcc;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_FUNC_OR_NULL(fci, fcc)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkFlowBox *self = PHPGTK_SELF(GtkFlowBox, GTK_TYPE_FLOW_BOX);
-  if (!callback_allows_change(G_OBJECT(self))) RETURN_THROWS();
-  if (!ZEND_FCI_INITIALIZED(fci)) {
-    gtk_flow_box_set_sort_func(self, nullptr, nullptr, nullptr);
-  } else {
-    Callback *cb = callback_new(&fci.function_name, "GtkFlowBox::set_sort_func", G_OBJECT(self));
-    teardown_track_notified(cb, G_OBJECT(self), flow_box_sort_func_clear);
-    gtk_flow_box_set_sort_func(self, flow_box_sort_func, cb, flow_box_sort_func_free);
-  }
-  callback_drain();  // the previous func's notify ran inside the setter
 }

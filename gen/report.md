@@ -209,9 +209,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `get_item_attribute` — varargs
 - `iterate_item_attributes` — return type Gio.MenuAttributeIter (not in the closure)
 - `iterate_item_links` — return type Gio.MenuLinkIter (not in the closure)
-- `__construct` — skip.txt: abstract with NULL class-struct slots (get_n_items ...) and vfuncs on GHashTables that cannot be thunked; a PHP subtype would segfault on first use - build menus with GMenu, whose PHP subclasses do reach the vfunc_* slots (GMenuVfuncTest)
-- `vfunc get_item_attributes` — out parameter `attributes` of type GLib.HashTable
-- `vfunc get_item_links` — out parameter `links` of type GLib.HashTable
+- `__construct` — skip.txt: abstract with NULL class-struct slots (get_n_items ...): a PHP subtype that leaves one out would segfault on first use - build menus with GMenu, whose PHP subclasses do reach the vfunc_* slots (GMenuVfuncTest)
 - `vfunc_iterate_item_attributes` — return type Gio.MenuAttributeIter (not in the closure)
 - `vfunc_iterate_item_links` — return type Gio.MenuLinkIter (not in the closure)
 - `smoke test` — no constructor or factory whose parameters can be sampled
@@ -1628,6 +1626,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gio.DBusMethodInvocation`: return_value
 - `Gio.DBusProxy`: call, call_sync
 - `Gio.ListStore`: __construct
+- `Gio.MenuModel`: vfunc_get_item_attributes, vfunc_get_item_links
 - `Gio.SimpleAction`: set_state
 - `Graphene.Rect`: inset, normalize, offset
 - `Gsk.BorderNode`: __construct, get_widths
@@ -1647,25 +1646,21 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.Builder`: __construct, add_from_file, add_from_string, add_objects_from_file, add_objects_from_string, set_current_object, set_handlers, set_scope
 - `Gtk.CallbackAction`: __construct
 - `Gtk.CssProvider`: load_from_bytes, load_from_string
-- `Gtk.CustomFilter`: __construct, set_filter_func
+- `Gtk.CustomFilter`: __construct
 - `Gtk.CustomSorter`: __construct, set_sort_func
-- `Gtk.DrawingArea`: set_draw_func
 - `Gtk.DropTarget`: __construct, get_gtypes, get_value, set_gtypes
 - `Gtk.DropTargetAsync`: get_formats
 - `Gtk.EntryBuffer`: __construct
 - `Gtk.FileFilter`: new_from_gvariant
-- `Gtk.FlowBox`: bind_model, set_filter_func, set_sort_func
-- `Gtk.Label`: select_region
+- `Gtk.FlowBox`: bind_model
 - `Gtk.LayoutManager`: get_layout_child
-- `Gtk.ListBox`: bind_model, set_filter_func, set_header_func, set_sort_func
-- `Gtk.MenuButton`: set_create_popup_func
+- `Gtk.ListBox`: bind_model
 - `Gtk.PrintOperation`: run
 - `Gtk.PrintSettings`: get_page_ranges, set_page_ranges
-- `Gtk.Scale`: set_format_value_func
 - `Gtk.ShortcutAction`: activate
 - `Gtk.ShortcutTrigger`: parse_string
 - `Gtk.Snapshot`: append_border, push_blend
-- `Gtk.TextBuffer`: insert, insert_at_cursor, insert_markup, set_text
+- `Gtk.TextBuffer`: create_child_anchor
 - `Gtk.TreeListModel`: __construct
 - `Gtk.Widget`: activate_action, allocate
 - `JavaScriptCore.Value`: constructor_call, function_call, object_invoke_method
@@ -1686,20 +1681,28 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gio.Application`: get_dbus_connection (pre), get_dbus_object_path (pre), get_is_remote (pre)
 - `Gio.DBusConnection`: export_action_group (post+pre)
 - `Gio.DBusMethodInvocation`: return_dbus_error (pre), return_gerror (pre)
-- `Gio.MenuModel`: get_item_attribute_value (pre), get_item_link (pre)
+- `Gio.MenuModel`: get_item_attribute_value (pre), get_item_link (pre), get_n_items (pre)
 - `Gio.Task`: propagate_boolean (pre), propagate_int (pre), return_boolean (post+pre), return_error (post+pre), return_error_if_cancelled (post+pre), return_int (post+pre)
+- `Gtk.CustomFilter`: set_filter_func (pre)
+- `Gtk.DrawingArea`: set_draw_func (pre)
 - `Gtk.Entry`: grab_focus_without_selecting (pre)
 - `Gtk.EventControllerKey`: get_group (pre)
+- `Gtk.FlowBox`: set_filter_func (pre), set_sort_func (pre)
+- `Gtk.FlowBoxChild`: changed (pre)
 - `Gtk.Gesture`: get_bounding_box_center (pre)
 - `Gtk.IconTheme`: set_theme_name (pre)
 - `Gtk.LayoutManager`: get_request_mode (pre)
+- `Gtk.ListBox`: set_filter_func (pre), set_header_func (pre), set_sort_func (pre)
+- `Gtk.ListBoxRow`: changed (pre)
+- `Gtk.MenuButton`: set_create_popup_func (pre)
 - `Gtk.Popover`: get_pointing_to (pre), popup (pre)
 - `Gtk.PrintOperation`: draw_page_finish (pre), get_error (pre), set_defer_drawing (post+pre)
+- `Gtk.Scale`: set_format_value_func (pre)
 - `Gtk.SelectionModel`: selection_changed (pre)
 - `Gtk.Shortcut`: set_action (pre), set_arguments (pre)
 - `Gtk.ShortcutAction`: parse_string (pre)
 - `Gtk.Text`: grab_focus_without_selecting (pre)
-- `Gtk.TextBuffer`: insert_interactive (pre), insert_interactive_at_cursor (pre)
+- `Gtk.TextBuffer`: insert (pre), insert_at_cursor (pre), insert_interactive (pre), insert_interactive_at_cursor (pre), insert_markup (pre), set_text (pre)
 - `Gtk.TextIter`: set_line_index (pre), set_line_offset (pre)
 - `Gtk.Widget`: insert_action_group (post+pre)
 - `Pango.GlyphString`: set_size (post+pre)

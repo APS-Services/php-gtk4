@@ -10,11 +10,13 @@ use Gtk4\GMenu;
 use Gtk4\GMenuItem;
 use Gtk4\GMenuModel;
 use Gtk4\Gtk;
+use Gtk4\GtkNoSelection;
 use Gtk4\GtkTextBuffer;
 use Gtk4\GtkTextView;
 use Gtk4\PhpValue;
 use PhpGtk4\Tests\Subclass\ArrayModel;
 use PhpGtk4\Tests\Subclass\ClaimingMenu;
+use PhpGtk4\Tests\Subclass\CountedMenu;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -22,7 +24,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * (deleting or moving it unlinked it from the wrong tree, and freeing the other buffer aborted),
  * a GMenu that contains itself (a GtkPopoverMenu showing it recursed until SIGSEGV or aborted in
  * GTK's menu tracker) or is asked for an item it does not store, an items-changed with counts the
- * model does not have (a GtkListView read past its rows, SIGSEGV, or aborted). The refusals run in a
+ * model does not have or GTK was not told of (a GtkListView or a menu tracker read past its rows,
+ * SIGSEGV, or aborted). The refusals run in a
  * child process (tests/scripts/model-guard.php) with a deadline, so a build without them fails the
  * case instead of the suite. What is the model's own still works.
  */
@@ -40,8 +43,38 @@ final class ModelGuardTest extends GtkTestCase
             sprintf($mark, 'View', 'scroll_to_mark', 'view\'s buffer'),
             sprintf($mark, 'Buffer', 'move_mark', 'buffer'),
         ]];
-        $menu = 'ValueError: Gtk4\GMenu::%s(): Argument #%d ($%s) must not be this menu or contain it';
-        $item = 'ValueError: Gtk4\GMenu::%s(): Argument #%d ($item) must not link to this menu or a menu containing it';
+        $length = 'ValueError: Gtk4\GtkTextBuffer::vfunc_insert_text(): Argument #3 ($new_text_length) must be -1 '
+            . 'or a byte length of the text that cuts no UTF-8 character in half';
+        yield 'a text shorter than the length given with it' => ['text-slot-length', [
+            $length,
+            $length,
+            $length,
+            $length,
+            'ACCEPTED',
+        ]];
+        $stale = "php-gtk4: a handler of '%s' changed the buffer's text and left the signal's GtkTextIter stale, "
+            . 'so the signal stops there; give the iterator its new place with GtkTextIter::assign()';
+        yield 'a text handler that leaves its iterator stale' => ['text-stale-handler', [
+            sprintf($stale, 'insert-text'),
+            'insert-text: ""',
+            sprintf($stale, 'delete-range'),
+            'delete-range: ""',
+            sprintf($stale, 'delete-range'),
+            'delete-range: "01X23456789\nabc"',
+            sprintf($stale, 'apply-tag'),
+            'apply-tag: ""',
+            sprintf($stale, 'insert-child-anchor'),
+            'insert-child-anchor: ""',
+            'insert-text: "xyz"',   // the handler gave its iterator a new place
+            'insert-text: ""',      // connect_after(): the text was in by then
+            'mark-set: ""',
+        ]];
+        // they take over or compare the struct; get_text() and 19 more read NULL
+        yield 'a method called on a stale iterator' => ['text-stale-self', ['assign', 'equal']];
+        $menu = 'ValueError: Gtk4\GMenu::%s(): Argument #%d ($%s) must not be this menu, contain it or itself, '
+            . 'or nest more than 1000 deep';
+        $item = 'ValueError: Gtk4\GMenu::%s(): Argument #%d ($item) must not link to this menu or a menu containing it '
+            . 'or itself';
         yield 'a menu inside itself' => ['menu-self', [
             sprintf($menu, 'append_submenu', 2, 'submenu'),
             sprintf($menu, 'prepend_submenu', 2, 'submenu'),
@@ -63,7 +96,62 @@ final class ModelGuardTest extends GtkTestCase
         yield 'a menu whose own get_item_link() answers the menu it is put in' => ['menu-linking-back', [
             sprintf($menu, 'append_section', 2, 'section'),
         ]];
-        $stored = 'ValueError: Gtk4\GMenuModel::%s(): Argument #1 ($item_index) must be between 0 and 0, 41 given';
+        yield 'a menu that answers get_item_link() alone' => ['menu-answering-one-slot', [
+            'kept',
+            'new',
+            'one, one, below',
+            'one, a',
+            'from one of two',
+        ]];
+        yield 'a menu hiding from get_item_link() the submenu that closes a loop' => ['menu-hiding-a-link', [
+            sprintf($menu, 'append_submenu', 2, 'submenu'),
+        ]];
+        $shown = 'ValueError: Gtk4\%s::%s(): Argument #%d ($%s) must not contain itself or nest more than '
+            . '1000 deep, through its own links or those of a menu in it';
+        $written = 'ValueError: Gtk4\%s: the menu must not contain itself or nest more than 1000 deep, through its own '
+            . 'links or those of a menu in it';
+        $itself = 'the menu contains itself or nests more than 1000 deep, through its own links or those of a menu in it';
+        yield 'a menu that answers a link with itself, wherever GTK takes one' => ['menu-answering-itself', [
+            sprintf($shown, 'GtkPopoverMenu', 'new_from_model', 1, 'model'),
+            sprintf($shown, 'GtkPopoverMenuBar', 'new_from_model', 1, 'model'),
+            sprintf($shown, 'GtkPopoverMenu', 'set_menu_model', 1, 'model'),
+            sprintf($shown, 'GtkMenuButton', 'set_menu_model', 1, 'menu_model'),
+            sprintf($shown, 'GtkLabel', 'set_extra_menu', 1, 'model'),
+            sprintf($written, 'GtkMenuButton::$menu_model'),
+            sprintf($written, 'GtkText::$extra_menu'),
+            'ValueError: Gtk4\GtkBuilder::add_from_string(): Argument #1 ($buffer) must not hold a menu that contains '
+                . 'itself or nests more than 1000 deep (line 1)',
+            sprintf($menu, 'append_section', 2, 'section'),
+        ]];
+        $ui = 'ValueError: Gtk4\GtkBuilder::add_from_string(): Argument #1 ($buffer) must not hold a menu that contains '
+            . 'itself or nests more than 1000 deep (line 1)';
+        yield 'such a menu as the constant of a binding' => ['menu-answering-itself-in-ui', [$ui, $ui]];
+        yield 'such a menu as the menubar' => ['menu-answering-itself-as-menubar', [
+            sprintf($shown, 'GtkApplication', 'set_menubar', 1, 'menubar'),
+        ]];
+        yield 'a finite menu, and one too deep' => ['menu-nested-deep', [
+            'ACCEPTED',
+            sprintf($shown, 'GtkPopoverMenu', 'new_from_model', 1, 'model'),
+        ]];
+        yield 'two menus that answer their submenu with each other' => ['menu-answering-each-other', [
+            sprintf($shown, 'GtkPopoverMenu', 'new_from_model', 1, 'model'),
+        ]];
+        yield 'a menu that answers a new menu each time' => ['menu-answering-anew', [
+            sprintf($shown, 'GtkPopoverMenu', 'new_from_model', 1, 'model'),
+            sprintf($shown, 'GtkPopoverMenu', 'new_from_model', 1, 'model'),
+        ]];
+        yield 'a shown menu that answers itself later' => ['menu-answering-itself-later', [
+            "LogicException: items_changed(): $itself",
+            "LogicException: GObject::emit(): $itself",
+        ]];
+        $answer = 'ValueError: GMenuModel::vfunc_get_item_%s(): Return value must not be this menu, contain it or '
+            . 'itself, or nest more than 1000 deep';
+        yield 'a shown menu that answers itself for what it appends' => ['menu-answering-itself-on-append', [
+            sprintf($answer, 'link'),
+            sprintf($answer, 'links'),
+            'bool(true)',
+        ]];
+        $stored = 'ValueError: Gtk4\GMenuModel::%s(): Argument #1 ($item_index) must be between 0 and 41, 42 given';
         yield 'a menu that claims more items than it has' => ['menu-claiming-items', [
             'ACCEPTED',
             sprintf($menu, 'append_submenu', 2, 'submenu'),
@@ -105,6 +193,46 @@ final class ModelGuardTest extends GtkTestCase
         yield 'items-changed emitted on a model PHP implements' => ['php-model-items-changed', [
             sprintf($emitPast, 0),
         ]];
+        $emitGone = 'ValueError: Gtk4\GObject::emit(): Argument #3 plus argument #2 (the position) must not pass the '
+            . 'end of the model as last announced';
+        yield 'more items gone from a model PHP implements than a list view has' => ['php-model-items-removed', [
+            $emitGone,
+            $emitGone,
+            'ACCEPTED',
+            $emitGone,
+            'ACCEPTED',
+        ]];
+        yield 'more items gone than the first of two views has' => ['second-view-told-more', [$emitGone, 'ACCEPTED']];
+        yield 'more items gone than the view that stayed has' => ['second-view-gone', [$emitGone, 'ACCEPTED']];
+        yield 'more items gone after a handler of PHP came and went' => ['php-handler-gone', [$emitGone, 'ACCEPTED']];
+        yield 'more items gone while a fiber still counts' => ['count-in-a-fiber', [$emitGone, 'ACCEPTED']];
+        $gone = 'ValueError: Gtk4\GMenuModel::items_changed(): Argument #2 ($removed) plus $position must not pass the '
+            . 'end of the menu as last announced';
+        $fewer = 'LogicException: %s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, '
+            . 'and not the one at this position - announce them with items_changed() first';
+        yield 'a menu that shows fewer items than it stores' => ['menu-showing-fewer', [
+            $gone,
+            $emitGone,
+            sprintf($fewer, 'append'),
+            sprintf($fewer, 'insert_section'),
+            sprintf($fewer, 'remove'),
+            sprintf($fewer, 'remove_all'),
+            'ACCEPTED',
+            'ACCEPTED',
+            'ACCEPTED',
+        ]];
+        yield 'many views of one model' => ['many-views', ['quick']];
+        yield 'a menu in one context menu after another' => ['menu-in-one-after-another', ['ACCEPTED']];
+        yield 'a menu whose attributes throw next to a section' => ['menu-attributes-throwing', [
+            'RuntimeException: no label',
+        ]];
+        yield 'a link that goes while it is checked' => ['menu-link-by-reference', ['ACCEPTED']];
+        $index = 'ValueError: Gtk4\GMenuItem::new_from_model(): Argument #2 ($item_index) must be the position of an item';
+        yield 'an item made from a position without one' => ['menu-item-of-no-index', [$index, $index, $index, 'ACCEPTED']];
+        yield 'an item gone that the first of two menu bars never had' => ['menu-in-two-bars', [$gone]];
+        yield 'an item gone that the first of two popovers never had' => ['menu-in-two-popovers', [
+            sprintf($fewer, 'remove'),
+        ]];
         $menuPast = 'ValueError: Gtk4\GMenuModel::items_changed(): Argument #3 ($added) must not be negative, and '
             . '$position plus it must not pass the end of the menu (get_n_items())';
         yield 'a shown menu changed by announcement only' => ['menu-items-changed', [
@@ -126,6 +254,14 @@ final class ModelGuardTest extends GtkTestCase
     public function testWhatIsNotTheModelsOwnIsRefused(string $case, array $expected): void
     {
         self::assertSame([...$expected, 'done'], $this->runCase($case));
+    }
+
+    /** PHP's get_n_items() is not called any more then, which GLib's log says; the view keeps its rows. */
+    public function testAListViewMayOutliveTheScript(): void
+    {
+        $out = $this->runCase('list-view-at-the-end');
+        self::assertContains('done', $out, implode("\n", $out));  // GLib's log may come first
+        self::assertStringNotContainsString('assertion failed', implode("\n", $out));
     }
 
     public function testTheBuffersOwnMarksStillMove(): void
@@ -192,6 +328,47 @@ final class ModelGuardTest extends GtkTestCase
         $claiming->emit('items-changed', 0, 0, 3);
 
         self::assertSame([[1, 1, 1], [0, 2, 2], [0, 0, 1], [0, 1, 1], [1, 0, 0], [0, 2, 0], [0, 0, 3]], $seen);
+    }
+
+    /** What nobody was told, nobody relies on: a model may be filled without a word while no view has it. */
+    public function testAModelRefilledWhileNoViewHasItMayAnnounceAllOfIt(): void
+    {
+        $model = new ArrayModel();
+        $model->push('a');
+        $model->connect('items-changed', fn() => null);   // stays when the view lets go
+        $view = new GtkNoSelection($model);
+        self::assertSame(1, $view->get_n_items());
+        $view->set_model(null);
+        $model->fill(5);
+        $view->set_model($model);
+        self::assertSame(5, $view->get_n_items());
+        $model->fill(1);
+        $model->emit('items-changed', 0, 5, 1);
+        self::assertSame(1, $view->get_n_items());
+
+        // a handler PHP connects was told nothing by the view that came before it
+        $later = new ArrayModel();
+        $later->push('a');
+        $view->set_model($later);
+        $view->set_model(null);
+        $later->fill(5);
+        $heard = [];
+        $later->connect('items-changed', function (ArrayModel $m, int ...$counts) use (&$heard): void {
+            $heard = $counts;
+        });
+        $later->fill(1);
+        $later->emit('items-changed', 0, 5, 1);
+        self::assertSame([0, 5, 1], $heard);
+
+        // GMenu's own count is asked between a change and its announcement: that is no look of GTK's
+        $menu = new CountedMenu();
+        $menu->shown = 3;
+        $menu->connect('items-changed', function (GMenu $m, int ...$counts) use (&$seen): void {
+            $seen = $counts;
+        });
+        $menu->shown = 1;
+        $menu->items_changed(0, 3, $menu->get_n_items());
+        self::assertSame([0, 3, 1], $seen);
     }
 
     /** In Rethrow mode an answer PHP gives that throws refuses the call: that exception is the answer. */
@@ -278,7 +455,7 @@ final class ModelGuardTest extends GtkTestCase
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
                 __DIR__ . '/scripts/model-guard.php', $case],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($child);

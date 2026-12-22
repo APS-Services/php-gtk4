@@ -240,6 +240,12 @@ ZEND_METHOD(Gtk4_GtkGrid, insert_next_to) {
   GtkGrid *self = PHPGTK_SELF(GtkGrid, GTK_TYPE_GRID);
   GObject *sibling_o = unwrap(sibling, GTK_TYPE_WIDGET);
   if (sibling_o == nullptr) RETURN_THROWS();
+  if (sibling_o != nullptr && (gtk_widget_get_parent(GTK_WIDGET(sibling_o)) != GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($sibling) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (sibling_o != nullptr &&
       phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(sibling_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
@@ -280,6 +286,12 @@ ZEND_METHOD(Gtk4_GtkGrid, query_child) {
   GtkGrid *self = PHPGTK_SELF(GtkGrid, GTK_TYPE_GRID);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_widget_get_parent(GTK_WIDGET(child_o)) != GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",

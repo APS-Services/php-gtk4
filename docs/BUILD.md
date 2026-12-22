@@ -47,7 +47,7 @@ Build metadata (git hash, date, enabled features) is baked in at configure time 
 
 | Option | Effect |
 | --- | --- |
-| `--enable-gtk4-webkit` | Adds `webkitgtk-6.0` to the pkg-config set and compiles the `WebKit*` and `JSC*` classes (`src/WebKit/`, `src/JavaScriptCore/`); `Gtk4\FEATURES` then says `webkit=yes`. Without it those two directories are left out of the build and the classes do not exist. |
+| `--enable-gtk4-webkit` | Adds `webkitgtk-6.0` to the pkg-config set and compiles the `WebKit*`, `JSC*` and `Soup*` classes (`src/WebKit/`, `src/JavaScriptCore/`, `src/Soup/`); `Gtk4\FEATURES` then says `webkit=yes`. Without it those three directories are left out of the build and the classes do not exist. |
 | `--enable-gtk4-sanitize` | ASan + UBSan (+ LSan) instrumented build; `ci.sh --only=asan` builds it as `gtk4-asan.so`. |
 | `--enable-gtk4-coverage` | gcov instrumentation; `ci.sh --only=coverage` builds `gtk4-cov.so` and renders HTML with gcovr. |
 
@@ -96,9 +96,9 @@ enabling it. See "Coexisting with php-gtk3" in the README.
 ./ci.sh --with=asan,coverage,valgrind     # the extra stages CI runs on top
 ```
 
-`ci.sh --help` lists every stage and flag; the full description is the "Lint, QA, build, test"
-section of `CLAUDE.md`. Tests need a display: `tests/run.sh` wraps `xvfb-run` and pins
-`GDK_BACKEND=x11` (GTK 4.14's Wayland backend corrupts the heap under the suite's window churn).
+`ci.sh --help` lists every stage and flag; what CI runs is in `docs/CONTRIBUTING.md`. Tests need a display:
+`tests/run.sh` wraps `xvfb-run` and pins `GDK_BACKEND=x11` (GTK 4.14's Wayland backend corrupts the heap under
+the suite's window churn).
 
 ## Threads and ZTS
 
@@ -225,7 +225,7 @@ nmake                               # -> x64\Release\php_gtk4.dll (Release_TS fo
 git in a checkout - docs/RELEASING.md), compiles every `src/**/*.cpp` with
 `/std:c++20 /EHsc`, and takes the include/library flags from `<root>\bin\pkgconf.exe`
 (`--define-prefix`, so the tree may live anywhere) — falling back to the known gvsbuild layout when
-`pkgconf` is missing. `--enable-gtk4-webkit` is refused and `src\WebKit`, `src\JavaScriptCore` are
+`pkgconf` is missing. `--enable-gtk4-webkit` is refused and `src\WebKit`, `src\JavaScriptCore`, `src\Soup` are
 left out of the sources (WebKitGTK is Linux-only; WebView2 is the plan).
 
 ### Running what you built
@@ -339,15 +339,16 @@ missing: that step goes before the first release without it (PHP_8.6_GTK's `BUIL
 - `ci.sh` and all of its stages (clang-tidy, sanitizers, coverage, valgrind, `run-tests.php` over
   `tests/phpt`). Lint on Linux/WSL, build on Windows. `tests/phpt` asserts stderr text from GLib
   and needs Xvfb; it is not run on Windows.
-- `--enable-gtk4-webkit`, and with it every `WebKit*`/`JSC*` class.
+- `--enable-gtk4-webkit`, and with it every `WebKit*`/`JSC*`/`Soup*` class.
 - `bin/php-gtk4`'s php-gtk3 filtering — not needed, there is no php-gtk3 for Windows PHP 8.
 
 ### Platform-specific code
 
-Exactly one place in `src/` is platform-specific: `pin_gtk_library()` in `src/gtk4.cpp`, which
-keeps libgtk-4 mapped after PHP unloads the extension — `dlopen(RTLD_NODELETE)` on Linux,
-`GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_PIN)` on Windows. Keep it that way: GTK's API is
-identical on both, so new bindings never need an `#ifdef`. WebView on Windows will follow
+Two places in `src/` are platform-specific: `GLib::io_add_watch()` in `src/GLib/GLib.cpp`, which makes the
+`GIOChannel` with GLib's Win32 socket constructor on Windows, where a `SOCKET` is not a C file descriptor, and
+`pin_module()` in `src/gtk4.cpp`, which keeps the extension and libgtk-4 mapped after PHP unloads it —
+`dlopen(RTLD_NODELETE)` on Linux, `GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_PIN)` on Windows. Keep it that
+way: GTK's API is identical on both, so new bindings never need an `#ifdef`. WebView on Windows will follow
 php-gtk3's `_Unix.cpp` / `_Windows.cpp` split when it arrives.
 
 WSL2 with Ubuntu 24.04 remains the way to run the full `ci.sh` on a Windows machine: it is exactly

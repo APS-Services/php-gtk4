@@ -117,6 +117,8 @@ gboolean vfunc_thunk_match(GtkFilter *self, gpointer item) {
     auto *native = GTK_FILTER_CLASS(subtype_native_class(G_OBJECT(self)));
     return native->match != nullptr ? native->match(self, item) : FALSE;
   }
+  const BusyRun busy_run(G_OBJECT(self),
+                         "GtkFilter::vfunc_match");  // GTK iterates (core/callback.h)
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
   const SetAsideException set_aside = set_aside_exception();
