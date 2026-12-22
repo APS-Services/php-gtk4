@@ -44,6 +44,15 @@ struct TrackedHandler {
   // (teardown_callables_of()), nullptr for a threaded instance.
   zval *callable;
 };
+// teardown.cpp: the callables a GObject keeps, as its handle reports them to the cycle collector
+// (teardown_callables_of()), and the entries in closures and notified they belong to, so dropping
+// them visits the owner's entries only. One key in `closures` or `keys` per callable, added and
+// removed with it (not in the same order: no index is shared); the entry goes with its last one.
+struct OwnedCallables {
+  std::vector<zval *> callables;
+  std::vector<GClosure *> closures;  // keys of closures
+  std::vector<gpointer> keys;        // keys of notified
+};
 // subtype.cpp: what a vfunc lookup is keyed by - the instance's PHP class and the slot, whose
 // name is the thunk's own string literal, so its address identifies it.
 struct VfuncKey {
@@ -115,8 +124,9 @@ guint busy_runs;                                 // numbers the BusyEntry ids
 std::unordered_map<GClosure *, phpgtk::TrackedHandler> closures;
 std::unordered_set<guint> sources;
 std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
-// The callables of the two maps above by the GObject that keeps them (teardown_callables_of()).
-std::unordered_map<GObject *, std::vector<zval *>> owned_callables;
+// The callables of the two maps above, with their keys, by the GObject that keeps them
+// (teardown_callables_of(), teardown_drop_callables_of()).
+std::unordered_map<GObject *, phpgtk::OwnedCallables> owned_callables;
 std::unordered_set<struct _PhpValue *> phpvalues;  // live PhpValue instances
 std::unordered_set<phpgtk::Object *> held;         // handles their GObject holds a ref on (toggle)
 // Handles with an `owner` (object_hold_owner), keyed by it: its get_gc and free_obj look here.

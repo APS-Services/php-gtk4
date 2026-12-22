@@ -444,6 +444,12 @@ for ($i = 0; $i < $rounds; $i++) {
     $filter = new Gtk4\GtkCustomFilter(function () use (&$filter): bool {
         return $filter !== null;
     });
+    // disconnected first: its finalize untracks it from the owner's index before the next connect may
+    // reuse its address
+    $gone = $button->connect('notify', function () use ($button): void {
+        $button->set_label('notified');
+    });
+    $button->handler_disconnect($gone);
     // dispose emits `destroy`: not for a pair the collector frees, whose handler goes first
     $button->connect('destroy', function () use ($button, &$keep): void {
         $keep[] = $button;
