@@ -39,8 +39,11 @@ steps if the tree being pushed was never checked (a `--no-verify` commit). Skip 
   (`gtk_window_set_title` → `set_title`); properties keep GTK's names with underscores. No
   camelCase aliases.
 - **Everything PHP-visible lives in the `Gtk4\` namespace**; PHP class name = `Gtk4\<GTypeName>`.
-- Zero clang-tidy findings, zero phpstan (level max) findings, no exceptions — there is no
-  backlog and CI fails on the first one.
+- Zero clang-tidy findings, zero phpstan (level max) findings; CI fails on the first one. There is no
+  baseline: a finding is fixed, not suppressed. The exceptions are scoped and named: the one `ignoreErrors`
+  entry in `phpstan.neon` (`throws.unusedType` in the stubs' placeholder bodies), a
+  `@phpstan-ignore <identifier>` on the one test line it covers, and the `NOLINT` cases CLAUDE.md lists
+  (GLib/Zend macro expansions, GLib signatures).
 
 ## Definition of done for a new class / method / constant
 

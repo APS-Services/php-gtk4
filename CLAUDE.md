@@ -77,7 +77,7 @@ PHPT_TESTS=tests/phpt/x.phpt ./ci.sh --only=phpt
 ```
 
 - clang-tidy, phpstan (level max) and php-cs-fixer have **no backlog: every finding fails**.
-  `phpstan-baseline-gir.neon` only shrinks. PHPStan reads `stubs/gtk4.php`, so a wrong stub type shows in the
+  There is no PHPStan baseline. PHPStan reads `stubs/gtk4.php`, so a wrong stub type shows in the
   tests that use it.
 - `// NOLINTNEXTLINE(check) reason` (or `NOLINTBEGIN`/`NOLINTEND`) only for findings inside GLib/Zend macro
   expansions and for GLib signatures we cannot change; never a trailing `// NOLINT`, which clang-format moves.

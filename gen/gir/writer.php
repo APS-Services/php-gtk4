@@ -102,17 +102,20 @@ final class Writer
         return $formatted;
     }
 
+    /** The clang-format binary clangFormat() found: false until it looked, null when there is none. */
+    private static string|false|null $clangFormatBin = false;
+
     private static function clangFormat(): ?string
     {
-        static $bin = false;
-        if ($bin === false) {
+        if (self::$clangFormatBin === false) {
             $bin = getenv('CLANG_FORMAT') ?: null;
             if ($bin === null) {
                 $newest = 'ls /usr/bin/clang-format-[0-9]* 2>/dev/null | sort -t- -k2 -V | tail -1';
                 $found = trim((string) shell_exec($newest));
                 $bin = $found !== '' ? $found : (trim((string) shell_exec('command -v clang-format')) ?: null);
             }
+            self::$clangFormatBin = $bin;
         }
-        return $bin;
+        return self::$clangFormatBin;
     }
 }
