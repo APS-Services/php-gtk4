@@ -46,6 +46,10 @@ ZEND_METHOD(Gtk4_GtkStack, add_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GtkStackPage *phpgtk_ret = gtk_stack_add_child(self, GTK_WIDGET(child_o));
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -69,6 +73,10 @@ ZEND_METHOD(Gtk4_GtkStack, add_named) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (name != nullptr && !phpgtk::check_utf8(name, 2)) RETURN_THROWS();
@@ -98,6 +106,10 @@ ZEND_METHOD(Gtk4_GtkStack, add_titled) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (name != nullptr && !phpgtk::check_utf8(name, 2)) RETURN_THROWS();
@@ -270,6 +282,10 @@ ZEND_METHOD(Gtk4_GtkStack, remove) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_stack_remove(self, GTK_WIDGET(child_o));
 }
 
@@ -363,6 +379,10 @@ ZEND_METHOD(Gtk4_GtkStack, set_visible_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_stack_set_visible_child(self, GTK_WIDGET(child_o));

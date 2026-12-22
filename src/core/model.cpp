@@ -23,6 +23,27 @@ void collect_links(GMenuModel *model, gint i, std::vector<GMenuModel *> *links) 
   g_object_unref(iter);
 }
 
+// ... and the links the native class (GMenu) stores below a PHP subclass, by its own count:
+// whatever the subclass answers, a loop among them holds every menu in it for good.
+void collect_stored_links(GMenuModel *model, std::vector<GMenuModel *> *links) {
+  if (!is_php_type(G_OBJECT_TYPE(model))) return;
+  const auto *native = G_MENU_MODEL_CLASS(subtype_native_class(G_OBJECT(model)));
+  if (native->get_n_items == nullptr || native->get_item_links == nullptr) return;
+  const gint n_items = native->get_n_items(model);
+  for (gint i = 0; i < n_items; i++) {
+    GHashTable *table = nullptr;
+    native->get_item_links(model, i, &table);
+    if (table == nullptr) continue;
+    GHashTableIter iter;
+    gpointer link = nullptr;
+    g_hash_table_iter_init(&iter, table);
+    while (g_hash_table_iter_next(&iter, nullptr, &link) == TRUE) {
+      links->push_back(G_MENU_MODEL(g_object_ref(link)));
+    }
+    g_hash_table_unref(table);
+  }
+}
+
 }  // namespace
 
 // Depth first, so a chain that never ends reaches the limit before its siblings multiply. A PHP
@@ -53,6 +74,7 @@ bool menu_is_endless(GMenuModel *menu, GMenuModel *inside) {
     for (gint i = 0; i < n_items && EG(exception) == nullptr; i++) {
       collect_links(next, i, &path.back().links);
     }
+    collect_stored_links(next, &path.back().links);
   };
   const OwnLook look(nullptr);
   if (inside != nullptr) on_path.emplace(inside, true);

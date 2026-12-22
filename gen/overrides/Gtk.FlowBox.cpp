@@ -21,7 +21,12 @@ GtkWidget *flow_box_create_widget_func(gpointer item, gpointer data) {
   GtkWidget *widget = nullptr;
   if (ok && !Z_ISUNDEF(retval) && Z_TYPE(retval) == IS_OBJECT) {
     GObject *obj = unwrap(&retval, GTK_TYPE_WIDGET);
-    if (obj != nullptr) widget = GTK_WIDGET(g_object_ref(obj));  // transfer full
+    // GTK puts it into a row: a window there aborted GTK once shown (gtk_css_node_validate())
+    if (obj != nullptr && GTK_IS_ROOT(obj)) {
+      zend_value_error("%s(): the create function must not return a window", origin);
+    } else if (obj != nullptr) {
+      widget = GTK_WIDGET(g_object_ref(obj));  // transfer full
+    }
   }
   if (widget == nullptr) {
     if (EG(exception) == nullptr && ok) {

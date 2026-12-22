@@ -79,6 +79,10 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, pack_end) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_header_bar_pack_end(self, GTK_WIDGET(child_o));
 }
 
@@ -101,6 +105,10 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, pack_start) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_header_bar_pack_start(self, GTK_WIDGET(child_o));
 }
 
@@ -121,6 +129,10 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, remove) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_header_bar_remove(self, GTK_WIDGET(child_o));
@@ -176,6 +188,10 @@ ZEND_METHOD(Gtk4_GtkHeaderBar, set_title_widget) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($title_widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (title_widget_o != nullptr && GTK_IS_ROOT(title_widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_header_bar_set_title_widget(self,

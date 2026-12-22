@@ -116,7 +116,9 @@ zval exception_handler;  // Gtk::set_exception_handler(); IS_UNDEF when none
 zval parked_exception;   // Rethrow mode, nested unregistered loop: waiting for a boundary
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
-std::vector<zval> callback_graveyard;                 // callback_free()/callback_park() releases
+// mainloop.cpp: g_main_depth() when each fiber was last started or resumed, by its context
+std::unordered_map<const zend_fiber_context *, int> fiber_entry_depths;
+std::vector<zval> callback_graveyard;            // callback_free()/callback_park() releases
 std::vector<phpgtk::BusyEntry> busy_objects;     // BusyRun: whose callback runs, innermost last
 std::vector<phpgtk::OwnLookEntry> own_looks;     // OwnLook: the questions of ours PHP is answering
 std::vector<phpgtk::PreflightEntry> preflights;  // Preflight: the same, for parameter types

@@ -78,6 +78,10 @@ ZEND_METHOD(Gtk4_GtkPopoverMenuBar, add_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_utf8(id, 2)) RETURN_THROWS();
   RETURN_BOOL(gtk_popover_menu_bar_add_child(self, GTK_WIDGET(child_o), ZSTR_VAL(id)));
 }

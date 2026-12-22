@@ -54,6 +54,10 @@ ZEND_METHOD(Gtk4_GtkGrid, attach) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(column, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(row, 3)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(width, 4)) RETURN_THROWS();
@@ -92,6 +96,10 @@ ZEND_METHOD(Gtk4_GtkGrid, attach_next_to) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *sibling_o = nullptr;
   if (sibling != nullptr) {
     sibling_o = unwrap(sibling, GTK_TYPE_WIDGET);
@@ -108,6 +116,10 @@ ZEND_METHOD(Gtk4_GtkGrid, attach_next_to) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($sibling) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (sibling_o != nullptr && GTK_IS_ROOT(sibling_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   gint side_v = 0;
@@ -253,6 +265,10 @@ ZEND_METHOD(Gtk4_GtkGrid, insert_next_to) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (sibling_o != nullptr && GTK_IS_ROOT(sibling_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gint side_v = 0;
   if (!enum_from_php(side, GTK_TYPE_POSITION_TYPE, &side_v)) RETURN_THROWS();
   gtk_grid_insert_next_to(self, GTK_WIDGET(sibling_o), static_cast<GtkPositionType>(side_v));
@@ -296,6 +312,10 @@ ZEND_METHOD(Gtk4_GtkGrid, query_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   int column = 0;
@@ -343,6 +363,10 @@ ZEND_METHOD(Gtk4_GtkGrid, remove) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_grid_remove(self, GTK_WIDGET(child_o));

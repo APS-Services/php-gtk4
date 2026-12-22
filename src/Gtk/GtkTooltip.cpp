@@ -43,6 +43,11 @@ ZEND_METHOD(Gtk4_GtkTooltip, set_custom) {
     custom_widget_o = unwrap(custom_widget, GTK_TYPE_WIDGET);
     if (custom_widget_o == nullptr) RETURN_THROWS();
   }
+  const bool precondition_0 = custom_widget_o == nullptr || !GTK_IS_ROOT(custom_widget_o);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_tooltip_set_custom(self, custom_widget_o != nullptr ? GTK_WIDGET(custom_widget_o) : nullptr);
 }
 

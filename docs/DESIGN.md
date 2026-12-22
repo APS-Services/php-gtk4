@@ -121,10 +121,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
   results over with `GLib::idle_add()`. Serving GUI windows from several request threads at once is
   not possible with GTK in any language binding
   ([docs/BUILD.md § Threads](BUILD.md#threads-and-zts)).
-- **Three places lean on the engine beyond its API; re-check them on every PHP minor.** No public
+- **Four places lean on the engine beyond its API; re-check them on every PHP minor.** No public
   call covers them on every supported minor (8.6 removed `zend_exception_save()`/`_restore()`; the
-  enum table's accessor is public, what it holds is not documented), and 8.6 already broke the enum
-  check once:
+  enum table's accessor is public, what it holds is not documented; no API refuses a fiber switch
+  case by case), and 8.6 already broke the enum check once:
   - `set_aside_exception()`/`put_back_exception()` (`src/core/error.cpp`) take a pending Throwable
     out of the engine around a vfunc call by repeating what `zend_objects_destroy_object()` does
     around a `__destruct()`, the frame's `opline` and `EG(opline_before_exception)` included.
@@ -146,6 +146,20 @@ A decision leaves this file when it stops being true, not when it stops being ne
     them from each case constant's AST until 8.6 inserted the case id there and shifted the
     value; an unknown shape now stops the module from loading ("unknown enum layout" or "unknown
     flags layout") instead of verifying nothing.
+  - The `Fiber::suspend()` guard (`fibers_minit()`, `src/core/mainloop.cpp`) replaces the handler of
+    `Fiber::suspend()` in `zend_ce_fiber`'s function table at MINIT (MSHUTDOWN puts it back), and
+    refuses the suspend while `g_main_depth()` is deeper than when the fiber was last started or
+    resumed: GLib puts the source it dispatched before back when a dispatch returns, and a fiber that
+    left one of its own dispatches open, resumed from a later one, left it the freed source. Loaded
+    at startup, MINIT comes before any request, so before JIT code or a ZTS thread could hold the old
+    handler; under `dl()` (the Windows bundles) it comes inside the first request, where code the
+    function JIT already compiled may call the old one unguarded. The depth is noted by a fiber
+    switch observer: `zend_fiber_resume_internal()` makes the fiber `EG(active_fiber)` and its
+    `caller` the context switched from, before the switch; `zend_fiber_suspend_internal()` clears
+    `caller` first, and a fiber that returns switches from its own context, so neither matches
+    (php-src Zend/zend_fibers.c, 8.5 and 8.6). `MainLoopTest` fails if either moves: the refusal in a
+    child process, a fiber started in such a callback that still suspends, and one resumed in a
+    callback that suspends there again but not in a loop of its own.
 - **WebKitGTK is an optional feature, generated like the rest.** `--enable-gtk4-webkit` compiles
   the `WebKit*` classes (the web view, its settings, session, user content, policy decisions,
   permission requests) and JavaScriptCore's `JSCContext`/`JSCValue` - `evaluate_javascript()`

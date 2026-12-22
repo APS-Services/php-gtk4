@@ -8,10 +8,10 @@
  * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
  * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
  * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
- * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
- * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
- * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
- * get-type function GIR names for it.
+ * takes none, a widget that ends up inside itself or a window inside a widget, an <object> of
+ * a class GTK cannot instantiate - also inside a GtkBuilderListItemFactory's own document, where no
+ * C symbol may be named either (no type-func, <signal> or <closure>). A type name resolves only
+ * through the get-type function GIR names for it.
  */
 ZEND_METHOD(Gtk4_GtkBuilder, add_from_string) {
   zend_string *buffer;

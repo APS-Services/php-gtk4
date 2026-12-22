@@ -149,20 +149,24 @@ bool signal_action_without_arguments(GtkShortcutAction *action, bool has_args, c
 }
 
 // The same for a property write: a GtkShortcut's `action` or `arguments`; a widget property that
-// would put the widget inside itself (property_places_widget(), php_gtk4.h), and a list row's
-// `child` that is or holds a window (NO_WINDOW_CHILD, gen/gir/config.php); a wrapping list model's
-// `model` that would be the model itself or one built on it, which GTK followed forever
-// (model_reaches(), the setters' check in gen/gir/config.php); and a menu that contains itself
-// (menu_is_endless(), core/model).
+// would put a window or the widget itself inside it (property_places_widget(), php_gtk4.h), and a
+// list row's `child` that is or holds a window (NO_WINDOW_CHILD, gen/gir/config.php); a wrapping
+// list model's `model` that would be the model itself or one built on it, which GTK followed
+// forever (model_reaches(), the setters' check in gen/gir/config.php); and a menu that contains
+// itself (menu_is_endless(), core/model).
 bool property_write_allowed(GObject *obj, const GParamSpec *spec, const GValue *value,
                             const char *caller) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WIDGET() macro expansion
-  if (GTK_IS_WIDGET(obj) && property_places_widget(spec)) {
+  if (GTK_IS_WIDGET(obj) && property_places_widget(spec) && g_value_get_object(value) != nullptr) {
     auto *widget = static_cast<GtkWidget *>(g_value_get_object(value));
-    if (widget != nullptr && would_contain_itself(GTK_WIDGET(obj), widget)) {
+    if (would_contain_itself(GTK_WIDGET(obj), widget)) {
       zend_throw_exception_ex(spl_ce_LogicException, 0,
                               "%s: the widget given is this %s or one of its ancestors", caller,
                               G_OBJECT_TYPE_NAME(obj));
+      return false;
+    }
+    if (GTK_IS_ROOT(widget)) {
+      zend_value_error("%s: the widget given must not be a window", caller);
       return false;
     }
   }
