@@ -6,8 +6,11 @@ namespace PhpGtk4\Tests;
 
 use Gtk4\GdkCursor;
 use Gtk4\GdkTexture;
+use Gtk4\Gtk;
+use Gtk4\GtkButton;
 use Gtk4\GtkEntry;
 use Gtk4\GtkWindow;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * GLib's own diagnostics reported as PHP errors (src/core/diagnostics.cpp).
@@ -130,6 +133,169 @@ final class DiagnosticsTest extends GtkTestCase
             restore_error_handler();
         }
         self::assertCount(2, $seen);
+    }
+
+    /**
+     * A burst: refusals that each throw and are caught, with no safe point between them that sees no
+     * exception in flight, all wait in one queue. They arrive at the next safe point once each, in the
+     * order GTK made them, at the line of their own call; a handler that throws in the middle stops the
+     * flush, and the rest follow at the safe point after its catch.
+     */
+    public function testABurstArrivesInOrderAtTheLinesThatCausedIt(): void
+    {
+        $n = 50;
+        $texture = GdkTexture::new_from_bytes((string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ));
+        $file = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-burst');
+        // one refusal per line from line 2 on; \count() is an opcode, no call: still no safe point
+        file_put_contents($file, "<?php\n" . str_repeat(
+            "try { \\Gtk4\\GdkCursor::new_from_texture(\$texture, 1000, 1000, null); } catch (\\Error) {}\n",
+            $n,
+        ) . "\$queued = \\count(\$seen);\n");
+        $seen = [];
+        $queued = -1;
+        set_error_handler(function (int $severity, string $message, string $at, int $line) use (&$seen): bool {
+            self::assertStringContainsString('gdk_cursor_new_from_texture', $message);
+            $seen[] = [$at, $line];
+            if (\count($seen) === 20) {
+                throw new \ErrorException('stops the flush');
+            }
+            return true;
+        }, E_WARNING);
+        try {
+            try {
+                include $file;
+                $point = hrtime(true);  // the safe point after a call: reports 1 to 20
+            } catch (\ErrorException) {
+            }
+            $point = hrtime(true);  // the next one: the 30 still waiting
+        } finally {
+            restore_error_handler();
+            unlink($file);
+        }
+        self::assertSame(0, $queued, 'reported before the burst reached a safe point');
+        self::assertSame(array_map(static fn(int $line): array => [$file, $line], range(2, $n + 1)), $seen);
+    }
+
+    /**
+     * The burst's cases that end the process, each in a child (tests/scripts/diagnostics-burst.php):
+     * GTK refusing again inside the error handler, a fatal one recorded behind waiting warnings, and an
+     * engine fatal inside the error handler.
+     *
+     * @return iterable<string, array{string, list<string>, int}>
+     */
+    public static function burstEndings(): iterable
+    {
+        $burst = ['report 2', 'report 3', 'report 4', 'report 5', 'report 6'];
+        // on GLib's writer every time, not back into the queue: no report of its own, no loop
+        yield 'reentry' => ['reentry', [...$burst, 'done after 5 report(s)'], 0];
+        // the E_ERROR goes first, the four warnings after it: the first fatal ends the script
+        yield 'fatal' => ['fatal', [$burst[0], 'the handler threw', 'Fatal error: Gdk: gdk_cursor_new_from_texture',
+            ...\array_slice($burst, 1)], 255];
+        // reported once each at request shutdown, by PHP itself: the handler is gone by then
+        yield 'bailout' => ['bailout', [$burst[0], $burst[1], 'Fatal error: Cannot redeclare function',
+            'shutdown function ran', 'line 4', 'line 5', 'line 6'], 255];
+    }
+
+    /** @param list<string> $expected what the child prints, in this order */
+    #[DataProvider('burstEndings')]
+    public function testABurstThatEndsTheProcess(string $case, array $expected, int $code): void
+    {
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-burst');
+        $child = proc_open(
+            [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
+                __DIR__ . '/scripts/diagnostics-burst.php', $case, '5'],
+            ChildOutput::to($log),
+            $pipes,
+        );
+        self::assertIsResource($child);
+        $deadline = microtime(true) + 30.0;
+        do {
+            usleep(20_000);
+            $status = proc_get_status($child);
+        } while ($status['running'] && microtime(true) < $deadline);
+        if ($status['running']) {
+            proc_terminate($child, 9);
+        }
+        proc_close($child);
+        $out = (string) file_get_contents($log);
+        unlink($log);
+
+        self::assertFalse($status['running'], "the process never ended:\n$out");
+        if ($status['exitcode'] === 77) {
+            self::markTestSkipped('no display');
+        }
+        $at = 0;
+        foreach ($expected as $line) {
+            $found = strpos($out, $line, $at);
+            self::assertNotFalse($found, "'$line' after offset $at:\n$out");
+            $at = $found + \strlen($line);
+        }
+        self::assertStringNotContainsString('WENT ON', $out);
+        // five reports in all, by the handler (from any file) or by PHP: none twice, none of an entry
+        // already taken; what GTK says at startup (no accessibility bus, say) is no report of the burst
+        self::assertSame(5, preg_match_all('/^(report |Warning: Gdk: gdk_cursor_new_from_texture)/m', $out), $out);
+        if ($case === 'reentry') {
+            self::assertSame(5, substr_count($out, 'gtk_editable_get_chars'), $out);
+        }
+        if ($case === 'bailout') {
+            // every warning PHP prints at shutdown, whatever its text: an entry already taken would come
+            // back with none ("Warning:  in Unknown on line 0"), which the count above does not see
+            $shutdown = substr($out, (int) strpos($out, 'shutdown function ran'));
+            self::assertSame(3, preg_match_all('/^Warning:/m', $shutdown), $out);
+        }
+        self::assertSame($code, $status['exitcode'], $out);
+    }
+
+    /**
+     * The handler of Gtk::set_exception_handler() replaces php-gtk4's warning, so it decides what a shared
+     * log gets: the example in docs/INSTALL.md (gtk4.diagnostics), run as it stands there, forwards origin
+     * and type, and neither the message nor the exception's fields.
+     */
+    public function testTheDocsExceptionHandlerForwardsOriginAndType(): void
+    {
+        $docs = (string) file_get_contents(__DIR__ . '/../docs/INSTALL.md');
+        $found = preg_match('/```php\n(use Gtk4\\\\Gtk;\n\nGtk::set_exception_handler\(.*?)```/s', $docs, $example);
+        self::assertSame(1, $found, 'the example in docs/INSTALL.md');
+        $log = new class {
+            /** @var list<array{string, array<string, mixed>}> */
+            public array $entries = [];
+
+            /** @param array<string, mixed> $context */
+            public function error(string $message, array $context): void
+            {
+                $this->entries[] = [$message, $context];
+            }
+        };
+        eval($example[1]);  // our own docs, with $log in scope
+        // what a shared log must not see, in a private field
+        $declined = new class ('not for the log', 'tok_4242') extends \RuntimeException {
+            public function __construct(string $message, private readonly string $token)
+            {
+                parent::__construct($message);
+            }
+
+            public function token(): string
+            {
+                return $this->token;
+            }
+        };
+        $button = new GtkButton();
+        $button->connect('clicked', static function () use ($declined): never {
+            throw $declined;
+        });
+        $this->collect(static function () use ($button): void {
+            $button->emit('clicked');
+        });
+
+        self::assertSame([], $this->seen, 'the handler replaces the warning');
+        self::assertCount(1, $log->entries);
+        self::assertSame('clicked', $log->entries[0][1]['origin']);
+        self::assertSame($declined::class, $log->entries[0][1]['type']);
+        self::assertStringNotContainsString('not for the log', serialize($log->entries));
+        self::assertStringNotContainsString($declined->token(), serialize($log->entries));
     }
 
     /** The domain GLib logged under is kept, so the message says who complained. */

@@ -33,6 +33,9 @@ void (*previous_interrupt)(zend_execute_data *) = nullptr;
 // (nothing in GTK sets either); read the masks per message if that shows up.
 unsigned always_fatal = 0U;
 
+// Diagnostic::type of an entry diagnostics_flush() has taken: no E_* level is 0.
+constexpr int reported = 0;
+
 // Whether a message arriving here belongs to a request we may report into.
 bool ours() {
   return request_thread;
@@ -49,6 +52,7 @@ void record(int type, std::string text) {
     entry.filename.assign(ZSTR_VAL(file), ZSTR_LEN(file));
     entry.lineno = zend_get_executed_lineno();
   }
+  if (type == E_ERROR) GTK4_G(diagnostic_fatal_queued) = true;
   GTK4_G(diagnostics).push_back(std::move(entry));
   zend_atomic_bool_store_ex(&EG(vm_interrupt), true);
 }
@@ -183,7 +187,10 @@ void diagnostics_request_init() {
 // already happening.
 void diagnostics_request_shutdown() {
   GTK4_G(reporting_diagnostic) = false;  // a bailout out of a report skipped its reset
-  for (Diagnostic &entry : GTK4_G(diagnostics)) entry.type = E_WARNING;
+  for (Diagnostic &entry : GTK4_G(diagnostics)) {
+    if (entry.type != reported) entry.type = E_WARNING;  // a bailout leaves taken ones behind
+  }
+  GTK4_G(diagnostic_fatal_queued) = false;
   while (!GTK4_G(diagnostics).empty()) {
     // Nothing can catch what a throwing error handler raises now, and while it is pending the
     // next report would run no handler: drop it, so every entry still gets its report.
@@ -221,12 +228,13 @@ void diagnostic(const char *format, ...) {
   g_free(text);
 }
 
-// Hand the recorded messages to the engine, one at a time off the front of the queue. Reporting
-// one runs a user error handler, which may call back into GTK: what GLib says meanwhile goes to
-// its own writer (writer()), so the queue only shrinks and a nested flush returns at once. While
-// an exception is in flight zend_error() runs no user handler (the call is refused, the report
-// lost), so only a fatal one goes then - E_ERROR runs none and ends the request - and the rest
-// wait for the safe point after the catch: a handler that throws stops the loop the same way.
+// Hand the recorded messages to the engine, one at a time in queue order. Reporting one runs a
+// user error handler, which may call back into GTK: what GLib says meanwhile goes to its own
+// writer (writer()), so nothing joins the queue while it is reported and a nested flush returns
+// at once. While an exception is in flight zend_error() runs no user handler (the call is
+// refused, the report lost), so only a fatal one goes then - E_ERROR runs none and ends the
+// request - and the rest wait for the safe point after the catch: a handler that throws stops the
+// loop the same way.
 // An E_ERROR is reported without the engine's bailout, whose longjmp would skip this function's
 // locals and, under run(), every GLib and C++ frame up to the script (RunningLoop's destructor
 // among them): it ends the script the way exit() does, by an unwind exit every boundary passes
@@ -237,16 +245,30 @@ void diagnostics_flush() {
   if (GTK4_G(reporting_diagnostic)) return;
   GTK4_G(reporting_diagnostic) = true;
   std::vector<Diagnostic> &queue = GTK4_G(diagnostics);
-  while (!queue.empty()) {
-    auto next = queue.begin();
+  // Taken entries are marked and erased once at the end: erasing each off the front moves the
+  // whole queue every time, quadratic for a burst. A bailout out of a report leaves them marked,
+  // and the next flush (RSHUTDOWN's) skips them. A flush that meets none and takes none leaves
+  // the queue as it is: one runs at every safe point an exception is in flight at, and a burst of
+  // caught refusals has one per refusal.
+  size_t head = 0;
+  bool marked = false;
+  while (head < queue.size()) {
+    if (queue[head].type == reported) {
+      marked = true;
+      head++;
+      continue;
+    }
+    auto next = queue.begin() + static_cast<std::ptrdiff_t>(head);
     if (EG(exception) != nullptr) {
       if (zend_is_unwind_exit(EG(exception)) || zend_is_graceful_exit(EG(exception))) break;
-      next = std::ranges::find_if(queue,
+      if (!GTK4_G(diagnostic_fatal_queued)) break;  // the search below finds nothing: skip it
+      next = std::ranges::find_if(next, queue.end(),
                                   [](const Diagnostic &entry) { return entry.type == E_ERROR; });
       if (next == queue.end()) break;
     }
     const Diagnostic entry = std::move(*next);
-    queue.erase(next);
+    next->type = reported;
+    marked = true;
     const bool fatal = entry.type == E_ERROR;
     const int type = fatal ? E_ERROR | E_DONT_BAIL : entry.type;
     if (entry.filename.empty()) {
@@ -261,9 +283,13 @@ void diagnostics_flush() {
       // VM's interrupt flushes an E_ERROR, RSHUTDOWN made every entry a warning first.
       if (EG(current_execute_data) != nullptr) zend_throw_unwind_exit();
       // the first fatal ends the script; what else is queued must not end its shutdown functions
-      for (Diagnostic &rest : queue) rest.type = E_WARNING;
+      for (Diagnostic &rest : queue) {
+        if (rest.type != reported) rest.type = E_WARNING;
+      }
+      GTK4_G(diagnostic_fatal_queued) = false;
     }
   }
+  if (marked) std::erase_if(queue, [](const Diagnostic &entry) { return entry.type == reported; });
   // what waits: the next safe point asks again, until the exception is caught
   if (!queue.empty()) zend_atomic_bool_store_ex(&EG(vm_interrupt), true);
   GTK4_G(reporting_diagnostic) = false;
