@@ -93,6 +93,10 @@ ZEND_METHOD(Gtk4_GtkViewport, scroll_to) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (descendant_o != nullptr && GTK_IS_ROOT(descendant_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gpointer scroll_b = nullptr;
   if (scroll != nullptr) {
     scroll_b = unwrap_boxed(scroll, GTK_TYPE_SCROLL_INFO);
@@ -122,6 +126,10 @@ ZEND_METHOD(Gtk4_GtkViewport, set_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_viewport_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);

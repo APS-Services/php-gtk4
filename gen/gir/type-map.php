@@ -903,7 +903,10 @@ final class TypeMap
      * LogicException before the call when it is `$this` or one of its ancestors (or, for
      * SELF_PLACED_UNDER, `$this` or one of its descendants). GTK walks the widget tree without a
      * cycle check, so `$box->append($box)` hung and `$window->set_child($window)` ended the
-     * process. NOT_PLACED_PARAMS names the parameters that may be either.
+     * process. NOT_PLACED_PARAMS names the parameters that may be either. Every parameter checked
+     * here also refuses a window (any GtkRoot), which GTK aborted on once it was shown inside a
+     * widget (gtk_css_node_validate(): the window's CSS node had a parent): a ValueError for the
+     * argument, or for SELF_PLACED_UNDER a LogicException when `$this` is the window.
      *
      * @return list<Refusal>
      */
@@ -913,14 +916,23 @@ final class TypeMap
         if (!$selfIsWidget || !isWidget($this->gir, $type) || isset(NOT_PLACED_PARAMS[$key])) {
             return [];
         }
-        [$outer, $inner, $relatives] = (SELF_PLACED_UNDER[(string) $cid] ?? null) === $name
+        $selfPlaced = (SELF_PLACED_UNDER[(string) $cid] ?? null) === $name;
+        [$outer, $inner, $relatives] = $selfPlaced
             ? ["GTK_WIDGET({$name}_o)", 'GTK_WIDGET(self)', 'descendants']
             : ['GTK_WIDGET(self)', "GTK_WIDGET({$name}_o)", 'ancestors'];
+        $fn = 'ZSTR_VAL(EX(func)->common.function_name)';
+        $window = $selfPlaced
+            ? new Refusal("{$name}_o != nullptr && GTK_IS_ROOT(self)", [
+                'zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): this %s cannot go inside another '
+                    . 'widget, it is a window", ' . $fn . ', G_OBJECT_TYPE_NAME(self));',
+            ])
+            : new Refusal("{$name}_o != nullptr && GTK_IS_ROOT({$name}_o)", [
+                "zend_argument_value_error($argNum, \"must not be a window\");",
+            ]);
         return [new Refusal("{$name}_o != nullptr && phpgtk::would_contain_itself($outer, $inner)", [
             'zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): Argument #' . $argNum . ' ($' . $name
-                . ') is this %s or one of its ' . $relatives . '", '
-                . 'ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));',
-        ])];
+                . ') is this %s or one of its ' . $relatives . '", ' . $fn . ', G_OBJECT_TYPE_NAME(self));',
+        ]), $window];
     }
 
     /**

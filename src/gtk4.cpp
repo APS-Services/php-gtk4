@@ -8,6 +8,7 @@
 #include "core/gerror.h"
 #include "core/error.h"
 #include "core/globals.h"
+#include "core/mainloop.h"
 #include "core/object.h"
 #include "core/phpvalue.h"
 #include "core/subtype.h"
@@ -187,6 +188,7 @@ static PHP_MINIT_FUNCTION(gtk4) {
   phpgtk::object_threaded_type(G_TYPE_DBUS_PROXY);
   phpgtk::object_threaded_type(G_TYPE_DBUS_METHOD_INVOCATION);
   phpgtk::label_primary_claim_minit();  // a label that goes gives its primary selection up
+  phpgtk::fibers_minit();               // Fiber::suspend() where GLib cannot follow it
 
   // dl() registers the classes at runtime, where OPcache leaves the enum case names un-interned.
   if (type == MODULE_TEMPORARY) phpgtk::enums_hold_case_names(module_number);
@@ -229,6 +231,7 @@ static PHP_MSHUTDOWN_FUNCTION(gtk4) {
   if (module_active) {
     wait_for_font_thread();
     phpgtk::label_primary_claim_mshutdown();
+    phpgtk::fibers_mshutdown();
     phpgtk::diagnostics_mshutdown();  // the engine must not call into it any more
   }
   UNREGISTER_INI_ENTRIES();

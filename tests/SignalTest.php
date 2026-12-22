@@ -76,7 +76,7 @@ final class SignalTest extends GtkTestCase
 
     /**
      * The connection resolves its callable once and borrows what the call cache points at from the
-     * callable it keeps (core/gsignal php_closure_new(); docs/DESIGN.md, "Three places lean on the
+     * callable it keeps (core/gsignal php_closure_new(); docs/DESIGN.md, "Four places lean on the
      * engine"): the object is alive for every emission and released with the disconnect. A cache
      * that took a reference of its own - an engine whose call cache must be held - keeps it after.
      */

@@ -361,7 +361,7 @@ final class VfuncTest extends GtkTestCase
      * An internal function threw, and releasing its argument disposes a list view whose dispose
      * asks the PHP model for its size: the slot runs inside the calling user frame while that
      * throw is not rethrown into it yet (core/error set_aside_exception(), what Zend does around a
-     * __destruct(); docs/DESIGN.md "Three places lean on the engine"). An earlier throw caught in
+     * __destruct(); docs/DESIGN.md "Four places lean on the engine"). An earlier throw caught in
      * the same frame and one the slot catches itself move the engine's notion of where the frame
      * threw; the frame must still land in the right catch, once, with the right exception.
      */

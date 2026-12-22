@@ -239,6 +239,10 @@ ZEND_METHOD(Gtk4_GtkMenuButton, set_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_menu_button_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 
@@ -367,6 +371,10 @@ ZEND_METHOD(Gtk4_GtkMenuButton, set_popover) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($popover) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (popover_o != nullptr && GTK_IS_ROOT(popover_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_menu_button_set_popover(self, popover_o != nullptr ? GTK_WIDGET(popover_o) : nullptr);

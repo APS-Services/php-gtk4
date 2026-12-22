@@ -45,6 +45,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, add_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_overlay_add_overlay(self, GTK_WIDGET(widget_o));
 }
 
@@ -85,6 +89,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, get_clip_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   RETURN_BOOL(gtk_overlay_get_clip_overlay(self, GTK_WIDGET(widget_o)));
 }
 
@@ -113,6 +121,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, get_measure_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   RETURN_BOOL(gtk_overlay_get_measure_overlay(self, GTK_WIDGET(widget_o)));
 }
 
@@ -133,6 +145,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, remove_overlay) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_overlay_remove_overlay(self, GTK_WIDGET(widget_o));
@@ -158,6 +174,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, set_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_overlay_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
@@ -190,6 +210,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, set_clip_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_overlay_set_clip_overlay(self, GTK_WIDGET(widget_o), clip_overlay);
 }
 
@@ -218,6 +242,10 @@ ZEND_METHOD(Gtk4_GtkOverlay, set_measure_overlay) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_overlay_set_measure_overlay(self, GTK_WIDGET(widget_o), measure);

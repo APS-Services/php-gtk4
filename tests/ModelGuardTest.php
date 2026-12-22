@@ -69,6 +69,13 @@ final class ModelGuardTest extends GtkTestCase
             'insert-text: ""',      // connect_after(): the text was in by then
             'mark-set: ""',
         ]];
+        $null = 'ValueError: Gtk4\\GObject::emit(): Argument #%d must be a GtkTextIter, not null';
+        yield 'a null iterator for extend-selection' => ['text-extend-selection-null', [
+            sprintf($null, 3),
+            sprintf($null, 4),
+            sprintf($null, 5),
+            'ACCEPTED',
+        ]];
         // they take over or compare the struct; get_text() and 19 more read NULL
         yield 'a method called on a stale iterator' => ['text-stale-self', ['assign', 'equal']];
         $menu = 'ValueError: Gtk4\GMenu::%s(): Argument #%d ($%s) must not be this menu, contain it or itself, '
@@ -105,6 +112,13 @@ final class ModelGuardTest extends GtkTestCase
         ]];
         yield 'a menu hiding from get_item_link() the submenu that closes a loop' => ['menu-hiding-a-link', [
             sprintf($menu, 'append_submenu', 2, 'submenu'),
+        ]];
+        yield 'a menu that claims no items while it stores a link back' => ['menu-hiding-its-items', [
+            sprintf($menu, 'append_submenu', 2, 'submenu'),
+            sprintf($menu, 'append_section', 2, 'section'),
+            sprintf($item, 'append_item', 1),
+            sprintf($menu, 'append_submenu', 2, 'submenu'),
+            'ACCEPTED',
         ]];
         $shown = 'ValueError: Gtk4\%s::%s(): Argument #%d ($%s) must not contain itself or nest more than '
             . '1000 deep, through its own links or those of a menu in it';
