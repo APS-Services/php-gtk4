@@ -157,6 +157,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 - `gc_collect_cycles()` freeing many objects whose signal handlers or callbacks capture them took time growing
   with their number times all connected handlers and callbacks: for 4,000 buttons about 80 ms instead of 35 ms.
+- Reporting thousands of GTK messages that had waited for the same point took time growing with the square of
+  their number (20 ms for 4,000 instead of under 1 ms), such as GTK warnings that pile up while `run()` has no
+  PHP callback to run (a warning on every frame).
 - Two Fibers adding PHP-written actions to an application at the same time could crash it later.
 - On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
   one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.

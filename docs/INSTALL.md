@@ -312,6 +312,25 @@ the `Fatal error` the script ends the way `exit()` ends it, inside a signal hand
 threw that nothing caught (`php-gtk4: uncaught RuntimeException in 'clicked' handler: ...`), are an
 `E_WARNING` in every mode, `off` included, except `stderr`, which prints them there too.
 
+That warning carries the exception's message. Where it would end up in a log others read, a handler of
+`Gtk::set_exception_handler()` takes its place and decides what goes there, for instance where and what
+was thrown, but neither the message nor the exception itself, whose fields (private ones included) a
+logger may serialize:
+
+```php
+use Gtk4\Gtk;
+
+Gtk::set_exception_handler(static function (\Throwable $e, string $origin) use ($log): void {
+    $log->error('uncaught in a GTK callback', [
+        'origin' => $origin,  // the signal, vfunc or callback, e.g. 'clicked'
+        'type' => $e::class,
+    ]);
+});
+```
+
+In `ExceptionMode::Log` a handler that throws takes nobody's place: the warning, message included,
+follows all the same, with a second one naming what the handler threw.
+
 `G_DEBUG=fatal-criticals` (or `fatal-warnings`) in the environment overrides all of this: GLib then
 aborts the process at the first critical (with `fatal-warnings`, the first warning or critical) of any
 library, those GTK raises inside its own
