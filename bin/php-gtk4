@@ -7,10 +7,172 @@
 #   bin/php-gtk4 script.php [args...]
 #   PHP=php8.6 GTK4_SO=./gtk4.so bin/php-gtk4 script.php     # use a fresh build
 #
-# How: PHP_INI_SCAN_DIR replaces the conf.d directory with a temporary one
-# containing every ini except gtk3's, then gtk4 is added with -dextension.
-# All other extensions (mbstring, curl, ...) stay available - unlike `php -n`.
+# How: PHP_INI_SCAN_DIR replaces PHP's conf.d directory (and any PHP_INI_SCAN_DIR of the caller's) with a
+# temporary one holding a copy of every ini without its gtk3/gtk4 lines (PHP itself says which, in one more
+# run of PHP), then gtk4 is added with -dextension.
+# All other extensions (mbstring, curl, ...) stay available - unlike `php -n`. The php.ini PHP loads
+# (chosen by the caller's -c/-n or a PHPRC) is checked, not filtered: a GTK line in it stops the launch.
+# ci.sh sources this file for gtk_free_scan_dir(), the one rule for both.
 set -euo pipefail
+
+# ini_copies <n> <ini> <copy> <probe copy>: <copy> is <ini> with its line ends as PHP reads them, so a line
+# number is PHP's: CR, LF and CRLF each end a line; the UTF-8 BOM PHP skips at the start goes. <probe copy>
+# has each `extension` and `zend_extension` key (any case, as PHP reads them) renamed to
+# php_gtk4_ext[<n>_<line>]: PHP keeps the value it would load as a setting and loads nothing. Its section
+# names get a php_gtk4_ prefix, so every section is a plain one whose settings PHP keeps: from a [PATH=] or
+# [HOST=] one on, PHP's CLI keeps none, yet loads the extensions of the plain sections after it. So the
+# extension lines of a [PATH=]/[HOST=] section itself count too, which PHP does not load: dropping them is
+# harmless. A line that also holds text is changed only at its start: a quoted value keeps its quotes.
+# shortcut: a ${name} sees a setting made in or after a [PATH=]/[HOST=] section, which PHP's CLI ignores: a
+# GTK module set globally and set again there passes; read sections if that turns up.
+# shortcut: a CR inside a quoted value reaches PHP as an LF (<copy> is what it reads); keep such a CR if a
+# value with one turns up.
+ini_copies() {
+    # the paths through ENVIRON: -v would read backslashes in them as escapes
+    copy=$3 probe=$4 LC_ALL=C awk -v n="$1" '
+        BEGIN { RS = "\r\n|\r|\n"; copy = ENVIRON["copy"]; probe = ENVIRON["probe"] }
+        NR == 1 { sub(/^\357\273\277/, "") }
+        { print > copy }
+        { sub(/^[ \t]*\[/, "&php_gtk4_") }
+        tolower($0) ~ /^[ \t]*(zend_)?extension[ \t]*=/ { sub(/^[^=]*=/, "php_gtk4_ext[" n "_" NR "]=") }
+        { print > probe }' < "$2" || { echo "php-gtk4: cannot copy $2" >&2; return 1; }
+}
+
+# ini_source <path> <copy>: sets src to <path>; a pipe (`<(...)`, /dev/stdin), which PHP reads once, is
+# copied to <copy> and src names that, so the probe and PHP read the same.
+ini_source() {
+    src=$1
+    [[ -p $src ]] || return 0
+    cat -- "$src" > "$2" || return 1
+    src=$2
+}
+
+# php_ini_options <dir> <php args...>: sets ini_opts to the -n and -c options among PHP's own, read as PHP's
+# getopt reads them (clustered, attached or `=` values, long names) up to the script or `--`, and php_args
+# to the arguments; the last -c, the one PHP opens, goes through ini_source into <dir> (not a scanned *.ini).
+php_ini_options() {
+    local dir=$1; shift
+    ini_opts=(); php_args=("$@")
+    local i arg c rest v at='' last='' li
+    for ((i = 0; i < $#; i++)); do
+        arg=${php_args[i]}
+        case $arg in
+            --) break ;;
+            --no-php-ini|--no-php-ini=*) ini_opts+=(-n) ;;   # PHP ignores a value it takes none for
+            --php-ini=*) v=${arg#*=}; at=$i ;;
+            --php-ini) i=$((i + 1)); v=${php_args[i]-}; at=$i ;;
+            --*=*) ;;
+            # PHP's long options with a value (sapi/cli/php_cli.c, OPTIONS)
+            --process-begin|--define|--process-end|--process-file|--file|--process-code|--run|--server|\
+            --docroot|--zend-extension|--rf|--rfunction|--rc|--rclass|--re|--rextension|--rz|\
+            --rzendextension|--ri|--rextinfo|--repeat) i=$((i + 1)) ;;
+            --*) ;;
+            -?*)
+                rest=${arg:1}
+                while [[ -n $rest ]]; do
+                    c=${rest:0:1}; rest=${rest:1}
+                    case $c in
+                        n) ini_opts+=(-n) ;;
+                        [BcdEFfRrStz])   # takes the rest, else the next argument, as its value
+                            if [[ -n $rest ]]; then v=${rest#=}; else i=$((i + 1)); v=${php_args[i]-}; fi
+                            [[ $c == c ]] && at=$i
+                            break ;;
+                    esac
+                done ;;
+            *) break ;;
+        esac
+        # at: index in php_args of the argument the last -c value ends, li: of that value in ini_opts
+        [[ $at == "$i" ]] && { last=$v; li=$((${#ini_opts[@]} + 1)); ini_opts+=(-c "$v"); }
+    done
+    [[ -n $at ]] || return 0
+    ini_source "$last" "$dir/php-ini" || return 1
+    [[ $src == "$last" ]] || { php_args[at]=${php_args[at]%"$last"}$src; ini_opts[li]=$src; }
+}
+
+# gtk_free_scan_dir <php> <dir> [<php args>...]: fills <dir> with <php>'s conf.d inis without their GTK lines
+# and sets php_args (php_ini_options) for PHP. Fails if the php.ini PHP loads with these arguments and
+# php_env's VAR=value pairs (PHP_GTK4_ENV's below, none when sourced; a PHPRC there or in the environment
+# chooses it, unless -n or -c does) loads GTK itself: PHP reads it whatever the scan dir is. A PHPRC pipe
+# is copied into <dir>, and php_env names the copy.
+# Every step checks its own status: the callers run this left of `||`, where bash ignores set -e.
+gtk_free_scan_dir() {
+    local php=$1 dir=$2 scan ini answered kv phprc=${PHPRC-}
+    local -a ini_opts; php_ini_options "$dir" "${@:3}" || return 1
+    for kv in "${php_env[@]}"; do [[ $kv == PHPRC=* ]] && phprc=${kv#PHPRC=}; done
+    if [[ ${#ini_opts[@]} -eq 0 ]]; then   # -n and -c make PHP ignore PHPRC: a pipe there stays unread
+        ini_source "$phprc" "$dir/phprc" || return 1
+        [[ $src == "$phprc" ]] || php_env+=("PHPRC=$src")
+    fi
+    # PHP says which php.ini it loads (-c, -n, PHPRC, its search); no scan dir, which may load gtk3 and gtk4
+    # together, but php.ini's own extensions. The answer goes to a file (startup warnings go to stdout, and
+    # any descriptor may be a -c /dev/fd/N of the caller's), past an ini's open_basedir or disable_functions
+    # (-d comes after the inis). Its last line tells an answer from none (an empty scan dir or php.ini is one).
+    local unlock=(-d open_basedir= -d disable_functions=)
+    local cannot="php-gtk4: '$php ${ini_opts[*]} -r' failed (see above), cannot tell which php.ini it loads"
+    : > "$dir/answer" || return 1
+    # shellcheck disable=SC2016  # PHP code
+    env "${php_env[@]}" PHP_INI_SCAN_DIR='' "$php" "${ini_opts[@]}" "${unlock[@]}" -r \
+        'file_put_contents($argv[1], PHP_CONFIG_FILE_SCAN_DIR . "\n" . php_ini_loaded_file() . "\nok\n");' \
+        "$dir/answer" >&2 || { echo "$cannot" >&2; return 1; }
+    { IFS= read -r scan; IFS= read -r ini; IFS= read -r answered; } < "$dir/answer" || true
+    [[ "$answered" == ok ]] || { echo "$cannot" >&2; return 1; }
+    # PHP evaluates the extension values of php.ini and the scan dir's inis as it would load them (quotes,
+    # ${VAR} from its environment, constants, joined pieces), from ini_copies' copies: the GTK name is matched
+    # in what PHP made of a value, not in its text (keys and section headers are still found as text there; a
+    # GTK module the probe loads anyway stops the launch). It names each GTK one as <n> <first line> <last line> (a quoted value may
+    # span lines), n 0 being php.ini. Its output, startup warnings too, shows only when it fails.
+    local -a names=(); local -A drop=(); local n f first last stop=''
+    { : > "$dir/probe-php" && mkdir "$dir/probe"; } || return 1
+    if [[ -n "$ini" ]]; then
+        ini_copies 0 "$ini" "$dir/php-lines" "$dir/probe-php" || return 1
+    fi
+    if [[ -d "$scan" ]]; then
+        for f in "$scan"/*.ini; do
+            [[ -e "$f" ]] || continue
+            f=${f##*/}; names+=("$f")
+            ini_copies ${#names[@]} "$scan/$f" "$dir/$f" "$dir/probe/$f" || return 1
+        done
+    fi
+    cannot="php-gtk4: '$php -r' failed (see above), cannot tell which extensions the inis load"
+    : > "$dir/answer" || return 1
+    # shellcheck disable=SC2016  # PHP code
+    if ! env "${php_env[@]}" PHP_INI_SCAN_DIR="$dir/probe" "$php" -c "$dir/probe-php" "${unlock[@]}" -r '
+        $o = "";
+        foreach (get_cfg_var("php_gtk4_ext") ?: [] as $k => $v) {
+            if (preg_match("~(^|/)(php_)?gtk[34]?(\.so|\.dll)?$~iD", $v)) {
+                [$n, $l] = explode("_", $k);
+                $o .= "$n $l " . ($l + substr_count($v, "\n")) . "\n";
+            }
+        }
+        // a GTK module PHP loaded anyway came from a line the renaming missed: no line of it to drop
+        if ($gtk = preg_grep("/gtk/i", get_loaded_extensions())) {
+            echo "php-gtk4: an ini loads ", implode(", ", $gtk), " from a line it cannot filter",
+                " (an extension= behind a [section] on its line?): give it a line of its own\n";
+            exit(1);
+        }
+        file_put_contents($argv[1], $o . "ok\n");' "$dir/answer" > "$dir/log" 2>&1 ||
+        [[ $(tail -n 1 "$dir/answer") != ok ]]; then
+        cat "$dir/log" >&2; echo "$cannot" >&2; return 1
+    fi
+    while read -r n first last; do
+        [[ $n == ok ]] && break
+        if [[ $n == 0 ]]; then
+            LC_ALL=C awk -v a="$first" -v b="$last" 'NR >= a && NR <= b { print NR ":" $0 }' < "$dir/php-lines" >&2
+            stop=1
+        else
+            drop[$n]+="$first,${last}d;"
+        fi
+    done < "$dir/answer"
+    if [[ -n $stop ]]; then
+        [[ $ini == "$dir"/* ]] && ini="the php.ini read from a pipe"   # its copy is gone after the launch
+        echo "php-gtk4: $ini loads php-gtk3 or gtk4 (line above), which no scan dir filters out;" \
+            "move that line into an ini in ${scan:-the scan dir}" >&2
+        return 1
+    fi
+    for n in "${!drop[@]}"; do LC_ALL=C sed -i "${drop[$n]}" -- "$dir/${names[n - 1]}" || return 1; done
+}
+# sourced (ci.sh): only the definitions above
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
 
 PHP=${PHP:-php8.6}
 # Prefer the freshly built extension in the repo (./gtk4.so next to bin/) over the
@@ -20,28 +182,27 @@ REPO_SO="$(cd "$(dirname "$0")/.." && pwd)/gtk4.so"
 if [[ -z "${GTK4_SO:-}" && -f "$REPO_SO" ]]; then GTK4_SO="$REPO_SO"; fi
 GTK4_SO=${GTK4_SO:-gtk4}   # bare name -> from extension_dir; or a path to a .so
 
-SCAN_DIR=$("$PHP" -n -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+# Removes $TMP once the last holder of this pipe's write end is gone: this shell, and after the exec
+# below PHP, however it ends (exit, fatal, signal; not a SIGKILL of the whole process group). Ignores
+# the signals a terminal or timeout sends the whole group, so it outlives PHP, and holds none of the
+# caller's streams: a daemon PHP started keeps the pipe, and with it $TMP, but not the caller waiting.
+# It runs in the background of the substitution, which ends at once and is reaped here: PHP inherits no
+# child, so an application that waits for all of its children (pcntl_wait()) does not wait for this one.
+# `<&0`: a background job's stdin is /dev/null otherwise, and the cleanup would run at once.
+# shortcut: where PHP is PID 1 (a container without an init) it adopts the cleanup again; run it with --init.
+# shellcheck disable=SC2034  # held open, never written
+exec {cleanup_fd}> >(exec > /dev/null 2>&1; trap '' INT TERM HUP QUIT; { cat; rm -rf "$TMP"; } <&0 &)
+wait "$!"
+# PHP_GTK4_ENV: extra VAR=value pairs, one per line, applied to the php processes only, the probe's too,
+# which must ask the PHP that runs (used by ci.sh --only=asan for LD_PRELOAD=libasan etc. - must not leak
+# into this script's own helper processes). Newline-separated so a value may contain spaces.
+php_env=()
+while IFS= read -r kv; do [[ -n "$kv" ]] && php_env+=("$kv"); done <<< "${PHP_GTK4_ENV:-}"
+gtk_free_scan_dir "$PHP" "$TMP" "$@" || exit 2
 
-if [[ -d "$SCAN_DIR" ]]; then
-    for ini in "$SCAN_DIR"/*.ini; do
-        [[ -e "$ini" ]] || continue
-        # Skip any ini that loads gtk3 (installed as gtk.ini / gtk3.ini / 20-gtk.ini ...)
-        if grep -qE '^\s*extension\s*=\s*"?(php_)?gtk3?(\.so)?"?\s*$' "$ini"; then continue; fi
-        # Skip gtk4's own ini too; it is added explicitly below
-        if grep -qE '^\s*extension\s*=\s*"?(php_)?gtk4(\.so)?"?\s*$' "$ini"; then continue; fi
-        ln -s "$ini" "$TMP/$(basename "$ini")"
-    done
-fi
+# -m: a path that names nothing goes to PHP as it is, which says so (-f fails silently in a missing dir)
+[[ "$GTK4_SO" == */* ]] && GTK4_SO=$(readlink -m -- "$GTK4_SO")
 
-[[ "$GTK4_SO" == */* ]] && GTK4_SO=$(readlink -f "$GTK4_SO")
-
-# PHP_GTK4_ENV: extra VAR=value pairs, one per line, applied to the php process only
-# (used by ci.sh --only=asan for LD_PRELOAD=libasan etc. - must not leak into this
-# script's own helper processes). Newline-separated so a value may contain spaces.
-extra=()
-if [[ -n "${PHP_GTK4_ENV:-}" ]]; then
-    while IFS= read -r kv; do [[ -n "$kv" ]] && extra+=("$kv"); done <<< "$PHP_GTK4_ENV"
-fi
-PHP_INI_SCAN_DIR="$TMP" exec env "${extra[@]}" "$PHP" -dextension="$GTK4_SO" "$@"
+# the filtered scan dir last: a PHP_INI_SCAN_DIR in PHP_GTK4_ENV would bring GTK back
+exec env "${php_env[@]}" PHP_INI_SCAN_DIR="$TMP" "$PHP" -dextension="$GTK4_SO" "${php_args[@]}"

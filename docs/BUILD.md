@@ -40,8 +40,8 @@ WITH_WEBKIT=1 ./buildall.sh
 ```
 
 `./gtk4.so` in the repo root is what `bin/php-gtk4`, `tests/run.sh` and every `ci.sh` stage use.
-Build metadata (git hash, date, enabled features) is baked in at configure time and readable as
-`Gtk4\BUILD_INFO` / `Gtk4\FEATURES`.
+Build metadata is readable as `Gtk4\BUILD_INFO` / `Gtk4\FEATURES`: date and enabled features are set at
+configure time, the git hash on every `make` (`Makefile.frag`, docs/RELEASING.md).
 
 ### Configure options
 
@@ -221,8 +221,9 @@ nmake                               # -> x64\Release\php_gtk4.dll (Release_TS fo
 ```
 
 `config.w32` does what `config.m4` does: refuses PHP < 8.5, defines the version from
-`VERSION`, bakes git hash/date into `Gtk4\BUILD_INFO` (from `.git-commit` in a source archive, from
-git in a checkout - docs/RELEASING.md), compiles every `src/**/*.cpp` with
+`VERSION`, bakes git hash/date into `Gtk4\BUILD_INFO` at configure time (from `.git-commit` in a source
+archive, from git in a checkout - docs/RELEASING.md; on Linux `Makefile.frag` reads the hash on every
+`make`), compiles every `src/**/*.cpp` with
 `/std:c++20 /EHsc`, and takes the include/library flags from `<root>\bin\pkgconf.exe`
 (`--define-prefix`, so the tree may live anywhere) — falling back to the known gvsbuild layout when
 `pkgconf` is missing. `--enable-gtk4-webkit` is refused and `src\WebKit`, `src\JavaScriptCore`, `src\Soup` are

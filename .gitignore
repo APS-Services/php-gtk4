@@ -17,6 +17,7 @@
 *~
 /configure.ac
 /config.h
+/build_revision.h
 /config.h.in
 /config.log
 /config.nice

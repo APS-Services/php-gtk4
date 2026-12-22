@@ -9,5 +9,5 @@
 *.gif binary
 *.jpg binary
 # git archive (the release tarball, and the GitHub zipball PIE builds from) replaces the
-# placeholder with the commit hash; config.m4/config.w32 read it when there is no .git.
+# placeholder with the commit hash; Makefile.frag/config.w32 prefer it to the checkout's git.
 .git-commit export-subst

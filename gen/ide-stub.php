@@ -203,5 +203,8 @@ if (in_array('--check', $argv ?? [], true)) {
     echo "stubs/gtk4.php is up to date\n";
     exit(0);
 }
-file_put_contents($target, $out);
+if (file_put_contents($target, $out) === false) {
+    fwrite(STDERR, "cannot write $target\n");
+    exit(1);
+}
 echo "wrote $target\n";

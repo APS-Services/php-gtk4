@@ -47,7 +47,8 @@ Hand code lives in four places: `gen/overrides/` (a whole method, a `.pre`/`.pos
 `src/core/` holds no `ZEND_METHOD`s. The `gen` stage needs GTK 4.14's GIR and clang-format 20; on another
 machine it is skipped visibly, in CI that is a failure.
 
-`gen/gen_stub.php` is vendored from php-src. The IDE stub gives every method a dummy body, never `{}`:
+`gen/gen_stub.php` is vendored from php-src; its local changes stay inside `// php-gtk4 begin`/`end` fences
+(`update-deps.sh` compares the rest with php-src). The IDE stub gives every method a dummy body, never `{}`:
 `unset()` the parameters, a placeholder return for non-void (`StubsTest`).
 
 ## Build
@@ -60,6 +61,8 @@ GTK4_CONFIGURE_ARGS= ./ci.sh --only=build  # without WebKit; unset = with it whe
 - **Never run `phpize --clean`** (deletes `tests/*.php`) **or `make clean`** (deletes every `.so`/`.o` below
   the tree, nested worktrees included). `bin/clean-build` removes this checkout's build products only.
 - Re-run `phpize` after editing `config.m4`; `ci.sh` does it.
+- `Gtk4\BUILD_INFO`'s commit comes from `build_revision.h` (`Makefile.frag`, every make; Windows:
+  `config.w32` at configure time); only `src/build_info.cpp` includes it.
 - `VERSION` is the only version and the only release trigger: don't bump it in a feature change, never create
   a tag or a release by hand.
 - A new pkg-config module in `config.m4` goes into the package list of every workflow that builds.
