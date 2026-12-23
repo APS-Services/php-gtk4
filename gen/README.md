@@ -9,9 +9,11 @@
 - `method-comments.php` — writes the comment block above every `ZEND_METHOD` from the stub's
   signature/docblock; `--check` also reports any other C++ function without a comment.
 - `map-status.php` — rewrites the status column and the summary counts of `docs/GTK3-MAP.md`
-  from the stub files (a row is ✅/🟡/❌ by whether its GTK 4 classes are declared; ⛔/🧩 rows,
+  from the stub files (a row is ✅/🟡/❌ by whether its GTK 4 classes are declared; 🚫/⛔/🧩 rows,
   non-class rows and rows without a php-gtk3 counterpart stay as written, notes are never touched).
-  Run by `gir.php --install`; `--check` only reports.
+  A 🚫 row must name its excluded class first, no declared class and only classes GTK 4's GIR deprecates,
+  a ⛔ row no class the GIR has, else the run fails. Run by `gir.php --install`; `--check` only reports,
+  `--map=F` reads and rewrites F instead (`MapStatusTest` runs it on a copy).
 - Hand-written and generated files share directories: `src/Gtk/Gtk.cpp` is the hand-written `Gtk4\Gtk`
   class, `src/Gtk/Gtk.stub.php` the *generated* per-namespace stub (same in `src/Gdk/`); the
   `GENERATED` header is the only distinction. An enum-only namespace (`src/Pango/`) has just the

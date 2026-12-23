@@ -4,18 +4,31 @@
  * Regenerates the status column of docs/GTK3-MAP.md from the stub files.
  *
  * Run by gen/gir.php --install (and therefore checked by ./ci.sh --only=gen). A row whose
- * "GTK 4 replacement" cell names one or more classes in backticks gets ✅ when every one of them
- * is declared in a stub, 🟡 when some are, ❌ when none is. Rows marked ⛔ / 🧩 and rows whose
- * replacement is not a class name (a method, a mechanism) stay as written. Notes are never touched.
+ * "GTK 4 replacement" cell starts with a class in backticks gets ✅ when every class in backticks
+ * there is declared in a stub, 🟡 when some are, ❌ when none is. Rows marked ⛔ / 🧩 / 🚫 and rows
+ * whose replacement is not a class name (a method, a mechanism) stay as written. Notes are never
+ * touched. 🚫 is an exclusion by design (docs/DESIGN.md): the replacement cell starts with the
+ * excluded class in backticks, the one the row's first cell names, no class it names may be
+ * declared, and GTK 4's GIR must mark every class of the first cell deprecated. A ⛔ row's first
+ * cell names no class that GTK 4's GIR has. Else the run fails.
  *
  *   php gen/map-status.php            # rewrite docs/GTK3-MAP.md in place
  *   php gen/map-status.php --check    # exit 1 when the file would change
+ *   php gen/map-status.php --map=F    # work on F instead of docs/GTK3-MAP.md (tests)
  */
 
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $mapPath = "$root/docs/GTK3-MAP.md";
+foreach ($argv ?? [] as $arg) {
+    if (str_starts_with($arg, '--map=')) {
+        $mapPath = substr($arg, 6);
+    } elseif ($arg !== '--check' && $arg !== $argv[0]) {
+        fwrite(STDERR, "map-status.php: unknown argument $arg\n");
+        exit(2);
+    }
+}
 
 $declared = [];
 /** @var array<string, int> $perNamespace names declared per generated namespace stub */
@@ -43,6 +56,24 @@ sort($declared);
 $declared = array_values(array_unique($declared));
 $isDeclared = array_fill_keys($declared, true);
 
+// Every type of GTK 4's Gtk and Gdk GIR, by C name: true when it is deprecated. Holds ⛔ and 🚫 to the legend.
+require_once __DIR__ . '/gir/config.php';
+require_once __DIR__ . '/gir/loader.php';
+$inGtk4 = [];
+foreach (['Gtk-4.0', 'Gdk-4.0'] as $ns) {
+    $file = PhpGtk4\Gen\Gir::locate($ns);
+    $gir = $file === null ? false : file_get_contents($file);
+    if ($gir === false) {
+        throw new RuntimeException("$ns.gir not found in " . implode(', ', PhpGtk4\Gen\GIR_DIRS) . ' (gir1.2-gtk-4.0)');
+    }
+    preg_match_all('/<(?:class|record|interface|union|enumeration|bitfield)\s([^>]*)>/', $gir, $m);
+    foreach ($m[1] as $attributes) {
+        if (preg_match('/\bc:type="([A-Za-z0-9]+)"/', $attributes, $type) === 1) {
+            $inGtk4[$type[1]] = str_contains($attributes, 'deprecated="1"');
+        }
+    }
+}
+
 $text = file_get_contents($mapPath);
 if ($text === false) {
     throw new RuntimeException("cannot read $mapPath");
@@ -54,19 +85,24 @@ if ($text === false) {
  * how the class list below stayed frozen while the stubs grew past it; the --check gate saw
  * nothing, because the "new" text was the old text.
  */
-$replaceOnce = static function (string $pattern, string $replacement, string $subject, string $what): string {
+$replaceOnce = static function (
+    string $pattern,
+    string $replacement,
+    string $subject,
+    string $what,
+) use ($mapPath): string {
     $out = preg_replace_callback($pattern, static fn(): string => $replacement, $subject, 1, $done);
     if ($out === null) {
         throw new RuntimeException("$what: " . preg_last_error_msg());
     }
     if ($done !== 1) {
-        throw new RuntimeException("$what: nothing in docs/GTK3-MAP.md matches $pattern");
+        throw new RuntimeException("$what: nothing in $mapPath matches $pattern");
     }
     return $out;
 };
 
 $marks = ['✅', '🟡', '❌'];
-$counts = ['✅' => 0, '🟡' => 0, '❌' => 0, '⛔' => 0, '🧩' => 0];
+$counts = ['✅' => 0, '🟡' => 0, '❌' => 0, '🚫' => 0, '⛔' => 0, '🧩' => 0];
 $lines = explode("\n", $text);
 foreach ($lines as $i => $line) {
     if (!str_starts_with($line, '| ')) {
@@ -75,7 +111,7 @@ foreach ($lines as $i => $line) {
     $cells = explode('|', $line);
     $status = null;
     foreach ($cells as $k => $cell) {
-        if (in_array(trim($cell), ['✅', '🟡', '❌', '⛔', '🧩'], true)) {
+        if (isset($counts[trim($cell)])) {
             $status = $k;
             break;
         }
@@ -96,9 +132,38 @@ foreach ($lines as $i => $line) {
             $lines[$i] = implode('|', $cells);
         }
     }
-    if (isset($counts[$mark]) && $i > 30) {
-        $counts[$mark]++;
+    $where = "$mapPath:" . ($i + 1);
+    preg_match_all('/`([A-Z][A-Za-z0-9]+)`/', $cells[1], $own);
+    if ($mark === '⛔') {
+        foreach ($own[1] as $class) {
+            if (isset($inGtk4[$class])) {
+                throw new RuntimeException("$where: $class is marked ⛔ removed but GTK 4's GIR has it");
+            }
+        }
     }
+    if ($mark === '🚫') {
+        $replacement = trim($cells[$status - 1]);
+        if (preg_match('/^`([A-Z][A-Za-z0-9]+)`/', $replacement, $first) !== 1) {
+            throw new RuntimeException("$where: a 🚫 row names the excluded class in backticks first");
+        }
+        $excluded = preg_match('/^\s*`([A-Z][A-Za-z0-9]+)`/', $cells[1], $lead) === 1 ? $lead[1] : '(none)';
+        if ($first[1] !== $excluded) {
+            throw new RuntimeException("$where: a 🚫 row names $first[1] first, not the excluded $excluded");
+        }
+        preg_match_all('/`([A-Z][A-Za-z0-9]+)`/', $replacement, $m);
+        foreach ($m[1] as $class) {
+            if (isset($isDeclared[$class])) {
+                throw new RuntimeException("$where: $class is marked 🚫 excluded but declared in a stub");
+            }
+        }
+        foreach ($own[1] as $class) {
+            if (!($inGtk4[$class] ?? false)) {
+                $why = isset($inGtk4[$class]) ? 'GTK 4 does not deprecate it' : 'GTK 4 has no such class (⛔)';
+                throw new RuntimeException("$where: $class is marked 🚫 excluded but $why");
+            }
+        }
+    }
+    $counts[$mark]++;
 }
 $text = implode("\n", $lines);
 
@@ -132,6 +197,12 @@ $text = $replaceOnce(
     'to-port count',
 );
 $text = $replaceOnce(
+    '/^\| 🚫 excluded by design \(deprecated in GTK 4\) \| \d+ \|/m',
+    "| 🚫 excluded by design (deprecated in GTK 4) | {$counts['🚫']} |",
+    $text,
+    'excluded count',
+);
+$text = $replaceOnce(
     '/^\| ⛔ removed in GTK 4 \| ~?\d+ \|/m',
     "| ⛔ removed in GTK 4 | {$counts['⛔']} |",
     $text,
@@ -154,9 +225,9 @@ foreach ($perNamespace as $ns => $n) {
 $list = 'php-gtk4 currently declares (' . $listStamp . ') ' . count($declared) .
     " classes, interfaces and enums: $handWritten hand-written (`src/gtk4.stub.php`) and " .
     (count($declared) - $handWritten) . ' generated - ' . implode(', ', $namespaces) .
-    '. `stubs/gtk4.php` has the names; everything else in this document is open work.';
+    '. `stubs/gtk4.php` has the names.';
 $text = $replaceOnce(
-    '/^php-gtk4 currently (?:registers|declares) \(.*?open work\./ms',
+    '/^php-gtk4 currently (?:registers|declares) \(.*?`stubs\/gtk4\.php`\shas\sthe\snames\./ms',
     wordwrap($list, 110, "\n", false),
     $text,
     'declared-class summary',
@@ -165,7 +236,7 @@ $text = $replaceOnce(
 $check = in_array('--check', $argv ?? [], true);
 $old = file_get_contents($mapPath);
 if ($old === $text) {
-    echo "docs/GTK3-MAP.md up to date\n";
+    echo "$mapPath up to date\n";
     exit(0);
 }
 // Something else changed, so the file really is regenerated today: now the dates advance.
@@ -182,12 +253,12 @@ $text = $replaceOnce(
     'summary date',
 );
 if ($old === $text) {
-    echo "docs/GTK3-MAP.md up to date\n";
+    echo "$mapPath up to date\n";
     exit(0);
 }
 if ($check) {
-    fwrite(STDERR, "docs/GTK3-MAP.md status column is stale (run php gen/map-status.php)\n");
+    fwrite(STDERR, "$mapPath status column is stale (run php gen/map-status.php)\n");
     exit(1);
 }
 file_put_contents($mapPath, $text);
-echo "docs/GTK3-MAP.md rewritten\n";
+echo "$mapPath rewritten\n";
