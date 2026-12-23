@@ -39,7 +39,7 @@ ZEND_METHOD(Gtk4_GtkListBox, bind_model) {
     Callback *cb = callback_new(&fci.function_name, "GtkListBox::bind_model", G_OBJECT(self));
     teardown_track_notified(cb, G_OBJECT(self), list_box_create_widget_func_clear);
     gtk_list_box_bind_model(self, model_o != nullptr ? G_LIST_MODEL(model_o) : nullptr,
-                            list_box_create_widget_func, cb, list_box_create_widget_func_free);
+                            list_box_create_widget_func, cb, callback_notified_free);
   }
   callback_drain();  // the previous func's notify ran inside bind_model()
 }

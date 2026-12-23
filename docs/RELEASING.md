@@ -113,11 +113,13 @@ gh release list --limit 5 --json tagName,isPrerelease --jq '[.[]|select(.isPrere
 
 A dev build's assets carry `-rc.<run>` in their filenames while the module itself reports the plain
 `0.2.0-dev` — two dev builds are different files and must not collide in a downloads folder, but the version
-the binary reports still comes from `VERSION` and nowhere else. `PHPGTK_BUILD_INFO` (baked in by `config.m4`)
+the binary reports still comes from `VERSION` and nowhere else. `Gtk4\BUILD_INFO` (`src/build_info.cpp`)
 carries the git hash, so a build identifies its exact commit from the inside. That holds for a build without
 a `.git` too - the source tarball and the GitHub zipball PIE installs from - because `.git-commit` is marked
 `export-subst` in `.gitattributes`: `git archive` (which is what GitHub serves) replaces its `$Format:%h$`
-placeholder with the commit, and `config.m4`/`config.w32` read the file before asking git.
+placeholder with the commit, and the build reads the file before asking git: `Makefile.frag` on every
+`make` (it writes `build_revision.h` when the commit changed, so an incremental build recompiles
+`src/build_info.cpp` alone), `config.w32` at configure time.
 
 ### Installing a dev build with PIE
 
@@ -205,24 +207,34 @@ does not build at all: it takes one of the release zips above.
 `stubs/` is also a Composer package, `php-gtk4/stubs`, so a project can `composer require --dev` the
 IDE/PHPStan stub instead of pointing its editor at a checkout. Composer cannot install a subdirectory of a
 repository, so the package has a repository of its own, `apss-pohl/php-gtk4-stubs`, that nobody edits: the
-`publish-stubs` job in `release.yml` runs on every publish, copies `stubs/gtk4.php`,
+`publish-stubs` job in `release.yml` runs on every publish of `apss-pohl/php-gtk4`, copies `stubs/gtk4.php`,
 `stubs/composer.json`, `stubs/extension.neon`, `stubs/README.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and
-`LICENSES/PHP-3.01.txt` into a checkout of it, commits, tags it with the same `vX.Y.Z` and pushes. The
-notices go with it because `gtk4.php` is mostly GTK's own documentation and says so
-(`DocsTest::testTheStubsPackageShipsTheThirdPartyNotices` pins the list). Packagist follows the tags, so
-the stub version always equals the extension version. Dev builds are published too, as
-`vX.Y.Z-rc.<run>`, so a project on `pie install php-gtk4/php-gtk4:X.Y.Z-rc.<run>` can
-`composer require --dev php-gtk4/stubs:X.Y.Z-rc.<run>` and type-check against exactly that build. They
-are pruned the way the pre-releases are: only the newest `KEEP_PRERELEASES` dev-build tags stay in the
-stubs repository, and Packagist drops a version with its tag - so a lock file pinned to an old dev
-build stops installing once it is pruned, exactly as `pie install` does for the extension.
+`LICENSES/PHP-3.01.txt` into a checkout of it, and `.github/scripts/publish-stubs` commits, tags it with the
+same `vX.Y.Z` and pushes main and the tag together. The notices go with it because `gtk4.php` is mostly GTK's
+own documentation and says so (`DocsTest::testTheStubsPackageShipsTheThirdPartyNotices` pins the list).
+Packagist follows the tags, so the stub version always equals the extension version. Dev builds are published
+too, as `vX.Y.Z-rc.<run>`, so a project on `pie install php-gtk4/php-gtk4:X.Y.Z-rc.<run>` can
+`composer require --dev php-gtk4/stubs:X.Y.Z-rc.<run>` and type-check against exactly that build. They are
+pruned with the pre-releases: the job passes the extension's `v*` tags, as the `publish` job's prune left
+them, to the script, which deletes every dev-build tag in the stubs repository that is not among them. So the
+two keep the same builds even when a failed run is re-run after newer ones - it keeps its run number, and the
+prune goes by release date. A tag missing from that list (`publish` has just created it) fails the job before
+anything is pushed or deleted: the list is wrong, or the job was re-run on its own after newer builds pruned
+the pre-release. Packagist drops a version with its tag, so a lock file pinned to an old dev build stops
+installing once it is pruned, exactly as `pie install` does for the extension. An API that did not change
+since the previous build gets no new commit: the tag goes on the commit that already holds those files. The
+script is safe to re-run after a failed run: a tag that exists with the same files is kept, one with other
+files fails the job, and a tag is never moved (`tests/PublishStubsTest.php`). Only `apss-pohl/php-gtk4` runs
+the job: a fork's run numbers are its own, and its tags would collide with upstream's in the one stubs
+repository.
 
 The job needs one secret, `STUBS_DEPLOY_KEY`: the private half of a deploy key with write access on the stubs
 repository (`ssh-keygen -t ed25519`, public key under that repository's *Deploy keys* with *Allow write
-access*, private key as an Actions secret here). Without it the job prints a warning and publishes nothing,
-so a fork without the key still releases. The package is deliberately without an `autoload` section - the
-extension defines every class, loading the stub next to it would redeclare them all - and ships
-`extension.neon` (`scanFiles`) under `extra.phpstan` so `phpstan/extension-installer` registers it.
+access*, private key as an Actions secret here). Without it the job fails, so a release whose stubs
+were not published does not look green.
+The package is deliberately without an `autoload` section - the extension defines every class, loading the
+stub next to it would redeclare them all - and ships `extension.neon` (`scanFiles`) under `extra.phpstan` so
+`phpstan/extension-installer` registers it.
 
 ## Gating
 
@@ -231,7 +243,8 @@ passed, rather than keying off the result of `tests.yml`. That re-runs work the 
 minutes per merge. It buys a release job that cannot publish a broken artifact because of a `workflow_run`
 race, which at this stage is the better half of the trade. `concurrency: release-main` with
 `cancel-in-progress: false` serialises two merges landing back to back — which also keeps the prune step from
-racing itself.
+racing itself. The gate does not depend on there being anything to publish: `verify` runs on every merge,
+`coverage` whenever it passed, also while `VERSION` names a version already released (`WorkflowsTest`).
 
 Because that gate exists, `tests.yml`, `php-qa.yml` and `windows.yml` run on pull requests only: the commit
 being merged is the one the pull request just validated, and this job validates it again on `main`. Leaving
@@ -254,26 +267,31 @@ Only two jobs hold a token that can write to the repository: `publish` and `cove
 job, which needs PHPUnit and its dependencies, measures read-only and hands its one number to
 `coverage-badge`, which checks its shape and pushes the badge.
 
+**A README badge may only come from a workflow that runs on `main`** (`WorkflowsTest`).
+`badge.svg?branch=main` shows that workflow's newest run on main, so a pull-request-only workflow freezes its
+badge at whatever it last said there: `php-qa.yml` and `tests.yml` claimed "passing" while the release run on
+main was failing. The coverage badge reads `coverage.json` from the orphan `badges` branch and is rewritten
+after every push to main whose `verify` passed, also when the coverage misses the floor.
+
 The Windows assets are built for real releases only. They are what `pie install` puts on a Windows machine,
 and four Windows jobs per merge, billed at nearly twice the Linux rate, would be most of what a dev build
 costs. So a dev build installs through PIE on Linux, where PIE builds from source, and not on Windows.
 `windows.yml` is what says whether Windows still compiles at all, on the pull requests that touch anything
 it depends on and once a week regardless.
 
-Branch protection on `main` should require the `C++ static analysis`, `PHP QA (...)` and `PHP 8.5` /
-`PHP 8.6` checks (the job names in `.github/workflows/`), with squash merges — one merge
-is one commit is one dev build. A required check must come from a workflow that always starts:
-a `paths:` filter on one would mean it never runs for a change outside those paths, never reports,
-and the pull request waits for a check that cannot arrive. That is why `cpp-lint.yml` is not filtered
-and leans on its cache instead, and why `windows.yml` — which is filtered — is not a required check.
-`WorkflowsTest` holds both ends of that to each other.
+Branch protection on `main` should require the checks `.github/ruleset-main.json` lists (by the job names in
+`.github/workflows/`), with squash merges — one merge is one commit is one dev build. A required check must
+come from a workflow that always starts: a `paths:` filter on one would mean it never runs for a change
+outside those paths, never reports, and the pull request waits for a check that cannot arrive. That is why
+`cpp-lint.yml` is not filtered and leans on its cache instead, and why `windows.yml` — which is filtered — is
+not a required check. `WorkflowsTest` holds both ends of that to each other.
 
-The same reasoning moved two checks off every push. `gcov` runs once per merge here rather than on every
-push, because what matters is the floor (`COVERAGE_MIN_LINES`), not a number per commit. The ZTS cells in
-`tests.yml` run when something under `src/core/` changed - ZTS is there to catch per-request state put in a
-plain static instead of the module globals, so that is the change that can break it - and unconditionally
-before a release. Both are safe to make conditional only because neither is a required status check; the
-`changes` job always includes NTS, which is.
+The same reasoning moved two checks off every push. `gcov` runs once per merge here rather than on every push,
+because what matters is the floor (`COVERAGE_MIN_LINES`), not a number per commit. The ZTS cells in
+`tests.yml` run when `src/core/`, `src/php_gtk4.h`, `src/classes.h` or `config.m4` changed - ZTS is there to
+catch per-request state put in a plain static instead of the module globals, so that is the change that can
+break it - and unconditionally before a release. Both are safe to make conditional only because neither is a
+required status check; the `changes` job always includes NTS, which is.
 
 ## Not covered yet
 

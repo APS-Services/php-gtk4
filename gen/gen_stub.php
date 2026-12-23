@@ -1,12 +1,13 @@
 #!/usr/bin/env php
 <?php declare(strict_types=1);
+// php-gtk4 begin (local lines are fenced like this; update-deps.sh compares the rest with php-src)
 /*
  * Vendored from php-src: build/gen_stub.php (PHP 8.5).
  * Copyright (c) The PHP Group. Licensed under the PHP License, version 3.01
  * (https://www.php.net/license/3_01.txt). Not covered by this repository's
- * MIT LICENSE; local modifications, if any, are noted in gen/README.md.
+ * MIT LICENSE; local modifications are noted in gen/README.md.
  */
-
+// php-gtk4 end
 
 use PhpParser\Comment\Doc as DocComment;
 use PhpParser\ConstExprEvaluator;
@@ -48,6 +49,12 @@ function reportFilePutContents(string $filename, string $content): void {
     if (file_put_contents($filename, $content)) {
         echo "Saved $filename\n";
     }
+    // php-gtk4 begin: a file it cannot write is an error, not a warning under exit 0 (the stubs stage)
+    else {
+        fwrite(STDERR, "cannot write $filename\n");
+        exit(1);
+    }
+    // php-gtk4 end
 }
 
 /**
@@ -6281,16 +6288,18 @@ function initPhpParser() {
     if ($isInitialized) {
         return;
     }
-
-    // php-gtk4: use the composer-installed nikic/php-parser instead of downloading one.
+    // php-gtk4 begin: composer's nikic/php-parser (the version in composer.lock), never a download
     $vendorAutoload = __DIR__ . '/../vendor/autoload.php';
     if (file_exists($vendorAutoload)) {
         require_once $vendorAutoload;
-        if (class_exists(\PhpParser\ParserFactory::class)) {
-            $isInitialized = true;
-            return;
-        }
     }
+    if (!class_exists(\PhpParser\ParserFactory::class)) {
+        throw new Exception("gen_stub.php needs nikic/php-parser, the version composer.lock pins: run `composer install`"
+            . " (without --no-dev) in " . dirname(__DIR__) . " (it downloads nothing itself)");
+    }
+    $isInitialized = true;
+    return;
+    // php-gtk4 end
 
     if (!extension_loaded("tokenizer")) {
         throw new Exception("The \"tokenizer\" extension is not available");

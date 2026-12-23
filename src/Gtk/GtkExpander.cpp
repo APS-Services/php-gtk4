@@ -156,6 +156,10 @@ ZEND_METHOD(Gtk4_GtkExpander, set_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_expander_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 
@@ -209,6 +213,10 @@ ZEND_METHOD(Gtk4_GtkExpander, set_label_widget) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($label_widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (label_widget_o != nullptr && GTK_IS_ROOT(label_widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_expander_set_label_widget(self,

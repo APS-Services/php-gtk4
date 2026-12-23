@@ -60,23 +60,11 @@ if test "$PHP_GTK4" != "no"; then
   AC_DEFINE_UNQUOTED([PHP_GTK4_VERSION], ["$gtk4_version"], [php-gtk4 version, from ./VERSION])
   AC_MSG_RESULT([$gtk4_version])
 
-  dnl Build metadata baked in at configure time. The commit comes from ./.git-commit when this
-  dnl is a source archive (git archive's export-subst has replaced the placeholder: the release
-  dnl tarball, the GitHub zipball PIE builds from), else from the checkout's own git - "own",
-  dnl because a tree extracted under some unrelated repository must not report that one's HEAD.
-  GTK4_GIT_HASH=`head -n1 "$srcdir/.git-commit" 2>/dev/null`
-  case "$GTK4_GIT_HASH" in
-    *'$Format'*|'') GTK4_GIT_HASH= ;;
-  esac
-  if test -z "$GTK4_GIT_HASH"; then
-    gtk4_top=`git -C "$srcdir" rev-parse --show-toplevel 2>/dev/null`
-    if test -n "$gtk4_top" && test "$gtk4_top" = "`cd "$srcdir" && pwd -P`"; then
-      GTK4_GIT_HASH=`git -C "$srcdir" rev-parse --short HEAD 2>/dev/null`
-    fi
-  fi
-  test -n "$GTK4_GIT_HASH" || GTK4_GIT_HASH=unknown
+  dnl The build date, at configure time. The commit in Gtk4\BUILD_INFO is looked up on every make
+  dnl instead (Makefile.frag, build_revision.h): a plain make never reconfigures, so a revision read
+  dnl here went stale with the next commit.
   GTK4_BUILD_DATE=`date -u +%Y-%m-%dT%H:%M:%SZ`
-  AC_DEFINE_UNQUOTED([PHPGTK_BUILD_INFO], ["built $GTK4_BUILD_DATE, git $GTK4_GIT_HASH"], [Build info])
+  AC_DEFINE_UNQUOTED([PHPGTK_BUILD_DATE], ["$GTK4_BUILD_DATE"], [Build date])
 
   dnl -Wno-unused-parameter: every ZEND_METHOD/PHP_MINIT macro has unused params
   GTK4_CXXFLAGS="-std=c++20 -Wall -Wextra -Wno-unused-parameter -fvisibility=hidden"
@@ -130,10 +118,13 @@ if test "$PHP_GTK4" != "no"; then
   dnl src/Soup - libsoup is WebKitGTK's HTTP library and reaches PHP only through it -
   dnl CONDITIONAL_NAMESPACES in gen/gir/config.php) are left out without --enable-gtk4-webkit;
   dnl their registration and arginfo are under #ifdef PHPGTK_WITH_WEBKIT in the generated files.
+  dnl src/gtk4.cpp goes first: it holds all registration and arginfo and compiles ~20 times as long as
+  dnl a class file, so last in sorted order it ran alone at the end of every parallel build. This only
+  dnl changes the order make starts and links the objects in; MINIT's code is the registration order.
   if test "$PHP_GTK4_WEBKIT" = "no"; then
-    GTK4_SOURCES=`cd "$srcdir" && find src -name '*.cpp' | grep -v '^src/\(WebKit\|JavaScriptCore\|Soup\)/' | LC_ALL=C sort | tr '\n' ' '`
+    GTK4_SOURCES="src/gtk4.cpp `cd "$srcdir" && find src -name '*.cpp' ! -path src/gtk4.cpp | grep -v '^src/\(WebKit\|JavaScriptCore\|Soup\)/' | LC_ALL=C sort | tr '\n' ' '`"
   else
-    GTK4_SOURCES=`cd "$srcdir" && find src -name '*.cpp' | LC_ALL=C sort | tr '\n' ' '`
+    GTK4_SOURCES="src/gtk4.cpp `cd "$srcdir" && find src -name '*.cpp' ! -path src/gtk4.cpp | LC_ALL=C sort | tr '\n' ' '`"
   fi
   PHP_NEW_EXTENSION([gtk4], [$GTK4_SOURCES], [$ext_shared], [], [$GTK4_CXXFLAGS], [cxx])
   PHP_ADD_MAKEFILE_FRAGMENT

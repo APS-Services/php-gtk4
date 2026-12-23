@@ -4,67 +4,11 @@
 #include "core/object.h"
 #include "core/enums.h"
 #include "core/subtype.h"
-
-using namespace phpgtk;
-
-// GtkScaleFormatValueFunc (notified scope): the PHP callable lives in a Callback owned by GTK.
-#include "core/callback.h"
 #include "core/error.h"
-#include "core/teardown.h"
-
+#include "core/callback.h"
 #include <array>
 
-namespace {
-
-// GtkScaleFormatValueFunc trampoline: (GtkScale $scale, float $value) -> string. GTK frees the
-// returned string; a failed call (exception reported through the boundary) shows an empty label.
-char *format_value_func(GtkScale *scale, double value, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
-  std::array<zval, 2> args{};
-  wrap(G_OBJECT(scale), args.data());
-  ZVAL_DOUBLE(&args[1], value);
-  zval retval;
-  const char *origin = cb->origin;  // the call (or a __toString()) may free cb
-  const bool ok = callback_invoke(cb, 2, args.data(), &retval);
-  char *text = nullptr;
-  if (ok && !Z_ISUNDEF(retval)) {
-    zend_string *s = zval_try_get_string(&retval);
-    if (s == nullptr) {  // __toString() threw: through the boundary like the callable's own throw
-      report_pending_exception(origin);
-    } else {
-      text = g_strdup(ZSTR_VAL(s));
-      zend_string_release(s);
-    }
-  }
-  zval_ptr_dtor(&retval);
-  zval_ptr_dtor(args.data());
-  return text != nullptr ? text : g_strdup("");
-}
-
-// GDestroyNotify for the format func.
-void format_value_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
-}
-
-// teardown clear hook: drop the PHP callable from the scale.
-void format_value_func_clear(GObject *owner) {
-  gtk_scale_set_format_value_func(GTK_SCALE(owner), nullptr, nullptr, nullptr);
-}
-
-// Install (or with null, remove) a PHP format func on `scale`.
-void install_format_value_func(GtkScale *scale, zend_fcall_info *fci, const char *origin) {
-  if (!ZEND_FCI_INITIALIZED(*fci)) {
-    gtk_scale_set_format_value_func(scale, nullptr, nullptr, nullptr);
-  } else {
-    Callback *cb = callback_new(&fci->function_name, origin);
-    teardown_track_notified(cb, G_OBJECT(scale), format_value_func_clear);
-    gtk_scale_set_format_value_func(scale, format_value_func, cb, format_value_func_free);
-  }
-  callback_drain();  // the previous func's notify ran inside the setter
-}
-
-}  // namespace
+using namespace phpgtk;
 
 /**
  * Gtk4\GtkScale::__construct(GtkOrientation $orientation, ?GtkAdjustment $adjustment = null)
@@ -279,6 +223,45 @@ ZEND_METHOD(Gtk4_GtkScale, set_draw_value) {
   gtk_scale_set_draw_value(self, draw_value);
 }
 
+namespace {
+// ScaleFormatValueFunc trampoline for GtkScale::set_format_value_func(): wraps the C arguments,
+// invokes the PHP callable (notified scope: kept until replaced or its owner dies).
+char *cb_set_format_value_func_func(GtkScale *scale, double value, gpointer user_data) {
+  auto *cb = static_cast<Callback *>(user_data);
+  std::array<zval, 2> args{};
+  zval *argv = args.data();
+  wrap(scale != nullptr ? G_OBJECT(scale) : nullptr, &argv[0]);
+  ZVAL_DOUBLE(&argv[1], value);
+  zval ret;
+  callback_invoke(cb, 2, argv, &ret);
+  zend_string *text = zval_try_get_string(&ret);
+  if (text == nullptr)
+    report_pending_exception("GtkScale::set_format_value_func");  // __toString() threw
+  char *answer = g_strdup(text != nullptr ? ZSTR_VAL(text) : "");
+  if (text != nullptr) zend_string_release(text);
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  return answer;
+}
+}  // namespace
+
+/**
+ * Gtk4\GtkScale::set_format_value_func(?callable $func): void
+ *
+ * The callable that renders the value label: `function (GtkScale $scale, float $value): string`;
+ * null goes back to GTK's own formatting (`digits` decimals).
+ */
+ZEND_METHOD(Gtk4_GtkScale, set_format_value_func) {
+  zend_fcall_info fci_func = empty_fcall_info;
+  zend_fcall_info_cache fcc_func = empty_fcall_info_cache;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_FUNC_OR_NULL(fci_func, fcc_func)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkScale *self = PHPGTK_SELF(GtkScale, GTK_TYPE_SCALE);
+  callback_install<gtk_scale_set_format_value_func>(self, cb_set_format_value_func_func, &fci_func,
+                                                    "GtkScale::set_format_value_func");
+}
+
 /**
  * Gtk4\GtkScale::set_has_origin(bool $has_origin): void
  *
@@ -307,21 +290,6 @@ ZEND_METHOD(Gtk4_GtkScale, set_value_pos) {
   gint pos_v = 0;
   if (!enum_from_php(pos, GTK_TYPE_POSITION_TYPE, &pos_v)) RETURN_THROWS();
   gtk_scale_set_value_pos(self, static_cast<GtkPositionType>(pos_v));
-}
-
-/**
- * public function set_format_value_func(?callable $func): void
- * The callable that renders the value label: `function (GtkScale $scale, float $value): string`;
- * null goes back to GTK's own formatting (`digits` decimals).
- */
-ZEND_METHOD(Gtk4_GtkScale, set_format_value_func) {
-  zend_fcall_info fci;
-  zend_fcall_info_cache fcc;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_FUNC_OR_NULL(fci, fcc)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkScale *scale = PHPGTK_SELF(GtkScale, GTK_TYPE_SCALE);
-  install_format_value_func(scale, &fci, "GtkScale::set_format_value_func");
 }
 
 // vfunc thunks and installers: file-local, installed by class_init of a PHP subtype

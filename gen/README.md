@@ -1,17 +1,22 @@
 # gen/
 
-- `gen_stub.php` — vendored from php-src (`/usr/lib/php/<api>/build/gen_stub.php`, PHP 8.5). Turns
-  every `*.stub.php` into its `*_arginfo.h`. Its `initPhpParser()` is patched to use composer's
-  `nikic/php-parser` (`vendor/`, the pin in `composer.json`) and only falls back to php-src's own
-  download of PHP-Parser 5.0.0 (`gen/PHP-Parser-5.0.0/`, gitignored) when `vendor/` is absent -
-  `ci.sh` runs `composer install` first, so that copy never appears in a normal checkout.
+- `gen_stub.php` — vendored from php-src (`/usr/lib/php/<api>/build/gen_stub.php`, PHP 8.5). Turns every
+  `*.stub.php` into its `*_arginfo.h`. The local lines are fenced by `// php-gtk4 begin` and `// php-gtk4
+  end`: the licence header, `reportFilePutContents()` failing on a file it cannot write, and `initPhpParser()`
+  taking composer's `nikic/php-parser` (`vendor/`, the version `composer.lock` pins) instead of php-src's
+  download of its own PHP-Parser. Without `vendor/` it stops with "run `composer install`" before it parses or
+  writes anything; a header whose stub hash still matches needs no parser, so building from the committed
+  headers needs neither. `./update-deps.sh --only=genstub` compares the file without its fences with php-src's
+  copy line for line.
 - `ide-stub.php` — derives `stubs/gtk4.php` (dummy bodies) from the stub source.
 - `method-comments.php` — writes the comment block above every `ZEND_METHOD` from the stub's
   signature/docblock; `--check` also reports any other C++ function without a comment.
 - `map-status.php` — rewrites the status column and the summary counts of `docs/GTK3-MAP.md`
-  from the stub files (a row is ✅/🟡/❌ by whether its GTK 4 classes are declared; ⛔/🧩 rows,
+  from the stub files (a row is ✅/🟡/❌ by whether its GTK 4 classes are declared; 🚫/⛔/🧩 rows,
   non-class rows and rows without a php-gtk3 counterpart stay as written, notes are never touched).
-  Run by `gir.php --install`; `--check` only reports.
+  A 🚫 row must name its excluded class first, no declared class and only classes GTK 4's GIR deprecates,
+  a ⛔ row no class the GIR has, else the run fails. Run by `gir.php --install`; `--check` only reports,
+  `--map=F` reads and rewrites F instead (`MapStatusTest` runs it on a copy).
 - Hand-written and generated files share directories: `src/Gtk/Gtk.cpp` is the hand-written `Gtk4\Gtk`
   class, `src/Gtk/Gtk.stub.php` the *generated* per-namespace stub (same in `src/Gdk/`); the
   `GENERATED` header is the only distinction. An enum-only namespace (`src/Pango/`) has just the
@@ -73,11 +78,12 @@
     the local the generated method names, for NULL itself); for a `GError` function only after
     the error check. Locals `.pre` declares are in scope there (`Pango.GlyphString.set_size`).
     `.post` is refused on `__construct` (no single call to follow). An optional leading docblock
-    (in either file) replaces GIR's summary as the method's doc. A hook next to a full override
+    (in either file) replaces GIR's summary as the method's doc, and may be all there is in it
+    (`Gtk.ListBox.set_sort_func.pre.cpp`). A hook next to a full override
     of the same method, or one for a method nothing generates, stops the generator.
     (`Gio.Task.return_int.pre.cpp` + `.post.cpp`, `Gtk.Popover.popup.pre.cpp`.)
   - `overrides/<Ns>.<Type>.cpp` — the class prelude: includes and file-static helpers (callback
-    trampolines) emitted verbatim before the methods (`Gtk.CustomFilter.cpp`);
+    trampolines) emitted verbatim before the methods (`Gtk.CustomSorter.cpp`);
   - `NULLABLE_RETURNS` in `gir/config.php` — C identifier -> reason, for returns GIR calls
     non-null that really do answer NULL (`gtk_event_controller_get_widget()` before the
     controller is added to a widget). The declared return type is a promise the engine never
@@ -96,12 +102,34 @@
   `g_dbus_*` `object_path`, any `detailed_action`), else per function (an application id, an absolute
   resource path): a `ValueError` naming the argument; a method whose object must be in a state
   (registered): a `LogicException`.
+- `EMIT_GUARDS` — signals `emit()` refuses with a `LogicException` or `ValueError` because emitting them by
+  hand ended the process: the ones GTK runs itself while it changes state (`realize`, `map`, `startup`),
+  keybinding signals outside the state their handler needs, and arguments a class handler trusts (an iterator
+  of another buffer). Filled from what `RobustnessTest`'s signal sweep finds.
+- `SYNTHETIC_GTYPES` / `TYPE_MACROS` — a record GIR gives no GType (`GskRoundedRect`): the class is written by
+  hand on `core/boxed` with a boxed GType of its own, and these tables let generated signatures use it.
 - `ITERATED_BY_CALLBACKS` — the objects GTK iterates while a sort, filter, create or foreach callback
-  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them): every method the class
-  declares that is not a reader (`ITERATION_READERS`) asks `callback_allows_change()`
-  (`src/core/callback.cpp`) first, a `LogicException` while such a callback runs, and a callback one of
-  their methods takes marks `$this` busy (`callback_new(..., G_OBJECT(self))`). An override of such a
-  method asks itself; the generator fails when it does not. Property writes ask in `core/action`.
+  runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them), and a `GMenuModel` while it
+  answers for one of its items: every method the class, a
+  subclass or an implementer of a listed interface declares that is not a reader
+  (`ITERATION_READERS`) asks `callback_allows_change()` (`src/core/callback.cpp`) first, a
+  `LogicException` while such a callback runs, and a callback one of their methods takes marks `$this`
+  busy (`callback_new(..., G_OBJECT(self))`, and a `BusyRun` in the trampoline until it returns to
+  GTK). An override of such a method asks itself; the generator fails when it does not, or when the
+  `BusyRun` is missing. Property writes ask in `core/action`.
+- `ITERATING_VFUNCS` — the vfuncs GTK calls on a PHP subclass in the middle of an iteration (a PHP
+  `GtkFilter`'s `vfunc_match()`, a `GMenu` subclass's `vfunc_get_item_link()`): their thunks hold a
+  `BusyRun` for `$this`, as the trampolines do; `answered_table()` holds one for a menu's two table slots,
+  and a busy menu refuses changes to itself only.
+- `COUNTING_VFUNCS` — the slots GTK counts a model's items with: their thunks note the answer
+  (`model_counted()`, `src/core/model.h`), so an `items-changed` that takes away more items than GTK
+  was told of is refused, and on a list model one that leaves any view off the model's count now
+  (`list_change_made()`). A binding call that asks for the count itself uses `model_count()`.
+- `LINKING_VFUNCS` — the slot whose PHP answer GTK follows to another menu: its thunk drops one that
+  leads back (`link_ends()`, `src/core/model.h`) and reports a `ValueError`.
+- `MENU_WITHOUT_CYCLE` — emitted for every `GMenuModel` parameter outside `GMenu` and its items: a
+  `ValueError` for a menu whose links lead back to itself. Property writes and GtkBuilder documents
+  ask the same function (`menu_is_endless()`, `src/core/model.h`).
 - `NEEDS_DISPLAY` — functions that need GTK's default display without being a widget's constructor
   or a dialog object's method that takes the parent window (`GtkBuilder`'s `add_*()`, what asks GDK
   about a portal). They and those two call `check_display()` (`src/php_gtk4.h`) right after argument
@@ -118,6 +146,11 @@
   the second the methods that put `$this` under the parameter (`set_parent()`), checked the other way
   round. Property writes and GtkBuilder documents refuse only the properties that place the widget
   (`phpgtk::property_places_widget()`).
+- `ITER_BUFFERS` / `ITER_PARAMS` — the buffer a `GtkTextIter` argument has to belong to, by class, and the
+  parameters that differ: a `ValueError` for another buffer's iterator or a stale one. A new class whose
+  methods take an iterator needs a row; the generator fails without one. A stale `$this` is a
+  `LogicException` in every `GtkTextIter` method but `ITER_STALE_SELF`'s. A vfunc thunk hands GTK's own
+  iterator back what the override left in its copy (`phpgtk::text_iter_back()`).
 - `STATEFUL_HANDLES` — a type whose object is in a state GTK asserts on but cannot be asked about
   (`GtkSnapshot`'s push/pop stack): hand-written hooks the generator calls before every method of
   the class, for every parameter of the type (checked, and lent for the C call), and around every
@@ -151,8 +184,12 @@
   value, several a list, a `gboolean` return with outs means "or null". **Callback parameters**
   with GIR scope `async` (released after one invocation) or `call` (released after the call) whose
   arguments convert become `callable` parameters with a generated trampoline (`GAsyncReadyCallback`
-  of every `*_async`/`choose()`-style method); `notified` scope still needs an override (the owner's
-  clear function). An **interface** with vfuncs (`GListModel`, `GAction`) can be implemented from
+  of every `*_async`/`choose()`-style method). So does the callback of a `notified`-scope setter that
+  takes null to drop it (`set_sort_func()`, `set_draw_func()`), also one that answers GTK with a bool,
+  a comparison or a string: `callback_install()` (`src/core/callback.h`) installs, tracks and clears it.
+  Any other `notified` callback, and one with untyped arguments (`GCompareDataFunc`), needs an override
+  (its owner's clear function, its trampoline). An **interface** with vfuncs (`GListModel`, `GAction`)
+  can be implemented from
   PHP: its PHP interface declares only the vfunc-backed methods, `core/subtype` adds the GTK
   interface to the implementing class' GType and generated thunks call the PHP methods of the same
   name; a thunk converts strings, scalars, enums, objects, registered boxed records, `GVariant`
@@ -176,7 +213,7 @@
 
 ## Conditional namespaces
 
-A namespace whose library is a configure option - WebKit and JavaScriptCore behind
+A namespace whose library is a configure option - WebKit, JavaScriptCore and Soup behind
 `--enable-gtk4-webkit` - is listed in `CONDITIONAL_NAMESPACES` (`gir/config.php`) with its feature
 name, its config.h macro and the header its C API lives in. The generator treats it like any other
 namespace (its `.gir` must be installed: `gir1.2-webkit-6.0` comes with `libwebkitgtk-6.0-dev`),

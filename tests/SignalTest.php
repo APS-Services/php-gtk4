@@ -76,7 +76,7 @@ final class SignalTest extends GtkTestCase
 
     /**
      * The connection resolves its callable once and borrows what the call cache points at from the
-     * callable it keeps (core/gsignal php_closure_new(); docs/DESIGN.md, "Three places lean on the
+     * callable it keeps (core/gsignal php_closure_new(); docs/DESIGN.md, "Four places lean on the
      * engine"): the object is alive for every emission and released with the disconnect. A cache
      * that took a reference of its own - an engine whose call cache must be held - keeps it after.
      */
@@ -377,7 +377,7 @@ final class SignalTest extends GtkTestCase
         $stale = $edited->get_start_iter();
         $edited->set_text('after');   // every iterator made before is stale now
         $refusals[] = [fn() => $edited->emit('insert-text', $stale, 'x', 1),
-            "Argument #2 must be an iterator made since the buffer's last change"];
+            "Argument #2 must be an iterator made since the buffer's text last changed"];
         foreach ($refusals as [$emit, $message]) {
             try {
                 $emit();
@@ -422,7 +422,7 @@ final class SignalTest extends GtkTestCase
                 $buffer->set_text('hello');   // every iterator made before is stale now
                 $cases = [
                     [$foreign->get_start_iter(), 'must be an iterator of this GtkTextBuffer'],
-                    [$stale, "must be an iterator made since the buffer's last change"],
+                    [$stale, "must be an iterator made since the buffer's text last changed"],
                 ];
                 foreach ($cases as [$bad, $message]) {
                     $args = array_map(fn(string $t): mixed => match ($t) {

@@ -35,6 +35,23 @@ final class Gir
     public array $prefixes = [];
 
     /**
+     * Whether GTK may iterate $n while a callback runs: it, a parent or an interface either
+     * implements is in ITERATED_BY_CALLBACKS (a GtkFileFilter's add_*() change it as a GtkFilter's own do).
+     */
+    public function iteratedByCallbacks(Node $n): bool
+    {
+        for ($c = $n; $c !== null; $c = $c->parent !== null ? ($this->types[$c->parent] ?? null) : null) {
+            if (
+                in_array($c->qname(), ITERATED_BY_CALLBACKS, true)
+                || array_intersect($c->implements, ITERATED_BY_CALLBACKS) !== []
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * GIR `<alias>` targets, qualified name -> the builtin it stands for.
      *
      * An alias is a typedef, and GIR names the typedef wherever the C header does: a `GTimeSpan`
@@ -60,15 +77,14 @@ final class Gir
         $x->registerNamespace('g', NS_GIR);
         $x->registerNamespace('c', NS_C);
         $x->registerNamespace('glib', NS_GLIB);
-        $nsNode = $x->query('/g:repository/g:namespace')->item(0);
+        $nsNode = self::query($x, '/g:repository/g:namespace')->item(0);
         assert($nsNode instanceof \DOMElement);
         $ns = $nsNode->getAttribute('name');
         $this->prefixes[$ns] = explode(',', $nsNode->getAttributeNS(NS_C, 'identifier-prefixes'))[0];
 
         // Before the kinds below: an alias may be declared after the class whose signature uses
         // it (GIR is alphabetical), and namespaces reference each other's.
-        $aliasNodes = $x->query('g:alias', $nsNode);
-        foreach ($aliasNodes === false ? [] : $aliasNodes as $al) {
+        foreach (self::query($x, 'g:alias', $nsNode) as $al) {
             assert($al instanceof \DOMElement);
             $target = self::type($x, $ns, $al);
             if (
@@ -81,11 +97,12 @@ final class Gir
         }
 
         $kinds = 'g:class|g:interface|g:enumeration|g:bitfield|g:record|g:callback|g:alias';
-        foreach ($x->query($kinds, $nsNode) as $el) {
+        foreach (self::query($x, $kinds, $nsNode) as $el) {
             assert($el instanceof \DOMElement);
             $kind = match ($el->localName) {
                 'class' => 'class', 'interface' => 'interface', 'enumeration' => 'enum',
                 'bitfield' => 'bitfield', 'record' => 'record', 'callback' => 'callback', 'alias' => 'alias',
+                default => throw new \RuntimeException("$file: unexpected <$el->localName> among the types"),
             };
             // A class need not carry a c:type: GtkSnapshot is a typedef of GdkSnapshot, so GIR
             // gives it none, and every emitted `<ctype> *self` came out empty. The identifier
@@ -114,7 +131,7 @@ final class Gir
             if ($el->hasAttribute('parent')) {
                 $node->parent = self::qualify($ns, $el->getAttribute('parent'));
             }
-            foreach ($x->query('g:implements|g:prerequisite', $el) as $impl) {
+            foreach (self::query($x, 'g:implements|g:prerequisite', $el) as $impl) {
                 assert($impl instanceof \DOMElement);
                 if ($impl->localName === 'implements') {
                     $node->implements[] = self::qualify($ns, $impl->getAttribute('name'));
@@ -122,11 +139,11 @@ final class Gir
                     $node->prerequisites[] = self::qualify($ns, $impl->getAttribute('name'));
                 }
             }
-            foreach ($x->query('g:method|g:constructor|g:function', $el) as $f) {
+            foreach (self::query($x, 'g:method|g:constructor|g:function', $el) as $f) {
                 assert($f instanceof \DOMElement);
                 $node->funcs[] = self::func($x, $ns, $f);
             }
-            foreach ($x->query('g:virtual-method', $el) as $f) {
+            foreach (self::query($x, 'g:virtual-method', $el) as $f) {
                 assert($f instanceof \DOMElement);
                 $node->vfuncs[] = self::func($x, $ns, $f);
             }
@@ -135,12 +152,12 @@ final class Gir
             }
             if ($el->getAttributeNS(NS_GLIB, 'is-gtype-struct-for') !== '') {
                 $node->structFor = self::qualify($ns, $el->getAttributeNS(NS_GLIB, 'is-gtype-struct-for'));
-                foreach ($x->query('g:field', $el) as $fld) {
+                foreach (self::query($x, 'g:field', $el) as $fld) {
                     assert($fld instanceof \DOMElement);
                     $node->fields[] = $fld->getAttribute('name');
                 }
             } elseif ($kind === 'record') {
-                foreach ($x->query('g:field', $el) as $fld) {
+                foreach (self::query($x, 'g:field', $el) as $fld) {
                     assert($fld instanceof \DOMElement);
                     $ft = self::type($x, $ns, $fld);
                     if ($ft === null) {
@@ -154,7 +171,7 @@ final class Gir
                     ];
                 }
             }
-            foreach ($x->query('g:property', $el) as $p) {
+            foreach (self::query($x, 'g:property', $el) as $p) {
                 assert($p instanceof \DOMElement);
                 $t = self::type($x, $ns, $p);
                 if ($t === null) {
@@ -172,13 +189,11 @@ final class Gir
                     'doc' => self::doc($x, $p),
                 ];
             }
-            $signals = $x->query('glib:signal', $el);
-            foreach ($signals === false ? [] : $signals as $sig) {
+            foreach (self::query($x, 'glib:signal', $el) as $sig) {
                 assert($sig instanceof \DOMElement);
-                $params = $x->query('g:parameters/g:parameter', $sig);
-                $node->signals[$sig->getAttribute('name')] = $params === false ? 0 : $params->length;
+                $node->signals[$sig->getAttribute('name')] = self::query($x, 'g:parameters/g:parameter', $sig)->length;
             }
-            foreach ($x->query('g:member', $el) as $m) {
+            foreach (self::query($x, 'g:member', $el) as $m) {
                 assert($m instanceof \DOMElement);
                 $node->members[] = [
                     'name' => $m->getAttribute('name'),
@@ -194,8 +209,7 @@ final class Gir
         // `constants`, allow-listed as `<Ns>.constants` and emitted as the class `<Ns>` with a
         // `public const` per constant. Only integer and boolean values: nothing else occurs.
         $constants = new Node($ns, 'constants', 'constants', null, null, null, null);
-        $constantNodes = $x->query('g:constant', $nsNode);
-        foreach ($constantNodes === false ? [] : $constantNodes as $k) {
+        foreach (self::query($x, 'g:constant', $nsNode) as $k) {
             assert($k instanceof \DOMElement);
             $t = self::type($x, $ns, $k);
             if ($t === null || !in_array($t->name, ['gint', 'guint', 'gboolean'], true)) {
@@ -221,15 +235,32 @@ final class Gir
         return str_contains($name, '.') ? $name : "$ns.$name";
     }
 
+    /**
+     * $expr evaluated in $context. DOMXPath::query() answers an invalid expression (bad syntax, an
+     * unregistered namespace prefix) with false (and a warning), which a caller that reads it as
+     * "no nodes" would turn into a type silently missing members; that is an error in the
+     * generator, not an empty result.
+     *
+     * @return \DOMNodeList<\DOMNode|\DOMNameSpaceNode>
+     */
+    private static function query(\DOMXPath $x, string $expr, ?\DOMNode $context = null): \DOMNodeList
+    {
+        $nodes = $x->query($expr, $context);
+        if ($nodes === false) {
+            throw new \RuntimeException("XPath query failed: $expr");
+        }
+        return $nodes;
+    }
+
     private static function doc(\DOMXPath $x, \DOMElement $el): string
     {
-        $d = $x->query('g:doc', $el)->item(0);
-        return $d === null ? '' : trim($d->textContent);
+        $d = self::query($x, 'g:doc', $el)->item(0);
+        return $d instanceof \DOMElement ? trim($d->textContent) : '';
     }
 
     private static function type(\DOMXPath $x, string $ns, \DOMElement $parent): ?Type
     {
-        foreach ($x->query('g:type|g:array|g:varargs', $parent) as $t) {
+        foreach (self::query($x, 'g:type|g:array|g:varargs', $parent) as $t) {
             assert($t instanceof \DOMElement);
             if ($t->localName === 'varargs') {
                 return new Type('varargs', null);
@@ -268,18 +299,16 @@ final class Gir
 
     private static function func(\DOMXPath $x, string $ns, \DOMElement $f): Func
     {
-        $rv = $x->query('g:return-value', $f)->item(0);
+        $rv = self::query($x, 'g:return-value', $f)->item(0);
         assert($rv instanceof \DOMElement);
         $ret = self::type($x, $ns, $rv) ?? new Type('none', 'void');
-        $instances = $x->query('g:parameters/g:instance-parameter', $f);
-        $instance = $instances !== false ? $instances->item(0) : null;
+        $instance = self::query($x, 'g:parameters/g:instance-parameter', $f)->item(0);
         $consumesSelf = $instance instanceof \DOMElement
             && $instance->getAttribute('transfer-ownership') === 'full';
         $selfCtype = null;
         $selfConst = true;
         if ($instance instanceof \DOMElement) {
-            $instanceTypes = $x->query('g:type', $instance);
-            $instanceType = $instanceTypes === false ? null : $instanceTypes->item(0);
+            $instanceType = self::query($x, 'g:type', $instance)->item(0);
             if ($instanceType instanceof \DOMElement && $instanceType->getAttributeNS(NS_C, 'type') !== '') {
                 $declared = $instanceType->getAttributeNS(NS_C, 'type');
                 $selfConst = str_contains($declared, 'const');
@@ -289,7 +318,7 @@ final class Gir
         $identifier = $f->getAttributeNS(NS_C, 'identifier');
         $params = [];
         $varargs = false;
-        foreach ($x->query('g:parameters/g:parameter', $f) as $p) {
+        foreach (self::query($x, 'g:parameters/g:parameter', $f) as $p) {
             assert($p instanceof \DOMElement);
             $t = self::type($x, $ns, $p);
             if ($t === null || $t->name === 'varargs') {

@@ -7,11 +7,11 @@ name: Release
 # against - plus a source tarball and SHA256SUMS; a real release also the Windows zips. Build provenance
 # for all of them instead of a signed tag. Pre-releases are immutable; the newest 5 are kept and older
 # ones are deleted after each publish.
-# Both also push stubs/ to the Composer package repository (STUBS_REPO) and tag it
+# Both also push stubs/ to the Composer package repository (STUBS_REPO; upstream only) and tag it
 # with the same version, so `composer require --dev php-gtk4/stubs` tracks the
 # extension release for release - and `php-gtk4/stubs:X.Y.Z-rc.<run>` describes
 # exactly the dev build `pie install php-gtk4/php-gtk4:X.Y.Z-rc.<run>` installs.
-# The stubs' dev-build tags are pruned like the pre-releases, so the package's
+# The stubs' dev-build tags are pruned to the pre-releases the extension kept, so the package's
 # version list mirrors the release list.
 
 on:
@@ -37,7 +37,7 @@ env:
   KEEP_PRERELEASES: '5'
   # Where the stubs package lives (Packagist reads its tags). Pushed with the
   # STUBS_DEPLOY_KEY secret, a write deploy key of that repository; without the
-  # secret the job reports what it would have done and does nothing.
+  # secret the job fails: a release without its stubs must not look green. Forks skip the job.
   STUBS_REPO: apss-pohl/php-gtk4-stubs
 
 jobs:
@@ -229,7 +229,7 @@ jobs:
           # Last line of defence: the file we are about to publish must report the
           # version in ./VERSION. On a dev build the filename says -rc.<run> where the
           # binary says -dev - two dev builds are different files and must not
-          # share a name in someone's downloads folder. PHPGTK_BUILD_INFO (git hash)
+          # share a name in someone's downloads folder. Gtk4\BUILD_INFO (git hash)
           # identifies the exact commit from inside the module.
           got=$(php -n -dextension="$PWD/dist/$name" -r 'echo phpversion("gtk4");')
           [[ "$got" == "$version" ]] || { echo "::error::$name reports $got, expected $version"; exit 1; }
@@ -632,13 +632,23 @@ jobs:
   # with the release version - for dev builds as well, so a project pinned to a dev build
   # of the extension has the matching stub to type-check against (the stub is the only
   # description of the API that build has, and it changes between builds). The version
-  # list does not fill up with them: the dev-build tags are pruned below the way the
-  # pre-releases are, and Packagist drops a version with its tag. Idempotent: a tag that
-  # already exists there is left alone.
+  # list does not fill up with them: the job deletes every dev-build tag the extension no
+  # longer has (publish's prune deletes a pre-release with its tag), and Packagist drops a
+  # version with its tag. .github/scripts/publish-stubs does the git side and is safe to
+  # retry (tests/PublishStubsTest.php).
   publish-stubs:
     name: Publish stubs ${{ needs.plan.outputs.tag }}
     needs: [plan, publish]
-    if: needs.plan.outputs.publish == 'true'
+    # publish needs build-windows and release-gate, which a dev build skips, and a job without
+    # a status function in its `if` is skipped with any skipped job upstream of it - even
+    # though publish itself ran. So the conditions are spelled out with !cancelled(), as
+    # publish does with always(). Only the upstream repository writes to STUBS_REPO: a fork's
+    # run numbers are its own, and its vX.Y.Z-rc.<run> tags would collide with upstream's.
+    if: |
+      !cancelled()
+      && github.repository == 'apss-pohl/php-gtk4'
+      && needs.plan.outputs.publish == 'true'
+      && needs.publish.result == 'success'
     runs-on: ubuntu-24.04
     env:
       # The secrets context is not readable in a job-level `if`; an env var is.
@@ -649,27 +659,28 @@ jobs:
       - name: No deploy key
         if: env.HAS_DEPLOY_KEY != 'true'
         run: |
-          echo "::warning::STUBS_DEPLOY_KEY is not set - stubs/ was not pushed to $STUBS_REPO" \
+          echo "::error::STUBS_DEPLOY_KEY is not set - stubs/ was not pushed to $STUBS_REPO" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.HAS_DEPLOY_KEY == 'true'
         with:
           repository: ${{ env.STUBS_REPO }}
           ssh-key: ${{ secrets.STUBS_DEPLOY_KEY }}
           path: stubs-repo
 
-      - name: Commit, tag and push
-        if: env.HAS_DEPLOY_KEY == 'true'
+      - name: Commit, tag, push and prune
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          RELVER: ${{ needs.plan.outputs.relver }}
         run: |
           set -euo pipefail
-          tag="${{ needs.plan.outputs.tag }}"
-          relver="${{ needs.plan.outputs.relver }}"
+          # The extension's tags: its releases, the one just published among them, and the
+          # pre-releases publish's prune left (by release date; it deletes a pre-release with its
+          # tag). The stubs keep the same dev builds. Not the run numbers: a re-run keeps its
+          # number, so they are no publish order.
+          extension_tags=$(git ls-remote --tags --refs origin 'refs/tags/v*' | sed 's|^.*refs/tags/||')
           cd stubs-repo
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "::notice::$STUBS_REPO already has $tag - nothing to publish"
-            exit 0
-          fi
           # The package is stubs/ verbatim plus the licence; anything else that was
           # in the repository before (an old file) goes.
           git rm -rq --ignore-unmatch .
@@ -678,32 +689,5 @@ jobs:
           # The docblocks in gtk4.php are GTK's own documentation, so the notices travel with them.
           cp ../THIRD-PARTY-NOTICES.md THIRD-PARTY-NOTICES.md
           mkdir -p LICENSES && cp ../LICENSES/PHP-3.01.txt LICENSES/PHP-3.01.txt
-          git add -A
-          git -c user.name=github-actions -c user.email=github-actions@github.com \
-            commit -q -m "php-gtk4 $relver" \
-            -m "stubs/ of $GITHUB_REPOSITORY at $GITHUB_SHA, generated by gen/ide-stub.php."
-          git tag "$tag"
-          git push origin HEAD:main "$tag"
-          echo "pushed $tag to $STUBS_REPO" >> "$GITHUB_STEP_SUMMARY"
-
-      # The stubs' side of "Prune old pre-releases": keep the newest KEEP_PRERELEASES
-      # dev-build tags (vX.Y.Z-rc.<run>) and delete the rest, so Packagist lists the
-      # same dev builds for php-gtk4/stubs as the releases page does for the extension.
-      # Release tags (no -rc.) are never touched. Tags are on one linear main, so
-      # creation order is publish order.
-      - name: Prune old dev-build stubs
-        if: env.HAS_DEPLOY_KEY == 'true'
-        run: |
-          set -euo pipefail
-          cd stubs-repo
-          stale=$(git tag --list 'v*-rc.*' --sort=-creatordate | tail -n "+$((KEEP_PRERELEASES + 1))")
-          if [[ -z "$stale" ]]; then
-            echo "no dev-build stubs to prune (<= $KEEP_PRERELEASES)" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          while IFS= read -r tag; do
-            [[ -n "$tag" ]] || continue
-            echo "pruning $tag"
-            git push origin --delete "$tag"
-            echo "pruned \`$tag\` from $STUBS_REPO" >> "$GITHUB_STEP_SUMMARY"
-          done <<< "$stale"
+          EXTENSION_TAGS=$extension_tags ../.github/scripts/publish-stubs "$TAG" "php-gtk4 $RELVER" \
+            "stubs/ of $GITHUB_REPOSITORY at $GITHUB_SHA, generated by gen/ide-stub.php."

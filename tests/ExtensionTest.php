@@ -27,6 +27,31 @@ final class ExtensionTest extends GtkTestCase
         self::assertFalse(defined('PHPGTK_VERSION'), 'no global (gtk3-style) constants');
     }
 
+    /**
+     * The format alone let an incremental build report the commit it was configured at, any number of
+     * commits back: the commit must be this tree's, from .git-commit in an archive, else from its git.
+     */
+    public function testBuildInfoNamesThisTreesCommit(): void
+    {
+        self::assertSame(1, preg_match('/, git ([0-9a-f]+)$/', \Gtk4\BUILD_INFO, $m), \Gtk4\BUILD_INFO);
+        $built = $m[1] ?? 'none';
+        $root = dirname(__DIR__);
+        $marker = trim((string) file_get_contents("$root/.git-commit"));
+        if (preg_match('/^[0-9a-f]+$/', $marker) === 1) {
+            self::assertSame($marker, $built, 'the archive\'s .git-commit');
+            return;
+        }
+        $git = sprintf('git -C %s rev-parse', escapeshellarg($root));
+        // cmd.exe cannot open /dev/null and then runs nothing: the test would always skip there
+        exec("$git --show-toplevel 2>" . (PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null'), $top, $rc);
+        if ($rc !== 0 || realpath($top[0] ?? '') !== realpath($root)) {
+            self::markTestSkipped('neither an archive nor a checkout of its own');
+        }
+        exec("$git HEAD", $head, $rc);
+        self::assertSame(0, $rc, 'git rev-parse HEAD failed');
+        self::assertStringStartsWith($built, $head[0] ?? '', 'built from another commit than HEAD: rebuild');
+    }
+
     public function testIniDirectivesExposeBuildInfo(): void
     {
         self::assertSame(\Gtk4\BUILD_INFO, ini_get('gtk4.build_info'));
@@ -95,7 +120,7 @@ final class ExtensionTest extends GtkTestCase
         $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-sapi');
         $server = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-dlog_errors=1', '-S', '127.0.0.1:0', '-t', $root],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($server);

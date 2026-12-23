@@ -1131,6 +1131,12 @@ ZEND_METHOD(Gtk4_GtkWidget, insert_after) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (parent_o != nullptr && GTK_IS_ROOT(self)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): this %s cannot go inside another widget, it is a window",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   GObject *previous_sibling_o = nullptr;
   if (previous_sibling != nullptr) {
     previous_sibling_o = unwrap(previous_sibling, GTK_TYPE_WIDGET);
@@ -1172,6 +1178,12 @@ ZEND_METHOD(Gtk4_GtkWidget, insert_before) {
   if (parent_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(parent_o), GTK_WIDGET(self))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($parent) is this %s or one of its descendants",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (parent_o != nullptr && GTK_IS_ROOT(self)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): this %s cannot go inside another widget, it is a window",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
@@ -1633,10 +1645,20 @@ ZEND_METHOD(Gtk4_GtkWidget, set_focus_child) {
     child_o = unwrap(child, GTK_TYPE_WIDGET);
     if (child_o == nullptr) RETURN_THROWS();
   }
+  if (child_o != nullptr && (gtk_widget_get_parent(GTK_WIDGET(child_o)) != GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_widget_set_focus_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
@@ -1893,6 +1915,12 @@ ZEND_METHOD(Gtk4_GtkWidget, set_parent) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (parent_o != nullptr && GTK_IS_ROOT(self)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): this %s cannot go inside another widget, it is a window",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   gtk_widget_set_parent(self, GTK_WIDGET(parent_o));
 }
 
@@ -2074,10 +2102,20 @@ ZEND_METHOD(Gtk4_GtkWidget, snapshot_child) {
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_widget_get_parent(GTK_WIDGET(child_o)) != GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   GObject *snapshot_o = unwrap(snapshot, GTK_TYPE_SNAPSHOT);
@@ -3344,6 +3382,10 @@ ZEND_METHOD(Gtk4_GtkWidget, vfunc_set_focus_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (klass->set_focus_child == nullptr) {

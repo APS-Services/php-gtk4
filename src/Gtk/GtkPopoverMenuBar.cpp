@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/subtype.h"
+#include "core/model.h"
 
 using namespace phpgtk;
 
@@ -40,6 +41,13 @@ ZEND_METHOD(Gtk4_GtkPopoverMenuBar, new_from_model) {
     model_o = unwrap(model, G_TYPE_MENU_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
+  const bool precondition_0 = model_o == nullptr || !menu_is_endless(G_MENU_MODEL(model_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
+  }
   GObject *obj = G_OBJECT(
       gtk_popover_menu_bar_new_from_model(model_o != nullptr ? G_MENU_MODEL(model_o) : nullptr));
   if (obj == nullptr) {
@@ -68,6 +76,10 @@ ZEND_METHOD(Gtk4_GtkPopoverMenuBar, add_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!phpgtk::check_utf8(id, 2)) RETURN_THROWS();
@@ -117,6 +129,13 @@ ZEND_METHOD(Gtk4_GtkPopoverMenuBar, set_menu_model) {
   if (model != nullptr) {
     model_o = unwrap(model, G_TYPE_MENU_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
+  }
+  const bool precondition_0 = model_o == nullptr || !menu_is_endless(G_MENU_MODEL(model_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
   }
   gtk_popover_menu_bar_set_menu_model(self, model_o != nullptr ? G_MENU_MODEL(model_o) : nullptr);
 }

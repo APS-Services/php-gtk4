@@ -8,6 +8,8 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Added
 
+- A PHP subclass of `GMenu` can answer for its items as GTK reads them: `vfunc_get_item_attributes()` and
+  `vfunc_get_item_links()` return them as arrays (`['label' => 'Open', 'action' => 'app.open']`).
 - `GtkShortcutController`: keyboard shortcuts for one widget or one view, where
   `GtkApplication::set_accels_for_action()` covers a whole window. A `GtkShortcut` pairs a trigger
   (`GtkKeyvalTrigger`, or `GtkShortcutTrigger::parse_string('<Control>s')`) with an action:
@@ -153,6 +155,127 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- `gc_collect_cycles()` freeing many objects whose signal handlers or callbacks capture them took time growing
+  with their number times all connected handlers and callbacks: for 4,000 buttons about 80 ms instead of 35 ms.
+- Reporting thousands of GTK messages that had waited for the same point took time growing with the square of
+  their number (20 ms for 4,000 instead of under 1 ms), such as GTK warnings that pile up while `run()` has no
+  PHP callback to run (a warning on every frame).
+- A PHP subclass of `GMenu` that changed itself while it answered for an item (one of its `vfunc_get_item_*()`
+  methods), for example to fill itself the first time it is asked, crashed a `GtkPopoverMenu` later. Such a
+  change now throws a `LogicException`: fill the menu before it is shown.
+- A PHP `GListModel` that emitted `items-changed` before it changed, or announced a change in parts (two items
+  added, announced one by one), ended the process in a `GtkListView`. `emit()` now throws a `ValueError` when
+  the announcement leaves a view off the model's count, also where it happened to work before (a
+  `GtkFilterListModel`, a `GtkListBox`): announce a change once it is made, all of it at once, and none
+  without.
+- `php-gtk4/stubs` gets a `vX.Y.Z-rc.<run>` tag for every dev build: the release workflow skipped the stubs
+  job for every dev build, and a build whose API had not changed since the previous one would have ended it
+  before the tag, so `composer require --dev php-gtk4/stubs:X.Y.Z-rc.<run>` found nothing. The stubs now
+  keep exactly the dev builds the releases page keeps.
+- `Gtk4\BUILD_INFO` (and `gtk4.build_info`) kept naming the commit a checkout was configured at: an
+  incremental build after a new commit, or of a newer source archive, reported the old one. A Linux build
+  now looks the commit up on every `make` and, only when it changed, recompiles one small file, not the
+  module; a `make install` as another user that git refuses keeps the commit the build had.
+- Regenerating an `*_arginfo.h` without `composer install` (`php gen/gen_stub.php -f ...`) downloaded another
+  PHP-Parser version from GitHub; it now stops before it parses or writes anything and says to run
+  `composer install`. `./update-deps.sh` compares the vendored `gen/gen_stub.php` with php-src's line for
+  line instead of counting diff hunks, which called a changed upstream in sync.
+- `bin/php-gtk4` filters every line that loads php-gtk3 out of the ini scan dir: PHP itself evaluates each
+  `extension=` value, so a path, quotes (`extension="/home/O'Neil/gtk3.so"`), a trailing comment, another case
+  (`Extension=`), `${VAR}` or joined pieces (`"/opt/"gtk3.so`) count as PHP reads them, also behind a UTF-8
+  byte order mark or after a lone carriage return (a line end to PHP). It keeps the other settings of an ini
+  that loads gtk3 next to them, also a line that is not UTF-8, stops with a message when the `php.ini` PHP
+  loads (chosen by `-c`, `-n`, `PHPRC`, also one in `PHP_GTK4_ENV`, or its search) itself loads php-gtk3 or an
+  ini cannot be read, and no longer leaves a temporary directory behind after each run. A `php.ini` given as a
+  pipe (`-c <(...)`, `PHPRC=/dev/stdin`) works, and a `PHP_INI_SCAN_DIR` in `PHP_GTK4_ENV` no longer brings
+  php-gtk3 back. An application that waits for all of its child processes (`pcntl_wait()`) no longer waits
+  forever for the launcher's cleanup. `./ci.sh` filters with the same rule, and every one of its stages reads
+  one copy of a `PHPRC` pipe.
+- `./ci.sh --only=stubs` passed an `*_arginfo.h` edited by hand as long as its embedded stub hash still
+  matched: the stage now regenerates every header instead of trusting the hash, names the files it changed,
+  and fails when the run cannot write an output (`gen/gen_stub.php` and `gen/ide-stub.php` now exit 1 then).
+- `GtkTextView::emit('extend-selection', ...)` with `null` for one of its three iterators ended the process
+  on a subclass that overrides `vfunc_extend_selection()`; it is a `ValueError` now.
+- A Fiber that ran a main loop, suspended in one of its callbacks and was resumed from a callback of another
+  loop left GLib pointing at a freed source: the next widget built could hang or crash. `Fiber::suspend()` in
+  a callback of a loop the fiber runs itself (`GMainLoop::run()`, `GLib::main_context_iteration()`, GTK's
+  own) now throws a `FiberError`, also where the fiber would have been resumed outside any loop; such a
+  callback can still start and resume other fibers, and a fiber suspends as before outside its own loop's
+  callbacks.
+- A window put inside another widget (`$box->append($window)`, `$frame->child = $window`,
+  `$window->set_parent($box)`) ended the process once it was shown, before or after: GTK aborted in
+  `gtk_css_node_validate()`. Every method and property that places a widget, `GtkTooltip::set_custom()`,
+  a `bind_model()` create function of a `GtkListBox` or `GtkFlowBox` and a GtkBuilder document (the `bytes`
+  of a `GtkBuilderListItemFactory` in it too, with a window as the `child` of its row, cell or header) now
+  refuse a window (any `GtkRoot`) with a `ValueError` (a `LogicException` for `set_parent()` and
+  `insert_after()`/`insert_before()` on the window itself); a window that was never shown did nothing there.
+- Two Fibers adding PHP-written actions to an application at the same time could crash it later.
+- On Windows a script that had shown a window could end with an access violation (exit code -1073741819, about
+  one run in ten) after all its work was done: a thread of GLib's logged through the extension PHP had unloaded.
+- A `GtkColumnView` that had lost rows could crash when it went, or when a column's factory was changed, if a
+  cell's child was all that kept its row (`$label->row = $row`, or a signal handler that captured it): the row
+  went while GTK was working on it. Its PHP object still goes at once; GTK's row now waits for the main loop.
+- A signal handler, callback or overridden method that throws while a finished script's objects are destroyed
+  goes to the handler of `Gtk::set_exception_handler()`, or is a warning without one. It ended the process with
+  a fatal error, past the exception handler. In `ExceptionMode::Rethrow` it still does, after the handler,
+  while the script's variables go.
+- A D-Bus method handler that keeps its `GDBusMethodInvocation` to answer later and then lets go of it
+  unanswered replies `org.freedesktop.DBus.Error.Failed` at that moment, with a warning; the caller used to wait
+  for its timeout, and the invocation leaked.
+- A sort, filter or create callback that suspends its `Fiber` keeps its list refused for changes until it
+  returns, whatever other callback runs in between; the check could lift for the wrong one, and a change to a
+  list GTK was still sorting crashed.
+- Dropping a `Fiber` that is suspended in a signal handler or callback no longer ends the main loop: only a loop
+  the fiber runs itself ends with it.
+- `GtkTextBuffer`, `GtkTextView` and `GtkTextIter` refuse an iterator of another buffer, or one made before the
+  buffer's text last changed, with a `ValueError`. GTK only complained and answered nothing, or worked on the
+  other buffer: `insert_range_interactive()` wrote into it. `insert_range()` still takes its text from any
+  buffer with the same tag table. Asking a stale `GtkTextIter` itself is a `LogicException` (all but `assign()`
+  and `equal()`); `get_text()`, `starts_word()`, `forward_word_end()` and others crashed.
+- A `GtkTextBuffer` subclass that overrides `vfunc_insert_text()` or `vfunc_delete_range()` leaves the caller's
+  iterator valid, as GTK does: a second `insert()` at it was lost, and so was some markup of `insert_markup()`.
+  The same holds for a handler of `insert-text`, `delete-range` and the like that changes the text and gives its
+  iterator a new place (`$iter->assign()`). One that leaves it stale crashed GTK; the signal now stops there,
+  with a warning.
+- `GtkTextBuffer::create_child_anchor()` no longer crashes when a handler stops `insert-child-anchor`.
+- Overriding `GtkTextView::vfunc_extend_selection()`, or connecting to `extend-selection`, broke selecting a word
+  with a double click. Both now run, and can answer through `$start` and `$end`.
+- A widget that is no child or page of the container is a `LogicException` also in `GtkFixed`'s, `GtkOverlay`'s
+  and `GtkNotebook`'s getters (`get_child_position()`, `get_clip_overlay()`, `get_tab_reorderable()`, ...),
+  `GtkGrid::query_child()` and `insert_next_to()`, `GtkBox::insert_child_after()`, `GtkWidget::snapshot_child()`
+  and `set_focus_child()`, and `GtkTextView::get_gutter()` refuses a window that has none (`ValueError`).
+- A count past the end of its string is a `ValueError` in `GtkEntryBuffer` (`new`, `set_text()`, `insert_text()`,
+  `emit_inserted_text()`; the count is in characters), `PangoLayout::set_markup()` and
+  `set_markup_with_accel()`, `WebKitInputMethodContext::notify_surrounding()` and
+  `parent::vfunc_insert_text()` of a `GtkTextBuffer`. GTK read on behind the string and could crash.
+- A window as the child of a `GtkListItem`, `GtkColumnViewCell` or `GtkListHeader`, or anywhere inside that
+  child, hung or ended the process, and so did a `.ui` document that binds a widget's `child` to the widget itself
+  or to one around it (a `<constant>`, or a property such as `parent` or `mnemonic-widget`). Both are a
+  `ValueError` now.
+- `GKeyFile::load_from_data_dirs()` no longer leaks the path it answers.
+- A PHP subclass of `GMenu` that answers a link with itself, with a menu that leads back to it, or with a new
+  menu each time, no longer ends the process when GTK takes it: `GtkPopoverMenu`, `GtkMenuButton`,
+  `set_menubar()`, `set_extra_menu()`, the menu properties and `GtkBuilder` throw a `ValueError`. An
+  override that starts to answer that way while the menu is shown is reported, and GTK sees no link there.
+  Menus nested more than 1000 deep are refused as well, and so is a loop through the links GMenu stores
+  when the subclass's `vfunc_get_n_items()` hides them (`append_submenu()` and the like).
+- A `GMenu` subclass whose `vfunc_get_item_link()` answers a section it does not store no longer crashes a
+  `GtkPopoverMenu`, and a submenu it answers is shown.
+- `GMenuItem::new_from_model()` refuses a position the menu has no item at (`ValueError`); it crashed.
+- A `GtkListView` of a PHP `GListModel` that outlives the script (`$pages[] = $view`) no longer aborts the process
+  with GTK's `gtk_list_item_manager_clear_model` assertion.
+- `items_changed()` of a `GMenu` subclass and `emit('items-changed')` of a PHP `GListModel` that take away more
+  items than GTK was told of are a `ValueError` instead of a crash. So is, as a `LogicException`, a change to
+  stored items (`append()`, `remove()`, ...) that `vfunc_get_n_items()` never showed GTK.
+- A `GMenu` subclass whose `vfunc_get_n_items()` claims more items than it stores no longer ends the process
+  when a `GtkPopoverMenu` shows it. An item nobody answers for is empty.
+- A process that had walked the rows of a `GtkColumnView` could crash as it ended, after all of its own work
+  was done: letting go of a window took a cell away while GTK was still working on it.
+- A `GtkListBox` or `GtkFlowBox` that PHP's cycle collector frees together with its functions no longer calls
+  one of them (the header function, when the filter went first) in the middle of the collection.
+- A widget is no longer put below its own child in the accessible tree when the child's accessible parent was
+  set elsewhere (`ValueError`), and a container no longer takes a widget that is its accessible ancestor
+  (`LogicException`). Both ended in a cycle that a later walk up the accessible parents never left.
 - Twelve methods that fail with a `GError` now throw it as `Gtk4\GError`; they used to answer `null` (or
   an enum's zero) and leak the error: `GKeyFile::load_from_data_dirs()`, `GInputStream::read_all_finish()`,
   `GOutputStream::write_all_finish()`, `writev_all_finish()` and `writev_finish()`,
@@ -185,8 +308,13 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   losing its sorter in the middle of a sort - no longer ends the process: the change throws a
   `LogicException`, which reaches the exception handler like any throw from a callback. While a filter, sorter
   or tree callback runs (or the callback of a box bound to a model), a list model something listens to or
-  wraps is off limits, also through a property write; models, filters and sorters the callback constructs
-  itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before.
+  wraps is off limits, also through a property write, and so is all of it in the exception handler and the
+  destructors that run before GTK gets the callback's answer; models, filters and sorters the callback
+  constructs itself (a `GtkTreeListModel`'s children, wrapped or not) are filled and set up as before,
+  except from a callback of one of them that GTK is already running.
+  The same holds for a `GtkFilter` or `GtkSorter` written in PHP (its `vfunc_match()` or `vfunc_compare()`),
+  for a `GtkFileFilter`'s `add_*()` and for `GtkListBoxRow::changed()` or `GtkFlowBoxChild::changed()`
+  while a callback of their box runs, which called that callback again until the stack ran out.
 - `connect()` with a handler only `__call` answers (`[$object, 'anything']`) no longer leaks memory with every
   connection.
 
@@ -219,8 +347,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   `LogicException` on an ephemeral session, which keeps no ITP statistics: with ITP enabled, WebKit's network
   process aborted over the question, and every ephemeral session of the application silently lost its
   cookies and storage.
-- A `GtkLabel` that held a selection (`select_region()`) gives the display's primary selection up when it
-  goes, also one that was never shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
+- A `GtkLabel` that held a selection gives the display's primary selection up when it goes, whether
+  `select_region()`, the select-all action, the keyboard or focus selected its text, also one that was never
+  shown. GTK before 4.14.6 kept the selection pointing at the freed label, and
   the next thing to take the selection (another label, a web view copying text) crashed the process, at a
   point far from the label.
 - Calls that hung or ended the process are refused instead. `set_model()` on a `GtkFilterListModel`,
@@ -314,6 +443,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   the native implementation's. The asynchronous `GDBusConnection::new_for_address()` calls its
   `GDBusAuthObserver` that way, so a PHP `allow-mechanism` handler there refuses every mechanism: use
   `new_for_address_sync()` for an observer with PHP handlers.
+- An asynchronous call whose work GLib does on a thread of its own (`GDBusConnection::new_for_address()`,
+  a stream's `read_bytes_async()`) could end the process on thread-safe (ZTS) PHP when that thread let go
+  of the result after the script did.
 - A PHP signal handler on a D-Bus connection the script had let go could be released on GLib's worker thread,
   which corrupted PHP's memory; it is released on the script's own thread now.
 - `GDBusProxy::call()` and `call_sync()` refuse a method name D-Bus does not allow with a `ValueError`

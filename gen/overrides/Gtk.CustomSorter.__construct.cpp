@@ -12,5 +12,6 @@ ZEND_METHOD(Gtk4_GtkCustomSorter, __construct) {
   ZEND_PARSE_PARAMETERS_END();
   GtkCustomSorter *sorter = gtk_custom_sorter_new(nullptr, nullptr, nullptr);
   attach_new(object_from_zval(ZEND_THIS), G_OBJECT(sorter));
-  install_compare_func(sorter, &fci, "GtkCustomSorter::__construct");
+  callback_install<gtk_custom_sorter_set_sort_func>(sorter, compare_func, &fci,
+                                                    "GtkCustomSorter::__construct");
 }

@@ -147,6 +147,12 @@ ZEND_METHOD(Gtk4_WebKitInputMethodContext, notify_surrounding) {
   if (!phpgtk::check_range<int>(length, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(cursor_index, 3)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(selection_index, 4)) RETURN_THROWS();
+  const bool precondition_0 =
+      length == -1 || (length >= 0 && static_cast<gsize>(length) <= ZSTR_LEN(text));
+  if (!precondition_0) {
+    zend_argument_value_error(2, "must be -1 or at most the length of the text");
+    RETURN_THROWS();
+  }
   webkit_input_method_context_notify_surrounding(self, ZSTR_VAL(text), static_cast<int>(length),
                                                  static_cast<guint>(cursor_index),
                                                  static_cast<guint>(selection_index));
@@ -812,6 +818,11 @@ ZEND_METHOD(Gtk4_WebKitInputMethodContext, vfunc_notify_surrounding) {
   if (!phpgtk::check_range<guint>(length, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(cursor_index, 3)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(selection_index, 4)) RETURN_THROWS();
+  const bool precondition_0 = static_cast<gsize>(length) <= ZSTR_LEN(text);
+  if (!precondition_0) {
+    zend_argument_value_error(2, "must be at most the length of the text");
+    RETURN_THROWS();
+  }
   if (klass->notify_surrounding == nullptr) {
     return;
   }

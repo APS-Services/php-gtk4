@@ -4,10 +4,10 @@ Inventory of every class the old **php-gtk3** extension exposes
 ([scorninpc/php-gtk3](https://github.com/scorninpc/php-gtk3), `src/`), its GTK 4 replacement, and whether
 php-gtk4 already implements it.
 
-Source of truth: php-gtk3 class headers (158 headers, ~2400 exported methods) vs.
-`src/gtk4.stub.php` + the MINIT registration block in `src/gtk4.cpp`.
+Source of truth: php-gtk3 class headers (158 headers, ~2400 exported methods) vs. the classes the stubs
+declare (`src/gtk4.stub.php` and the generated `src/<Ns>/<Ns>.stub.php`).
 
-Status column regenerated 2026-12-15 by `gen/map-status.php` (run by `gen/gir.php --install`);
+Status column regenerated 2026-12-22 by `gen/map-status.php` (run by `gen/gir.php --install`);
 the notes are hand-written and may lag.
 
 The model differences a port runs into - no `Gtk::main()`, no containers, signals without user
@@ -18,26 +18,27 @@ of pixbufs - are in [PORTING.md](PORTING.md). This file is the class-by-class re
 
 | Mark | Meaning |
 | --- | --- |
-| ✅ | implemented in php-gtk4 (registered in MINIT, declared in the stub, tested) |
-| 🟡 | partially implemented — class exists, only a subset of the gtk3 methods is there |
-| ❌ | not implemented yet — the GTK 4 API exists and is a planned port target |
-| ⛔ | **gone in GTK 4** — no direct replacement; the row names what to use instead |
+| ✅ | declared in php-gtk4 — every class the replacement column names is in a stub. A deprecated php-gtk3 class whose current successor the column names (`GtkComboBox` → `GtkDropDown`) is ✅ too, while the deprecated class itself stays unbound. ✅ is not method-for-method parity with php-gtk3, the notes say what differs |
+| 🟡 | partially implemented — some of the classes the replacement column names are declared, not all |
+| ❌ | not bound yet — the GTK 4 API exists, is current and a port target; a row a program asked for links the request in its notes |
+| 🚫 | **excluded by design** — the class is still in GTK 4 but deprecated, and no current class takes its place one to one, so the replacement column names the class itself. php-gtk4 binds nothing GIR marks deprecated ([DESIGN.md](DESIGN.md), "What is deliberately not bound"); the notes say what to use instead. Not a backlog |
+| ⛔ | **gone in GTK 4** — the class is not in GTK 4 at all; the row names what to use instead |
 | 🧩 | out of scope for now (separate library / later milestone: GtkSourceView, Glade, …) |
 
 ## Status at a glance
 
-| | classes | gtk3 methods behind them |
-| --- | ---: | ---: |
-| ✅ implemented | 87 | — |
-| 🟡 partial | 3 | — |
-| ❌ to port (GTK 4 equivalent exists) | 6 | ~1750 |
-| ⛔ removed in GTK 4 | 41 | ~520 |
-| 🧩 out of scope / later milestone | 3 | ~130 |
+| | classes |
+| --- | ---: |
+| ✅ implemented | 91 |
+| 🟡 partial | 3 |
+| ❌ to port (GTK 4 equivalent exists) | 0 |
+| 🚫 excluded by design (deprecated in GTK 4) | 8 |
+| ⛔ removed in GTK 4 | 36 |
+| 🧩 out of scope / later milestone | 3 |
 
-php-gtk4 currently declares (2026-12-15) 586 classes, interfaces and enums: 29 hand-written
+php-gtk4 currently declares (2026-12-22) 586 classes, interfaces and enums: 29 hand-written
 (`src/gtk4.stub.php`) and 557 generated - Gtk (239), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
-Graphene (8), GdkPixbuf (6), Soup (6), JavaScriptCore (4), GLib (3). `stubs/gtk4.php` has the names;
-everything else in this document is open work.
+Graphene (8), GdkPixbuf (6), Soup (6), JavaScriptCore (4), GLib (3). `stubs/gtk4.php` has the names.
 
 ---
 
@@ -101,7 +102,7 @@ everything else in this document is open work.
 | `GtkSizeGroup` | 6 | `GtkSizeGroup` | ✅ | |
 | `GtkSeparator` | 1 | `GtkSeparator` | ✅ | |
 | `GtkDrawingArea` | 1 | `GtkDrawingArea` | ✅ | `set_draw_func` replaces the `draw` signal; needs a cairo binding. |
-| `GtkRequisition` | 1 | `GtkRequisition` | ⛔ | Superseded by `measure()` / `GtkRequisition` is boxed-only. |
+| `GtkRequisition` | 1 | `GtkRequisition` | ✅ | Boxed struct with `width`/`height`; `GtkWidget::get_preferred_size()` returns the minimum and natural one, `measure()` replaces `size_request`. |
 
 ## Widgets — controls
 
@@ -115,21 +116,21 @@ everything else in this document is open work.
 | `GtkRadioButton` | 9 | `GtkCheckButton::set_group` | ⛔ | Class removed in GTK 4. |
 | `GtkColorButton` | 13 | `GtkColorDialogButton` (4.10+) | ✅ | The button owns a `GtkColorDialog` and answers with its `rgba` property; `GtkColorButton` itself is deprecated and stays unbound. |
 | `GtkFontButton` | 16 | `GtkFontDialogButton` (4.10+) | ✅ | As the colour button, with a `PangoFontDescription` in `font-desc` and `GtkFontLevel` deciding how much of a font the dialog offers. |
-| `GtkAppChooserButton` | 11 | `GtkAppChooserButton` (dep. 4.10) | ❌ | |
+| `GtkAppChooserButton` | 11 | `GtkAppChooserButton` (dep. 4.10) | 🚫 | GTK 4.10 leaves application choosers to the platform and has no widget in their place; `GtkUriLauncher` opens a URI in its default application. |
 | `GtkMenuButton` | 2 | `GtkMenuButton` | ✅ | Takes a `GMenuModel` popover, not a `GtkMenu`. |
 | `GtkLabel` | 43 | `GtkLabel` | ✅ | Generated (wave 0): the GTK 4 method set (text/markup/mnemonic, `set_use_markup`, ellipsize, justify, wrap (`set_line_wrap` renamed), lines, width chars, xalign/yalign, mnemonic widget, selection, `get_current_uri`). `set_angle`/`set_pattern`/`get_layout` are GTK 3-only or Pango-dependent. |
 | `GtkEntry` | 41 | `GtkEntry` (+ `GtkText`) | ✅ | Text handling moved into `GtkEditable`/`GtkText`; `set_icon_from_pixbuf` etc. use `GdkPaintable` now. |
 | `GtkEntryBuffer` | 9 | `GtkEntryBuffer` | ✅ | Unchanged. |
-| `GtkEntryCompletion` | 27 | `GtkEntryCompletion` (dep. 4.10) | ❌ | Deprecated in GTK 4.10; consider not porting. |
-| `GtkComboBox` | 40 | `GtkComboBox` (dep. 4.10 → `GtkDropDown`) | 🟡 | Port to `GtkDropDown`. |
-| `GtkComboBoxText` | 11 | `GtkDropDown` + `GtkStringList` | ⛔ | Deprecated 4.10. |
+| `GtkEntryCompletion` | 27 | `GtkEntryCompletion` (dep. 4.10) | 🚫 | No direct replacement: a `GtkPopover` with a `GtkListView` of the matches under the entry, or a `GtkDropDown` with `enable_search`. |
+| `GtkComboBox` | 40 | `GtkDropDown` | ✅ | `GtkComboBox` is deprecated in 4.10 and not bound; port to `GtkDropDown`. |
+| `GtkComboBoxText` | 11 | `GtkDropDown` + `GtkStringList` | ✅ | `GtkComboBoxText` is deprecated in 4.10 and not bound; `GtkDropDown::new_from_strings()` builds the drop-down over a `GtkStringList`. |
 | `GtkSpinner` | 3 | `GtkSpinner` | ✅ | |
 | `GtkProgressBar` | 14 | `GtkProgressBar` | ✅ | |
 | `GtkAdjustment` | 3 | `GtkAdjustment` | ✅ | |
 | `GtkCalendar` | 15 | `GtkCalendar` | ✅ | `get_date` answers with a `GDateTime`. |
 | `GtkImage` | 29 | `GtkImage` | ✅ | Pixbuf setters deprecated → `GdkPaintable`/`GdkTexture`, `set_from_icon_name`, `set_from_file`. |
-| `GtkStatusbar` | 7 | `GtkStatusbar` (dep. 4.10) | ❌ | |
-| `GtkInfoBar` | 14 | `GtkInfoBar` (dep. 4.10) | ❌ | |
+| `GtkStatusbar` | 7 | `GtkStatusbar` (dep. 4.10) | 🚫 | A `GtkLabel` at the bottom of the window, in a `GtkActionBar` when it holds more. |
+| `GtkInfoBar` | 14 | `GtkInfoBar` (dep. 4.10) | 🚫 | A `GtkRevealer` around a `GtkBox` with a `GtkLabel` and the buttons. |
 | `GtkStatusIcon` | 32 | — | ⛔ | Removed in GTK 4; no tray API. |
 
 ## Menus, toolbars, accelerators
@@ -153,14 +154,14 @@ everything else in this document is open work.
 
 | php-gtk3 class | gtk3 methods | GTK 4 replacement | php-gtk4 | Notes |
 | --- | ---: | --- | :---: | --- |
-| `GtkDialog` | 13 | `GtkDialog` (dep. 4.10) | ❌ | `run()` is gone in GTK 4 — dialogs are async (`response` signal / `GtkAlertDialog`). |
+| `GtkDialog` | 13 | `GtkDialog` (dep. 4.10) | 🚫 | `run()` is gone in GTK 4 and dialogs answer in a callback: `GtkAlertDialog`, `GtkFileDialog` and the other async dialogs, a modal `GtkWindow` for content of your own. |
 | `GtkMessageDialog` | 6 | `GtkAlertDialog` (4.10+) | ✅ | |
 | `GtkAboutDialog` | 33 | `GtkAboutDialog` | ✅ | Still current. |
-| `GtkFileChooser` / `GtkFileChooserDialog` | 1 + 45 | `GtkFileDialog` (4.10+) | ✅ | Async API; `GtkFileChooserNative` for portals. |
+| `GtkFileChooser` / `GtkFileChooserDialog` | 1 + 45 | `GtkFileDialog` (4.10+) | ✅ | Async API; it uses the file chooser portal where there is one. |
 | `GtkFileFilter` | 8 | `GtkFileFilter` | ✅ | |
 | `GtkColorChooserDialog` | 6 | `GtkColorDialog` (4.10+) | ✅ | |
 | `GtkFontChooserDialog` | 7 | `GtkFontDialog` (4.10+) | ✅ | |
-| `GtkAppChooserDialog` | 6 | `GtkAppChooserDialog` (dep. 4.10) | ❌ | |
+| `GtkAppChooserDialog` | 6 | `GtkAppChooserDialog` (dep. 4.10) | 🚫 | As `GtkAppChooserButton`. |
 | `GtkRecentChooserDialog` | 33 | — | ⛔ | Recent-files API removed in GTK 4. |
 
 ## Text view
@@ -184,17 +185,17 @@ everything else in this document is open work.
 | `GtkTreeModel` | 6 | `GListModel` | ✅ | |
 | `GtkListStore` | 25 | `GListStore` / `GtkStringList` | ✅ | |
 | `GtkTreeStore` | 17 | `GtkTreeListModel` | ✅ | |
-| `GtkTreeIter` | 1 | — | ⛔ | No iterator concept in `GListModel`. |
+| `GtkTreeIter` | 1 | `GtkTreeIter` (dep. 4.10) | 🚫 | No iterator concept in `GListModel`: an item is addressed by its position (`GListModel::get_item`). |
 | `GtkTreeSelection` | 20 | `GtkSelectionModel` (`GtkSingleSelection`, `GtkMultiSelection`) | ✅ | |
 | `GtkTreeSortable` | 4 | `GtkSortListModel` + `GtkSorter` | ✅ | |
-| `GtkCellRenderer` (+ `Text`, `Toggle`, `Pixbuf`, `Combo`) | 3 + 2 + 7 + 1 + 1 | `GtkListItemFactory` (`GtkSignalListItemFactory`, `GtkBuilderListItemFactory`) | ⛔ | Cell renderers are deprecated in 4.10; the factory model replaces them. |
+| `GtkCellRenderer` (+ `Text`, `Toggle`, `Pixbuf`, `Combo`) | 3 + 2 + 7 + 1 + 1 | `GtkListItemFactory` (`GtkSignalListItemFactory`, `GtkBuilderListItemFactory`) | 🟡 | Cell renderers are deprecated in 4.10 and not bound; the factory model replaces them. `GtkBuilderListItemFactory` is not bound yet, `GtkSignalListItemFactory` is. |
 
 ## Styling / builder / clipboard
 
 | php-gtk3 class | gtk3 methods | GTK 4 replacement | php-gtk4 | Notes |
 | --- | ---: | --- | :---: | --- |
 | `GtkCssProvider` | 16 | `GtkCssProvider` | ✅ | `load_from_data` signature changed (no length/GError out-param in 4.12+). |
-| `GtkStyleContext` | 79 | — | ⛔ | **Deprecated/gutted in GTK 4**; use `GtkWidget::add_css_class` / `remove_css_class` — already ✅ on `GtkWidget`. |
+| `GtkStyleContext` | 79 | `GtkStyleContext` (dep. 4.10) | 🚫 | Most of it is gone in GTK 4 and the rest, but for the display-wide providers, is deprecated in 4.10: CSS classes with `GtkWidget::add_css_class` / `remove_css_class`, a stylesheet with `Gtk::add_provider_for_display()`. |
 | `GtkWidgetPath` | 39 | — | ⛔ | Removed in GTK 4. |
 | `GtkBuilder` | 26 | `GtkBuilder` | ✅ | GTK 4 `.ui` syntax. `connect_signals` is replaced by `GtkBuilderScope`: `set_handlers(['on_click' => fn])` **before** `add_from_string()`, because GTK connects while parsing. `new_from_*` is not bound (it aborts the process on a bad document; `add_from_*` throws a `GError`); the string parsers take no length. `<template>` is not supported. |
 | `GtkClipboard` | 26 | `GdkClipboard` | ✅ | Async, `GdkContentProvider`-based. Bound: `set_text`/`set_texture` and the `read_text`/`read_texture` async pair. The typed `GValue`/`GdkContentProvider` payloads follow with drag and drop (wave 3b). GDK owns the clipboards - `GdkDisplay::get_clipboard()`, never `new`. |
@@ -224,7 +225,8 @@ everything else in this document is open work.
 | `GdkCursor` | 7 | `GdkCursor` | ✅ | `new_from_name`, `new_from_texture`; `get_cursor_type` removed. An unknown name is still a cursor - GDK resolves it against the theme when a surface uses it. |
 | `GdkPixbuf` | 21 | `GdkTexture` / `GdkPaintable` | ✅ | GdkPixbuf still exists as a library but GTK 4 widgets want `GdkPaintable`. |
 | `GdkPixbufFormat` | 1 | `GdkPixbufFormat` | ✅ | |
-| `GdkEvent` + `GdkEventButton/Key/Motion/Scroll/Crossing/Focus/Configure/Touch/Any` | 3 + 8×2 | `GdkEvent` (opaque) + event controllers | ⛔ | **The event unions are gone.** GTK 4 uses `GtkEventControllerKey`, `GtkGestureClick`, `GtkEventControllerMotion`, `GtkEventControllerScroll`, `GtkEventControllerFocus`. Binding these controllers is the port target. |
+| `GdkEvent` | 3 | `GdkEvent` | ✅ | Opaque and read-only in GTK 4: typed getters, a subclass per kind that has getters of its own (`GdkButtonEvent`, `GdkKeyEvent`, …; a motion event is a plain `GdkEvent`), handed out by `GtkEventController::get_current_event()` and `GtkGesture::get_last_event()`. |
+| `GdkEventButton/Key/Motion/Scroll/Crossing/Focus/Configure/Touch/Any` | 8×2 | event controllers | ⛔ | **The event unions are gone.** GTK 4 uses `GtkEventControllerKey`, `GtkGestureClick`, `GtkEventControllerMotion`, `GtkEventControllerScroll`, `GtkEventControllerFocus`, all bound. |
 | `GdkThreads` | 1 | `g_idle_add` | ⛔ | `GLib::idle_add()` ✅ covers it. |
 | `Gdk::test_simulate_button` | 1 | — | ⛔ | GTK 3 test API. |
 

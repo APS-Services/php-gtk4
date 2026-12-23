@@ -1,5 +1,6 @@
 #include "diagnostics.h"
 
+#include "boxed.h"
 #include "globals.h"
 
 #include <algorithm>
@@ -32,6 +33,9 @@ void (*previous_interrupt)(zend_execute_data *) = nullptr;
 // (nothing in GTK sets either); read the masks per message if that shows up.
 unsigned always_fatal = 0U;
 
+// Diagnostic::type of an entry diagnostics_flush() has taken: no E_* level is 0.
+constexpr int reported = 0;
+
 // Whether a message arriving here belongs to a request we may report into.
 bool ours() {
   return request_thread;
@@ -48,6 +52,7 @@ void record(int type, std::string text) {
     entry.filename.assign(ZSTR_VAL(file), ZSTR_LEN(file));
     entry.lineno = zend_get_executed_lineno();
   }
+  if (type == E_ERROR) GTK4_G(diagnostic_fatal_queued) = true;
   GTK4_G(diagnostics).push_back(std::move(entry));
   zend_atomic_bool_store_ex(&EG(vm_interrupt), true);
 }
@@ -147,8 +152,9 @@ void diagnostics_minit() {
   zend_interrupt_function = interrupt_handler;
 }
 
-// PHP dlclose()s this .so, so the engine must not keep pointing into it. (GLib offers no
-// way to take the writer back; it is guarded by request_thread, which nothing sets again.)
+// The engine must not call into a module that is shut down. GLib's threads still log through the
+// writer, which GLib offers no way to take back: the module stays mapped for it (pin_module(),
+// src/gtk4.cpp), and request_thread, which nothing sets again, sends it to GLib's own writer.
 void diagnostics_mshutdown() {
   zend_interrupt_function = previous_interrupt;
   previous_interrupt = nullptr;
@@ -181,7 +187,10 @@ void diagnostics_request_init() {
 // already happening.
 void diagnostics_request_shutdown() {
   GTK4_G(reporting_diagnostic) = false;  // a bailout out of a report skipped its reset
-  for (Diagnostic &entry : GTK4_G(diagnostics)) entry.type = E_WARNING;
+  for (Diagnostic &entry : GTK4_G(diagnostics)) {
+    if (entry.type != reported) entry.type = E_WARNING;  // a bailout leaves taken ones behind
+  }
+  GTK4_G(diagnostic_fatal_queued) = false;
   while (!GTK4_G(diagnostics).empty()) {
     // Nothing can catch what a throwing error handler raises now, and while it is pending the
     // next report would run no handler: drop it, so every entry still gets its report.
@@ -219,12 +228,13 @@ void diagnostic(const char *format, ...) {
   g_free(text);
 }
 
-// Hand the recorded messages to the engine, one at a time off the front of the queue. Reporting
-// one runs a user error handler, which may call back into GTK: what GLib says meanwhile goes to
-// its own writer (writer()), so the queue only shrinks and a nested flush returns at once. While
-// an exception is in flight zend_error() runs no user handler (the call is refused, the report
-// lost), so only a fatal one goes then - E_ERROR runs none and ends the request - and the rest
-// wait for the safe point after the catch: a handler that throws stops the loop the same way.
+// Hand the recorded messages to the engine, one at a time in queue order. Reporting one runs a
+// user error handler, which may call back into GTK: what GLib says meanwhile goes to its own
+// writer (writer()), so nothing joins the queue while it is reported and a nested flush returns
+// at once. While an exception is in flight zend_error() runs no user handler (the call is
+// refused, the report lost), so only a fatal one goes then - E_ERROR runs none and ends the
+// request - and the rest wait for the safe point after the catch: a handler that throws stops the
+// loop the same way.
 // An E_ERROR is reported without the engine's bailout, whose longjmp would skip this function's
 // locals and, under run(), every GLib and C++ frame up to the script (RunningLoop's destructor
 // among them): it ends the script the way exit() does, by an unwind exit every boundary passes
@@ -235,16 +245,30 @@ void diagnostics_flush() {
   if (GTK4_G(reporting_diagnostic)) return;
   GTK4_G(reporting_diagnostic) = true;
   std::vector<Diagnostic> &queue = GTK4_G(diagnostics);
-  while (!queue.empty()) {
-    auto next = queue.begin();
+  // Taken entries are marked and erased once at the end: erasing each off the front moves the
+  // whole queue every time, quadratic for a burst. A bailout out of a report leaves them marked,
+  // and the next flush (RSHUTDOWN's) skips them. A flush that meets none and takes none leaves
+  // the queue as it is: one runs at every safe point an exception is in flight at, and a burst of
+  // caught refusals has one per refusal.
+  size_t head = 0;
+  bool marked = false;
+  while (head < queue.size()) {
+    if (queue[head].type == reported) {
+      marked = true;
+      head++;
+      continue;
+    }
+    auto next = queue.begin() + static_cast<std::ptrdiff_t>(head);
     if (EG(exception) != nullptr) {
       if (zend_is_unwind_exit(EG(exception)) || zend_is_graceful_exit(EG(exception))) break;
-      next = std::ranges::find_if(queue,
+      if (!GTK4_G(diagnostic_fatal_queued)) break;  // the search below finds nothing: skip it
+      next = std::ranges::find_if(next, queue.end(),
                                   [](const Diagnostic &entry) { return entry.type == E_ERROR; });
       if (next == queue.end()) break;
     }
     const Diagnostic entry = std::move(*next);
-    queue.erase(next);
+    next->type = reported;
+    marked = true;
     const bool fatal = entry.type == E_ERROR;
     const int type = fatal ? E_ERROR | E_DONT_BAIL : entry.type;
     if (entry.filename.empty()) {
@@ -259,9 +283,13 @@ void diagnostics_flush() {
       // VM's interrupt flushes an E_ERROR, RSHUTDOWN made every entry a warning first.
       if (EG(current_execute_data) != nullptr) zend_throw_unwind_exit();
       // the first fatal ends the script; what else is queued must not end its shutdown functions
-      for (Diagnostic &rest : queue) rest.type = E_WARNING;
+      for (Diagnostic &rest : queue) {
+        if (rest.type != reported) rest.type = E_WARNING;
+      }
+      GTK4_G(diagnostic_fatal_queued) = false;
     }
   }
+  if (marked) std::erase_if(queue, [](const Diagnostic &entry) { return entry.type == reported; });
   // what waits: the next safe point asks again, until the exception is caught
   if (!queue.empty()) zend_atomic_bool_store_ex(&EG(vm_interrupt), true);
   GTK4_G(reporting_diagnostic) = false;
@@ -279,10 +307,46 @@ QuietProbe::~QuietProbe() {
 
 // The buffer of the boxed GtkTextIter in `iter`, nullptr for none or a stale one (see the header).
 GtkTextBuffer *text_iter_buffer(const GValue *iter) {
-  const auto *it = static_cast<const GtkTextIter *>(g_value_get_boxed(iter));
-  if (it == nullptr) return nullptr;
+  return text_iter_buffer(static_cast<const GtkTextIter *>(g_value_get_boxed(iter)));
+}
+
+// The same for the iterator itself.
+GtkTextBuffer *text_iter_buffer(const GtkTextIter *iter) {
+  if (iter == nullptr) return nullptr;
   const QuietProbe quiet;  // a stale iterator: GTK warns and answers NULL
-  return gtk_text_iter_get_buffer(it);
+  return gtk_text_iter_get_buffer(iter);
+}
+
+// Refuses an iterator GTK would only complain about, or follow into another buffer (the header).
+bool check_text_iter(gconstpointer iter, GtkTextBuffer *buffer, const char *of, uint32_t arg) {
+  if (iter == nullptr) return true;
+  const GtkTextBuffer *own = text_iter_buffer(static_cast<const GtkTextIter *>(iter));
+  if (own == nullptr) {
+    zend_argument_value_error(arg,
+                              "must be an iterator made since the buffer's text last changed (that "
+                              "makes every iterator stale)");
+    return false;
+  }
+  if (buffer == nullptr || own == buffer) return true;
+  zend_argument_value_error(arg, "must be an iterator of %s", of);
+  return false;
+}
+
+// The same for `$this` of a GtkTextIter method (the header).
+bool check_text_iter_self(const GtkTextIter *self, const char *method) {
+  if (text_iter_buffer(self) != nullptr) return true;
+  zend_throw_exception_ex(spl_ce_LogicException, 0,
+                          "GtkTextIter::%s(): the iterator is stale - the buffer's text changed "
+                          "since it was made; get a new one, or keep a GtkTextMark",
+                          method);
+  return false;
+}
+
+// Gives GTK back the iterator PHP worked with (the header).
+void text_iter_back(GtkTextIter *iter, zval *handle, GtkTextBuffer *buffer, bool out) {
+  if (iter == nullptr || (!out && text_iter_buffer(iter) != nullptr)) return;
+  const auto *left = static_cast<const GtkTextIter *>(unwrap_boxed(handle, GTK_TYPE_TEXT_ITER));
+  if (left != nullptr && text_iter_buffer(left) == buffer) *iter = *left;
 }
 
 }  // namespace phpgtk

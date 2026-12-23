@@ -25,6 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * The refusals run in a child process (tests/scripts/widget-cycle.php) with a deadline, so a
  * build without the check fails the case instead of the suite. What only names another widget
  * (a mnemonic widget, a stack switcher's stack, a parent the widget is already in) still works.
+ * Nor can a window (any GtkRoot) go inside another widget: shown before or after, GTK aborted.
  */
 final class WidgetCycleTest extends GtkTestCase
 {
@@ -52,6 +53,81 @@ final class WidgetCycleTest extends GtkTestCase
             [$document, $document]];
         yield 'a document with a markup error after the cycle' => ['builder-malformed-tail', [$document]];
         yield 'a document with the cycle in a bound property\'s initial value' => ['builder-bound', [$document]];
+        yield 'a document whose button is its own child by a <constant>' => ['builder-bound-constant', [$document]];
+        yield 'a document that binds a child to the parent of the builder\'s earlier widget' => [
+            'builder-bound-earlier', [$document]];
+        yield 'a document that binds a child to a property naming a widget around it' => ['builder-bound-elsewhere',
+            array_fill(0, 5, $document)];
+        $row = 'ValueError: Gtk4\%s::set_child(): Argument #1 ($child) must not be a window or hold one';
+        $write = 'ValueError: Gtk4\%s::$child: the child must not be a window or hold one';
+        $window = 'ValueError: Gtk4\%s(): Argument #1 ($%s) must not be a window';
+        $self = 'LogicException: %s(): this GtkWindow cannot go inside another widget, it is a window';
+        yield 'a window as the child of a row, cell or header, or put into it later' => ['list-item', [
+            sprintf($row, 'GtkListItem'),
+            sprintf($write, 'GtkListItem'),
+            sprintf($write, 'GtkListHeader'),
+            sprintf($row, 'GtkColumnViewCell'),
+            sprintf($row, 'GtkListHeader'),
+            sprintf($row, 'GtkListItem'),
+            sprintf($window, 'GtkBox::append', 'child'),
+        ]];
+        // shown before or after, GTK aborted at the next frame: the window's CSS node had a parent
+        yield 'a window inside another widget' => ['window-inside', [
+            sprintf($window, 'GtkBox::append', 'child'),
+            sprintf($window, 'GtkBox::append', 'child'),
+            sprintf($self, 'set_parent'),
+            'ValueError: Gtk4\GtkFrame::$child: the widget given must not be a window',
+            'ValueError: Gtk4\GtkButton::$child: the widget given must not be a window',
+            sprintf($window, 'GtkWindow::set_titlebar', 'titlebar'),
+            sprintf($self, 'insert_after'),
+            sprintf($self, 'insert_before'),
+        ]];
+        $document = 'ValueError: Gtk4\GtkBuilder::add_from_string(): Argument #1 ($buffer) must not hold a '
+            . 'window inside a widget (line 1)';
+        $template = 'ValueError: Gtk4\GtkBuilder::add_from_string(): Argument #1 ($buffer) must not hold a window '
+            . 'inside a widget (line 1 of the document in the `bytes` of the GtkBuilderListItemFactory at line 1)';
+        yield 'a window as the child of a factory template\'s row, cell or header' => ['builder-factory',
+            array_fill(0, 5, $template)];
+        yield 'a window a store, a lone page, a mnemonic or a parent holds, bound to a button\'s child, or an empty id' => [
+            'builder-bound-window',
+            [$document, $document, 'ACCEPTED', 'ACCEPTED', ...array_fill(0, 8, $document), 'ACCEPTED',
+                ...array_fill(0, 6, $document), 'ACCEPTED']];
+        yield 'a PHP getter that throws while the check follows a binding' => ['builder-throwing-getter', [
+            'nothing built',
+            'RuntimeException: no adjustment',
+        ]];
+        $selective = 'ValueError: Gtk4\GtkBuilder::add_objects_from_%s(): Argument #1 ($%s) must %s a window inside '
+            . 'a widget (line 1)';
+        yield 'a window whose id the document declares again' => ['builder-duplicate-id', [
+            $document,
+            $document,
+            'ACCEPTED',
+            'ACCEPTED',
+            'ACCEPTED',
+            'ACCEPTED',
+            $document,
+            $document,
+            $document,
+            sprintf($selective, 'string', 'buffer', 'not hold'),
+            sprintf($selective, 'file', 'filename', 'name a file that does not hold'),
+            'ACCEPTED',
+            'ACCEPTED',
+            sprintf($selective, 'string', 'buffer', 'not hold'),
+            'ACCEPTED',
+            'ACCEPTED',
+        ]];
+        $created = 'ValueError: %s::bind_model(): the create function must not return a window';
+        yield 'a window as a tooltip\'s widget, a bound box\'s row or inside a document' => ['window-elsewhere', [
+            'ValueError: Gtk4\GtkTooltip::set_custom(): Argument #1 ($custom_widget) must not be a window',
+            sprintf($created, 'GtkListBox'),
+            sprintf($created, 'GtkFlowBox'),
+            'ACCEPTED',
+            $document,
+            $document,
+            $document,
+            'ACCEPTED',
+            'ACCEPTED',
+        ]];
     }
 
     /** @param list<string> $expected */
@@ -145,7 +221,7 @@ final class WidgetCycleTest extends GtkTestCase
         $child = proc_open(
             [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
                 __DIR__ . '/scripts/widget-cycle.php', $case],
-            [1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            ChildOutput::to($log),
             $pipes,
         );
         self::assertIsResource($child);

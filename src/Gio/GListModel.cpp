@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/model.h"
 #include "core/callback.h"
 #include <array>
 
@@ -66,6 +67,9 @@ ZEND_METHOD(Gtk4_GListModel, items_changed) {
   if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(removed, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<guint>(added, 3)) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
   const bool precondition_0 = position <= g_list_model_get_n_items(self);
   if (!precondition_0) {
     zend_argument_value_error(1, "must not be past the end of the model (get_n_items())");
@@ -82,9 +86,6 @@ ZEND_METHOD(Gtk4_GListModel, items_changed) {
     zend_argument_value_error(2,
                               "must equal $added: this model announces its own changes, only an "
                               "unchanged range can be re-announced");
-    RETURN_THROWS();
-  }
-  if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
   g_list_model_items_changed(self, static_cast<guint>(position), static_cast<guint>(removed),
@@ -177,7 +178,7 @@ guint vfunc_thunk_get_n_items(GListModel *self) {
   zend_function *fn = subtype_vfunc(G_OBJECT(self), "get_n_items", &zself);
   if (fn == nullptr) {  // no handle (mid-construction, after shutdown)
     // an interface implemented in PHP has no native implementation below it
-    return 0;
+    return static_cast<guint>(model_last_count(self));
   }
   // PHP cannot run with an exception pending, and the default is no answer to
   // give GTK: park it for the call, as Zend does around a __destruct().
@@ -196,6 +197,7 @@ guint vfunc_thunk_get_n_items(GListModel *self) {
   zval_ptr_dtor(&zself);
   report_pending_exception("GListModel::get_n_items");
   put_back_exception(set_aside);  // the parked one, previous of whatever this threw
+  model_counted(self, result);
   return result;
 }
 

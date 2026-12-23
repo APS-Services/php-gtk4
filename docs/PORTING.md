@@ -88,7 +88,7 @@ $button->connect('clicked', function (GtkButton $button) use (&$count): void {
 
 The handler is passed the object that emitted the signal, then the signal's own arguments, and
 its return value is the signal's return value where the signal has one. `connect()` answers with
-a handler id for `disconnect()`.
+a handler id for `handler_disconnect()`.
 
 A Throwable thrown inside a handler never unwinds through GTK: it goes to the handler installed
 with `Gtk::set_exception_handler()`, or is reported as a PHP warning. `Gtk::set_exception_mode()`

@@ -40,10 +40,20 @@ ZEND_METHOD(Gtk4_GtkFixed, get_child_position) {
   GtkFixed *self = PHPGTK_SELF(GtkFixed, GTK_TYPE_FIXED);
   GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
   if (widget_o == nullptr) RETURN_THROWS();
+  if (widget_o != nullptr && (gtk_widget_get_parent(GTK_WIDGET(widget_o)) != GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($widget) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (widget_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(widget_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   double x = 0;
@@ -75,10 +85,20 @@ ZEND_METHOD(Gtk4_GtkFixed, get_child_transform) {
   GtkFixed *self = PHPGTK_SELF(GtkFixed, GTK_TYPE_FIXED);
   GObject *widget_o = unwrap(widget, GTK_TYPE_WIDGET);
   if (widget_o == nullptr) RETURN_THROWS();
+  if (widget_o != nullptr && (gtk_widget_get_parent(GTK_WIDGET(widget_o)) != GTK_WIDGET(self))) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($widget) is not a child of this %s",
+                            ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
   if (widget_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(widget_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   GskTransform *phpgtk_ret = gtk_fixed_get_child_transform(self, GTK_WIDGET(widget_o));
@@ -115,6 +135,10 @@ ZEND_METHOD(Gtk4_GtkFixed, move) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_fixed_move(self, GTK_WIDGET(widget_o), x, y);
 }
 
@@ -141,6 +165,10 @@ ZEND_METHOD(Gtk4_GtkFixed, put) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_fixed_put(self, GTK_WIDGET(widget_o), x, y);
 }
 
@@ -161,6 +189,10 @@ ZEND_METHOD(Gtk4_GtkFixed, remove) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_fixed_remove(self, GTK_WIDGET(widget_o));
@@ -191,6 +223,10 @@ ZEND_METHOD(Gtk4_GtkFixed, set_child_transform) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gpointer transform_b = nullptr;

@@ -5,8 +5,10 @@
 #include "core/enums.h"
 #include "core/boxed.h"
 #include "core/fundamental.h"
+#include "core/diagnostics.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/model.h"
 #include "Gtk/GtkSnapshotStack.h"
 #include <array>
 
@@ -74,6 +76,10 @@ ZEND_METHOD(Gtk4_GtkTextView, add_child_at_anchor) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *anchor_o = unwrap(anchor, GTK_TYPE_TEXT_CHILD_ANCHOR);
   if (anchor_o == nullptr) RETURN_THROWS();
   const bool precondition_0 =
@@ -108,6 +114,10 @@ ZEND_METHOD(Gtk4_GtkTextView, add_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(xpos, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(ypos, 3)) RETURN_THROWS();
   gtk_text_view_add_overlay(self, GTK_WIDGET(child_o), static_cast<int>(xpos),
@@ -127,6 +137,8 @@ ZEND_METHOD(Gtk4_GtkTextView, backward_display_line) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_backward_display_line(self, static_cast<GtkTextIter *>(iter_b)));
 }
 
@@ -143,6 +155,8 @@ ZEND_METHOD(Gtk4_GtkTextView, backward_display_line_start) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_backward_display_line_start(self, static_cast<GtkTextIter *>(iter_b)));
 }
 
@@ -197,6 +211,8 @@ ZEND_METHOD(Gtk4_GtkTextView, forward_display_line) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_forward_display_line(self, static_cast<GtkTextIter *>(iter_b)));
 }
 
@@ -213,6 +229,8 @@ ZEND_METHOD(Gtk4_GtkTextView, forward_display_line_end) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_forward_display_line_end(self, static_cast<GtkTextIter *>(iter_b)));
 }
 
@@ -266,6 +284,8 @@ ZEND_METHOD(Gtk4_GtkTextView, get_cursor_locations) {
     iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
     if (iter_b == nullptr) RETURN_THROWS();
   }
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   GdkRectangle strong{};
   GdkRectangle weak{};
   gtk_text_view_get_cursor_locations(self, static_cast<GtkTextIter *>(iter_b), &strong, &weak);
@@ -329,6 +349,12 @@ ZEND_METHOD(Gtk4_GtkTextView, get_gutter) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gint win_v = 0;
   if (!enum_from_php(win, GTK_TYPE_TEXT_WINDOW_TYPE, &win_v)) RETURN_THROWS();
+  const bool precondition_0 = win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM;
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must be one of the four border windows (Left, Right, Top, Bottom)");
+    RETURN_THROWS();
+  }
   GtkWidget *phpgtk_ret = gtk_text_view_get_gutter(self, static_cast<GtkTextWindowType>(win_v));
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -433,6 +459,8 @@ ZEND_METHOD(Gtk4_GtkTextView, get_iter_location) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   GdkRectangle location{};
   gtk_text_view_get_iter_location(self, static_cast<GtkTextIter *>(iter_b), &location);
   wrap_boxed(GDK_TYPE_RECTANGLE, &location, return_value);
@@ -501,6 +529,8 @@ ZEND_METHOD(Gtk4_GtkTextView, get_line_yrange) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   int y = 0;
   int height = 0;
   gtk_text_view_get_line_yrange(self, static_cast<GtkTextIter *>(iter_b), &y, &height);
@@ -724,6 +754,10 @@ ZEND_METHOD(Gtk4_GtkTextView, move_overlay) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(xpos, 2)) RETURN_THROWS();
   if (!phpgtk::check_range<int>(ypos, 3)) RETURN_THROWS();
   gtk_text_view_move_overlay(self, GTK_WIDGET(child_o), static_cast<int>(xpos),
@@ -746,6 +780,8 @@ ZEND_METHOD(Gtk4_GtkTextView, move_visually) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   if (!phpgtk::check_range<int>(count, 2)) RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_move_visually(self, static_cast<GtkTextIter *>(iter_b),
                                           static_cast<int>(count)));
@@ -779,6 +815,10 @@ ZEND_METHOD(Gtk4_GtkTextView, remove) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_text_view_remove(self, GTK_WIDGET(child_o));
@@ -852,6 +892,8 @@ ZEND_METHOD(Gtk4_GtkTextView, scroll_to_iter) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_scroll_to_iter(self, static_cast<GtkTextIter *>(iter_b), within_margin,
                                            use_align, xalign, yalign));
 }
@@ -981,6 +1023,13 @@ ZEND_METHOD(Gtk4_GtkTextView, set_extra_menu) {
     model_o = unwrap(model, G_TYPE_MENU_MODEL);
     if (model_o == nullptr) RETURN_THROWS();
   }
+  const bool precondition_0 = model_o == nullptr || !menu_is_endless(G_MENU_MODEL(model_o));
+  if (!precondition_0) {
+    zend_argument_value_error(1,
+                              "must not contain itself or nest more than 1000 deep, through its "
+                              "own links or those of a menu in it");
+    RETURN_THROWS();
+  }
   gtk_text_view_set_extra_menu(self, model_o != nullptr ? G_MENU_MODEL(model_o) : nullptr);
 }
 
@@ -1008,6 +1057,10 @@ ZEND_METHOD(Gtk4_GtkTextView, set_gutter) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   const bool precondition_0 = win_v >= GTK_TEXT_WINDOW_LEFT && win_v <= GTK_TEXT_WINDOW_BOTTOM;
@@ -1249,6 +1302,8 @@ ZEND_METHOD(Gtk4_GtkTextView, starts_display_line) {
   GtkTextView *self = PHPGTK_SELF(GtkTextView, GTK_TYPE_TEXT_VIEW);
   gpointer iter_b = unwrap_boxed(iter, GTK_TYPE_TEXT_ITER);
   if (iter_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(iter_b, gtk_text_view_get_buffer(self), "this view's buffer", 1))
+    RETURN_THROWS();
   RETURN_BOOL(gtk_text_view_starts_display_line(self, static_cast<GtkTextIter *>(iter_b)));
 }
 
@@ -1463,7 +1518,9 @@ gboolean vfunc_thunk_extend_selection(GtkTextView *self, GtkTextExtendSelection 
   zval *argv = args.data();
   ZVAL_LONG(&argv[0], static_cast<zend_long>(granularity));
   wrap_boxed(GTK_TYPE_TEXT_ITER, location, &argv[1]);
+  *start = *location;
   wrap_boxed(GTK_TYPE_TEXT_ITER, start, &argv[2]);
+  *end = *location;
   wrap_boxed(GTK_TYPE_TEXT_ITER, end, &argv[3]);
   zval ret;
   ZVAL_UNDEF(&ret);
@@ -1473,6 +1530,8 @@ gboolean vfunc_thunk_extend_selection(GtkTextView *self, GtkTextExtendSelection 
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
   }
+  text_iter_back(start, &argv[2], gtk_text_view_get_buffer(self), true);
+  text_iter_back(end, &argv[3], gtk_text_view_get_buffer(self), true);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1864,6 +1923,8 @@ ZEND_METHOD(Gtk4_GtkTextView, vfunc_extend_selection) {
   if (!phpgtk::check_enum_member(GTK_TYPE_TEXT_EXTEND_SELECTION, granularity, 1)) RETURN_THROWS();
   gpointer location_b = unwrap_boxed(location, GTK_TYPE_TEXT_ITER);
   if (location_b == nullptr) RETURN_THROWS();
+  if (!phpgtk::check_text_iter(location_b, gtk_text_view_get_buffer(self), "this view's buffer", 2))
+    RETURN_THROWS();
   gpointer start_b = unwrap_boxed(start, GTK_TYPE_TEXT_ITER);
   if (start_b == nullptr) RETURN_THROWS();
   gpointer end_b = unwrap_boxed(end, GTK_TYPE_TEXT_ITER);

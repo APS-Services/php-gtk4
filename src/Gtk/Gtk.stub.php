@@ -1484,11 +1484,11 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
-     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
-     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
-     * get-type function GIR names for it.
-     * A file must be a regular file in markup form, not GTK's precompiled one.
+     * takes none, a widget that ends up inside itself or a window inside a widget, an <object> of
+     * a class GTK cannot instantiate - also inside a GtkBuilderListItemFactory's own document, where no
+     * C symbol may be named either (no type-func, <signal> or <closure>). A type name resolves only
+     * through the get-type function GIR names for it. A file must be a regular file in markup form, not
+     * GTK's precompiled one.
      */
     public function add_from_file(string $filename): bool {}
 
@@ -1501,10 +1501,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
-     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
-     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
-     * get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself or a window inside a widget, an <object> of
+     * a class GTK cannot instantiate - also inside a GtkBuilderListItemFactory's own document, where no
+     * C symbol may be named either (no type-func, <signal> or <closure>). A type name resolves only
+     * through the get-type function GIR names for it.
      */
     public function add_from_string(string $buffer): bool {}
 
@@ -1515,16 +1515,17 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
-     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
-     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
-     * get-type function GIR names for it.
-     * A file must be a regular file in markup form, not GTK's precompiled one.
+     * takes none, a widget that ends up inside itself or a window inside a widget, an <object> of
+     * a class GTK cannot instantiate - also inside a GtkBuilderListItemFactory's own document, where no
+     * C symbol may be named either (no type-func, <signal> or <closure>). A type name resolves only
+     * through the get-type function GIR names for it. A file must be a regular file in markup form, not
+     * GTK's precompiled one.
      */
     public function add_objects_from_file(string $filename, array $object_ids): bool {}
 
     /**
-     * Parse $buffer, merging only the objects $object_ids names (and whatever they need).
+     * Parse $buffer, merging only the objects $object_ids names and what they hold (an object they
+     * name by id must be listed too, or be in the builder already).
      *
      * The length comes from the PHP string, as in {@see GtkBuilder::add_from_string()}. An empty
      * $object_ids is a ValueError (GTK would refuse it with a CRITICAL and build nothing).
@@ -1532,10 +1533,10 @@ class GtkBuilder extends GObject
      * A document GTK would end the process on is a ValueError, before GTK reads it: a shortcut
      * trigger of more than 20 alternatives ('|'), a GtkShortcut pairing a signal action with
      * arguments, a GtkNamedAction or GtkSignalAction without its name, a <child> of an object that
-     * takes none, a widget that ends up inside itself, an <object> of a class GTK cannot
-     * instantiate - also inside a GtkBuilderListItemFactory's own document, where no C symbol may
-     * be named either (no type-func, <signal> or <closure>). A type name resolves only through the
-     * get-type function GIR names for it.
+     * takes none, a widget that ends up inside itself or a window inside a widget, an <object> of
+     * a class GTK cannot instantiate - also inside a GtkBuilderListItemFactory's own document, where no
+     * C symbol may be named either (no type-func, <signal> or <closure>). A type name resolves only
+     * through the get-type function GIR names for it.
      */
     public function add_objects_from_string(string $buffer, array $object_ids): bool {}
 
@@ -2634,14 +2635,14 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
 class GtkCustomFilter extends GtkFilter
 {
     /**
-     * A filter driven by a PHP callable: `function (GObject $item): bool`; null matches everything.
-     */
-    public function __construct(?callable $match_func = null) {}
-
-    /**
      * Replace the callback (null = everything matches) and notify users.
      */
     public function set_filter_func(?callable $match_func): void {}
+
+    /**
+     * A filter driven by a PHP callable: `function (GObject $item): bool`; null matches everything.
+     */
+    public function __construct(?callable $match_func = null) {}
 }
 
 /**
@@ -4347,6 +4348,11 @@ class GtkFlowBox extends GtkWidget implements GtkAccessible, GtkOrientable
     /** Sets the horizontal space to add between children. */
     public function set_column_spacing(int $spacing): void {}
 
+    /**
+     * Keep only the children `function (GtkFlowBoxChild $child): bool` answers true for; null shows every child again.
+     */
+    public function set_filter_func(?callable $filter_func): void {}
+
     /** Hooks up an adjustment to focus handling in $box. */
     public function set_hadjustment(GtkAdjustment $adjustment): void {}
 
@@ -4368,6 +4374,11 @@ class GtkFlowBox extends GtkWidget implements GtkAccessible, GtkOrientable
     /** Sets how selection works in $box. */
     public function set_selection_mode(GtkSelectionMode $mode): void {}
 
+    /**
+     * Order the children by `function (GtkFlowBoxChild $child1, GtkFlowBoxChild $child2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
+     */
+    public function set_sort_func(?callable $sort_func): void {}
+
     /** Hooks up an adjustment to focus handling in $box. */
     public function set_vadjustment(GtkAdjustment $adjustment): void {}
 
@@ -4383,16 +4394,6 @@ class GtkFlowBox extends GtkWidget implements GtkAccessible, GtkOrientable
      * callable with it.
      */
     public function bind_model(?GListModel $model, ?callable $create_widget_func): void {}
-
-    /**
-     * Keep only the children `function (GtkFlowBoxChild $child): bool` answers true for; null shows every child again.
-     */
-    public function set_filter_func(?callable $filter_func): void {}
-
-    /**
-     * Order the children by `function (GtkFlowBoxChild $child1, GtkFlowBoxChild $child2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
-     */
-    public function set_sort_func(?callable $sort_func): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -4450,7 +4451,13 @@ class GtkFlowBoxChild extends GtkWidget implements GtkAccessible
     /** Creates a new `GtkFlowBoxChild`. */
     public function __construct() {}
 
-    /** Marks $child as changed, causing any state that depends on this to be updated. */
+    /**
+     * Marks $child as changed, causing any state that depends on this to be updated.
+     *
+     * Refused while a callback of its box runs (sort, filter, create, foreach): GTK sorts and
+     * filters it again at once, which called that callback again until the
+     * stack ran out.
+     */
     public function changed(): void {}
 
     /** Gets the child widget of $self. */
@@ -5894,6 +5901,9 @@ class GtkLabel extends GtkWidget implements GtkAccessible
     /** Gets the `yalign` of the label. */
     public function get_yalign(): float {}
 
+    /** Selects a range of characters in the label, if the label is selectable. */
+    public function select_region(int $start_offset, int $end_offset): void {}
+
     /** Apply attributes to the label text. */
     public function set_attributes(?PangoAttrList $attrs): void {}
 
@@ -5962,14 +5972,6 @@ class GtkLabel extends GtkWidget implements GtkAccessible
 
     /** Sets the `yalign` of the label. */
     public function set_yalign(float $yalign): void {}
-
-    /**
-     * Selects a range of characters in the label, if the label is selectable.
-     *
-     * The selection is the display's primary selection while the label has it; the label gives it
-     * up when it goes, also one that was never shown.
-     */
-    public function select_region(int $start_offset, int $end_offset): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -6239,6 +6241,16 @@ class GtkListBox extends GtkWidget implements GtkAccessible
     public function set_adjustment(?GtkAdjustment $adjustment): void {}
 
     /**
+     * Keep only the rows `function (GtkListBoxRow $row): bool` answers true for; null shows every row again.
+     */
+    public function set_filter_func(?callable $filter_func): void {}
+
+    /**
+     * Give rows headers: `function (GtkListBoxRow $row, ?GtkListBoxRow $before): void` calls {@see GtkListBoxRow::set_header()} on $row, and $before is the row above it (null for the first). Null removes every header.
+     */
+    public function set_header_func(?callable $update_header): void {}
+
+    /**
      * Sets the placeholder widget that is shown in the list when it doesn't display any visible
      * children.
      */
@@ -6249,6 +6261,11 @@ class GtkListBox extends GtkWidget implements GtkAccessible
 
     /** Sets whether the list box should show separators between rows. */
     public function set_show_separators(bool $show_separators): void {}
+
+    /**
+     * Order the rows by `function (GtkListBoxRow $row1, GtkListBoxRow $row2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
+     */
+    public function set_sort_func(?callable $sort_func): void {}
 
     /** Unselect all children of $box, if the selection mode allows it. */
     public function unselect_all(): void {}
@@ -6262,21 +6279,6 @@ class GtkListBox extends GtkWidget implements GtkAccessible
      * rows here - and a null $model unbinds it, taking the callable with it.
      */
     public function bind_model(?GListModel $model, ?callable $create_widget_func): void {}
-
-    /**
-     * Keep only the rows `function (GtkListBoxRow $row): bool` answers true for; null shows every row again.
-     */
-    public function set_filter_func(?callable $filter_func): void {}
-
-    /**
-     * Give rows headers: `function (GtkListBoxRow $row, ?GtkListBoxRow $before): void` calls {@see GtkListBoxRow::set_header()} on $row, and $before is the row above it (null for the first). Null removes every header.
-     */
-    public function set_header_func(?callable $update_header): void {}
-
-    /**
-     * Order the rows by `function (GtkListBoxRow $row1, GtkListBoxRow $row2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
-     */
-    public function set_sort_func(?callable $sort_func): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -6330,7 +6332,13 @@ class GtkListBoxRow extends GtkWidget implements GtkAccessible, GtkActionable
     /** Creates a new `GtkListBoxRow`. */
     public function __construct() {}
 
-    /** Marks $row as changed, causing any state that depends on this to be updated. */
+    /**
+     * Marks $row as changed, causing any state that depends on this to be updated.
+     *
+     * Refused while a callback of its box runs (sort, filter, header, create, foreach): GTK sorts and
+     * filters it again and updates its header at once, which called that callback again until the
+     * stack ran out.
+     */
     public function changed(): void {}
 
     /** Gets whether the row is activatable. */
@@ -6764,6 +6772,12 @@ class GtkMenuButton extends GtkWidget implements GtkAccessible
     /** Sets the child widget of $menu_button. */
     public function set_child(?GtkWidget $child): void {}
 
+    /**
+     * A callable run right before the popup is shown - `function (GtkMenuButton $button): void` -
+     * so the popover or menu model can be built lazily; null removes it.
+     */
+    public function set_create_popup_func(?callable $func): void {}
+
     /** Sets the style of the button. */
     public function set_has_frame(bool $has_frame): void {}
 
@@ -6784,12 +6798,6 @@ class GtkMenuButton extends GtkWidget implements GtkAccessible
 
     /** If true, an underline in the text indicates a mnemonic. */
     public function set_use_underline(bool $use_underline): void {}
-
-    /**
-     * A callable run right before the popup is shown - `function (GtkMenuButton $button): void` -
-     * so the popover or menu model can be built lazily; null removes it.
-     */
-    public function set_create_popup_func(?callable $func): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -9552,17 +9560,17 @@ class GtkScale extends GtkRange implements GtkAccessible, GtkOrientable
     /** Specifies whether the current value is displayed as a string next to the slider. */
     public function set_draw_value(bool $draw_value): void {}
 
-    /** Sets whether the scale has an origin. */
-    public function set_has_origin(bool $has_origin): void {}
-
-    /** Sets the position in which the current value is displayed. */
-    public function set_value_pos(GtkPositionType $pos): void {}
-
     /**
      * The callable that renders the value label: `function (GtkScale $scale, float $value): string`;
      * null goes back to GTK's own formatting (`digits` decimals).
      */
     public function set_format_value_func(?callable $func): void {}
+
+    /** Sets whether the scale has an origin. */
+    public function set_has_origin(bool $has_origin): void {}
+
+    /** Sets the position in which the current value is displayed. */
+    public function set_value_pos(GtkPositionType $pos): void {}
 
     /** @implementation-alias Gtk4\GtkAccessible::get_accessible_parent */
     public function get_accessible_parent(): ?GtkAccessible {}
@@ -11817,9 +11825,6 @@ class GtkTextBuffer extends GObject
     /** Copies the currently-selected text to a clipboard. */
     public function copy_clipboard(GdkClipboard $clipboard): void {}
 
-    /** Creates and inserts a child anchor. */
-    public function create_child_anchor(GtkTextIter $iter): GtkTextChildAnchor {}
-
     /** Creates a mark at position $where. */
     public function create_mark(?string $mark_name, GtkTextIter $where, bool $left_gravity): GtkTextMark {}
 
@@ -11950,6 +11955,20 @@ class GtkTextBuffer extends GObject
     /** Returns the text in the range [$start,$end). */
     public function get_text(GtkTextIter $start, GtkTextIter $end, bool $include_hidden_chars): string {}
 
+    /**
+     * Inserts $len bytes of $text at position $iter (-1, the default, inserts all of it; a
+     * given count must end on a UTF-8 character boundary). Emits the "insert-text" signal;
+     * $iter is revalidated to point to the end of the inserted text.
+     */
+    public function insert(GtkTextIter $iter, string $text, int $len = -1): void {}
+
+    /**
+     * Inserts $len bytes of $text at the cursor (-1, the default, inserts all of it; a given
+     * count must end on a UTF-8 character boundary). Calls `insert`, using the current cursor
+     * position as the insertion point.
+     */
+    public function insert_at_cursor(string $text, int $len = -1): void {}
+
     /** Inserts a child widget anchor into the text buffer at $iter. */
     public function insert_child_anchor(GtkTextIter $iter, GtkTextChildAnchor $anchor): void {}
 
@@ -11966,6 +11985,13 @@ class GtkTextBuffer extends GObject
      * UTF-8 character boundary.
      */
     public function insert_interactive_at_cursor(string $text, int $len, bool $default_editable): bool {}
+
+    /**
+     * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
+     * it; a given count must end on a UTF-8 character boundary). $iter is revalidated to
+     * point to the end of the inserted text.
+     */
+    public function insert_markup(GtkTextIter $iter, string $markup, int $len = -1): void {}
 
     /** Inserts an image into the text buffer at $iter. */
     public function insert_paintable(GtkTextIter $iter, GdkPaintable $paintable): void {}
@@ -12017,36 +12043,22 @@ class GtkTextBuffer extends GObject
      */
     public function set_modified(bool $setting): void {}
 
-    /** Undoes the last undoable action on the buffer, if there is one. */
-    public function undo(): void {}
-
-    /**
-     * Inserts $len bytes of $text at position $iter (-1, the default, inserts all of it; a
-     * given count must end on a UTF-8 character boundary). Emits the "insert-text" signal;
-     * $iter is revalidated to point to the end of the inserted text.
-     */
-    public function insert(GtkTextIter $iter, string $text, int $len = -1): void {}
-
-    /**
-     * Inserts $len bytes of $text at the cursor (-1, the default, inserts all of it; a given
-     * count must end on a UTF-8 character boundary). Calls `insert`, using the current cursor
-     * position as the insertion point.
-     */
-    public function insert_at_cursor(string $text, int $len = -1): void {}
-
-    /**
-     * Inserts $len bytes of Pango markup at position $iter (-1, the default, inserts all of
-     * it; a given count must end on a UTF-8 character boundary). $iter is revalidated to
-     * point to the end of the inserted text.
-     */
-    public function insert_markup(GtkTextIter $iter, string $markup, int $len = -1): void {}
-
     /**
      * Deletes the current contents of the buffer and inserts $text instead. $len is a byte
      * count into $text (-1, the default, inserts all of it) and must end on a UTF-8 character
      * boundary. This is automatically marked as an irreversible action in the undo stack.
      */
     public function set_text(string $text, int $len = -1): void {}
+
+    /** Undoes the last undoable action on the buffer, if there is one. */
+    public function undo(): void {}
+
+    /**
+     * Creates and inserts a child anchor.
+     *
+     * It is in no buffer when a handler of `insert-child-anchor` stopped the signal.
+     */
+    public function create_child_anchor(GtkTextIter $iter): GtkTextChildAnchor {}
 
     /**
      * Native `apply_tag` (TextBufferClass.apply_tag): the GTK implementation below any PHP

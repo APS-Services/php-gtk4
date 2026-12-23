@@ -2,52 +2,47 @@
 // Gtk4\GtkCustomFilter
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/callback.h"
+#include <array>
 
 using namespace phpgtk;
 
-// GtkCustomFilterFunc (notified scope): the PHP callable lives in a Callback owned by GTK.
-#include "core/callback.h"
-#include "core/teardown.h"
-
 namespace {
-
-// GtkCustomFilterFunc trampoline: (GObject $item) -> bool. A failed call hides the item.
-gboolean match_func(gpointer item, gpointer data) {
-  auto *cb = static_cast<Callback *>(data);
-  zval arg;
-  wrap(static_cast<GObject *>(item), &arg);
-  zval retval;
-  const bool ok = callback_invoke(cb, 1, &arg, &retval);
-  const gboolean match = ok && !Z_ISUNDEF(retval) && zend_is_true(&retval) ? TRUE : FALSE;
-  zval_ptr_dtor(&retval);
-  zval_ptr_dtor(&arg);
-  return match;
+// CustomFilterFunc trampoline for GtkCustomFilter::set_filter_func(): wraps the C arguments,
+// invokes the PHP callable (notified scope: kept until replaced or its owner dies).
+gboolean cb_set_filter_func_match_func(gpointer item, gpointer user_data) {
+  auto *cb = static_cast<Callback *>(user_data);
+  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
+  std::array<zval, 1> args{};
+  zval *argv = args.data();
+  wrap(item != nullptr ? G_OBJECT(item) : nullptr, &argv[0]);
+  zval ret;
+  callback_invoke(cb, 1, argv, &ret);
+  const gboolean answer = zend_is_true(&ret) ? TRUE : FALSE;
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  return answer;
 }
-
-// GDestroyNotify for the match func.
-void match_func_free(gpointer data) {
-  teardown_untrack_notified(data);
-  callback_free(data);
-}
-
-// teardown clear hook: drop the PHP callable from the filter.
-void match_func_clear(GObject *owner) {
-  gtk_custom_filter_set_filter_func(GTK_CUSTOM_FILTER(owner), nullptr, nullptr, nullptr);
-}
-
-// Install (or with null, remove) a PHP match func on `filter`.
-void install_match_func(GtkCustomFilter *filter, zend_fcall_info *fci, const char *origin) {
-  if (!ZEND_FCI_INITIALIZED(*fci)) {
-    gtk_custom_filter_set_filter_func(filter, nullptr, nullptr, nullptr);
-  } else {
-    Callback *cb = callback_new(&fci->function_name, origin, G_OBJECT(filter));
-    teardown_track_notified(cb, G_OBJECT(filter), match_func_clear);
-    gtk_custom_filter_set_filter_func(filter, match_func, cb, match_func_free);
-  }
-  callback_drain();  // the previous func's notify ran inside the setter
-}
-
 }  // namespace
+
+/**
+ * Gtk4\GtkCustomFilter::set_filter_func(?callable $match_func): void
+ *
+ * Replace the callback (null = everything matches) and notify users.
+ */
+ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func) {
+  zend_fcall_info fci_match_func = empty_fcall_info;
+  zend_fcall_info_cache fcc_match_func = empty_fcall_info_cache;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_FUNC_OR_NULL(fci_match_func, fcc_match_func)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkCustomFilter *self = PHPGTK_SELF(GtkCustomFilter, GTK_TYPE_CUSTOM_FILTER);
+  if (!callback_allows_change(G_OBJECT(self))) {
+    RETURN_THROWS();
+  }
+  callback_install<gtk_custom_filter_set_filter_func>(
+      self, cb_set_filter_func_match_func, &fci_match_func, "GtkCustomFilter::set_filter_func");
+}
 
 /**
  * public function __construct(?callable $match_func = null)
@@ -62,20 +57,6 @@ ZEND_METHOD(Gtk4_GtkCustomFilter, __construct) {
   ZEND_PARSE_PARAMETERS_END();
   GtkCustomFilter *filter = gtk_custom_filter_new(nullptr, nullptr, nullptr);
   attach_new(object_from_zval(ZEND_THIS), G_OBJECT(filter));
-  install_match_func(filter, &fci, "GtkCustomFilter::__construct");
-}
-
-/**
- * public function set_filter_func(?callable $match_func): void
- * Replace the callback (null = everything matches) and notify users.
- */
-ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func) {
-  zend_fcall_info fci;
-  zend_fcall_info_cache fcc;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_FUNC_OR_NULL(fci, fcc)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkCustomFilter *filter = PHPGTK_SELF(GtkCustomFilter, GTK_TYPE_CUSTOM_FILTER);
-  if (!callback_allows_change(G_OBJECT(filter))) RETURN_THROWS();
-  install_match_func(filter, &fci, "GtkCustomFilter::set_filter_func");
+  callback_install<gtk_custom_filter_set_filter_func>(filter, cb_set_filter_func_match_func, &fci,
+                                                      "GtkCustomFilter::__construct");
 }

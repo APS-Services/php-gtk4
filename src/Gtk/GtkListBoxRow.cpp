@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -31,10 +32,16 @@ ZEND_METHOD(Gtk4_GtkListBoxRow, __construct) {
  * Gtk4\GtkListBoxRow::changed(): void
  *
  * Marks $row as changed, causing any state that depends on this to be updated.
+ *
+ * Refused while a callback of its box runs (sort, filter, header, create, foreach): GTK sorts and
+ * filters it again and updates its header at once, which called that callback again until the
+ * stack ran out.
  */
 ZEND_METHOD(Gtk4_GtkListBoxRow, changed) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkListBoxRow *self = PHPGTK_SELF(GtkListBoxRow, GTK_TYPE_LIST_BOX_ROW);
+  GtkWidget *box = gtk_widget_get_parent(GTK_WIDGET(self));
+  if (box != nullptr && !callback_allows_change(G_OBJECT(box))) RETURN_THROWS();
   gtk_list_box_row_changed(self);
 }
 
@@ -142,6 +149,10 @@ ZEND_METHOD(Gtk4_GtkListBoxRow, set_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_list_box_row_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }
 
@@ -165,6 +176,10 @@ ZEND_METHOD(Gtk4_GtkListBoxRow, set_header) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($header) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (header_o != nullptr && GTK_IS_ROOT(header_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_list_box_row_set_header(self, header_o != nullptr ? GTK_WIDGET(header_o) : nullptr);

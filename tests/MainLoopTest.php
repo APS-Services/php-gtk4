@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\ExceptionMode;
+use Gtk4\GApplication;
 use Gtk4\GLib;
 use Gtk4\GMainLoop;
+use Gtk4\GSimpleAction;
 use Gtk4\Gtk;
 
 /** Gtk4\GMainLoop + Gtk4\GLib idle/timeout sources. */
@@ -24,6 +27,207 @@ final class MainLoopTest extends GtkTestCase
         $loop->run();
         self::assertTrue($ran);
         self::assertFalse($loop->is_running());
+    }
+
+    /**
+     * Zend unwinds a dropped fiber like an exit(): that ends the loops it runs itself, here an
+     * application's held one (its `activate` runs outside a dispatch, so the fiber may suspend
+     * there), and not the loop whose callback dropped it.
+     */
+    public function testAFiberDroppedInACallbackDoesNotEndTheLoop(): void
+    {
+        $loop = new GMainLoop();
+        $ran = [];
+        GLib::idle_add(function () use ($loop, &$ran): void {
+            $action = new GSimpleAction('a');
+            $action->connect('activate', static fn() => \Fiber::suspend());
+            $signal = new \Fiber(static fn() => $action->emit('activate', null));
+            $signal->start();
+            unset($signal);
+            $ran[] = 'signal dropped';
+            $app = new GApplication(sprintf('org.phpgtk4.tests.mainloop.p%d', getmypid()), 1 << 5);
+            $app->connect('activate', static function () use ($app): void {
+                $app->hold();
+                \Fiber::suspend();
+            });
+            $running = new \Fiber(static fn(): int => $app->run([]));
+            $running->start();
+            $ran[] = $running->isSuspended() ? 'suspended in activate' : 'not suspended';
+            unset($running);
+            $ran[] = 'application dropped';
+            GLib::timeout_add(1, function () use ($loop, &$ran): bool {
+                $ran[] = 'outer still runs';
+                $loop->quit();
+                return false;
+            });
+        });
+        $loop->run();
+        self::assertSame(
+            ['signal dropped', 'suspended in activate', 'application dropped', 'outer still runs'],
+            $ran,
+        );
+    }
+
+    /**
+     * A fiber that suspends in a callback of a loop it runs itself, resumed from a callback of a
+     * later loop, left GLib the source it had freed (GLib puts back the source it dispatched
+     * before when a dispatch returns): the next GTask hung on it. So the suspend is refused; checked
+     * in a child process (tests/scripts/fiber-loop.php), as a build without the refusal hangs there.
+     */
+    public function testAFiberCannotSuspendInACallbackOfItsOwnLoop(): void
+    {
+        // GTK4_SO (tests/run.sh) or GTK4_DLL (tests/run.cmd) name the module under test.
+        $so = getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so');
+        // a file, not a pipe: a read from a pipe blocks on Windows whatever the stream is told
+        $log = (string) tempnam(sys_get_temp_dir(), 'php-gtk4-fiber-loop');
+        $child = proc_open(
+            [PHP_BINARY, '-n', '-dextension=' . $so, '-ddisplay_errors=1', '-dlog_errors=0',
+                __DIR__ . '/scripts/fiber-loop.php'],
+            ChildOutput::to($log),
+            $pipes,
+        );
+        self::assertIsResource($child);
+        $deadline = microtime(true) + 20.0;
+        do {
+            usleep(20_000);
+            $status = proc_get_status($child);
+        } while ($status['running'] && microtime(true) < $deadline);
+        if ($status['running']) {
+            proc_terminate($child, 9);
+        }
+        proc_close($child);
+        $out = (string) file_get_contents($log);
+        unlink($log);
+
+        self::assertFalse($status['running'], "the process never ended:\n$out");
+        if ($status['exitcode'] === 77) {
+            self::markTestSkipped('no display');
+        }
+        self::assertSame(0, $status['exitcode'], "the process ended with {$status['exitcode']}"
+            . ($status['signaled'] ? " (signal {$status['termsig']})" : '') . ":\n$out");
+        self::assertSame([
+            'FiberError: Cannot suspend in a callback of a main loop the fiber runs itself: GLib would be left '
+                . 'with a freed source - start a Fiber in the callback for work that suspends',
+            'the fiber ended',
+            'done',
+        ], explode("\n", trim($out)));
+    }
+
+    /** The same for a loop the fiber drives with main_context_iteration(). */
+    public function testAFiberCannotSuspendInACallbackOfItsOwnIteration(): void
+    {
+        $fiber = new \Fiber(static function (): string {
+            $result = 'no callback ran';
+            GLib::idle_add(static function () use (&$result): void {
+                try {
+                    \Fiber::suspend();
+                    $result = 'suspended';
+                } catch (\FiberError) {
+                    $result = 'refused';
+                }
+            });
+            while ($result === 'no callback ran' && GLib::main_context_iteration(true)) {
+            }
+            return $result;
+        });
+        $fiber->start();
+        while ($fiber->isSuspended()) {
+            $fiber->resume();
+        }
+        self::assertSame('refused', $fiber->getReturn());
+    }
+
+    /** Not caught in Rethrow mode, the refusal ends the fiber's loop and comes out of start(). */
+    public function testTheRefusalLeavesTheFibersLoopInRethrowMode(): void
+    {
+        $loop = new GMainLoop();
+        $fiber = new \Fiber(static function () use ($loop): void {
+            GLib::idle_add(static fn() => \Fiber::suspend());
+            $loop->run();
+        });
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            $fiber->start();
+            self::fail('the suspend went through');
+        } catch (\FiberError $e) {
+            self::assertStringStartsWith('Cannot suspend in a callback of a main loop', $e->getMessage());
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+        }
+        self::assertTrue($fiber->isTerminated());
+        self::assertFalse($loop->is_running());
+    }
+
+    /**
+     * What such a callback may still do: start a fiber that suspends, which a later loop resumes;
+     * and a fiber whose loop returned suspends as any other.
+     */
+    public function testAFibersLoopMayStartFibersThatSuspend(): void
+    {
+        $first = new GMainLoop();
+        $later = new GMainLoop();
+        $inner = null;
+        $fiber = new \Fiber(static function () use ($first, &$inner): mixed {
+            GLib::idle_add(static function () use ($first, &$inner): void {
+                $first->quit();  // first: a refusal below fails the test instead of hanging it
+                $inner = new \Fiber(static fn(): mixed => \Fiber::suspend('inner suspended'));
+                $inner->start();
+            });
+            $first->run();
+            return \Fiber::suspend('outer suspended');
+        });
+        self::assertSame('outer suspended', $fiber->start());
+        self::assertInstanceOf(\Fiber::class, $inner);
+        GLib::idle_add(static function () use ($fiber, $inner, $later): void {
+            $later->quit();
+            $inner->resume('inner');
+            $fiber->resume('outer');
+        });
+        $later->run();
+        self::assertSame('inner', $inner->getReturn());
+        self::assertSame('outer', $fiber->getReturn());
+    }
+
+    /**
+     * The depth a fiber may suspend at is the one of its last resume: resumed in a callback, it
+     * suspends there again; resumed outside any, it may not suspend in a callback of its own loop.
+     */
+    public function testAFiberSuspendsAtTheDepthOfItsLastResume(): void
+    {
+        $fiber = new \Fiber(static function (): string {
+            \Fiber::suspend('outside');
+            try {
+                \Fiber::suspend('in a callback');
+            } catch (\FiberError) {
+                return 'refused in a callback';
+            }
+            $own = new GMainLoop();
+            $result = 'no callback ran';
+            GLib::idle_add(static function () use ($own, &$result): void {
+                $own->quit();
+                try {
+                    \Fiber::suspend('in its own loop');
+                    $result = 'suspended in its own loop';
+                } catch (\FiberError) {
+                    $result = 'refused in its own loop';
+                }
+            });
+            $own->run();
+            return $result;
+        });
+        self::assertSame('outside', $fiber->start());
+        $later = new GMainLoop();
+        $got = null;
+        GLib::idle_add(static function () use ($fiber, $later, &$got): void {
+            $later->quit();
+            $got = $fiber->resume();
+        });
+        $later->run();
+        self::assertSame('in a callback', $got);
+        while ($fiber->isSuspended()) {
+            $fiber->resume();
+        }
+        self::assertSame('refused in its own loop', $fiber->getReturn());
     }
 
     public function testTimeoutRepeatsWhileReturningTrue(): void

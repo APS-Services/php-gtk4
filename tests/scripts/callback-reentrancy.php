@@ -16,8 +16,10 @@ use Gtk4\GObject;
 use Gtk4\Gtk;
 use Gtk4\GtkCustomFilter;
 use Gtk4\GtkCustomSorter;
+use Gtk4\GtkFileFilter;
 use Gtk4\GtkFilterListModel;
 use Gtk4\GtkFlowBox;
+use Gtk4\GtkFlowBoxChild;
 use Gtk4\GtkLabel;
 use Gtk4\GtkListBox;
 use Gtk4\GtkListBoxRow;
@@ -30,8 +32,12 @@ use Gtk4\GtkTreeListModel;
 use Gtk4\GtkTreeListRow;
 use Gtk4\GtkWidget;
 use PhpGtk4\Tests\Subclass\ArrayModel;
+use PhpGtk4\Tests\Subclass\ChangingSorter;
+use PhpGtk4\Tests\Subclass\SplicingFilter;
 
 require_once __DIR__ . '/../Subclass/ArrayModel.php';
+require_once __DIR__ . '/../Subclass/ChangingSorter.php';
+require_once __DIR__ . '/../Subclass/SplicingFilter.php';
 
 if (!Gtk::init()) {
     exit(77);
@@ -160,6 +166,59 @@ switch ($argv[1] ?? '') {
         $sorted = new GtkSortListModel(new GtkStringList($strings(200)), $sorter);
         echo $sorted->get_n_items(), " items\n";
         break;
+    case 'custom-sorter-emit-changed':
+        $sorter = new GtkCustomSorter(null);
+        $sorter->set_sort_func(function (GObject $a, GObject $b) use ($sorter): int {
+            static $tried = false;
+            if (!$tried) {
+                $tried = true;
+                $sorter->emit('changed', GtkSorterChange::Different);
+            }
+            return 0;
+        });
+        $sorted = new GtkSortListModel(new GtkStringList($strings(200)), $sorter);
+        echo $sorted->get_n_items(), " items\n";
+        break;
+    case 'filter-subclass-model':
+        $filter = new SplicingFilter();
+        $filter->list = new GtkStringList($strings(6));
+        $filtered = new GtkFilterListModel($filter->list, $filter);
+        echo $filtered->get_n_items(), " items\n";
+        break;
+    case 'sorter-subclass-itself':
+        $sorted = new GtkSortListModel(new GtkStringList($strings(200)), new ChangingSorter());
+        echo $sorted->get_n_items(), " items\n";
+        break;
+    case 'file-filter-in-a-filter':
+        $fileFilter = new GtkFileFilter();
+        $watching = new GtkFilterListModel(new GtkStringList([]), $fileFilter);
+        $filtered = new GtkFilterListModel(
+            new GtkStringList($strings(6)),
+            new GtkCustomFilter(function (GObject $item) use ($fileFilter): bool {
+                $fileFilter->add_pattern('*.txt');
+                return true;
+            }),
+        );
+        echo $filtered->get_n_items(), ' items, ', $watching->get_n_items(), " watched\n";
+        break;
+    case 'list-box-row-changed':
+        $box = new GtkListBox();
+        $fill($box);
+        $box->set_sort_func(function (GtkListBoxRow $a, GtkListBoxRow $b): int {
+            $a->changed();
+            return 0;
+        });
+        $box->invalidate_sort();
+        break;
+    case 'flow-box-child-changed':
+        $box = new GtkFlowBox();
+        $fill($box);
+        $box->set_sort_func(function (GtkFlowBoxChild $a, GtkFlowBoxChild $b): int {
+            $a->changed();
+            return 0;
+        });
+        $box->invalidate_sort();
+        break;
     case 'tree-list-model':
         $root = new GtkStringList($strings(3));
         $tree = new GtkTreeListModel($root, false, true, function (GObject $item) use ($root): null {
@@ -206,6 +265,78 @@ switch ($argv[1] ?? '') {
             return true;
         }));
         echo $filtered->get_n_items(), " items\n";
+        break;
+    case 'list-box-emptied-by-the-handler':
+        // the filter func throws; the exception handler runs while GTK still filters the box
+        $box = new GtkListBox();
+        $fill($box);
+        Gtk::set_exception_handler(static function (Throwable $e) use ($box): void {
+            echo $e::class, ': ', $e->getMessage(), "\n";
+            if ($e instanceof RuntimeException) {
+                try {
+                    $box->remove_all();
+                } catch (LogicException $refused) {
+                    echo $refused::class, ': ', $refused->getMessage(), "\n";
+                }
+            }
+        });
+        $box->set_filter_func(function (GtkListBoxRow $row): bool {
+            throw new RuntimeException('filter failed');
+        });
+        $box->invalidate_filter();
+        break;
+    case 'list-box-emptied-by-a-destructor':
+        // the filter func's answer is an object whose destructor runs when the trampoline drops it
+        $box = new GtkListBox();
+        $fill($box);
+        $box->set_filter_func(static fn(GtkListBoxRow $row): object => new class ($box) {
+            public function __construct(private readonly GtkListBox $box) {}
+
+            public function __destruct()
+            {
+                try {
+                    $this->box->remove_all();
+                } catch (LogicException $e) {
+                    echo $e::class, ': ', $e->getMessage(), "\n";
+                }
+            }
+        });
+        $box->invalidate_filter();
+        break;
+    case 'filter-model-built-by-a-create-func':
+        // the create func builds a list and a filter model over it, whose filter changes the list
+        $tree = new GtkTreeListModel(new GtkStringList(['a']), false, true, function (GObject $item): GListModel {
+            $list = new GtkStringList(['x', 'y', 'z']);
+            return new GtkFilterListModel($list, new GtkCustomFilter(function (GObject $i) use ($list): bool {
+                $list->remove(0);
+                return true;
+            }));
+        });
+        echo $tree->get_n_items(), " items\n";
+        break;
+    case 'list-box-sort-resuming-a-fiber':
+        // another box's sort func is suspended in a fiber; resumed here, it ends before this one
+        $other = new GtkListBox();
+        $fill($other);
+        $fiber = new Fiber(static function () use ($other): void {
+            $calls = 0;
+            $other->set_sort_func(static function () use (&$calls): int {
+                if ($calls++ === 0) {
+                    Fiber::suspend();
+                }
+                return 0;
+            });
+        });
+        $fiber->start();
+        $box = new GtkListBox();
+        $fill($box);
+        $box->set_sort_func(static function () use ($box, $fiber): int {
+            if ($fiber->isSuspended()) {
+                $fiber->resume();
+            }
+            $box->remove_all();
+            return 0;
+        });
         break;
     default:
         fwrite(STDERR, "unknown case\n");

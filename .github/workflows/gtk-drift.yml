@@ -79,3 +79,12 @@ jobs:
       - name: Run run-tests.php (tests/phpt)
         if: ${{ !cancelled() }}
         run: ./ci.sh --only=phpt
+
+  # always() and not failure(): a job that ran into its timeout counts as cancelled, not as failed
+  report:
+    name: Report a failed scheduled run
+    needs: newest-gtk
+    if: always() && github.event_name == 'schedule' && needs.newest-gtk.result != 'success'
+    permissions:
+      issues: write
+    uses: ./.github/workflows/scheduled-failure.yml

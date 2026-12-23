@@ -3,7 +3,8 @@
 The decisions php-gtk4 is built on, and what follows from each. This is the "why" the rest of the
 documentation refers back to: `CLAUDE.md` has the working rules that follow from these decisions,
 [gen/README.md](../gen/README.md) the generator's flow, [CHANGELOG.md](../CHANGELOG.md) what
-shipped when, and [docs/TODO.md](TODO.md) what is still open.
+shipped when, and [docs/TODO.md](TODO.md) what is still open. The table at the end says which module of
+`src/core/` does what.
 
 A decision leaves this file when it stops being true, not when it stops being new.
 
@@ -44,7 +45,8 @@ A decision leaves this file when it stops being true, not when it stops being ne
   `get_first_child()`. A qdata back-pointer makes `===` hold. The D-Bus classes are the exception:
   GLib's worker thread refs a connection for every message, and GObject runs a toggle notify on
   whichever thread's ref crossed the line, so their handles hold a plain reference and a PHP
-  subclass' state lives only as long as the script's own reference (`object_threaded_type()`). The
+  subclass' state lives only as long as the script's own reference (`object_threaded_type()`). Any
+  other object a worker drops last (a `GTask`) has its handle released on the main loop. The
   ownership rule at construction is fixed, not per class: floating references are sunk, `transfer
   full` results adopted, a `GtkRoot`
   belongs to GTK's toplevel list. Only what the caller owns is sunk (constructors, `attach_new()`; static
@@ -54,6 +56,14 @@ A decision leaves this file when it stops being true, not when it stops being ne
   reference to the handle, which finalized the row when the handle went (issue #58). Boxed structs are value
   handles (cloneable, compared by value, in-place C operations bound as copies); refcounted non-GObject
   types (`GdkEvent`, cairo, `GskRenderNode`) are handles on a registry with the type's ref/unref pair.
+- **An object of a private class still answers its interface.** `wrap()` walks the GType chain to the nearest
+  registered class. When GTK hands out an instance of a class of its own that only implements a registered
+  interface, the handle is the generated fallback `Gtk4\<Interface>Object`: `GtkSelectionModelObject` for a
+  stack's pages, `GdkToplevelObject` for a window's surface (`INTERFACE_FALLBACK_BASE` in `gen/gir/config.php`
+  names the base class a fallback extends).
+- **GObject properties are PHP properties, and a declared one wins.** `$win->default_width` reads and writes
+  GTK's `default-width`. A property the PHP class declares under the same name is the author's: a `GtkWindow`
+  subclass may have its own `$title`, and GTK's stays reachable through `get_title()`.
 - **An owner link lives between handles, not GObjects.** What GTK hands out with a bare pointer
   back into the object it came from (a stack's pages, a composite widget's private child, a web
   view's find controller, a text iter) keeps its owner's *handle* alive, as a zval the cycle
@@ -63,6 +73,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
   a stack's pages it makes the stack's GObject hold the stack's handle, so a `GtkStack` subclass
   storing its pages would never be collected (`WrapTest`), and a text iter holding its buffer's
   GObject did the same to a `GtkTextBuffer` subclass storing an iter (`OwnerCycleTest`).
+  While the request shutdown drops the holds, a handle GTK lets go of is parked and freed between
+  two of them: freed on the spot, its owner link or a property took along the cell GTK was working
+  on (issue 161). While the script runs the handle goes on the spot, `__destruct()` and properties
+  with it, but the last reference on a *widget* that goes along with it waits for the main loop.
   A signal handler or callback that captures its way back to the object it is connected to is a
   cycle through C as well (handle, GObject, closure, handle). A handle with the toggle reference
   reports the callables its GObject keeps (`teardown_callables_of()`), so the collector frees the
@@ -77,7 +91,10 @@ A decision leaves this file when it stops being true, not when it stops being ne
 - **A Throwable never crosses GLib.** Every trampoline ends by reporting a pending exception to
   `Gtk::set_exception_handler()`; `ExceptionMode::Log` lets GTK continue, `Rethrow` quits the
   running loops and propagates it. `exit()` inside a callback is no exception to report: it quits the
-  loops and ends the script in either mode. GLib's own criticals and warnings are PHP errors
+  loops and ends the script in either mode. A vfunc GTK calls while a Throwable is on its way out still
+  runs, with the Throwable set aside: answering with the slot's default instead would be a lie about the
+  object, and a `GListModel` that says "0 items" for that reason leaves a `GtkListView` holding rows GTK
+  believes gone, which a GTK built with assertions aborts on. GLib's own criticals and warnings are PHP errors
   (`gtk4.diagnostics`), and a critical on an ordinary path is a missing guard, so the test suite
   fails on it. A `fatal` diagnostic ends the script the same way, as an unwind exit after its
   `E_ERROR`, never by the engine's `longjmp` across GLib and C++ frames.
@@ -95,14 +112,19 @@ A decision leaves this file when it stops being true, not when it stops being ne
   signals take exactly `(string $signal, callable $handler)` and closures capture their context.
 - **Single GUI thread.** ZTS builds keep per-request state in module globals, but GTK stays
   single-threaded: only the thread that ran `Gtk::init()` may drive the main loop, and the
-  loop-driving methods throw `Error` from any other. Worker threads must never touch widgets — hand
+  loop-driving methods throw `Error` from any other. GLib calls a few handlers on a worker thread of its
+  own (a `GDBusAuthObserver` while `new_for_address()` authenticates). PHP does not run there, under ZTS not
+  even `EG()` is valid: every entry into PHP asks `on_request_thread()`, warns through GLib's own writer and
+  answers with the type's zero (for `allow-mechanism` that refuses the mechanism) or the native vfunc. A
+  signal closure GLib finalizes on such a thread hands its callable back to the thread that connected it.
+  Worker threads must never touch widgets — hand
   results over with `GLib::idle_add()`. Serving GUI windows from several request threads at once is
   not possible with GTK in any language binding
   ([docs/BUILD.md § Threads](BUILD.md#threads-and-zts)).
-- **Three places lean on the engine beyond its API; re-check them on every PHP minor.** No public
+- **Four places lean on the engine beyond its API; re-check them on every PHP minor.** No public
   call covers them on every supported minor (8.6 removed `zend_exception_save()`/`_restore()`; the
-  enum table's accessor is public, what it holds is not documented), and 8.6 already broke the enum
-  check once:
+  enum table's accessor is public, what it holds is not documented; no API refuses a fiber switch
+  case by case), and 8.6 already broke the enum check once:
   - `set_aside_exception()`/`put_back_exception()` (`src/core/error.cpp`) take a pending Throwable
     out of the engine around a vfunc call by repeating what `zend_objects_destroy_object()` does
     around a `__destruct()`, the frame's `opline` and `EG(opline_before_exception)` included.
@@ -124,14 +146,28 @@ A decision leaves this file when it stops being true, not when it stops being ne
     them from each case constant's AST until 8.6 inserted the case id there and shifted the
     value; an unknown shape now stops the module from loading ("unknown enum layout" or "unknown
     flags layout") instead of verifying nothing.
+  - The `Fiber::suspend()` guard (`fibers_minit()`, `src/core/mainloop.cpp`) replaces the handler of
+    `Fiber::suspend()` in `zend_ce_fiber`'s function table at MINIT (MSHUTDOWN puts it back), and
+    refuses the suspend while `g_main_depth()` is deeper than when the fiber was last started or
+    resumed: GLib puts the source it dispatched before back when a dispatch returns, and a fiber that
+    left one of its own dispatches open, resumed from a later one, left it the freed source. Loaded
+    at startup, MINIT comes before any request, so before JIT code or a ZTS thread could hold the old
+    handler; under `dl()` (the Windows bundles) it comes inside the first request, where code the
+    function JIT already compiled may call the old one unguarded. The depth is noted by a fiber
+    switch observer: `zend_fiber_resume_internal()` makes the fiber `EG(active_fiber)` and its
+    `caller` the context switched from, before the switch; `zend_fiber_suspend_internal()` clears
+    `caller` first, and a fiber that returns switches from its own context, so neither matches
+    (php-src Zend/zend_fibers.c, 8.5 and 8.6). `MainLoopTest` fails if either moves: the refusal in a
+    child process, a fiber started in such a callback that still suspends, and one resumed in a
+    callback that suspends there again but not in a loop of its own.
 - **WebKitGTK is an optional feature, generated like the rest.** `--enable-gtk4-webkit` compiles
   the `WebKit*` classes (the web view, its settings, session, user content, policy decisions,
   permission requests) and JavaScriptCore's `JSCContext`/`JSCValue` - `evaluate_javascript()`
   answers with a value, a script message arrives as one - from `WebKit-6.0.gir` into
-  `src/WebKit/` and `src/JavaScriptCore/`, the two namespaces `CONDITIONAL_NAMESPACES` gates:
+  `src/WebKit/` and `src/JavaScriptCore/`, two of the three namespaces `CONDITIONAL_NAMESPACES` gates:
   left out of the source glob without the flag, registered under `#ifdef` with it, their tests
   skipped where the build lacks them (`tests/Features.php`), `Gtk4\FEATURES` saying which.
-  libsoup rides on the same gate (`SoupCookie`, `SoupMessageHeaders`: WebKitGTK's HTTP library
+  The third is libsoup in `src/Soup/` (`SoupCookie`, `SoupMessageHeaders`: WebKitGTK's HTTP library
   is how cookies and headers reach PHP). Linux only; Windows gets WebView2 later.
   **WebKitGTK's WebExtensions API (2.52) is deliberately not bound**: Ubuntu builds WebKitGTK
   with `ENABLE(WK_WEB_EXTENSIONS)` off, so every entry point - `webkit_web_extension_new()`,
@@ -139,17 +175,43 @@ A decision leaves this file when it stops being true, not when it stops being ne
   much as a warning. The symbols and the GIR are there; the feature is not. Binding it against
   the WebKitGTK this project builds and tests on would ship a class whose every constructor
   throws. Revisit when a distribution enables it.
-- **What is deliberately not bound**, and why - the classes `docs/GTK3-MAP.md` still marks ❌
-  are not a backlog:
+- **What is deliberately not bound**, and why - none of it is a backlog:
   - *deprecated in GTK 4.10* - `GtkDialog`, `GtkInfoBar`, `GtkStatusbar`, `GtkEntryCompletion`,
-    `GtkAppChooser*`, and the `GtkColorButton`/`GtkFontButton` pair. The binding exposes the
-    modern API only and every replacement is bound (`GtkAlertDialog` and the other async dialogs,
-    `GtkRevealer` with a label, `GtkDropDown`, the colour and font dialogs with their
-    `GtkColorDialogButton`/`GtkFontDialogButton`). Port one only if a real program turns out to
-    need it.
+    `GtkAppChooser*`, `GtkStyleContext` and `GtkTreeIter`, which no current class replaces one to
+    one (`docs/GTK3-MAP.md` marks them 🚫 and says what to use instead: the async dialogs, a
+    `GtkRevealer` with a label, CSS classes, a position in a `GListModel`; the application choosers
+    have no current widget in their place). The binding exposes the modern API only. A deprecated
+    class with a bound successor is listed there under it as ✅, for example
+    `GtkColorButton`/`GtkFontButton` under `GtkColorDialogButton`/`GtkFontDialogButton` and
+    `GtkComboBox`/`GtkComboBoxText` under `GtkDropDown`. Binding one would mean lifting this rule and
+    its check in `tests/DeprecationTest.php`: only if a real program turns out to need it.
   - *out of scope by design* - `GtkPrinter`/`GtkPrintJob`/`GtkPrintUnixDialog` (a separate
     library, gtk4-unix-print, built on the deprecated `GtkDialog`), `GskGLShader` (deprecated in
     4.16), the Broadway/NGL/Vulkan renderer classes, and GIO's stream hierarchy beyond the memory
     streams an image needs to decode and encode (`GInputStream`/`GMemoryInputStream`,
     `GOutputStream`/`GMemoryOutputStream`): no file, socket, buffered or data streams.
   - WebKitGTK's WebExtensions API, for the reason in the WebKitGTK entry above.
+
+## The runtime core, module by module
+
+`src/core/` is the hand-written runtime; each header explains its module in full (`css` has none,
+see `src/core/css.cpp`). Method bodies are in `src/<Ns>/`, one file per class.
+
+| Module | What it does |
+| --- | --- |
+| `object` | the GObject handle and its handlers, properties, toggle reference and identity, owner links, `wrap()`/`unwrap()`, the GType registry |
+| `boxed` | value handles for boxed structs: copy, clone, compare, fields as properties |
+| `fundamental`, `paramspec` | handles for refcounted types that are no GObjects: `GParamSpec`, `GdkEvent`, `GskRenderNode`, `CairoContext` |
+| `marshal` | the one bridge between `GValue` and `zval`: properties, signal arguments and results |
+| `variant`, `collections`, `gerror`, `enums` | `GVariant`, C lists and arrays, `GError` and enums/flags as PHP values, both ways |
+| `phpvalue` | a GObject that carries a PHP value, so PHP data fits in a `GListStore` |
+| `gsignal` | `connect()`, `emit()` and what `emit()` refuses |
+| `callback` | callables that are no signal handlers, and the guard on what GTK iterates while one runs |
+| `subtype` | PHP subclasses as GTypes, vfunc thunks, GTK interfaces implemented in PHP |
+| `action` | widget actions activated from PHP, resolved and type-checked before GTK sees them |
+| `css` | what CSS text has to pass before GTK's parser reads it: nesting, UTF-8, the final NUL |
+| `error` | the exception boundary, `Log` and `Rethrow`, `exit()` |
+| `diagnostics` | GLib's messages as PHP errors, and the request-thread check |
+| `mainloop` | the running loops `Rethrow` quits, and the GUI-thread check |
+| `teardown` | request shutdown: disconnects signal handlers, removes sources, clears `notified` callbacks, then drops the holds on handles |
+| `globals` | the per-request state, one struct per thread |

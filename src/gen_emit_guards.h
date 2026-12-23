@@ -136,7 +136,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "insert-text",
@@ -153,7 +153,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "insert-paintable",
@@ -170,7 +170,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "insert-child-anchor",
@@ -187,7 +187,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "delete-range",
@@ -204,7 +204,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "delete-range",
@@ -221,7 +221,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "mark-set",
@@ -238,7 +238,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "apply-tag",
@@ -255,7 +255,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "apply-tag",
@@ -272,7 +272,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "remove-tag",
@@ -289,7 +289,7 @@ inline constexpr EmitGuard emit_guards[] = {
      .fits = [](GObject *, const GValue *arg) -> bool {
        return g_value_get_boxed(arg) == nullptr || text_iter_buffer(arg) != nullptr;
      },
-     .text = "must be an iterator made since the buffer's last change (a change makes every "
+     .text = "must be an iterator made since the buffer's text last changed (that makes every "
              "iterator stale)"},
     {.owner = "GtkTextBuffer",
      .signal = "remove-tag",
@@ -299,6 +299,24 @@ inline constexpr EmitGuard emit_guards[] = {
        return text_iter_buffer(arg) == GTK_TEXT_BUFFER(obj);
      },
      .text = "must be an iterator of this GtkTextBuffer"},
+    {.owner = "GtkTextView",
+     .signal = "extend-selection",
+     .run_by = nullptr,
+     .arg = 3,
+     .fits = [](GObject *, const GValue *arg) -> bool { return g_value_get_boxed(arg) != nullptr; },
+     .text = "must be a GtkTextIter, not null"},
+    {.owner = "GtkTextView",
+     .signal = "extend-selection",
+     .run_by = nullptr,
+     .arg = 4,
+     .fits = [](GObject *, const GValue *arg) -> bool { return g_value_get_boxed(arg) != nullptr; },
+     .text = "must be a GtkTextIter, not null"},
+    {.owner = "GtkTextView",
+     .signal = "extend-selection",
+     .run_by = nullptr,
+     .arg = 5,
+     .fits = [](GObject *, const GValue *arg) -> bool { return g_value_get_boxed(arg) != nullptr; },
+     .text = "must be a GtkTextIter, not null"},
     {.owner = "GtkNotebook",
      .signal = "switch-page",
      .run_by = nullptr,

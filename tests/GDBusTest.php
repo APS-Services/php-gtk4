@@ -348,6 +348,30 @@ final class GDBusTest extends GtkTestCase
         $made->close_sync(null);
     }
 
+    /** A process of its own: without the fix it segfaults on ZTS (see the script). */
+    public function testAWorkerMayLetGoOfAnAsyncResultLast(): void
+    {
+        ob_start();
+        new \ReflectionExtension('gtk4')->info();
+        if (preg_match('/^glib \(runtime\) => ([\d.]+)$/m', (string) ob_get_clean(), $glib) !== 1) {
+            self::fail('phpinfo() does not say which GLib runs');
+        }
+        if (version_compare($glib[1], '2.90', '>=')) {
+            // g_source_unref_internal() on a freed GSource in GDBus's own thread; drop this once fixed there
+            self::markTestSkipped("GLib {$glib[1]} crashes on these connections itself, also in plain C");
+        }
+        self::address();
+        exec(sprintf(
+            '%s -n -dextension=%s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so')),
+            escapeshellarg(__DIR__ . '/scripts/worker-task.php'),
+        ), $out, $rc);
+
+        self::assertSame(0, $rc, "exit code $rc:\n" . implode("\n", $out));
+        self::assertSame(['done'], $out);
+    }
+
     public function testAHandlerGlibCallsOnAThreadOfItsOwnDoesNotRun(): void
     {
         // the asynchronous constructor authenticates on a GLib worker thread: running the PHP
@@ -488,6 +512,7 @@ final class GDBusTest extends GtkTestCase
             self::assertStringNotContainsString('org.freedesktop.DBus.Error.Failed', $timedOut->getMessage());
             self::assertSame('Slow', $this->lastLogged()[0]);
             self::assertNotNull($this->unanswered, 'kept, so the timeout and not a Failed reply');
+            $this->unanswered->return_value();  // too late for the caller, but not dropped unanswered
         } finally {
             self::assertTrue(self::connection()->unregister_object($id));
         }
@@ -736,6 +761,42 @@ final class GDBusTest extends GtkTestCase
             $this->expectException(\LogicException::class);
             $this->expectExceptionMessage('answered already');
             $kept->return_value([]);  // what Fail would answer: refused all the same
+        } finally {
+            $conn->unregister_object($id);
+        }
+    }
+
+    /** One that kept the invocation and lets go of it unanswered: the Failed reply comes then. */
+    public function testAKeptInvocationDroppedUnansweredIsAnErrorReply(): void
+    {
+        $conn = self::connection();
+        $info = GDBusNodeInfo::new_for_xml(self::XML)->interfaces[0];
+        $kept = null;
+        $keeps = static function ($c, $s, $p, $i, $m, $params, GDBusMethodInvocation $inv) use (&$kept): void {
+            $kept = $inv;
+        };
+        $id = $conn->register_object('/org/phpgtk4/Drops', $info, $keeps);
+        $this->expectsGtkCritical('the GDBusMethodInvocation of Fail was let go unanswered');
+        try {
+            $conn->call(
+                self::me(),
+                '/org/phpgtk4/Drops',
+                self::IFACE,
+                'Fail',
+                null,
+                null,
+                0,
+                60000,
+                null,
+                $this->finish(),
+            );
+            self::pumpUntil(static function () use (&$kept): bool {
+                return $kept !== null;
+            });
+            $kept = null;
+            $error = $this->reply();
+            self::assertInstanceOf(GError::class, $error);
+            self::assertStringContainsString('org.freedesktop.DBus.Error.Failed', $error->getMessage());
         } finally {
             $conn->unregister_object($id);
         }

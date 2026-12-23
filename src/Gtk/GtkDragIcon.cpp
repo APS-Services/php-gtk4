@@ -92,5 +92,9 @@ ZEND_METHOD(Gtk4_GtkDragIcon, set_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_drag_icon_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);
 }

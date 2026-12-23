@@ -48,6 +48,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, append_page) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -58,6 +62,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, append_page) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($tab_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   RETURN_LONG(static_cast<zend_long>(gtk_notebook_append_page(
@@ -88,6 +96,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, append_page_menu) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -100,6 +112,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, append_page_menu) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *menu_label_o = nullptr;
   if (menu_label != nullptr) {
     menu_label_o = unwrap(menu_label, GTK_TYPE_WIDGET);
@@ -110,6 +126,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, append_page_menu) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #3 ($menu_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (menu_label_o != nullptr && GTK_IS_ROOT(menu_label_o)) {
+    zend_argument_value_error(3, "must not be a window");
     RETURN_THROWS();
   }
   RETURN_LONG(static_cast<zend_long>(gtk_notebook_append_page_menu(
@@ -134,6 +154,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, detach_tab) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_notebook_detach_tab(self, GTK_WIDGET(child_o));
@@ -192,10 +216,20 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_menu_label) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   GtkWidget *phpgtk_ret = gtk_notebook_get_menu_label(self, GTK_WIDGET(child_o));
@@ -215,10 +249,20 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_menu_label_text) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   PHPGTK_RETURN_STRING_OR_NULL(gtk_notebook_get_menu_label_text(self, GTK_WIDGET(child_o)));
@@ -327,10 +371,20 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_tab_detachable) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   RETURN_BOOL(gtk_notebook_get_tab_detachable(self, GTK_WIDGET(child_o)));
@@ -355,6 +409,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_tab_label) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GtkWidget *phpgtk_ret = gtk_notebook_get_tab_label(self, GTK_WIDGET(child_o));
   wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
@@ -376,6 +434,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_tab_label_text) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   PHPGTK_RETURN_STRING_OR_NULL(gtk_notebook_get_tab_label_text(self, GTK_WIDGET(child_o)));
@@ -405,10 +467,20 @@ ZEND_METHOD(Gtk4_GtkNotebook, get_tab_reorderable) {
   GtkNotebook *self = PHPGTK_SELF(GtkNotebook, GTK_TYPE_NOTEBOOK);
   GObject *child_o = unwrap(child, GTK_TYPE_WIDGET);
   if (child_o == nullptr) RETURN_THROWS();
+  if (child_o != nullptr && (gtk_notebook_page_num(self, GTK_WIDGET(child_o)) == -1)) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): Argument #1 ($child) is not a page of this notebook",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
   if (child_o != nullptr && phpgtk::would_contain_itself(GTK_WIDGET(self), GTK_WIDGET(child_o))) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   RETURN_BOOL(gtk_notebook_get_tab_reorderable(self, GTK_WIDGET(child_o)));
@@ -437,6 +509,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, insert_page) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -447,6 +523,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, insert_page) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($tab_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   if (!phpgtk::check_range<int>(position, 3)) RETURN_THROWS();
@@ -482,6 +562,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, insert_page_menu) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -494,6 +578,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, insert_page_menu) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *menu_label_o = nullptr;
   if (menu_label != nullptr) {
     menu_label_o = unwrap(menu_label, GTK_TYPE_WIDGET);
@@ -504,6 +592,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, insert_page_menu) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #3 ($menu_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (menu_label_o != nullptr && GTK_IS_ROOT(menu_label_o)) {
+    zend_argument_value_error(3, "must not be a window");
     RETURN_THROWS();
   }
   if (!phpgtk::check_range<int>(position, 4)) RETURN_THROWS();
@@ -582,6 +674,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, prepend_page) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -592,6 +688,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, prepend_page) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($tab_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   RETURN_LONG(static_cast<zend_long>(gtk_notebook_prepend_page(
@@ -622,6 +722,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, prepend_page_menu) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -634,6 +738,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, prepend_page_menu) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *menu_label_o = nullptr;
   if (menu_label != nullptr) {
     menu_label_o = unwrap(menu_label, GTK_TYPE_WIDGET);
@@ -644,6 +752,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, prepend_page_menu) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #3 ($menu_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (menu_label_o != nullptr && GTK_IS_ROOT(menu_label_o)) {
+    zend_argument_value_error(3, "must not be a window");
     RETURN_THROWS();
   }
   RETURN_LONG(static_cast<zend_long>(gtk_notebook_prepend_page_menu(
@@ -704,6 +816,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, reorder_child) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   if (!phpgtk::check_range<int>(position, 2)) RETURN_THROWS();
   gtk_notebook_reorder_child(self, GTK_WIDGET(child_o), static_cast<int>(position));
 }
@@ -727,6 +843,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_action_widget) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($widget) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (widget_o != nullptr && GTK_IS_ROOT(widget_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gint pack_type_v = 0;
@@ -791,6 +911,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_menu_label) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *menu_label_o = nullptr;
   if (menu_label != nullptr) {
     menu_label_o = unwrap(menu_label, GTK_TYPE_WIDGET);
@@ -801,6 +925,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_menu_label) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($menu_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (menu_label_o != nullptr && GTK_IS_ROOT(menu_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   gtk_notebook_set_menu_label(self, GTK_WIDGET(child_o),
@@ -832,6 +960,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_menu_label_text) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!phpgtk::check_utf8(menu_text, 2)) RETURN_THROWS();
@@ -908,6 +1040,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_tab_detachable) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   gtk_notebook_set_tab_detachable(self, GTK_WIDGET(child_o), detachable);
 }
 
@@ -938,6 +1074,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_tab_label) {
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
     RETURN_THROWS();
   }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
+    RETURN_THROWS();
+  }
   GObject *tab_label_o = nullptr;
   if (tab_label != nullptr) {
     tab_label_o = unwrap(tab_label, GTK_TYPE_WIDGET);
@@ -948,6 +1088,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_tab_label) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #2 ($tab_label) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (tab_label_o != nullptr && GTK_IS_ROOT(tab_label_o)) {
+    zend_argument_value_error(2, "must not be a window");
     RETURN_THROWS();
   }
   gtk_notebook_set_tab_label(self, GTK_WIDGET(child_o),
@@ -979,6 +1123,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_tab_label_text) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   if (!phpgtk::check_utf8(tab_text, 2)) RETURN_THROWS();
@@ -1026,6 +1174,10 @@ ZEND_METHOD(Gtk4_GtkNotebook, set_tab_reorderable) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_notebook_set_tab_reorderable(self, GTK_WIDGET(child_o), reorderable);

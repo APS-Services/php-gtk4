@@ -27,7 +27,9 @@ register_shutdown_function(function () use ($loop): void {
         throw new LogicException('after the fatal');
     });
     try {
-        GLib::main_context_iteration(false);
+        // not one iteration: a source of GTK's own can be ready and run before the idle
+        while (GLib::main_context_iteration(false)) {
+        }
         echo "not rethrown\n";
     } catch (LogicException $e) {
         echo 'rethrown: ', $e->getMessage(), "\n";

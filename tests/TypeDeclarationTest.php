@@ -25,35 +25,6 @@ use ReflectionNamedType;
  */
 final class TypeDeclarationTest extends GtkTestCase
 {
-    /**
-     * What GTK refuses with a CRITICAL in testGettersWithSuppliableArgumentsReturnWhatTheyDeclare():
-     * an argument of the right type that does not belong - a widget that is no child of the
-     * container, an iterator of another buffer, GtkUnit::None, a text window without a gutter.
-     * Each is a guard the binding lacks (docs/TODO.md; CHILD_PARAMS and ARG_PRECONDITIONS in
-     * gen/gir/config.php are where they go), pinned here per class so that a new one fails the
-     * sweep and a fixed one has to be taken out (expectsGtkCritical() asserts both ways).
-     */
-    private const array UNGUARDED = [
-        \Gtk4\GtkFixed::class => ['gtk_fixed_get_child_position', 'gtk_fixed_get_child_transform'],
-        \Gtk4\GtkNotebook::class => [
-            'gtk_notebook_get_menu_label',
-            'gtk_notebook_get_tab_detachable',
-            'gtk_notebook_get_tab_reorderable',
-        ],
-        \Gtk4\GtkOverlay::class => [
-            'gtk_layout_manager_get_layout_child',
-            'gtk_overlay_layout_child_get_clip_overlay',
-            'gtk_overlay_layout_child_get_measure',
-        ],
-        \Gtk4\GtkTextBuffer::class => ['gtk_text_buffer_get_slice', 'gtk_text_buffer_get_text'],
-        \Gtk4\GtkTextIter::class => ['_gtk_text_btree_get_text'],
-        \Gtk4\GtkTextView::class => [
-            'gtk_text_view_get_gutter',
-            'gtk_text_view_get_iter_location',
-            'gtk_text_view_get_line_yrange',
-        ],
-    ];
-
     /** Releases the owners {@see GtkInstances} pinned for the handles it handed out. */
     protected function tearDown(): void
     {
@@ -122,9 +93,6 @@ final class TypeDeclarationTest extends GtkTestCase
         $object = $this->construct($reflection);
         if ($object === null) {
             self::markTestSkipped("$class has no instance this test can build");
-        }
-        foreach (self::UNGUARDED[$class] ?? [] as $critical) {
-            $this->expectsGtkCritical($critical);
         }
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             if (

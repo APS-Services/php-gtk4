@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/subtype.h"
 #include "core/error.h"
+#include "core/callback.h"
 
 using namespace phpgtk;
 
@@ -31,10 +32,16 @@ ZEND_METHOD(Gtk4_GtkFlowBoxChild, __construct) {
  * Gtk4\GtkFlowBoxChild::changed(): void
  *
  * Marks $child as changed, causing any state that depends on this to be updated.
+ *
+ * Refused while a callback of its box runs (sort, filter, create, foreach): GTK sorts and
+ * filters it again at once, which called that callback again until the
+ * stack ran out.
  */
 ZEND_METHOD(Gtk4_GtkFlowBoxChild, changed) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkFlowBoxChild *self = PHPGTK_SELF(GtkFlowBoxChild, GTK_TYPE_FLOW_BOX_CHILD);
+  GtkWidget *box = gtk_widget_get_parent(GTK_WIDGET(self));
+  if (box != nullptr && !callback_allows_change(G_OBJECT(box))) RETURN_THROWS();
   gtk_flow_box_child_changed(self);
 }
 
@@ -92,6 +99,10 @@ ZEND_METHOD(Gtk4_GtkFlowBoxChild, set_child) {
     zend_throw_exception_ex(spl_ce_LogicException, 0,
                             "%s(): Argument #1 ($child) is this %s or one of its ancestors",
                             ZSTR_VAL(EX(func)->common.function_name), G_OBJECT_TYPE_NAME(self));
+    RETURN_THROWS();
+  }
+  if (child_o != nullptr && GTK_IS_ROOT(child_o)) {
+    zend_argument_value_error(1, "must not be a window");
     RETURN_THROWS();
   }
   gtk_flow_box_child_set_child(self, child_o != nullptr ? GTK_WIDGET(child_o) : nullptr);

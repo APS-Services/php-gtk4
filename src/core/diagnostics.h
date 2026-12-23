@@ -53,7 +53,7 @@ enum class DiagnosticsMode : zend_long { Fatal = 0, Warning = 1, Stderr = 2, Off
 bool diagnostics_mode_from_name(const char *name, size_t len, DiagnosticsMode *out);
 
 void diagnostics_minit();             // install the GLib writer, chain zend_interrupt_function
-void diagnostics_mshutdown();         // unchain before this .so is unloaded
+void diagnostics_mshutdown();         // unchain: the module is shut down
 void diagnostics_request_init();      // claim this thread as the one messages belong to
 void diagnostics_request_shutdown();  // report whatever never reached a safe point
 
@@ -86,14 +86,27 @@ class QuietProbe {
 // stale one - the probe QuietProbe exists for (emit()'s iterator rules, EMIT_GUARDS in
 // gen/gir/config.php).
 GtkTextBuffer *text_iter_buffer(const GValue *iter);
+// The buffer of `iter` itself, nullptr for none or a stale one.
+GtkTextBuffer *text_iter_buffer(const GtkTextIter *iter);
+// A method's GtkTextIter argument (`iter`, null for a nullable one not given): false with a
+// ValueError on argument `arg` when it is stale or not one of `buffer`, called `of` there
+// (ITER_BUFFERS in gen/gir/config.php). A null `buffer` asks only for a current one.
+bool check_text_iter(gconstpointer iter, GtkTextBuffer *buffer, const char *of, uint32_t arg);
+// The iterator a GtkTextIter method is called on: false with a LogicException when it is stale.
+bool check_text_iter_self(const GtkTextIter *self, const char *method);
+// After PHP ran with `handle`, a copy of GTK's own iterator `iter`: when the text changed meanwhile
+// (`iter` is stale) or `out` (GTK reads the answer from it), `iter` becomes what PHP left in the
+// handle, if that is a current iterator of `buffer`. GTK's own handlers leave a valid one behind.
+void text_iter_back(GtkTextIter *iter, zval *handle, GtkTextBuffer *buffer, bool out = false);
 
 // php-gtk4's own diagnostics. An E_WARNING in every mode but stderr (`off` included), never
 // fatal: ExceptionMode::Log
 // promises GTK keeps running, and its report must not be what stops it.
 void diagnostic(const char *format, ...) G_GNUC_PRINTF(1, 2);
 
-// Report everything recorded so far. This is the interrupt handler; calling it anywhere
-// else is only safe where PHP itself may run.
+// Report what is recorded, in order; what cannot go now (an exception in flight, a handler that
+// threw) waits for the next safe point. This is the interrupt handler; calling it anywhere else is
+// only safe where PHP itself may run.
 void diagnostics_flush();
 
 }  // namespace phpgtk
