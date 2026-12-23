@@ -111,6 +111,21 @@ final class ModelGuardTest extends GtkTestCase
             'one, a',
             'from one of two',
         ]];
+        yield 'a menu that answers a section only the time GTK asks whether there is one' => [
+            'menu-answering-a-section-once',
+            ['x'],
+        ];
+        yield 'two items that each answer a section only the time GTK asks whether there is one' => [
+            'menu-answering-sections-once',
+            ['x, y'],
+        ];
+        yield 'a menu that throws once GTK takes the links of the section it was told of' => [
+            'menu-throwing-after-a-section',
+            ['RuntimeException: asked again', 'x'],
+        ];
+        yield 'a change to the menu drops the section GTK was told of' => ['menu-section-forgotten-on-a-change', [
+            'none',
+        ]];
         yield 'a menu hiding from get_item_link() the submenu that closes a loop' => ['menu-hiding-a-link', [
             sprintf($menu, 'append_submenu', 2, 'submenu'),
         ]];

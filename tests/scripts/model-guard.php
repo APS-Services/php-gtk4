@@ -920,6 +920,99 @@ $cases = [
     },
     // GTK's menu tracker counts a menu, asks for its items and only then listens: an item the menu
     // added while it answered went unheard, and removing it later crashed.
+    // GTK asks get_item_link() whether an item is a section and takes the section from
+    // get_item_links(): an override that answered it the first time only gave GTK a NULL section.
+    'menu-answering-a-section-once' => static function () use ($labels): void {
+        $m = new class extends GMenu {
+            public int $asked = 0;
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                if ($link !== 'section' || $this->asked++ !== 1) {
+                    return null;
+                }
+                $section = new GMenu();
+                $section->append('x', 'app.x');
+                return $section;
+            }
+        };
+        $m->append('a', 'app.a');
+        $labels($m);
+    },
+    // The same for each of two items, so what is kept is the answer of the item GTK asked about.
+    'menu-answering-sections-once' => static function () use ($labels): void {
+        $m = new class extends GMenu {
+            /** @var array<int, int> */
+            public array $asked = [];
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                if ($link !== 'section') {
+                    return null;
+                }
+                $this->asked[$item_index] = ($this->asked[$item_index] ?? -1) + 1;
+                if ($this->asked[$item_index] !== 1) {
+                    return null;
+                }
+                $section = new GMenu();
+                $section->append($item_index === 0 ? 'x' : 'y', 'app.x');
+                return $section;
+            }
+        };
+        $m->append('a', 'app.a');
+        $m->append('b', 'app.b');
+        $labels($m);
+    },
+    // An override that throws when GTK takes the links: GTK still gets the section it was told of.
+    'menu-throwing-after-a-section' => static function () use ($labels): void {
+        Gtk::set_exception_handler(static function (\Throwable $e): void {
+            echo get_class($e), ': ', $e->getMessage(), "\n";
+        });
+        $m = new class extends GMenu {
+            public int $asked = 0;
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                if ($link !== 'section') {
+                    return null;
+                }
+                $asked = $this->asked++;
+                if ($asked === 0) {
+                    return null;  // the binding's own look
+                }
+                if ($asked !== 1) {
+                    throw new \RuntimeException('asked again');
+                }
+                $section = new GMenu();
+                $section->append('x', 'app.x');
+                return $section;
+            }
+        };
+        $m->append('a', 'app.a');
+        $labels($m);
+    },
+    // A change moves the items: the section GTK was told of is no answer for the item now at its index.
+    'menu-section-forgotten-on-a-change' => static function (): void {
+        $m = new class extends GMenu {
+            public int $asked = 0;
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                // the second question about item 0 is GTK's: the first is the binding's own look
+                if ($link !== 'section' || $item_index !== 0 || $this->asked++ !== 1) {
+                    return null;
+                }
+                $section = new GMenu();
+                $section->append('x', 'app.x');
+                return $section;
+            }
+        };
+        $m->append('a', 'app.a');
+        $m->append('b', 'app.b');
+        GtkPopoverMenu::new_from_model($m);
+        $m->remove(0);
+        echo GMenuItem::new_from_model($m, 0)->get_link('section') === null ? 'none' : 'stale', "\n";
+    },
     'menu-changed-while-answering' => static function () use ($showMenu, $try, $pump): void {
         foreach (['attributes', 'links', 'link'] as $slot) {
             $m = new AnsweringLate();

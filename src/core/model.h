@@ -20,6 +20,13 @@ bool menu_item_is_endless(GMenuItem *item, GMenuModel *inside);
 // leads back to `menu`, a ValueError naming `origin` then. An override may change its answer while
 // GTK shows the menu. True while the binding or a script asks (OwnLook).
 bool link_ends(GMenuModel *menu, GMenuModel *link, const char *origin);
+// GTK's menu tracker asks get_item_link() whether an item is a section, and later takes it from
+// get_item_links(): an override that answers the second time otherwise (null, a throw) left it a
+// NULL section (issue 167). So the link slot keeps its last answer to GTK per menu (none while the
+// binding or a script asks, OwnLook).
+void link_answered(GMenuModel *menu, gint item_index, const char *link, GMenuModel *answer);
+// A new reference to what `menu` answered GTK last for `item_index`'s `link`, or nullptr.
+GMenuModel *answered_link(GMenuModel *menu, gint item_index, const char *link);
 
 // What an OwnLook asks: a count or a link, or a menu's own links behind the ones an override of
 // get_item_link() answers (its parent:: call).

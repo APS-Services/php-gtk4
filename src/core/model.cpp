@@ -5,6 +5,7 @@
 #include "gsignal.h"
 #include "subtype.h"
 
+#include <string>
 #include <unordered_map>
 
 namespace phpgtk {
@@ -220,8 +221,31 @@ void update_views(gpointer model, Announced *told, gint64 count) {
   told->pending = -1;
 }
 
+// link_answered(): the last answer, held with the menu (the menu holds its sections anyway).
+struct LastLink {
+  gint item_index;
+  std::string link;
+  GMenuModel *answer;  // owned, nullptr for none
+};
+
+// The menu's quark for it.
+GQuark last_link_quark() {
+  static const GQuark quark = g_quark_from_static_string("php-gtk4-last-link");
+  return quark;
+}
+
+// Destroy notify of the menu's LastLink.
+void free_last_link(gpointer data) {
+  auto *last = static_cast<LastLink *>(data);
+  if (last->answer != nullptr) g_object_unref(last->answer);
+  delete last;
+}
+
 // Emission hook of items-changed, run before the handlers: moves the counts on.
 gboolean on_items_changed(GSignalInvocationHint *, guint, const GValue *params, gpointer) {
+  // a change moves the items: what GTK was told of one is not the item at that index any more
+  g_object_set_qdata(static_cast<GObject *>(g_value_get_object(&params[0])), last_link_quark(),
+                     nullptr);
   Announced *told = announced(g_value_get_object(&params[0]));
   if (told != nullptr) {
     const bool list = G_VALUE_HOLDS_UINT(&params[2]);  // a GMenuModel's counts are gint
@@ -239,6 +263,12 @@ gboolean on_items_changed(GSignalInvocationHint *, guint, const GValue *params, 
 gulong hook_items_changed(GType owner) {
   return g_signal_add_emission_hook(g_signal_lookup("items-changed", owner), 0, on_items_changed,
                                     nullptr, nullptr);
+}
+
+// The hook on GMenuModel's items-changed, once: model_counted() and link_answered() both need it.
+void hook_menu_items_changed() {
+  static const gulong menu_hook = hook_items_changed(G_TYPE_MENU_MODEL);
+  (void)menu_hook;
 }
 
 }  // namespace
@@ -263,6 +293,28 @@ bool listened_after(gpointer model, gulong handler) {
   return id != 0;
 }
 
+// Only GTK's own questions: a look of ours or the override's parent:: call is no answer to GTK.
+void link_answered(GMenuModel *menu, gint item_index, const char *link, GMenuModel *answer) {
+  if (link == nullptr || OwnLook::at(menu) || OwnLook::at(menu, LookFor::OwnLinks)) return;
+  hook_menu_items_changed();  // which drops it
+  auto *last =
+      new LastLink{.item_index = item_index,
+                   .link = link,
+                   .answer = answer != nullptr ? G_MENU_MODEL(g_object_ref(answer)) : nullptr};
+  g_object_set_qdata_full(G_OBJECT(menu), last_link_quark(), last, free_last_link);
+}
+
+// A new reference, or nullptr.
+GMenuModel *answered_link(GMenuModel *menu, gint item_index, const char *link) {
+  const auto *last =
+      static_cast<const LastLink *>(g_object_get_qdata(G_OBJECT(menu), last_link_quark()));
+  if (last == nullptr || last->answer == nullptr || last->item_index != item_index ||
+      last->link != link) {
+    return nullptr;
+  }
+  return G_MENU_MODEL(g_object_ref(last->answer));
+}
+
 // What GTK is told when it counts `model`, kept for the view that asks (update_views()). A view
 // that has its count keeps it: the model may have changed without a word since, and GTK does not
 // know.
@@ -277,8 +329,7 @@ void model_counted(gpointer model, gint64 n_items) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_MENU_MODEL() macro expansion
   const bool menu = G_IS_MENU_MODEL(model);
   if (menu) {
-    static const gulong menu_hook = hook_items_changed(G_TYPE_MENU_MODEL);
-    (void)menu_hook;
+    hook_menu_items_changed();
   } else {
     static const gulong list_hook = hook_items_changed(G_TYPE_LIST_MODEL);
     (void)list_hook;

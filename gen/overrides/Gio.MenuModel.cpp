@@ -178,6 +178,8 @@ GHashTable *with_answered_links(GMenuModel *self, gint item_index, GHashTable *t
   const zend_object *pending = EG(exception);
   for (const char *shown : {G_MENU_LINK_SECTION, G_MENU_LINK_SUBMENU}) {
     link = G_MENU_MODEL_GET_CLASS(self)->get_item_link(self, item_index, shown);
+    // what GTK was told of this link when the override answers otherwise now (issue 167)
+    if (link == nullptr) link = answered_link(self, item_index, shown);
     if (link != nullptr) g_hash_table_insert(all, g_strdup(shown), link);
     if (EG(exception) != pending) break;
   }

@@ -155,6 +155,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- A `GMenu` override of `vfunc_get_item_link()` that answered a section when GTK asked whether there was one,
+  and `null` (or threw) when GTK came to take it, crashed `GtkPopoverMenu`. GTK now gets the section it was
+  told of.
 - GTK messages still waiting when the script ended were lost, and the process ended with exit code 1, if the
   `set_error_handler()` callback hit a fatal error (a compile error, say) while one was reported; a callback
   that threw there lost every exception but the last. Now each message arrives, each exception is reported
