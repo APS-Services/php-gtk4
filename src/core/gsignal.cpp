@@ -231,7 +231,9 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
                   hint->signal_id, 0, c, nullptr, nullptr)
             : 0;
     if (handler != 0) GTK4_G(model_handlers).push_back({model, handler});
+    ++GTK4_G(calls_from_c);
     zend_call_known_fcc(fcc, &retval, n_params, args, nullptr);
+    --GTK4_G(calls_from_c);
     if (handler != 0) {  // the last of its kind: a fiber may have left one of an earlier run
       std::vector<ModelHandlerEntry> &runs = GTK4_G(model_handlers);
       const auto run = std::ranges::find_if(runs.rbegin(), runs.rend(), [&](const auto &entry) {

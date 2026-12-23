@@ -79,6 +79,47 @@ final class ShutdownTest extends TestCase
         self::assertSame($code === 255 ? 1 : 0, substr_count($output, 'Fatal error'), $output);
     }
 
+    /**
+     * The exception handler at the request shutdown (tests/scripts/shutdown-handler-fatal.php). An engine fatal in it
+     * called from RSHUTDOWN: the shutdown goes on, the Throwable it was called about gets its warning, the GTK refusal
+     * it left waiting is reported, and the exit code is PHP's 255, not the _exit(1) Zend has for a bailout out of
+     * RSHUTDOWN. One in a signal handler it emits skipped GLib's frames: that _exit(1) stands, and no crash follows. A
+     * handler whose __destruct() sets the next goes once.
+     *
+     * @param list<string> $lines the output, by what each line contains
+     */
+    #[TestWith(['parked', 255, ['handler: GLib::timeout_add: parked', 'Cannot redeclare function declared_twice()',
+        'handler: request shutdown: parked', 'Cannot redeclare function strlen()',
+        'Warning: Gdk: gdk_cursor_new_from_texture',
+        "Warning: php-gtk4: uncaught DomainException in 'request shutdown' handler: parked"]])]
+    #[TestWith(['signal', 1, ['handler: request shutdown: parked', 'Cannot redeclare function strlen()']])]
+    #[TestWith(['replace', 0, ['first goes', 'end of script', 'second goes']])]
+    public function testTheExceptionHandlerAtRequestShutdown(string $case, int $code, array $lines): void
+    {
+        exec(sprintf(
+            '%s -n -ddisplay_errors=1 -dlog_errors=0 -dhtml_errors=0 -dextension=%s %s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so')),
+            escapeshellarg(__DIR__ . '/scripts/shutdown-handler-fatal.php'),
+            escapeshellarg($case),
+        ), $out, $rc);
+        if ($rc === 77) {
+            self::markTestSkipped('no display');
+        }
+
+        $output = implode("\n", $out);
+        self::assertSame($code, $rc, "exit code $rc:\n$output");
+        $at = 0;
+        foreach ($lines as $line) {
+            $at = strpos($output, $line, $at);
+            self::assertIsInt($at, "'$line' is missing (or out of order) in:\n$output");
+        }
+        self::assertStringNotContainsString('NOT REACHED', $output);
+        foreach (['first goes', 'second goes', 'uncaught DomainException'] as $once) {
+            self::assertLessThanOrEqual(1, substr_count($output, $once), $output);
+        }
+    }
+
     /** Windows that go with the handles, while rows their column views lost are still held (issue 161). */
     public function testExitWithRowsAColumnViewLost(): void
     {

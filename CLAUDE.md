@@ -139,6 +139,9 @@ Each prevents a crash. The header of the named module explains it.
   `report_pending_exception(origin)` (`core/error`); `exit()` travels the same way. A vfunc or interface
   property thunk entered with a Throwable pending sets it aside for the call (`set_aside_exception()`/`put_back_exception()`).
   Once the script is over no PHP frame is left to return to: `enter_script_end()` (`core/teardown`) provides one.
+  An engine fatal (a bailout) longjmps across them all the same: every call from C into PHP is counted in
+  `GTK4_G(calls_from_c)`, through `set_aside_exception()`/`put_back_exception()`, `callback_invoke()` or
+  `closure_marshal()`, so RSHUTDOWN survives only a bailout out of PHP it called itself (`survive_bailouts()`).
 - **Every entry from GLib into PHP asks `on_request_thread()` first** and calls `refuse_foreign_thread()` off
   it: GLib calls some handlers on a worker thread, where Zend is not usable. Ask before wrapping arguments.
   Releasing is an entry too: a type GLib's workers reference all the time is an `object_threaded_type()`, and

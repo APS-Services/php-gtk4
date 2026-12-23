@@ -164,6 +164,10 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - A `GMenu` override of `vfunc_get_item_link()` that answered a section when GTK asked whether there was one,
   and `null` (or threw) when GTK came to take it, crashed `GtkPopoverMenu`. GTK now gets the section it was
   told of.
+- A fatal error (a compile error, an exhausted memory limit) in the `Gtk::set_exception_handler()` callback
+  while the script's end reported a Throwable still waiting ended the process with exit code 1, and the
+  Throwable and the GTK messages still waiting were lost. Now the shutdown goes on, the Throwable gets its
+  warning, the messages arrive, and the exit code is 255.
 - GTK messages still waiting when the script ended were lost, and the process ended with exit code 1, if the
   `set_error_handler()` callback hit a fatal error (a compile error, say) while one was reported; a callback
   that threw there lost every exception but the last. Now each message arrives, each exception is reported

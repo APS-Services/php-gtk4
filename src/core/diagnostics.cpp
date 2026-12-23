@@ -212,33 +212,25 @@ void diagnostics_request_init() {
 // Anything still recorded when the request ends never reached a safe point. Report it as a
 // warning rather than losing it - a fatal here would only replace the shutdown that is
 // already happening - and what a throwing error handler leaves as PHP reports an uncaught one.
-// Each report runs under zend_try: a bailout out of RSHUTDOWN ends the process at once
-// (zend_deactivate_modules() calls _exit(1)), which would lose the rest. The bailout took the error
+// A bailout out of a report runs this again (RSHUTDOWN's survive_bailouts()). It took the error
 // handler along (zend_error_zstr_at() restores it only on return), so the rest go to PHP's own
-// output, and it cleared EG(current_execute_data), enter_script_end()'s frame, which comes back.
+// output.
 void diagnostics_request_shutdown() {
   // a flush in a fiber its error handler suspended, which never went on (the script bailed out),
-  // still holds the guard: left so, every flush here would return at once, and this loop never end
+  // still holds the guard: left so, every flush here would return at once, and this loop never end;
+  // a bailout out of a report below leaves it set too
   GTK4_G(reporting_diagnostic) = false;
   demote_queued();
-  zend_execute_data *frame = EG(current_execute_data);
   while (!GTK4_G(diagnostics).empty() || EG(exception) != nullptr) {
-    zend_try {
-      // What a throwing error handler raised: nothing can catch it now, and while it is pending the
-      // next report would run no handler. A fatal, as PHP reports an uncaught one: no handler runs.
-      if (EG(exception) != nullptr) {
-        GTK4_G(reporting_diagnostic) = true;  // the safe point in its __toString() reports nothing
-        zend_exception_error(EG(exception), E_ERROR);
-        GTK4_G(reporting_diagnostic) = false;
-        zend_clear_exception();  // one its __toString() threw, which the report named
-      }
-      diagnostics_flush();
-    }
-    zend_catch {
-      EG(current_execute_data) = frame;
+    // What a throwing error handler raised: nothing can catch it now, and while it is pending the
+    // next report would run no handler. A fatal, as PHP reports an uncaught one: no handler runs.
+    if (EG(exception) != nullptr) {
+      GTK4_G(reporting_diagnostic) = true;  // the safe point in its __toString() reports nothing
+      zend_exception_error(EG(exception), E_ERROR);
       GTK4_G(reporting_diagnostic) = false;
+      zend_clear_exception();  // one its __toString() threw, which the report named
     }
-    zend_end_try();
+    diagnostics_flush();
   }
   request_thread = false;
 }

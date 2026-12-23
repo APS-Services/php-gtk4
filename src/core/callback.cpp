@@ -158,7 +158,9 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   fci.retval = retval;
   fci.params = args;
   fci.param_count = argc;
+  ++GTK4_G(calls_from_c);
   zend_call_function(&fci, &fcc);
+  --GTK4_G(calls_from_c);
   if (Z_ISREF_P(retval)) zend_unwrap_reference(retval);  // a function &() returns a reference
   const bool ok = EG(exception) == nullptr;
   if (!ok) {
