@@ -110,6 +110,36 @@ GLogWriterOutput writer(GLogLevelFlags level, const GLogField *fields, gsize n_f
   return G_LOG_WRITER_HANDLED;
 }
 
+// What is still queued once the script ends - by a fatal report or a bailout - becomes a warning:
+// it must not end the shutdown functions, nor replace a shutdown already happening.
+void demote_queued() {
+  for (Diagnostic &entry : GTK4_G(diagnostics)) {
+    // a suspended flush leaves taken ones behind
+    if (entry.type != reported) entry.type = E_WARNING;
+  }
+  GTK4_G(diagnostic_fatal_queued) = false;
+}
+
+// Hand one entry to the engine. False if it bailed out of the report - an engine fatal in the error
+// handler, a compile error say - which the caller passes on once it has put its own state back.
+bool report(const Diagnostic &entry, int type) {
+  volatile bool done = true;  // set after the setjmp: a register copy would not survive the longjmp
+  zend_try {
+    if (entry.filename.empty()) {
+      zend_error(type, "%s", entry.message.c_str());
+    } else {
+      zend_string *file = zend_string_init(entry.filename.c_str(), entry.filename.size(), false);
+      zend_error_at(type, file, entry.lineno, "%s", entry.message.c_str());
+      zend_string_release(file);
+    }
+  }
+  zend_catch {
+    done = false;
+  }
+  zend_end_try();
+  return done;
+}
+
 // zend_interrupt_function: the VM's safe point. Report first, so a message keeps the
 // frame it was raised under even if the extension we displaced switches frames.
 void interrupt_handler(zend_execute_data *execute_data) {
@@ -176,26 +206,39 @@ void refuse_foreign_thread(const char *type, const char *what) {
 
 // Claim this thread: from here on its GLib messages are reported instead of printed.
 void diagnostics_request_init() {
-  // an engine fatal in the error handler a report runs bails out of the flush before resetting
-  // this; the next request must not inherit it
-  GTK4_G(reporting_diagnostic) = false;
   request_thread = true;
 }
 
 // Anything still recorded when the request ends never reached a safe point. Report it as a
 // warning rather than losing it - a fatal here would only replace the shutdown that is
-// already happening.
+// already happening - and what a throwing error handler leaves as PHP reports an uncaught one.
+// Each report runs under zend_try: a bailout out of RSHUTDOWN ends the process at once
+// (zend_deactivate_modules() calls _exit(1)), which would lose the rest. The bailout took the error
+// handler along (zend_error_zstr_at() restores it only on return), so the rest go to PHP's own
+// output, and it cleared EG(current_execute_data), enter_script_end()'s frame, which comes back.
 void diagnostics_request_shutdown() {
-  GTK4_G(reporting_diagnostic) = false;  // a bailout out of a report skipped its reset
-  for (Diagnostic &entry : GTK4_G(diagnostics)) {
-    if (entry.type != reported) entry.type = E_WARNING;  // a bailout leaves taken ones behind
-  }
-  GTK4_G(diagnostic_fatal_queued) = false;
-  while (!GTK4_G(diagnostics).empty()) {
-    // Nothing can catch what a throwing error handler raises now, and while it is pending the
-    // next report would run no handler: drop it, so every entry still gets its report.
-    if (EG(exception) != nullptr) zend_clear_exception();
-    diagnostics_flush();
+  // a flush in a fiber its error handler suspended, which never went on (the script bailed out),
+  // still holds the guard: left so, every flush here would return at once, and this loop never end
+  GTK4_G(reporting_diagnostic) = false;
+  demote_queued();
+  zend_execute_data *frame = EG(current_execute_data);
+  while (!GTK4_G(diagnostics).empty() || EG(exception) != nullptr) {
+    zend_try {
+      // What a throwing error handler raised: nothing can catch it now, and while it is pending the
+      // next report would run no handler. A fatal, as PHP reports an uncaught one: no handler runs.
+      if (EG(exception) != nullptr) {
+        GTK4_G(reporting_diagnostic) = true;  // the safe point in its __toString() reports nothing
+        zend_exception_error(EG(exception), E_ERROR);
+        GTK4_G(reporting_diagnostic) = false;
+        zend_clear_exception();  // one its __toString() threw, which the report named
+      }
+      diagnostics_flush();
+    }
+    zend_catch {
+      EG(current_execute_data) = frame;
+      GTK4_G(reporting_diagnostic) = false;
+    }
+    zend_end_try();
   }
   request_thread = false;
 }
@@ -246,12 +289,12 @@ void diagnostics_flush() {
   GTK4_G(reporting_diagnostic) = true;
   std::vector<Diagnostic> &queue = GTK4_G(diagnostics);
   // Taken entries are marked and erased once at the end: erasing each off the front moves the
-  // whole queue every time, quadratic for a burst. A bailout out of a report leaves them marked,
-  // and the next flush (RSHUTDOWN's) skips them. A flush that meets none and takes none leaves
+  // whole queue every time, quadratic for a burst. A flush that meets none and takes none leaves
   // the queue as it is: one runs at every safe point an exception is in flight at, and a burst of
   // caught refusals has one per refusal.
   size_t head = 0;
   bool marked = false;
+  bool bailed = false;
   while (head < queue.size()) {
     if (queue[head].type == reported) {
       marked = true;
@@ -270,29 +313,25 @@ void diagnostics_flush() {
     next->type = reported;
     marked = true;
     const bool fatal = entry.type == E_ERROR;
-    const int type = fatal ? E_ERROR | E_DONT_BAIL : entry.type;
-    if (entry.filename.empty()) {
-      zend_error(type, "%s", entry.message.c_str());
-    } else {
-      zend_string *file = zend_string_init(entry.filename.c_str(), entry.filename.size(), false);
-      zend_error_at(type, file, entry.lineno, "%s", entry.message.c_str());
-      zend_string_release(file);
+    if (!report(entry, fatal ? E_ERROR | E_DONT_BAIL : entry.type)) {
+      demote_queued();  // the bailout ends the script, as a fatal one does
+      bailed = true;
+      break;
     }
     if (fatal) {
       // The report took (and reported) any exception in flight. There is always a frame: only the
       // VM's interrupt flushes an E_ERROR, RSHUTDOWN made every entry a warning first.
       if (EG(current_execute_data) != nullptr) zend_throw_unwind_exit();
-      // the first fatal ends the script; what else is queued must not end its shutdown functions
-      for (Diagnostic &rest : queue) {
-        if (rest.type != reported) rest.type = E_WARNING;
-      }
-      GTK4_G(diagnostic_fatal_queued) = false;
+      demote_queued();  // the first fatal ends the script
     }
   }
   if (marked) std::erase_if(queue, [](const Diagnostic &entry) { return entry.type == reported; });
   // what waits: the next safe point asks again, until the exception is caught
   if (!queue.empty()) zend_atomic_bool_store_ex(&EG(vm_interrupt), true);
   GTK4_G(reporting_diagnostic) = false;
+  // on to whoever waits for the bailout, now that the queue and the guard are put back: left set,
+  // the guard sent every later GTK message of the request (a shutdown function's) past the handler
+  if (bailed) zend_bailout();
 }
 
 // QuietProbe: GLib's messages dropped for its lifetime (diagnostics.h).

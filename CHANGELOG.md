@@ -155,6 +155,11 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- GTK messages still waiting when the script ended were lost, and the process ended with exit code 1, if the
+  `set_error_handler()` callback hit a fatal error (a compile error, say) while one was reported; a callback
+  that threw there lost every exception but the last. Now each message arrives, each exception is reported
+  as an uncaught one, and the exit code is 255. After such a fatal error during the script, the GTK messages
+  of shutdown functions went to stderr instead of to the error handler and the log.
 - `gc_collect_cycles()` freeing many objects whose signal handlers or callbacks capture them took time growing
   with their number times all connected handlers and callbacks: for 4,000 buttons about 80 ms instead of 35 ms.
 - Reporting thousands of GTK messages that had waited for the same point took time growing with the square of
