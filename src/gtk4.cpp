@@ -251,10 +251,11 @@ static PHP_RSHUTDOWN_FUNCTION(gtk4) {
   if (!module_active) return SUCCESS;
   const bool script_end = phpgtk::enter_script_end();
   phpgtk::set_exception_mode(phpgtk::ExceptionMode::Log);  // nothing is left to rethrow to
-  phpgtk::teardown_request();    // before anything that holds callables could finalize later
-  GTK4_G(busy_objects).clear();  // a fatal error's longjmp skipped the BusyRuns that held them
-  GTK4_G(own_looks).clear();     // and the OwnLooks
-  GTK4_G(preflights).clear();    // and the Preflights
+  phpgtk::teardown_request();      // before anything that holds callables could finalize later
+  GTK4_G(busy_objects).clear();    // a fatal error's longjmp skipped the BusyRuns that held them
+  GTK4_G(model_handlers).clear();  // and the items-changed handlers it cut short
+  GTK4_G(own_looks).clear();       // and the OwnLooks
+  GTK4_G(preflights).clear();      // and the Preflights
   phpgtk::phpvalue_request_shutdown();
   phpgtk::subtype_request_shutdown();
   phpgtk::exception_state_shutdown();

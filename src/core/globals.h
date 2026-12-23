@@ -79,7 +79,14 @@ struct BusyEntry {
   GObject *obj;        // not a ref: only compared
   const char *origin;  // the installing method or the vfunc, for the refusal's message
   bool models;         // GTK iterates list models for it (not a box without a bound model)
-  guint id;            // this run of the callback: what callback_mark_fresh() stamps
+  bool menu;  // a menu answering for an item: GTK may be building a menu around it, unheard yet
+  guint id;   // this run of the callback: what callback_mark_fresh() stamps
+};
+
+// closure_marshal() (core/gsignal): a PHP handler of a model's items-changed that is running.
+struct ModelHandlerEntry {
+  GObject *model;  // not a ref: only compared
+  gulong handler;
 };
 
 // OwnLook (core/model.h): a question of ours to a model that PHP is answering.
@@ -118,8 +125,10 @@ phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
 // mainloop.cpp: g_main_depth() when each fiber was last started or resumed, by its context
 std::unordered_map<const zend_fiber_context *, int> fiber_entry_depths;
-std::vector<zval> callback_graveyard;            // callback_free()/callback_park() releases
-std::vector<phpgtk::BusyEntry> busy_objects;     // BusyRun: whose callback runs, innermost last
+std::vector<zval> callback_graveyard;         // callback_free()/callback_park() releases
+std::vector<phpgtk::BusyEntry> busy_objects;  // BusyRun: whose callback runs, innermost last
+// PHP's items-changed handlers running before the class handler
+std::vector<phpgtk::ModelHandlerEntry> model_handlers;
 std::vector<phpgtk::OwnLookEntry> own_looks;     // OwnLook: the questions of ours PHP is answering
 std::vector<phpgtk::PreflightEntry> preflights;  // Preflight: the same, for parameter types
 guint busy_runs;                                 // numbers the BusyEntry ids

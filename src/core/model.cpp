@@ -243,6 +243,26 @@ gulong hook_items_changed(GType owner) {
 
 }  // namespace
 
+// Whether a handler of `model`'s items-changed that is not PHP's and not blocked was connected
+// after `handler`: found as new_views() finds them, the earlier ones blocked until the check is
+// done. shortcut: an earlier one of connect_after() runs later too and is missed (model.h).
+bool listened_after(gpointer model, gulong handler) {
+  const guint signal = g_signal_lookup("items-changed", G_OBJECT_TYPE(model));
+  const auto of_php = static_cast<GSignalMatchType>(G_SIGNAL_MATCH_ID | G_SIGNAL_MATCH_DATA);
+  const auto open = static_cast<GSignalMatchType>(G_SIGNAL_MATCH_ID | G_SIGNAL_MATCH_UNBLOCKED);
+  g_signal_handlers_block_matched(model, of_php, signal, 0, nullptr, nullptr, php_closure_mark());
+  std::vector<gulong> earlier;
+  gulong id = 0;
+  while ((id = g_signal_handler_find(model, open, signal, 0, nullptr, nullptr, nullptr)) != 0 &&
+         id < handler) {
+    g_signal_handler_block(model, id);
+    earlier.push_back(id);
+  }
+  for (const gulong blocked : earlier) g_signal_handler_unblock(model, blocked);
+  g_signal_handlers_unblock_matched(model, of_php, signal, 0, nullptr, nullptr, php_closure_mark());
+  return id != 0;
+}
+
 // What GTK is told when it counts `model`, kept for the view that asks (update_views()). A view
 // that has its count keeps it: the model may have changed without a word since, and GTK does not
 // know.

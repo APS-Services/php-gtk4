@@ -110,7 +110,8 @@
   hand on `core/boxed` with a boxed GType of its own, and these tables let generated signatures use it.
 - `ITERATED_BY_CALLBACKS` — the objects GTK iterates while a sort, filter, create or foreach callback
   runs (a `GtkListBox`, a `GtkCustomSorter`, the list models under them), and a `GMenuModel` while it
-  answers for one of its items: every method the class, a
+  answers for one of its items (or a menu around it does), and a list model or menu while a PHP handler of its
+  `items-changed` runs ahead of a view connected after it: every method the class, a
   subclass or an implementer of a listed interface declares that is not a reader
   (`ITERATION_READERS`) asks `callback_allows_change()` (`src/core/callback.cpp`) first, a
   `LogicException` while such a callback runs, and a callback one of their methods takes marks `$this`
@@ -120,7 +121,7 @@
 - `ITERATING_VFUNCS` — the vfuncs GTK calls on a PHP subclass in the middle of an iteration (a PHP
   `GtkFilter`'s `vfunc_match()`, a `GMenu` subclass's `vfunc_get_item_link()`): their thunks hold a
   `BusyRun` for `$this`, as the trampolines do; `answered_table()` holds one for a menu's two table slots,
-  and a busy menu refuses changes to itself only.
+  and a busy menu refuses changes to every menu but one it built, and to no list model.
 - `COUNTING_VFUNCS` — the slots GTK counts a model's items with: their thunks note the answer
   (`model_counted()`, `src/core/model.h`), so an `items-changed` that takes away more items than GTK
   was told of is refused, and on a list model one that leaves any view off the model's count now

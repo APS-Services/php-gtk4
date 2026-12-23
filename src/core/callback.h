@@ -31,9 +31,15 @@ Callback *callback_new(zval *callable, const char *origin, GObject *busy = nullp
 // something listens to (`items-changed`) or one that wraps another (`model`), a filter or sorter
 // something listens to (`changed`), a GtkTreeListRow (expanding it changes its tree). A filter
 // cannot name the models it filters, so that is any such object, except one a still running
-// callback constructed itself (callback_mark_fresh()). Asked by the generated methods of
-// ITERATED_BY_CALLBACKS (gen/gir/config.php), by every property write and by emit() of a change
-// signal; `what` names the change in the message (default: the PHP method).
+// callback constructed itself (callback_mark_fresh()); while a menu answers for an item, every menu
+// but one it constructed (GTK's menu tracker listens to a menu only after it built its sections).
+// Refused too while a PHP handler of a model's `items-changed` runs before the class handler: that
+// model and the models it wraps (down its `model` chain), when a handler that is not PHP's was
+// connected after the running one (a view, which would hear of the change first, of rows gone). A
+// PHP model's announcement (emit(), items_changed()) is refused the same way: the model announces
+// it after the handler returns and keeps its items as last announced until then. Asked by the
+// generated methods of ITERATED_BY_CALLBACKS (gen/gir/config.php), by every property write and by
+// emit() of a change signal; `what` names the change in the message (default: the PHP method).
 bool callback_allows_change(GObject *obj, const char *what = nullptr);
 // Mark an object PHP constructs (attach_new()) while such a callback runs as the callback's own:
 // none of the iterations running then has it, so callback_allows_change() lets it be filled and
@@ -44,7 +50,9 @@ void callback_mark_fresh(GObject *obj);
 // but also in the exception handler, in the deferred releases and in the trampoline's own cleanup
 // (a returned object's destructor). No-op for a callback without one. The thunk of a vfunc GTK
 // calls while it iterates (a PHP GtkFilter's match, a menu's answer for one of its items) holds
-// one for `$this` the same way; a busy menu refuses changes to itself only.
+// one for `$this` the same way; a busy menu refuses changes to every menu but one it built (GTK's
+// menu tracker may be building a menu around it that it does not listen to yet), and to no list
+// model.
 class BusyRun {
  public:
   explicit BusyRun(const Callback *cb);

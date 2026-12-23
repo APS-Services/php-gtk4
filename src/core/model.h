@@ -43,6 +43,11 @@ class OwnLook {
 
 // The count of a GMenuModel or GListModel now, asked as an OwnLook.
 gint64 model_count(gpointer model);
+// Whether a handler of `model`'s items-changed that is not PHP's and not blocked was connected
+// after `handler`, so is still to come in the emission that runs it (callback_allows_change()).
+// shortcut: one connected with G_CONNECT_AFTER before `handler` also runs later and is missed; no
+// GTK view connects so, upgrade when one does (GObject would have to tell the phase of each).
+bool listened_after(gpointer model, gulong handler);
 // Called by the thunks of get_n_items (COUNTING_VFUNCS, gen/gir/config.php): GTK counts a model
 // when it connects to items-changed, and goes by the announcements from there on. That answer is
 // kept with the object, and every items-changed, GMenu's own included, moves it on.

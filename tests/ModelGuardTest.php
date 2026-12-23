@@ -25,7 +25,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * a GMenu that contains itself (a GtkPopoverMenu showing it recursed until SIGSEGV or aborted in
  * GTK's menu tracker) or is asked for an item it does not store, an items-changed with counts the
  * model does not have or GTK was not told of (a GtkListView or a menu tracker read past its rows,
- * SIGSEGV, or aborted). The refusals run in a
+ * SIGSEGV, or aborted), a change from a handler of items-changed that a view connected after the
+ * handler has not heard of yet (it was told of rows that were gone, SIGSEGV). The refusals run in a
  * child process (tests/scripts/model-guard.php) with a deadline, so a build without them fails the
  * case instead of the suite. What is the model's own still works.
  */
@@ -272,6 +273,71 @@ final class ModelGuardTest extends GtkTestCase
             sprintf($answering, 'link'),
             'ACCEPTED',
         ]];
+        $parent = 'LogicException: append(): GTK may be iterating this GMenu for the callback of '
+            . 'GMenuModel::vfunc_get_item_%s, which is still running - change it after the callback returns';
+        yield 'a menu changed while a section of it answers for an item' => ['menu-section-changes-its-parent', [
+            sprintf($parent, 'attributes'),
+            'ACCEPTED',
+            sprintf($parent, 'links'),
+            'ACCEPTED',
+            sprintf($parent, 'link'),
+            'ACCEPTED',
+        ]];
+        $again = 'LogicException: %s(): a handler of items-changed on this %s is running, and one GTK connected after '
+            . 'it has not heard of the change yet - change it after the handler returns, or connect the handler later';
+        yield 'a list changed again before its view heard of the change' => ['handler-before-view-strings', [
+            sprintf($again, 'splice', 'GtkStringList'),
+            '3',
+            'ACCEPTED',
+            '4',
+        ]];
+        yield 'a store changed again before its view heard of the change' => ['handler-before-view-store', [
+            sprintf($again, 'remove_all', 'GListStore'),
+            '1',
+            'ACCEPTED',
+            '2',
+        ]];
+        yield 'a menu changed again before its popover heard of the change' => ['handler-before-view-menu', [
+            sprintf($again, 'remove_all', 'GMenu'),
+            '2',
+            'ACCEPTED',
+            '3',
+        ]];
+        yield 'a PHP model announcing again before its view heard of the change' => ['handler-before-view-php-model', [
+            'LogicException: emit(): a handler of items-changed on this Php__PhpGtk4__Tests__Subclass__ArrayModel is '
+                . 'running, and one GTK connected after it has not heard of the change yet - announce it after the '
+                . 'handler returns, and keep the items as last announced until then',
+            '3',
+            'ACCEPTED',
+            '4',
+        ]];
+        yield 'a list changed again before the view of its selection model heard of the change' => [
+            'handler-of-a-selection-before-view',
+            [
+                'LogicException: splice(): a handler of items-changed on a GtkNoSelection over this model is running, '
+                    . 'and one GTK connected after it has not heard of the change yet - change it after the handler '
+                    . 'returns, or connect the handler later',
+                '3',
+                'ACCEPTED',
+                '4',
+            ],
+        ];
+        yield 'a list changed again by a handler connected after the class handler' => [
+            'handler-after-class-handler',
+            ['ACCEPTED', '0', 'ACCEPTED', '1'],
+        ];
+        yield 'another list changed by a handler connected before the view' => [
+            'handler-changes-another-list',
+            ['ACCEPTED', '2 2'],
+        ];
+        yield 'a list changed again by a handler connected after its view' => [
+            'handler-after-view',
+            ['ACCEPTED', '0', 'ACCEPTED', '1'],
+        ];
+        yield 'a list changed again by a handler without a view' => [
+            'handler-without-view',
+            ['ACCEPTED', '0', 'ACCEPTED', '1'],
+        ];
         yield 'a list changed while a menu answers for an item' => ['menu-answering-changes-a-list', ['ACCEPTED']];
         yield 'a menu announcing a change while it answers for an item' => ['menu-announced-while-answering', [
             'LogicException: emit(): GTK is iterating this Php__AnnouncingLate for the callback of '

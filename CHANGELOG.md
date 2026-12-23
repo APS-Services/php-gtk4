@@ -163,6 +163,14 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - `Gtk::init()` without a display returned `false` only the first time and `true` from the second call on, so
   a script that asked again went on without a display (one application crashed building its window). It answers
   `false` on every call now.
+- A `GMenu` shown in a `GtkPopoverMenu` that was changed while a PHP section or submenu of it answered for an
+  item (`vfunc_get_item_*()`) crashed on a later `remove()`. Changing any menu from such an answer now throws
+  a `LogicException`, as changing the answering menu itself already did; a menu the answer builds is exempt.
+- A handler of `items-changed` that changed the model again (`GtkStringList`, `GListStore`, `GMenu`, a PHP
+  `GListModel`) crashed a view connected after the handler: the view heard of the second change first. Such
+  a change now throws a `LogicException`, and so does one to the list from a handler on a selection model
+  over it. Without a view, with the handler connected after the view, or with `connect_after()`, it still
+  works.
 - `gc_collect_cycles()` freeing many objects whose signal handlers or callbacks capture them took time growing
   with their number times all connected handlers and callbacks: for 4,000 buttons about 80 ms instead of 35 ms.
 - Reporting thousands of GTK messages that had waited for the same point took time growing with the square of

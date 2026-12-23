@@ -636,13 +636,16 @@ const STATEFUL_HANDLES = [
 const ITERATED_BY_CALLBACKS = [
     // the callbacks' own objects
     'Gtk.ListBox', 'Gtk.FlowBox', 'Gtk.Filter', 'Gtk.CustomFilter', 'Gtk.Sorter', 'Gtk.CustomSorter',
-    // the list models they iterate (GListModel::items_changed() is how a PHP model changes)
+    // the list models they iterate (GListModel::items_changed() is how a PHP model changes); also
+    // refused while a PHP handler of their items-changed runs ahead of a view connected after it,
+    // which would hear of the change first (issue 171)
     'Gio.ListModel', 'Gio.ListStore', 'Gtk.StringList', 'Gtk.FilterListModel', 'Gtk.SortListModel',
     'Gtk.TreeListModel', 'Gtk.SingleSelection', 'Gtk.MultiSelection', 'Gtk.NoSelection',
     // expanding or collapsing a row adds or removes its tree's items
     'Gtk.TreeListRow',
     // GTK's menu tracker counts a menu, asks for its items and only then listens: a change made while
-    // the menu answers for an item went unheard, and removing it later crashed (issue 170)
+    // the menu, or a section or submenu of it, answers for an item went unheard, and removing it later
+    // crashed (issue 170)
     'Gio.MenuModel',
 ];
 

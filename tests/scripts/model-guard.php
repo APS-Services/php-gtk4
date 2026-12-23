@@ -20,6 +20,7 @@ use Gtk4\GListStore;
 use Gtk4\GMenu;
 use Gtk4\GMenuItem;
 use Gtk4\GMenuModel;
+use Gtk4\GObject;
 use Gtk4\Gtk;
 use Gtk4\GtkApplication;
 use Gtk4\GtkBuilder;
@@ -216,6 +217,48 @@ $storeCase = static function (int $n, Closure ...$attempts) use ($store, $try, $
         $pump();
     };
 };
+
+// A handler of items-changed that changes the model again, connected before ($first 'handler', with connect_after()
+// 'after') or after ($first 'view') the view, or with no view at all ($show null); prints what the change came to
+// and the count left; then the same once more from outside.
+$changesAgain = static function (
+    (GListModel&GObject)|GMenuModel $model,
+    ?Closure $show,
+    string $first,
+    Closure $change,
+    Closure $grow,
+) use ($try, $pump): void {
+    $done = false;
+    $connect = static function () use ($model, $change, $try, $first, &$done): void {
+        $model->{$first === 'after' ? 'connect_after' : 'connect'}('items-changed', static function () use (
+            $model,
+            $change,
+            $try,
+            &$done,
+        ): void {
+            if (!$done) {
+                $done = true;
+                $try(static fn() => $change($model));
+            }
+        });
+    };
+    if ($first === 'handler' || $first === 'after') {
+        $connect();
+    }
+    if ($show !== null) {
+        $show($model);
+    }
+    if ($first === 'view') {
+        $connect();
+    }
+    $grow($model);
+    $pump();
+    echo $model->get_n_items(), "\n";
+    $try(static fn() => $grow($model));  // from outside, once the handler has returned: as before
+    $pump();
+    echo $model->get_n_items(), "\n";
+};
+$clearStrings = static fn(GtkStringList $s) => $s->splice(0, $s->get_n_items(), []);
 
 /** @var array<string, Closure(): void> $cases */
 $cases = [
@@ -889,6 +932,21 @@ $cases = [
         }
         $pump();
     },
+    // The tracker builds a menu's sections before it listens to the menu: a section that added to its
+    // parent while it answered went unheard there, and removing the item later crashed.
+    'menu-section-changes-its-parent' => static function () use ($showMenu, $try, $pump): void {
+        foreach (['attributes', 'links', 'link'] as $slot) {
+            $section = new AnsweringLate();
+            $section->append('x', 'app.x');
+            $parent = new GMenu();
+            $parent->append_section(null, $section);
+            $section->slot = $slot;
+            $section->answering = static fn() => $try(static fn() => $parent->append('late', 'app.late'));
+            $showMenu($parent);
+            $try(static fn() => $parent->remove($parent->get_n_items() - 1));
+        }
+        $pump();
+    },
     // The same with emit(): the tracker was told of an item it never had, and taking it away crashed.
     'menu-announced-while-answering' => static function () use ($showMenu, $try, $pump): void {
         $m = new AnnouncingLate();
@@ -909,7 +967,7 @@ $cases = [
         $showMenu($m);
         $pump();
     },
-    // A menu that answers blocks only itself: GTK's menu tracker iterates no list model.
+    // A menu that answers blocks only menus: GTK's menu tracker iterates no list model.
     'menu-answering-changes-a-list' => static function () use ($listView, $showMenu, $try, $pump): void {
         $store = new GListStore(GtkStringObject::class);
         $listView($store);
@@ -920,6 +978,93 @@ $cases = [
         $showMenu($m);
         $pump();
     },
+    // A handler of items-changed, connected before the view, changed the model again: the view heard of that
+    // second change first, and then of the first one, for rows that were gone (issue 171).
+    'handler-before-view-strings' => static fn() => $changesAgain(
+        new GtkStringList(['a', 'b']),
+        $listView,
+        'handler',
+        $clearStrings,
+        static fn(GtkStringList $s) => $s->append('c'),
+    ),
+    'handler-before-view-store' => static fn() => $changesAgain(
+        new GListStore(GtkStringObject::class),
+        $listView,
+        'handler',
+        static fn(GListStore $s) => $s->remove_all(),
+        static fn(GListStore $s) => $s->append(new GtkStringObject('c')),
+    ),
+    'handler-before-view-menu' => static fn() => $changesAgain(
+        $menu(),
+        $showMenu,
+        'handler',
+        static fn(GMenu $m) => $m->remove_all(),
+        static fn(GMenu $m) => $m->append('c', 'app.c'),
+    ),
+    'handler-before-view-php-model' => static function () use ($changesAgain, $listView): void {
+        $model = new ArrayModel();
+        $model->fill(2);
+        $changesAgain($model, $listView, 'handler', static function (ArrayModel $m): void {
+            $m->fill(0);
+            try {
+                $m->emit('items-changed', 0, 3, 0);
+            } catch (LogicException $e) {
+                $m->fill(3);  // as it was announced
+                throw $e;
+            }
+        }, static fn(ArrayModel $m) => $m->push(3));
+    },
+    // the same through a selection model over the list, the view's model
+    'handler-of-a-selection-before-view' => static function () use ($try, $show, $pump): void {
+        $strings = new GtkStringList(['a', 'b']);
+        $selection = new GtkNoSelection($strings);
+        $selection->connect('items-changed', static function () use ($strings, $try): void {
+            if ($strings->get_n_items() === 3) {
+                $try(static fn() => $strings->splice(0, 3, []));
+            }
+        });
+        $factory = new GtkSignalListItemFactory();
+        $show(new GtkListView($selection, $factory));
+        $strings->append('c');
+        $pump();
+        echo $selection->get_n_items(), "\n";
+        $try(static fn() => $strings->append('d'));
+        $pump();
+        echo $selection->get_n_items(), "\n";
+    },
+    // accepted: a handler changes another list, whose view hears of it in order
+    'handler-changes-another-list' => static function () use ($listView, $try, $pump): void {
+        $a = new GtkStringList(['a']);
+        $b = new GtkStringList(['b']);
+        $a->connect('items-changed', static fn() => $try(static fn() => $b->append('c')));
+        $listView($a);
+        $listView($b);
+        $a->append('x');
+        $pump();
+        echo $a->get_n_items(), ' ', $b->get_n_items(), "\n";
+    },
+    // accepted: with no view connected after the handler, every handler hears of the changes in their order
+    'handler-after-class-handler' => static fn() => $changesAgain(
+        new GtkStringList(['a', 'b']),
+        $listView,
+        'after',
+        $clearStrings,
+        static fn(GtkStringList $s) => $s->append('c'),
+    ),
+    'handler-after-view' => static fn() => $changesAgain(
+        new GtkStringList(['a', 'b']),
+        $listView,
+        'view',
+        $clearStrings,
+        static fn(GtkStringList $s) => $s->append('c'),
+    ),
+    'handler-without-view' => static fn() => $changesAgain(
+        new GtkStringList(['a', 'b']),
+        null,
+        'handler',
+        $clearStrings,
+        static fn(GtkStringList $s) => $s->append('c'),
+    ),
     'menu-items-changed' => static function () use ($menu, $showMenu, $try, $pump): void {
         $showMenu($m = $menu());
         $try(static fn() => $m->items_changed(0, 5, 0));
