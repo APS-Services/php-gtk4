@@ -117,7 +117,9 @@ switch ($where) {
         break;
     case 'iteration':
         GLib::idle_add($end);
-        GLib::main_context_iteration(false);
+        // not one iteration: a source of GTK's own can be ready and run before the idle
+        while (GLib::main_context_iteration(false)) {
+        }
         break;
     case 'nested':
     case 'nested-after-throw':
