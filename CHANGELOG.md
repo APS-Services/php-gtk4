@@ -160,6 +160,9 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   that threw there lost every exception but the last. Now each message arrives, each exception is reported
   as an uncaught one, and the exit code is 255. After such a fatal error during the script, the GTK messages
   of shutdown functions went to stderr instead of to the error handler and the log.
+- `Gtk::init()` without a display returned `false` only the first time and `true` from the second call on, so
+  a script that asked again went on without a display (one application crashed building its window). It answers
+  `false` on every call now.
 - `gc_collect_cycles()` freeing many objects whose signal handlers or callbacks capture them took time growing
   with their number times all connected handlers and callbacks: for 4,000 buttons about 80 ms instead of 35 ms.
 - Reporting thousands of GTK messages that had waited for the same point took time growing with the square of
