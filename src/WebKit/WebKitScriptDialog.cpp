@@ -104,9 +104,11 @@ ZEND_METHOD(Gtk4_WebKitScriptDialog, confirm_set_confirmed) {
       webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_CONFIRM ||
       webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_BEFORE_UNLOAD_CONFIRM;
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0,
-                            "%s(): only a confirm() or beforeunload dialog takes a confirmation",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): only a confirm() or beforeunload dialog takes a confirmation",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   webkit_script_dialog_confirm_set_confirmed(self, confirmed);
@@ -148,9 +150,11 @@ ZEND_METHOD(Gtk4_WebKitScriptDialog, prompt_get_default_text) {
   const bool state_holds =
       webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT;
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0,
-                            "%s(): only a prompt() dialog has a default text",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): only a prompt() dialog has a default text",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   const char *phpgtk_ret = webkit_script_dialog_prompt_get_default_text(self);
@@ -173,8 +177,10 @@ ZEND_METHOD(Gtk4_WebKitScriptDialog, prompt_set_text) {
   const bool state_holds =
       webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT;
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): only a prompt() dialog takes a text",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): only a prompt() dialog takes a text",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   webkit_script_dialog_prompt_set_text(self, ZSTR_VAL(text));

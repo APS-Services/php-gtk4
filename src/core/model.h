@@ -72,4 +72,14 @@ gint64 model_last_count(gpointer model);
 // GMenu::insert() takes it (-1: at the end).
 bool stored_change_announced(GMenu *menu, gint64 position, gint64 removed);
 
+// Two shapes GTK's menu widgets crash on when the menu changes (menuview.cpp, issue 172), looked
+// for in every GtkPopoverMenuBar and GtkPopoverMenu in a window or below a widget PHP holds.
+// Whether `menu` is a section twice, through sections, in a GtkPopoverMenuBar's own menu: any
+// change to it ends the process there.
+bool menu_twice_in_bar(GMenuModel *menu);
+// Whether removing `removed` items of `menu` from `position` on removes a submenu labelled like the
+// submenu it sits in ("main": a popover's own menu), directly or through sections, in a sliding
+// GtkPopoverMenu.
+bool menu_removes_own_page(GMenuModel *menu, gint64 position, gint64 removed);
+
 }  // namespace phpgtk

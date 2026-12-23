@@ -164,6 +164,11 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 - A `GMenu` override of `vfunc_get_item_link()` that answered a section when GTK asked whether there was one,
   and `null` (or threw) when GTK came to take it, crashed `GtkPopoverMenu`. GTK now gets the section it was
   told of.
+- Two menu shapes that GTK's own menu widgets crash on (issue 172) are refused with a `LogicException`
+  instead of ending the process with a segmentation fault: changing a menu that is a section twice in a
+  `GtkPopoverMenuBar`, and removing a submenu labelled like the submenu it sits in (or `main` in the top
+  menu) from a sliding `GtkPopoverMenu`. The same menu twice in a popover, or as a submenu twice in a bar,
+  and a nested popover still work.
 - A fatal error (a compile error, an exhausted memory limit) in the `Gtk::set_exception_handler()` callback
   while the script's end reported a Throwable still waiting ended the process with exit code 1, and the
   Throwable and the GTK messages still waiting were lost. Now the shutdown goes on, the Throwable gets its

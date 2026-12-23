@@ -828,13 +828,16 @@ trait EmitsClasses
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
-        if ($f->kind === 'method' && isset(SELF_PRECONDITIONS[$f->cid])) {
-            [$predicate, $wording] = SELF_PRECONDITIONS[$f->cid];
-            $lines[] = "  const bool state_holds = $predicate;";
-            $lines[] = '  if (!state_holds) {';
+        foreach ($f->kind === 'method' ? SELF_PRECONDITIONS[$f->cid] ?? [] : [] as $i => [$predicate, $wording]) {
+            $holds = $i === 0 ? 'state_holds' : "state_holds_$i";
+            $lines[] = "  const bool $holds = $predicate;";
+            $lines[] = "  if (!$holds) {";
             array_push($lines, ...$releasedInBlock);
-            $lines[] = '    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): ' . $wording . '",';
-            $lines[] = '                            ZSTR_VAL(EX(func)->common.function_name));';
+            // what a PHP answer inside the check threw (Rethrow mode) is the call's exception
+            $lines[] = '    if (EG(exception) == nullptr) {';
+            $lines[] = '      zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): ' . $wording . '",';
+            $lines[] = '                              ZSTR_VAL(EX(func)->common.function_name));';
+            $lines[] = '    }';
             $lines[] = '    RETURN_THROWS();';
             $lines[] = '  }';
         }
@@ -972,7 +975,7 @@ trait EmitsClasses
                 $hook['pre']['code'] ?? '',
                 $hook['post']['code'] ?? '',
                 ...array_column($preconditions, 1),
-                $f->kind === 'method' ? SELF_PRECONDITIONS[$f->cid][0] ?? '' : '',
+                ...array_column($f->kind === 'method' ? SELF_PRECONDITIONS[$f->cid] ?? [] : [], 0),
             ])),
         ];
         return [$phpName, $stub, $trampolines . implode("\n", $lines) . "\n\n", $needs, $signature];

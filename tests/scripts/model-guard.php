@@ -32,6 +32,7 @@ use Gtk4\GtkMenuButton;
 use Gtk4\GtkNoSelection;
 use Gtk4\GtkPopoverMenu;
 use Gtk4\GtkPopoverMenuBar;
+use Gtk4\GtkPopoverMenuFlags;
 use Gtk4\GtkSignalListItemFactory;
 use Gtk4\GtkStringList;
 use Gtk4\GtkStringObject;
@@ -1168,6 +1169,183 @@ $cases = [
         $try(static fn() => $m->emit('items-changed', 0, 0, 5));
         $try(static fn() => new ClaimingMenu()->items_changed(0, -1, 0));  // its own count, still no negative
         $m->append('b', 'app.b');
+        $pump();
+    },
+    // GTK bugs (issue 172): a GtkPopoverMenuBar's own menu tracker changed the first copy of a menu that is a section
+    // twice in it, from both handlers, and ran off its list (SIGSEGV); the same menu elsewhere survives it.
+    'menu-section-twice-in-bar' => static function () use ($menu, $show, $inner, $try, $pump): void {
+        $shared = new GMenu();  // a bar shows submenus only
+        $shared->append_submenu('File', $menu());
+        $shared->append_submenu('Edit', $menu());
+        $nested = new GMenu();  // twice as well, below it
+        $nested->append_submenu('View', $menu());
+        $shared->append_section(null, $nested);
+        $top = new GMenu();
+        $top->append_section(null, $shared);
+        $top->append_section(null, $shared);
+        $bar = GtkPopoverMenuBar::new_from_model($top);  // in no window
+        $try(static fn() => $shared->remove(1));
+        $try(static fn() => $shared->append('c', 'app.c'));
+        $try(static fn() => $shared->prepend('c', 'app.c'));
+        $try(static fn() => $shared->insert(1, 'c', 'app.c'));
+        $try(static fn() => $shared->items_changed(0, 1, 1));
+        $try(static fn() => $nested->remove(0));
+        $top->remove(1);  // the bar's own menu may change, and then the one copy left
+        $try(static fn() => $shared->remove(1));
+        $top->append_section(null, $inner($shared));  // a second way, through another section, in a shown bar
+        $show($bar);
+        $try(static fn() => $shared->remove_all());
+        $pump();
+    },
+    'menu-section-twice-elsewhere' => static function () use ($menu, $show, $showMenu, $try, $pump): void {
+        $twice = static function (string $link, GMenu $shared): GMenu {
+            $m = new GMenu();
+            $link === 'section' ? $m->append_section(null, $shared) : $m->append_submenu('one', $shared);
+            $link === 'section' ? $m->append_section(null, $shared) : $m->append_submenu('two', $shared);
+            return $m;
+        };
+        $showMenu($twice('section', $a = $menu()));  // a GtkPopoverMenu gives each section a tracker of its own
+        $try(static fn() => $a->append('b', 'app.b'));
+        $try(static fn() => $a->remove(0));
+        $show(GtkPopoverMenuBar::new_from_model($twice('submenu', $b = $menu())));
+        $try(static fn() => $b->remove(0));
+        $file = new GMenu();
+        $file->append_submenu('File', $twice('section', $c = $menu()));  // in the bar's popover
+        $show(GtkPopoverMenuBar::new_from_model($file));
+        $try(static fn() => $c->remove(0));
+        $d = new GMenu();
+        $d->append_submenu('File', $menu());
+        $d->append_submenu('Edit', $menu());
+        for ($i = 0; $i < 2; $i++) {  // once in each of two bars
+            $one = new GMenu();
+            $one->append_section(null, $d);
+            $show(GtkPopoverMenuBar::new_from_model($one));
+        }
+        $try(static fn() => $d->remove(0));
+        $pump();
+    },
+    // A sliding GtkPopoverMenu names its pages after the submenus' labels and removed the first page of the name: the
+    // one the removed item sat on, whose tracker was running, when the labels match (use after free, SIGSEGV).
+    'menu-submenu-in-its-namesake' => static function () use ($menu, $show, $showMenu, $try, $pump): void {
+        set_error_handler(static function (int $level, string $message): bool {
+            echo "$message\n";  // GTK's word on the pages of one name
+            return true;
+        });
+        $namesake = static function (?GMenu $section = null) use ($menu): array {
+            $sub = new GMenu();
+            ($section ?? $sub)->append_submenu('Sub', $menu());
+            if ($section !== null) {
+                $sub->append_section(null, $section);
+            }
+            $root = new GMenu();
+            $root->append_submenu('Sub', $sub);
+            return [$root, $section ?? $sub];
+        };
+        [$root, $sub] = $namesake();
+        $popover = GtkPopoverMenu::new_from_model($root);  // in no window
+        $try(static fn() => $sub->remove(0));
+        $try(static fn() => $sub->remove_all());
+        $try(static fn() => $sub->append('b', 'app.b'));  // a change that removes nothing
+        [$root, $section] = $namesake(new GMenu());  // through a section of the page
+        $showMenu($root);
+        $try(static fn() => $section->remove(0));
+        $main = $menu();
+        $main->append_submenu('main', $menu());  // the popover's own page is "main"
+        $button = new GtkMenuButton();
+        $button->set_menu_model($main);
+        $show($button);
+        $try(static fn() => $main->remove(1));
+        $later = new GMenu();
+        $root = new GMenu();
+        $root->append_submenu('Sub', $later);
+        $showMenu($root);
+        $later->append_submenu('Sub', $menu());  // built while shown
+        $try(static fn() => $later->remove(0));
+        $counted = new CountedMenu();  // a menu PHP counts, announcing the item once more
+        $counted->append_submenu('Sub', $menu());
+        $root = new GMenu();
+        $root->append_submenu('Sub', $counted);
+        $showMenu($root);
+        $try(static fn() => $counted->items_changed(0, 1, 1));
+        $pump();
+    },
+    // Sections a menu answers afresh each time it is asked: the walk holds each until it is over, so the next one
+    // cannot take its address and pass for it (a menu reached twice in the bar, or a page walked already).
+    'menu-answering-fresh-sections' => static function () use ($menu, $show, $showMenu, $try, $pump): void {
+        set_error_handler(static function (int $level, string $message): bool {
+            echo "$message\n";
+            return true;
+        });
+        $fresh = static fn(Closure $section): GMenu => new class ($section) extends GMenu {
+            /** @param Closure(int): GMenu $section the section of item `$item_index`, made anew */
+            public function __construct(private readonly Closure $section)
+            {
+                parent::__construct();
+                $this->append_section(null, new GMenu());
+                $this->append_section(null, new GMenu());
+            }
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                return $link === 'section' ? ($this->section)($item_index) : null;
+            }
+        };
+        $once = new GMenu();
+        $once->append_submenu('File', $menu());
+        $show(GtkPopoverMenuBar::new_from_model($fresh(static function (int $i) use ($once, $menu): GMenu {
+            $m = new GMenu();
+            $i === 0 ? $m->append_section(null, $once) : $m->append_submenu('Edit', $menu());
+            return $m;
+        })));
+        $try(static fn() => $once->append_submenu('View', $menu()));
+        $page = new GMenu();
+        $page->append_submenu('Sub', $menu());
+        $root = $fresh(static function (int $i) use ($page): GMenu {
+            $m = new GMenu();
+            $i === 0 ? $m->append('a', 'app.a') : $m->append_submenu('Sub', $page);
+            return $m;
+        });
+        $showMenu($root);
+        $try(static fn() => $page->remove(0));
+        $pump();
+    },
+    'menu-submenu-in-another' => static function () use ($menu, $show, $showMenu, $try, $pump): void {
+        set_error_handler(static function (int $level, string $message): bool {
+            echo "$message\n";
+            return true;
+        });
+        $chain = static function (string ...$labels) use ($menu): array {
+            $menus = [$menu()];
+            foreach (array_reverse($labels) as $label) {
+                $outer = new GMenu();
+                $outer->append_submenu($label, $menus[0]);
+                array_unshift($menus, $outer);
+            }
+            return $menus;
+        };
+        [$root, $sub] = $chain('Sub', 'Sub');
+        $show(GtkPopoverMenu::new_from_model_full($root, GtkPopoverMenuFlags::NESTED));
+        $try(static fn() => $sub->remove(0));
+        [$root, $sub] = $chain('Sub', 'Other');
+        $showMenu($root);
+        $try(static fn() => $sub->remove(0));
+        [$root, , $mid] = $chain('Sub', 'Mid', 'Sub');  // labelled like the page above its own
+        $showMenu($root);
+        $try(static fn() => $mid->remove(0));
+        [$root, $sub] = $chain('Sub', 'Sub');
+        $showMenu($root);
+        $try(static fn() => $root->remove(0));  // the outer one goes
+        $try(static fn() => $sub->remove(0));  // and with it its page
+        $siblings = new GMenu();
+        $siblings->append_submenu('Sub', $menu());
+        $siblings->append_submenu('Sub', $menu());
+        $showMenu($siblings);
+        $try(static fn() => $siblings->remove(1));
+        [$root, $sub] = $chain('Sub', 'Sub', 'x');
+        $bar = new GMenu();
+        $bar->append_submenu('Top', $root);
+        $show(GtkPopoverMenuBar::new_from_model($bar));  // its popovers are nested
+        $try(static fn() => $sub->remove(0));
         $pump();
     },
 ];

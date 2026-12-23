@@ -142,6 +142,7 @@ std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
 std::unordered_map<GObject *, phpgtk::OwnedCallables> owned_callables;
 std::unordered_set<struct _PhpValue *> phpvalues;  // live PhpValue instances
 std::unordered_set<phpgtk::Object *> held;         // handles their GObject holds a ref on (toggle)
+std::unordered_set<phpgtk::Object *> widget_handles;  // attached handles of widgets (core/menuview)
 // Handles with an `owner` (object_hold_owner), keyed by it: its get_gc and free_obj look here.
 std::unordered_map<const zend_object *, std::unordered_set<phpgtk::Object *>> dependents;
 // The emission GObject::emit() is starting (instance and signal), until an emission hook claims

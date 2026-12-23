@@ -240,10 +240,12 @@ ZEND_METHOD(Gtk4_GtkApplication, set_menubar) {
   }
   const bool state_holds = g_application_get_is_registered(G_APPLICATION(self)) == TRUE;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the application is not registered yet - the menubar exists from `startup` on",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the application is not registered yet - the menubar exists from `startup` on",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   gtk_application_set_menubar(self, menubar_o != nullptr ? G_MENU_MODEL(menubar_o) : nullptr);

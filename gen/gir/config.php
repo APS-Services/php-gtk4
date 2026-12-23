@@ -526,39 +526,51 @@ const PARAM_VALIDATORS = [
 
 const MENU_SHOWS_FEWER = 'vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at this'
     . ' position - announce them with items_changed() first';
+/**
+ * GTK's menu widgets crash on a change to a menu in two shapes (issue 172, GTK bugs: menu_twice_in_bar() and
+ * menu_removes_own_page(), core/model): asked of every change a GMenu makes, and of an announced one.
+ */
+const MENU_TWICE_IN_BAR = ['!menu_twice_in_bar(G_MENU_MODEL(self))', 'the menu is a section twice in a'
+    . ' GtkPopoverMenuBar, which GTK crashes on when it changes - use a second menu with the same items for one'];
+const MENU_OWN_PAGE = 'the item is a submenu labelled like the submenu it sits in, which a sliding GtkPopoverMenu'
+    . ' crashes on when it is removed - give it another label, or show the menu with GtkPopoverMenuFlags::NESTED';
 /** SELF_PRECONDITIONS of a GMenu method that changes its end, or an item at `position`. */
-const MENU_END_ANNOUNCED = ['stored_change_announced(self, -1, 0)', MENU_SHOWS_FEWER];
-const MENU_POSITION_ANNOUNCED = ['stored_change_announced(self, position, 0)', MENU_SHOWS_FEWER];
+const MENU_END_ANNOUNCED = [['stored_change_announced(self, -1, 0)', MENU_SHOWS_FEWER], MENU_TWICE_IN_BAR];
+const MENU_POSITION_ANNOUNCED = [['stored_change_announced(self, position, 0)', MENU_SHOWS_FEWER], MENU_TWICE_IN_BAR];
 
 /**
  * Methods whose object must be in a state GLib asserts with g_return_if_fail(): `<C identifier>`
- * -> [the C predicate over `self` that has to hold, the LogicException's wording]. The handle is
- * in the wrong state for the call (CLAUDE.md's vocabulary).
+ * -> a list of [the C predicate over `self` that has to hold, the LogicException's wording], asked in
+ * order. The handle is in the wrong state for the call (CLAUDE.md's vocabulary).
  */
 const SELF_PRECONDITIONS = [
     // On a destroyed X11 surface both reach the server with its gone window: GDK's X error handler
     // then ended the process (SequenceSweepTest, `GdkSurface::request_layout#after-destroy` and
     // `GdkToplevelObject::lower#after-destroy`). Every other GdkSurface/GdkToplevel method survives it.
-    'gdk_surface_request_layout' => ['gdk_surface_is_destroyed(self) == FALSE', 'the surface is destroyed'],
-    'gdk_toplevel_lower' => ['gdk_surface_is_destroyed(GDK_SURFACE(self)) == FALSE', 'the surface is destroyed'],
+    'gdk_surface_request_layout' => [['gdk_surface_is_destroyed(self) == FALSE', 'the surface is destroyed']],
+    'gdk_toplevel_lower' => [['gdk_surface_is_destroyed(GDK_SURFACE(self)) == FALSE', 'the surface is destroyed']],
     // GLib asserts that the dbus-daemon it spawns started (SequenceSweepTest, `GTestDBus::up#twice`
     // on Windows, which has none)
-    'g_test_dbus_up' => ['phpgtk::test_dbus_daemon_found()',
-        'there is no dbus-daemon to start - put one on PATH or name it in G_TEST_DBUS_DAEMON'],
+    'g_test_dbus_up' => [['phpgtk::test_dbus_daemon_found()',
+        'there is no dbus-daemon to start - put one on PATH or name it in G_TEST_DBUS_DAEMON']],
     // the stream has to be closed before its buffer can be taken away from it
-    'g_memory_output_stream_steal_as_bytes' => ['g_output_stream_is_closed(G_OUTPUT_STREAM(self)) == TRUE',
-        'the stream is still open - close() it before taking its bytes'],
-    'gtk_paper_size_set_size' => ['gtk_paper_size_is_custom(self)',
-        'only a custom paper size (GtkPaperSize::new_custom()) can be resized'],
-    'g_application_send_notification' => ['g_application_get_is_registered(self) == TRUE',
-        'the application is not registered yet - notifications exist from `startup` on'],
-    'g_application_withdraw_notification' => ['g_application_get_is_registered(self) == TRUE',
-        'the application is not registered yet - notifications exist from `startup` on'],
-    'gtk_application_set_menubar' => ['g_application_get_is_registered(G_APPLICATION(self)) == TRUE',
-        'the application is not registered yet - the menubar exists from `startup` on'],
+    'g_memory_output_stream_steal_as_bytes' => [['g_output_stream_is_closed(G_OUTPUT_STREAM(self)) == TRUE',
+        'the stream is still open - close() it before taking its bytes']],
+    'gtk_paper_size_set_size' => [['gtk_paper_size_is_custom(self)',
+        'only a custom paper size (GtkPaperSize::new_custom()) can be resized']],
+    'g_application_send_notification' => [['g_application_get_is_registered(self) == TRUE',
+        'the application is not registered yet - notifications exist from `startup` on']],
+    'g_application_withdraw_notification' => [['g_application_get_is_registered(self) == TRUE',
+        'the application is not registered yet - notifications exist from `startup` on']],
+    'gtk_application_set_menubar' => [['g_application_get_is_registered(G_APPLICATION(self)) == TRUE',
+        'the application is not registered yet - the menubar exists from `startup` on']],
     // GTK reads the announced items again, and with them what an override answers by now
-    'g_menu_model_items_changed' => ['!menu_is_endless(self)',
+    // shortcut: the items a PHP menu announces as removed are asked as it answers now, after its change; a submenu
+    // it removed already is missed. Upgrade when the count memory (model_counted()) keeps the labels too.
+    'g_menu_model_items_changed' => [['!menu_is_endless(self)',
         'the menu contains itself or nests more than 1000 deep, through its own links or those of a menu in it'],
+        ['!menu_twice_in_bar(self)', MENU_TWICE_IN_BAR[1]],
+        ['!menu_removes_own_page(self, position, removed)', MENU_OWN_PAGE]],
     // GMenu announces a change to what it stores itself, at a position GTK may not have when an
     // override of get_n_items() showed it fewer items: a SIGSEGV in its menu tracker. (Prepending
     // is always at a position it has.)
@@ -566,42 +578,48 @@ const SELF_PRECONDITIONS = [
     'g_menu_append_item' => MENU_END_ANNOUNCED,
     'g_menu_append_section' => MENU_END_ANNOUNCED,
     'g_menu_append_submenu' => MENU_END_ANNOUNCED,
-    'g_menu_remove_all' => MENU_END_ANNOUNCED,
+    'g_menu_remove_all' => [...MENU_END_ANNOUNCED, ['!menu_removes_own_page(G_MENU_MODEL(self), 0, G_MAXINT)',
+        MENU_OWN_PAGE]],
     'g_menu_insert' => MENU_POSITION_ANNOUNCED,
     'g_menu_insert_item' => MENU_POSITION_ANNOUNCED,
     'g_menu_insert_section' => MENU_POSITION_ANNOUNCED,
     'g_menu_insert_submenu' => MENU_POSITION_ANNOUNCED,
-    'g_menu_remove' => ['stored_change_announced(self, position, 1)', MENU_SHOWS_FEWER],
+    'g_menu_remove' => [['stored_change_announced(self, position, 1)', MENU_SHOWS_FEWER], MENU_TWICE_IN_BAR,
+        ['!menu_removes_own_page(G_MENU_MODEL(self), position, 1)', MENU_OWN_PAGE]],
+    'g_menu_prepend' => [MENU_TWICE_IN_BAR],
+    'g_menu_prepend_item' => [MENU_TWICE_IN_BAR],
+    'g_menu_prepend_section' => [MENU_TWICE_IN_BAR],
+    'g_menu_prepend_submenu' => [MENU_TWICE_IN_BAR],
     // `new PangoContext()` has no font map, so there is nothing to load a font from; Pango asserts
     // `context->font_map != NULL` on the loaders, and get_metrics() walks on to build metrics
     // over a NULL fontset (three more assertions and a g_object_unref(NULL)). A widget's context
     // (GtkWidget::get_pango_context()) or PangoFontMap::create_context() comes with one.
-    'pango_context_load_font' => ['pango_context_get_font_map(self) != nullptr',
-        'the context has no font map - use a widget\'s context or set_font_map() first'],
-    'pango_context_load_fontset' => ['pango_context_get_font_map(self) != nullptr',
-        'the context has no font map - use a widget\'s context or set_font_map() first'],
-    'pango_context_get_metrics' => ['pango_context_get_font_map(self) != nullptr',
-        'the context has no font map - use a widget\'s context or set_font_map() first'],
+    'pango_context_load_font' => [['pango_context_get_font_map(self) != nullptr',
+        'the context has no font map - use a widget\'s context or set_font_map() first']],
+    'pango_context_load_fontset' => [['pango_context_get_font_map(self) != nullptr',
+        'the context has no font map - use a widget\'s context or set_font_map() first']],
+    'pango_context_get_metrics' => [['pango_context_get_font_map(self) != nullptr',
+        'the context has no font map - use a widget\'s context or set_font_map() first']],
     // A script dialog's answer, and its default text, have to fit its kind: confirm() takes a
     // yes/no, prompt() a text.
-    'webkit_script_dialog_confirm_set_confirmed' => [
+    'webkit_script_dialog_confirm_set_confirmed' => [[
         'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_CONFIRM'
         . ' || webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_BEFORE_UNLOAD_CONFIRM',
-        'only a confirm() or beforeunload dialog takes a confirmation'],
-    'webkit_script_dialog_prompt_set_text' => [
+        'only a confirm() or beforeunload dialog takes a confirmation']],
+    'webkit_script_dialog_prompt_set_text' => [[
         'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT',
-        'only a prompt() dialog takes a text'],
-    'webkit_script_dialog_prompt_get_default_text' => [
+        'only a prompt() dialog takes a text']],
+    'webkit_script_dialog_prompt_get_default_text' => [[
         'webkit_script_dialog_get_dialog_type(self) == WEBKIT_SCRIPT_DIALOG_PROMPT',
-        'only a prompt() dialog has a default text'],
+        'only a prompt() dialog has a default text']],
     // An ephemeral session keeps no ITP statistics, and WebKit's network process asserts that in
     // release builds too (WebResourceLoadStatisticsStore::postTask(), RELEASE_ASSERT(!isEphemeral()))
     // once ITP is enabled: it aborts, and every ephemeral session of the application loses its
     // cookies and storage with it, with nothing reported to PHP (issue 106).
-    'webkit_network_session_get_itp_summary' => ['webkit_network_session_is_ephemeral(self) == FALSE',
-        'an ephemeral session keeps no ITP statistics'],
-    'webkit_website_data_manager_get_itp_summary' => ['webkit_website_data_manager_is_ephemeral(self) == FALSE',
-        'the data manager of an ephemeral session keeps no ITP statistics'],
+    'webkit_network_session_get_itp_summary' => [['webkit_network_session_is_ephemeral(self) == FALSE',
+        'an ephemeral session keeps no ITP statistics']],
+    'webkit_website_data_manager_get_itp_summary' => [['webkit_website_data_manager_is_ephemeral(self) == FALSE',
+        'the data manager of an ephemeral session keeps no ITP statistics']],
 ];
 
 /**
