@@ -537,8 +537,9 @@ gboolean cb_set_filter_func_filter_func(GtkListBoxRow *row, gpointer user_data) 
   zval *argv = args.data();
   wrap(row != nullptr ? G_OBJECT(row) : nullptr, &argv[0]);
   zval ret;
+  const char *origin = cb->origin;  // the call may free cb
   callback_invoke(cb, 1, argv, &ret);
-  const gboolean answer = zend_is_true(&ret) ? TRUE : FALSE;
+  const gboolean answer = callback_answer_bool(&ret, origin);
   if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   return answer;
@@ -549,7 +550,7 @@ gboolean cb_set_filter_func_filter_func(GtkListBoxRow *row, gpointer user_data) 
  * Gtk4\GtkListBox::set_filter_func(?callable $filter_func): void
  *
  * Keep only the rows `function (GtkListBoxRow $row): bool` answers true for; null shows every row
- * again.
+ * again. Any other answer than a bool is reported as a TypeError and hides the row.
  */
 ZEND_METHOD(Gtk4_GtkListBox, set_filter_func) {
   zend_fcall_info fci_filter_func = empty_fcall_info;
@@ -686,8 +687,9 @@ int cb_set_sort_func_sort_func(GtkListBoxRow *row1, GtkListBoxRow *row2, gpointe
   wrap(row1 != nullptr ? G_OBJECT(row1) : nullptr, &argv[0]);
   wrap(row2 != nullptr ? G_OBJECT(row2) : nullptr, &argv[1]);
   zval ret;
+  const char *origin = cb->origin;  // the call may free cb
   callback_invoke(cb, 2, argv, &ret);
-  const int answer = ZEND_NORMALIZE_BOOL(zval_get_long(&ret));
+  const int answer = callback_answer_order(&ret, origin);
   if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   return answer;
@@ -698,7 +700,8 @@ int cb_set_sort_func_sort_func(GtkListBoxRow *row1, GtkListBoxRow *row2, gpointe
  * Gtk4\GtkListBox::set_sort_func(?callable $sort_func): void
  *
  * Order the rows by `function (GtkListBoxRow $row1, GtkListBoxRow $row2): int` - negative, zero or
- * positive as usual; null leaves them in the order they were added.
+ * positive as usual; null leaves them in the order they were added. Any other answer than an int is
+ * reported as a TypeError and compares equal.
  */
 ZEND_METHOD(Gtk4_GtkListBox, set_sort_func) {
   zend_fcall_info fci_sort_func = empty_fcall_info;

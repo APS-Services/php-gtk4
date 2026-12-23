@@ -107,6 +107,31 @@ void callback_drain_parked() {
   }
 }
 
+namespace {
+// A return of the wrong type: one TypeError through the exception policy, as a throw would be.
+void refuse_answer(const zval *retval, const char *origin, const char *type) {
+  // a destructor callback_drain() ran threw (left pending in Rethrow mode) or exited: reported
+  if (EG(exception) != nullptr) return;
+  zend_type_error("%s(): Return value of the callback must be of type %s, %s returned", origin,
+                  type, zend_zval_value_name(retval));
+  report_pending_exception(origin);
+}
+}  // namespace
+
+// A filter callback's answer (callback.h).
+gboolean callback_answer_bool(const zval *retval, const char *origin) {
+  if (Z_TYPE_P(retval) == IS_TRUE) return TRUE;
+  if (Z_TYPE_P(retval) != IS_FALSE && !Z_ISUNDEF_P(retval)) refuse_answer(retval, origin, "bool");
+  return FALSE;
+}
+
+// A compare callback's answer (callback.h).
+int callback_answer_order(const zval *retval, const char *origin) {
+  if (Z_TYPE_P(retval) == IS_LONG) return ZEND_NORMALIZE_BOOL(Z_LVAL_P(retval));
+  if (!Z_ISUNDEF_P(retval)) refuse_answer(retval, origin, "int");
+  return 0;
+}
+
 // Invoke the callable; a Throwable goes through the exception policy with cb->origin.
 bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   ZVAL_UNDEF(retval);

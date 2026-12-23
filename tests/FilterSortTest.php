@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use Gtk4\ExceptionMode;
 use Gtk4\GListModel;
 use Gtk4\GListStore;
 use Gtk4\GObject;
+use Gtk4\Gtk;
 use Gtk4\GtkCustomFilter;
 use Gtk4\GtkCustomSorter;
 use Gtk4\GtkFilter;
@@ -19,6 +21,7 @@ use Gtk4\GtkSorterChange;
 use Gtk4\GtkSorterOrder;
 use Gtk4\GtkSortListModel;
 use Gtk4\PhpValue;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * GtkCustomFilter (GtkCustomFilterFunc) and GtkCustomSorter (GCompareDataFunc) - the two
@@ -215,6 +218,141 @@ final class FilterSortTest extends GtkTestCase
             self::assertSame([2, 1], self::values($model));   // failed compares keep the order
         });
         self::assertSame(['compare failed', 'GtkCustomSorter::__construct', 0], $captured);
+    }
+
+    /** A callable that threw is reported once, not again as a wrong answer. */
+    public function testAThrowingCallableIsReportedOnce(): void
+    {
+        $filter = new GtkCustomFilter(static function (): bool {
+            throw new \LogicException('match failed');
+        });
+        $sorter = new GtkCustomSorter(static function (): int {
+            throw new \LogicException('compare failed');
+        });
+        $reports = $this->captureHandlerExceptions(static function () use ($filter, $sorter): void {
+            self::assertFalse($filter->match(new PhpValue(1)));
+            self::assertSame(GtkOrdering::Equal, $sorter->compare(new PhpValue(1), new PhpValue(2)));
+        });
+        self::assertSame([
+            [\LogicException::class, 'match failed', 'GtkCustomFilter::__construct'],
+            [\LogicException::class, 'compare failed', 'GtkCustomSorter::__construct'],
+        ], $reports);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function filterAnswers(): array
+    {
+        return ['true' => [true], 'false' => [false]];
+    }
+
+    #[DataProvider('filterAnswers')]
+    public function testAFilterAnswersWithItsBool(bool $answer): void
+    {
+        $filter = new GtkCustomFilter(static fn() => $answer);
+        $reports = $this->captureHandlerExceptions(static function () use ($filter, $answer): void {
+            self::assertSame($answer, $filter->match(new PhpValue(1)));
+        });
+        self::assertSame([], $reports);
+    }
+
+    /** @return array<string, array{mixed, string}> */
+    public static function wrongFilterAnswers(): array
+    {
+        return [
+            "'false'" => ['false', 'string'],
+            "'true'" => ['true', 'string'],
+            'int 1' => [1, 'int'],
+            'int 0' => [0, 'int'],
+            'null' => [null, 'null'],
+            'array' => [[true], 'array'],
+        ];
+    }
+
+    /** Any other answer is the binding's TypeError, whatever the callable's strict_types; the item is hidden. */
+    #[DataProvider('wrongFilterAnswers')]
+    public function testAFilterAnsweringAnythingButABoolIsATypeError(mixed $answer, string $type): void
+    {
+        $filter = new GtkCustomFilter(static fn() => $answer);
+        $reports = $this->captureHandlerExceptions(static function () use ($filter): void {
+            self::assertFalse($filter->match(new PhpValue(1)), 'a wrong answer hides the item');
+        });
+        $message = "GtkCustomFilter::__construct(): Return value of the callback must be of type bool, $type returned";
+        self::assertSame([[\TypeError::class, $message, 'GtkCustomFilter::__construct']], $reports);
+
+        $filter->set_filter_func(static fn() => $answer);
+        $reports = $this->captureHandlerExceptions(static function () use ($filter): void {
+            $model = new GtkFilterListModel(self::store([1, 2]), $filter);
+            self::assertSame(0, $model->get_n_items());
+        });
+        self::assertCount(2, $reports, 'one report per call');
+        self::assertSame('GtkCustomFilter::set_filter_func', $reports[0][2]);
+    }
+
+    /** @return array<string, array{int, GtkOrdering}> */
+    public static function sorterAnswers(): array
+    {
+        return [
+            'negative' => [-5, GtkOrdering::Smaller],
+            'zero' => [0, GtkOrdering::Equal],
+            'positive' => [7, GtkOrdering::Larger],
+            'PHP_INT_MIN' => [PHP_INT_MIN, GtkOrdering::Smaller],
+        ];
+    }
+
+    #[DataProvider('sorterAnswers')]
+    public function testASorterAnswersWithTheSignOfItsInt(int $answer, GtkOrdering $order): void
+    {
+        $sorter = new GtkCustomSorter(static fn() => $answer);
+        $reports = $this->captureHandlerExceptions(static function () use ($sorter, $order): void {
+            self::assertSame($order, $sorter->compare(new PhpValue(1), new PhpValue(2)));
+        });
+        self::assertSame([], $reports);
+    }
+
+    /** @return array<string, array{mixed, string}> */
+    public static function wrongSorterAnswers(): array
+    {
+        return [
+            "'earlier'" => ['earlier', 'string'],
+            "'-1'" => ['-1', 'string'],
+            '-1.5' => [-1.5, 'float'],
+            'true' => [true, 'true'],
+            'null' => [null, 'null'],
+        ];
+    }
+
+    /** Any other answer than an int is the binding's TypeError; the two items compare equal. */
+    #[DataProvider('wrongSorterAnswers')]
+    public function testASorterAnsweringAnythingButAnIntIsATypeError(mixed $answer, string $type): void
+    {
+        $sorter = new GtkCustomSorter(static fn() => $answer);
+        $reports = $this->captureHandlerExceptions(static function () use ($sorter): void {
+            self::assertSame(GtkOrdering::Equal, $sorter->compare(new PhpValue(1), new PhpValue(2)));
+        });
+        $message = "GtkCustomSorter::__construct(): Return value of the callback must be of type int, $type returned";
+        self::assertSame([[\TypeError::class, $message, 'GtkCustomSorter::__construct']], $reports);
+
+        $sorter->set_sort_func(static fn() => $answer);
+        $reports = $this->captureHandlerExceptions(static function () use ($sorter): void {
+            self::assertSame([2, 1], self::values(new GtkSortListModel(self::store([2, 1]), $sorter)));
+        });
+        self::assertNotSame([], $reports);
+        self::assertSame('GtkCustomSorter::set_sort_func', $reports[0][2]);
+    }
+
+    /** In Rethrow mode the TypeError reaches the PHP call that asked. */
+    public function testAWrongAnswerIsRethrownInRethrowMode(): void
+    {
+        $sorter = new GtkCustomSorter(static fn() => 'earlier');
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            $sorter->compare(new PhpValue(1), new PhpValue(2));
+            self::fail('no TypeError');
+        } catch (\TypeError $e) {
+            self::assertStringContainsString('must be of type int, string returned', $e->getMessage());
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+        }
     }
 
     public function testWrongItemTypesAreTypeErrors(): void

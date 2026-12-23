@@ -68,6 +68,12 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Changed
 
+- A filter callback (`GtkCustomFilter`, `GtkListBox::set_filter_func()`, `GtkFlowBox::set_filter_func()`) must
+  return a bool, a sort callback (`GtkCustomSorter`, the boxes' `set_sort_func()`) an int, whatever the
+  script's `strict_types`. Any other answer was coerced (`'false'` matched, `'earlier'` compared equal); now it
+  is reported as a `TypeError` through the exception handler (or rethrown in `ExceptionMode::Rethrow`), and
+  the item is hidden or compares equal. A callback that relied on coercion casts its answer: `(bool)`,
+  `(int)`, or `$a <=> $b`.
 - The test suite waits for what it expects instead of for a fixed time: `GtkTestCase::pumpUntil()` runs the
   main loop until the condition holds, in place of sleeps, fixed pauses and iteration counts that were too
   short on a loaded runner, and of the dozen private copies of that loop the test classes had.

@@ -145,7 +145,8 @@ Each prevents a crash. The header of the named module explains it.
   what a worker drops last otherwise (a `GTask`) is released on the main loop (`on_toggle()`, `core/object`).
 - **Non-signal callables go through `core/callback`.** Never release a callable in a destroy notify:
   `callback_free()` parks it, `callback_drain()` releases it where no GTK frame is above. Template:
-  `gen/overrides/Gtk.CustomSorter.cpp`.
+  `gen/overrides/Gtk.CustomSorter.cpp`. A callable's answer to GTK is checked, not coerced: a filter's through
+  `callback_answer_bool()`, a compare's through `callback_answer_order()`.
 - **What GTK iterates while a callback runs must not change.** Such a trampoline holds a `BusyRun` from its
   first line, a changing method asks `callback_allows_change()` (`ITERATED_BY_CALLBACKS`, `ITERATING_VFUNCS`).
 - **A model PHP answers for is counted with `model_count()`** (`core/model`), not `g_*_model_get_n_items()`:

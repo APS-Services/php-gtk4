@@ -93,6 +93,12 @@ void callback_drain_parked();
 // Throwable is reported per the exception mode. Returns false if it threw or did not run (disarmed
 // by core/teardown, a foreign thread, an exception already pending).
 bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval);
+// What a filter callback answers GTK from callback_invoke()'s `retval`: its bool. A return of any
+// other type is reported as a TypeError with `origin` and hides the item; a failed call (IS_UNDEF,
+// reported already) hides it too. The binding's contract, whatever the callable's strict_types.
+gboolean callback_answer_bool(const zval *retval, const char *origin);
+// The same for a compare callback: the sign of its int, 0 (equal) otherwise.
+int callback_answer_order(const zval *retval, const char *origin);
 
 // Install the parsed callable on `owner` through Set, a C setter `(owner, func, data, destroy)` of
 // a notified-scope callback, or remove the one there (null given). `func` is its typed trampoline;
