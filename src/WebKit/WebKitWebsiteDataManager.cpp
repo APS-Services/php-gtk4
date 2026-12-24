@@ -289,10 +289,12 @@ ZEND_METHOD(Gtk4_WebKitWebsiteDataManager, get_itp_summary) {
   }
   const bool state_holds = webkit_website_data_manager_is_ephemeral(self) == FALSE;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the data manager of an ephemeral session keeps no ITP statistics",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the data manager of an ephemeral session keeps no ITP statistics",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   Callback *cb_callback =

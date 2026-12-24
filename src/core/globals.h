@@ -79,7 +79,14 @@ struct BusyEntry {
   GObject *obj;        // not a ref: only compared
   const char *origin;  // the installing method or the vfunc, for the refusal's message
   bool models;         // GTK iterates list models for it (not a box without a bound model)
-  guint id;            // this run of the callback: what callback_mark_fresh() stamps
+  bool menu;  // a menu answering for an item: GTK may be building a menu around it, unheard yet
+  guint id;   // this run of the callback: what callback_mark_fresh() stamps
+};
+
+// closure_marshal() (core/gsignal): a PHP handler of a model's items-changed that is running.
+struct ModelHandlerEntry {
+  GObject *model;  // not a ref: only compared
+  gulong handler;
 };
 
 // OwnLook (core/model.h): a question of ours to a model that PHP is answering.
@@ -112,14 +119,18 @@ struct Diagnostic {
 // GObject's naming (G_DECLARE_FINAL_TYPE) for the C struct.
 // NOLINTBEGIN(modernize-use-using,cppcoreguidelines-pro-type-member-init,bugprone-reserved-identifier)
 ZEND_BEGIN_MODULE_GLOBALS(gtk4)
-zval exception_handler;  // Gtk::set_exception_handler(); IS_UNDEF when none
-zval parked_exception;   // Rethrow mode, nested unregistered loop: waiting for a boundary
+zval exception_handler;   // Gtk::set_exception_handler(); IS_UNDEF when none
+zval parked_exception;    // Rethrow mode, nested unregistered loop: waiting for a boundary
+zval shutdown_exception;  // error.cpp: the Throwable RSHUTDOWN has its handler called about
+int calls_from_c;         // PHP calls C made that have not returned: a bailout skips the count down
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
 // mainloop.cpp: g_main_depth() when each fiber was last started or resumed, by its context
 std::unordered_map<const zend_fiber_context *, int> fiber_entry_depths;
-std::vector<zval> callback_graveyard;            // callback_free()/callback_park() releases
-std::vector<phpgtk::BusyEntry> busy_objects;     // BusyRun: whose callback runs, innermost last
+std::vector<zval> callback_graveyard;         // callback_free()/callback_park() releases
+std::vector<phpgtk::BusyEntry> busy_objects;  // BusyRun: whose callback runs, innermost last
+// PHP's items-changed handlers running before the class handler
+std::vector<phpgtk::ModelHandlerEntry> model_handlers;
 std::vector<phpgtk::OwnLookEntry> own_looks;     // OwnLook: the questions of ours PHP is answering
 std::vector<phpgtk::PreflightEntry> preflights;  // Preflight: the same, for parameter types
 guint busy_runs;                                 // numbers the BusyEntry ids
@@ -131,6 +142,7 @@ std::unordered_map<gpointer, phpgtk::TrackedNotified> notified;
 std::unordered_map<GObject *, phpgtk::OwnedCallables> owned_callables;
 std::unordered_set<struct _PhpValue *> phpvalues;  // live PhpValue instances
 std::unordered_set<phpgtk::Object *> held;         // handles their GObject holds a ref on (toggle)
+std::unordered_set<phpgtk::Object *> widget_handles;  // attached handles of widgets (core/menuview)
 // Handles with an `owner` (object_hold_owner), keyed by it: its get_gc and free_obj look here.
 std::unordered_map<const zend_object *, std::unordered_set<phpgtk::Object *>> dependents;
 // The emission GObject::emit() is starting (instance and signal), until an emission hook claims

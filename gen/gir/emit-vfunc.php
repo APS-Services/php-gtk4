@@ -316,6 +316,9 @@ trait EmitsVfuncs
             $l[] = "  if ($resultRet != nullptr && !link_ends(self, $resultRet, \"$php::$phpName\")) {";
             $l[] = "    g_clear_object(&$resultRet);";
             $l[] = '  }';
+            // GTK's tracker asks this slot whether an item has a section, then takes it from get_item_links
+            $passed = implode(', ', $passArgs);
+            $l[] = "  link_answered($passed, $resultRet);  // what GTK was told (core/model)";
             $needs[] = Header::Model;
         }
         array_push($l, ...$back);

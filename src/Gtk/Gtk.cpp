@@ -49,7 +49,9 @@ Attr attribute_value(zval *attribute) {
 ZEND_METHOD(Gtk4_Gtk, init) {
   ZEND_PARSE_PARAMETERS_NONE();
   if (!assert_gui_thread("Gtk::init()")) RETURN_THROWS();
-  const bool ok = gtk_init_check();
+  // GTK counts a failed attempt as initialised too and answers TRUE from then on: only a display
+  // tells (check_display(), src/php_gtk4.h).
+  const bool ok = gtk_init_check() != FALSE && gdk_display_get_default() != nullptr;
   if (ok) record_gui_thread();
   RETURN_BOOL(ok);
 }

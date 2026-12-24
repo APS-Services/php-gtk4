@@ -68,6 +68,12 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Changed
 
+- A filter callback (`GtkCustomFilter`, `GtkListBox::set_filter_func()`, `GtkFlowBox::set_filter_func()`) must
+  return a bool, a sort callback (`GtkCustomSorter`, the boxes' `set_sort_func()`) an int, whatever the
+  script's `strict_types`. Any other answer was coerced (`'false'` matched, `'earlier'` compared equal); now it
+  is reported as a `TypeError` through the exception handler (or rethrown in `ExceptionMode::Rethrow`), and
+  the item is hidden or compares equal. A callback that relied on coercion casts its answer: `(bool)`,
+  `(int)`, or `$a <=> $b`.
 - The test suite waits for what it expects instead of for a fixed time: `GtkTestCase::pumpUntil()` runs the
   main loop until the condition holds, in place of sleeps, fixed pauses and iteration counts that were too
   short on a loaded runner, and of the dozen private copies of that loop the test classes had.
@@ -155,6 +161,34 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- A `GMenu` override of `vfunc_get_item_link()` that answered a section when GTK asked whether there was one,
+  and `null` (or threw) when GTK came to take it, crashed `GtkPopoverMenu`. GTK now gets the section it was
+  told of.
+- Two menu shapes that GTK's own menu widgets crash on (issue 172) are refused with a `LogicException`
+  instead of ending the process with a segmentation fault: changing a menu that is a section twice in a
+  `GtkPopoverMenuBar`, and removing a submenu labelled like the submenu it sits in (or `main` in the top
+  menu) from a sliding `GtkPopoverMenu`. The same menu twice in a popover, or as a submenu twice in a bar,
+  and a nested popover still work.
+- A fatal error (a compile error, an exhausted memory limit) in the `Gtk::set_exception_handler()` callback
+  while the script's end reported a Throwable still waiting ended the process with exit code 1, and the
+  Throwable and the GTK messages still waiting were lost. Now the shutdown goes on, the Throwable gets its
+  warning, the messages arrive, and the exit code is 255.
+- GTK messages still waiting when the script ended were lost, and the process ended with exit code 1, if the
+  `set_error_handler()` callback hit a fatal error (a compile error, say) while one was reported; a callback
+  that threw there lost every exception but the last. Now each message arrives, each exception is reported
+  as an uncaught one, and the exit code is 255. After such a fatal error during the script, the GTK messages
+  of shutdown functions went to stderr instead of to the error handler and the log.
+- `Gtk::init()` without a display returned `false` only the first time and `true` from the second call on, so
+  a script that asked again went on without a display (one application crashed building its window). It answers
+  `false` on every call now.
+- A `GMenu` shown in a `GtkPopoverMenu` that was changed while a PHP section or submenu of it answered for an
+  item (`vfunc_get_item_*()`) crashed on a later `remove()`. Changing any menu from such an answer now throws
+  a `LogicException`, as changing the answering menu itself already did; a menu the answer builds is exempt.
+- A handler of `items-changed` that changed the model again (`GtkStringList`, `GListStore`, `GMenu`, a PHP
+  `GListModel`) crashed a view connected after the handler: the view heard of the second change first. Such
+  a change now throws a `LogicException`, and so does one to the list from a handler on a selection model
+  over it. Without a view, with the handler connected after the view, or with `connect_after()`, it still
+  works.
 - `gc_collect_cycles()` freeing many objects whose signal handlers or callbacks capture them took time growing
   with their number times all connected handlers and callbacks: for 4,000 buttons about 80 ms instead of 35 ms.
 - Reporting thousands of GTK messages that had waited for the same point took time growing with the square of

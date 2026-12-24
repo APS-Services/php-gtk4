@@ -332,6 +332,25 @@ abstract class GtkTestCase extends TestCase
     }
 
     /**
+     * Every Throwable the exception handler receives while $trigger runs, in order.
+     *
+     * @return list<array{class-string<\Throwable>, string, string}> class, message, origin
+     */
+    protected function captureHandlerExceptions(callable $trigger): array
+    {
+        $captured = [];
+        Gtk::set_exception_handler(static function (\Throwable $e, string $origin) use (&$captured): void {
+            $captured[] = [$e::class, $e->getMessage(), $origin];
+        });
+        try {
+            $trigger();
+        } finally {
+            Gtk::set_exception_handler(null);
+        }
+        return $captured;
+    }
+
+    /**
      * Run $body as the body of a zero-parameter closure compiled without this file's strict_types
      * (eval'd code has none): the weak coercion paths, from a frame that has no parameters.
      *

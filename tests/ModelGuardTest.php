@@ -11,6 +11,7 @@ use Gtk4\GMenuItem;
 use Gtk4\GMenuModel;
 use Gtk4\Gtk;
 use Gtk4\GtkNoSelection;
+use Gtk4\GtkPopoverMenuBar;
 use Gtk4\GtkTextBuffer;
 use Gtk4\GtkTextView;
 use Gtk4\PhpValue;
@@ -25,7 +26,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * a GMenu that contains itself (a GtkPopoverMenu showing it recursed until SIGSEGV or aborted in
  * GTK's menu tracker) or is asked for an item it does not store, an items-changed with counts the
  * model does not have or GTK was not told of (a GtkListView or a menu tracker read past its rows,
- * SIGSEGV, or aborted). The refusals run in a
+ * SIGSEGV, or aborted), a change from a handler of items-changed that a view connected after the
+ * handler has not heard of yet (it was told of rows that were gone, SIGSEGV). The refusals run in a
  * child process (tests/scripts/model-guard.php) with a deadline, so a build without them fails the
  * case instead of the suite. What is the model's own still works.
  */
@@ -109,6 +111,21 @@ final class ModelGuardTest extends GtkTestCase
             'one, one, below',
             'one, a',
             'from one of two',
+        ]];
+        yield 'a menu that answers a section only the time GTK asks whether there is one' => [
+            'menu-answering-a-section-once',
+            ['x'],
+        ];
+        yield 'two items that each answer a section only the time GTK asks whether there is one' => [
+            'menu-answering-sections-once',
+            ['x, y'],
+        ];
+        yield 'a menu that throws once GTK takes the links of the section it was told of' => [
+            'menu-throwing-after-a-section',
+            ['RuntimeException: asked again', 'x'],
+        ];
+        yield 'a change to the menu drops the section GTK was told of' => ['menu-section-forgotten-on-a-change', [
+            'none',
         ]];
         yield 'a menu hiding from get_item_link() the submenu that closes a loop' => ['menu-hiding-a-link', [
             sprintf($menu, 'append_submenu', 2, 'submenu'),
@@ -272,6 +289,71 @@ final class ModelGuardTest extends GtkTestCase
             sprintf($answering, 'link'),
             'ACCEPTED',
         ]];
+        $parent = 'LogicException: append(): GTK may be iterating this GMenu for the callback of '
+            . 'GMenuModel::vfunc_get_item_%s, which is still running - change it after the callback returns';
+        yield 'a menu changed while a section of it answers for an item' => ['menu-section-changes-its-parent', [
+            sprintf($parent, 'attributes'),
+            'ACCEPTED',
+            sprintf($parent, 'links'),
+            'ACCEPTED',
+            sprintf($parent, 'link'),
+            'ACCEPTED',
+        ]];
+        $again = 'LogicException: %s(): a handler of items-changed on this %s is running, and one GTK connected after '
+            . 'it has not heard of the change yet - change it after the handler returns, or connect the handler later';
+        yield 'a list changed again before its view heard of the change' => ['handler-before-view-strings', [
+            sprintf($again, 'splice', 'GtkStringList'),
+            '3',
+            'ACCEPTED',
+            '4',
+        ]];
+        yield 'a store changed again before its view heard of the change' => ['handler-before-view-store', [
+            sprintf($again, 'remove_all', 'GListStore'),
+            '1',
+            'ACCEPTED',
+            '2',
+        ]];
+        yield 'a menu changed again before its popover heard of the change' => ['handler-before-view-menu', [
+            sprintf($again, 'remove_all', 'GMenu'),
+            '2',
+            'ACCEPTED',
+            '3',
+        ]];
+        yield 'a PHP model announcing again before its view heard of the change' => ['handler-before-view-php-model', [
+            'LogicException: emit(): a handler of items-changed on this Php__PhpGtk4__Tests__Subclass__ArrayModel is '
+                . 'running, and one GTK connected after it has not heard of the change yet - announce it after the '
+                . 'handler returns, and keep the items as last announced until then',
+            '3',
+            'ACCEPTED',
+            '4',
+        ]];
+        yield 'a list changed again before the view of its selection model heard of the change' => [
+            'handler-of-a-selection-before-view',
+            [
+                'LogicException: splice(): a handler of items-changed on a GtkNoSelection over this model is running, '
+                    . 'and one GTK connected after it has not heard of the change yet - change it after the handler '
+                    . 'returns, or connect the handler later',
+                '3',
+                'ACCEPTED',
+                '4',
+            ],
+        ];
+        yield 'a list changed again by a handler connected after the class handler' => [
+            'handler-after-class-handler',
+            ['ACCEPTED', '0', 'ACCEPTED', '1'],
+        ];
+        yield 'another list changed by a handler connected before the view' => [
+            'handler-changes-another-list',
+            ['ACCEPTED', '2 2'],
+        ];
+        yield 'a list changed again by a handler connected after its view' => [
+            'handler-after-view',
+            ['ACCEPTED', '0', 'ACCEPTED', '1'],
+        ];
+        yield 'a list changed again by a handler without a view' => [
+            'handler-without-view',
+            ['ACCEPTED', '0', 'ACCEPTED', '1'],
+        ];
         yield 'a list changed while a menu answers for an item' => ['menu-answering-changes-a-list', ['ACCEPTED']];
         yield 'a menu announcing a change while it answers for an item' => ['menu-announced-while-answering', [
             'LogicException: emit(): GTK is iterating this Php__AnnouncingLate for the callback of '
@@ -286,6 +368,57 @@ final class ModelGuardTest extends GtkTestCase
         ]];
         $menuPast = 'ValueError: Gtk4\GMenuModel::items_changed(): Argument #3 ($added) must not be negative, and '
             . '$position plus it must not pass the end of the menu (get_n_items())';
+        $twiceInBar = 'LogicException: %s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on '
+            . 'when it changes - use a second menu with the same items for one';
+        yield 'a menu that is a section twice in a menu bar' => ['menu-section-twice-in-bar', [
+            sprintf($twiceInBar, 'remove'),
+            sprintf($twiceInBar, 'append'),
+            sprintf($twiceInBar, 'prepend'),
+            sprintf($twiceInBar, 'insert'),
+            sprintf($twiceInBar, 'items_changed'),
+            sprintf($twiceInBar, 'remove'),
+            'ACCEPTED',
+            sprintf($twiceInBar, 'remove_all'),
+        ]];
+        yield 'a menu that is a section twice in a popover, or a submenu twice in a bar' => [
+            'menu-section-twice-elsewhere',
+            ['ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED', 'ACCEPTED'],
+        ];
+        $ownPage = 'LogicException: %s(): the item is a submenu labelled like the submenu it sits in, which a sliding '
+            . 'GtkPopoverMenu crashes on when it is removed - give it another label, or show the menu with '
+            . 'GtkPopoverMenuFlags::NESTED';
+        $pageTwice = 'Gtk: While adding page: duplicate child name in GtkStack: %s';
+        yield 'a submenu labelled like the submenu it sits in' => ['menu-submenu-in-its-namesake', [
+            sprintf($pageTwice, 'Sub'),
+            sprintf($ownPage, 'remove'),
+            sprintf($ownPage, 'remove_all'),
+            'ACCEPTED',
+            sprintf($pageTwice, 'Sub'),
+            sprintf($ownPage, 'remove'),
+            sprintf($pageTwice, 'main'),
+            sprintf($ownPage, 'remove'),
+            sprintf($pageTwice, 'Sub'),
+            sprintf($ownPage, 'remove'),
+            sprintf($pageTwice, 'Sub'),
+            sprintf($ownPage, 'items_changed'),
+        ]];
+        yield 'menus a menu answers afresh, met one after another' => ['menu-answering-fresh-sections', [
+            'ACCEPTED',
+            sprintf($pageTwice, 'Sub'),
+            sprintf($ownPage, 'remove'),
+        ]];
+        yield 'a submenu labelled like another, or nested' => ['menu-submenu-in-another', [
+            'ACCEPTED',
+            'ACCEPTED',
+            sprintf($pageTwice, 'Sub'),
+            'ACCEPTED',
+            sprintf($pageTwice, 'Sub'),
+            'ACCEPTED',
+            'ACCEPTED',
+            sprintf($pageTwice, 'Sub'),
+            'ACCEPTED',
+            'ACCEPTED',
+        ]];
         yield 'a shown menu changed by announcement only' => ['menu-items-changed', [
             'ValueError: Gtk4\GMenuModel::items_changed(): Argument #2 ($removed) must equal $added: this menu '
                 . 'announces its own changes, only an unchanged range can be re-announced',
@@ -489,6 +622,49 @@ final class ModelGuardTest extends GtkTestCase
         self::assertSame(['no section', 'no count', 'no count'], $thrown);
         self::assertSame(0, $menu->get_n_items());
         self::assertSame(2, $first::$asked);
+    }
+
+    /** What a PHP answer inside a state check threw (Rethrow mode) is what the call throws, not a refusal over it. */
+    public function testAThrowingPhpAnswerIsWhatAStateCheckThrows(): void
+    {
+        $links = new class extends GMenu {
+            public static bool $throws = false;
+
+            public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+            {
+                return self::$throws ? throw new \RuntimeException("no $link") : parent::vfunc_get_item_link($item_index, $link);
+            }
+        };
+        $links->append_submenu('File', new GMenu());
+        $changed = new GMenu();
+        $changed->append_submenu('Edit', new GMenu());
+        $top = new GMenu();
+        $top->append_section(null, $links);
+        $top->append_section(null, $changed);
+        $bar = GtkPopoverMenuBar::new_from_model($top);  // the walk of menu_twice_in_bar() asks $links
+        $links::$throws = true;
+        Gtk::set_exception_mode(ExceptionMode::Rethrow);
+        try {
+            $thrown = [];
+            $calls = [
+                fn() => $changed->append_submenu('View', new GMenu()),
+                fn() => $links->items_changed(0, 1, 1),  // menu_is_endless() asks first, through its links
+            ];
+            foreach ($calls as $call) {
+                try {
+                    $call();
+                    $thrown[] = 'ACCEPTED';
+                } catch (\Throwable $e) {
+                    $thrown[] = $e::class . ': ' . $e->getMessage() . ($e->getPrevious() === null ? '' : ' after another');
+                }
+            }
+        } finally {
+            Gtk::set_exception_mode(ExceptionMode::Log);
+            $links::$throws = false;
+        }
+        self::assertSame(['RuntimeException: no section', 'RuntimeException: no section'], $thrown);
+        self::assertSame(1, $changed->get_n_items());
+        unset($bar);
     }
 
     /**

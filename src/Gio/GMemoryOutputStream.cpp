@@ -73,9 +73,11 @@ ZEND_METHOD(Gtk4_GMemoryOutputStream, steal_as_bytes) {
   GMemoryOutputStream *self = PHPGTK_SELF(GMemoryOutputStream, G_TYPE_MEMORY_OUTPUT_STREAM);
   const bool state_holds = g_output_stream_is_closed(G_OUTPUT_STREAM(self)) == TRUE;
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0,
-                            "%s(): the stream is still open - close() it before taking its bytes",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): the stream is still open - close() it before taking its bytes",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   GBytes *bytes = g_memory_output_stream_steal_as_bytes(self);

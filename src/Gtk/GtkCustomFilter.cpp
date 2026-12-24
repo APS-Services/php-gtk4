@@ -17,8 +17,9 @@ gboolean cb_set_filter_func_match_func(gpointer item, gpointer user_data) {
   zval *argv = args.data();
   wrap(item != nullptr ? G_OBJECT(item) : nullptr, &argv[0]);
   zval ret;
+  const char *origin = cb->origin;  // the call may free cb
   callback_invoke(cb, 1, argv, &ret);
-  const gboolean answer = zend_is_true(&ret) ? TRUE : FALSE;
+  const gboolean answer = callback_answer_bool(&ret, origin);
   if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   return answer;
@@ -28,7 +29,8 @@ gboolean cb_set_filter_func_match_func(gpointer item, gpointer user_data) {
 /**
  * Gtk4\GtkCustomFilter::set_filter_func(?callable $match_func): void
  *
- * Replace the callback (null = everything matches) and notify users.
+ * Replace the callback `function (GObject $item): bool` (null = everything matches) and notify
+ * users. Any other answer than a bool is reported as a TypeError and hides the item.
  */
 ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func) {
   zend_fcall_info fci_match_func = empty_fcall_info;
@@ -47,6 +49,7 @@ ZEND_METHOD(Gtk4_GtkCustomFilter, set_filter_func) {
 /**
  * public function __construct(?callable $match_func = null)
  * A filter driven by a PHP callable: `function (GObject $item): bool`; null matches everything.
+ * Any other answer than a bool is reported as a TypeError and hides the item.
  */
 ZEND_METHOD(Gtk4_GtkCustomFilter, __construct) {
   zend_fcall_info fci = {};

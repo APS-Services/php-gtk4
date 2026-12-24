@@ -333,7 +333,7 @@ enum Header: string
             self::Subtype => ['subtype_', 'php_counts_menu'],
             self::Error => ['report_pending_exception'],
             self::Model => ['menu_is_endless', 'menu_item_is_endless', 'model_count', 'model_announced', 'model_last_count',
-                'stored_change_announced', 'link_ends', 'OwnLook'],
+                'stored_change_announced', 'link_ends', 'OwnLook', 'menu_twice_in_bar', 'menu_removes_own_page'],
             self::MainLoop => ['assert_gui_thread', 'RunningLoop'],
             self::Callback => ['callback_new', 'callback_install', 'callback_allows_change'],
             self::CairoGobject => ['CAIRO_GOBJECT_TYPE'],

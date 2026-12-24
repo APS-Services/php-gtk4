@@ -1,6 +1,7 @@
 /**
  * public function set_sort_func(?callable $compare): void
- * Replace the callback (null = keep original order) and notify users.
+ * Replace the callback `function (GObject $a, GObject $b): int` (null = keep original order) and
+ * notify users. Any other answer than an int is reported as a TypeError and compares equal.
  */
 ZEND_METHOD(Gtk4_GtkCustomSorter, set_sort_func) {
   zend_fcall_info fci;

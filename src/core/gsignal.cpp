@@ -159,6 +159,15 @@ void text_iters_back(GtkTextBuffer *buffer, guint n_params, const GValue *params
       signal);
 }
 
+// The list model or menu that emits the items-changed this handler runs for, else nullptr.
+GObject *changing_model(const GValue *instance, const GSignalInvocationHint *hint) {
+  if (g_type_is_a(G_VALUE_TYPE(instance), G_TYPE_OBJECT) == FALSE) return nullptr;
+  GObject *obj = static_cast<GObject *>(g_value_get_object(instance));
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) G_IS_MENU_MODEL() macro expansion
+  if (obj == nullptr || (!G_IS_LIST_MODEL(obj) && !G_IS_MENU_MODEL(obj))) return nullptr;
+  return hint->signal_id == g_signal_lookup("items-changed", G_OBJECT_TYPE(obj)) ? obj : nullptr;
+}
+
 // The handler's arguments: on the stack for the signals there are (GTK's widest takes five),
 // on the heap for anything wider.
 constexpr guint inline_args = 8;
@@ -210,7 +219,28 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
   if (EG(exception) == nullptr) {
     zval retval;
     ZVAL_UNDEF(&retval);
+    // a model's items-changed: callback_allows_change() weighs what this handler changes there. Not
+    // after the class handler: GTK's views connect with g_signal_connect() (not after), so all of
+    // them have run by then.
+    GObject *model =
+        n_params > 0 && before_class_handler(hint) ? changing_model(&params[0], hint) : nullptr;
+    const gulong handler =
+        model != nullptr
+            ? g_signal_handler_find(
+                  model, static_cast<GSignalMatchType>(G_SIGNAL_MATCH_ID | G_SIGNAL_MATCH_CLOSURE),
+                  hint->signal_id, 0, c, nullptr, nullptr)
+            : 0;
+    if (handler != 0) GTK4_G(model_handlers).push_back({model, handler});
+    ++GTK4_G(calls_from_c);
     zend_call_known_fcc(fcc, &retval, n_params, args, nullptr);
+    --GTK4_G(calls_from_c);
+    if (handler != 0) {  // the last of its kind: a fiber may have left one of an earlier run
+      std::vector<ModelHandlerEntry> &runs = GTK4_G(model_handlers);
+      const auto run = std::ranges::find_if(runs.rbegin(), runs.rend(), [&](const auto &entry) {
+        return entry.model == model && entry.handler == handler;
+      });
+      if (run != runs.rend()) runs.erase(std::next(run).base());
+    }
     if (Z_ISREF(retval)) zend_unwrap_reference(&retval);  // a function &() returns a reference
 
     // A handler without a return statement is the common case: its null leaves the signal's
