@@ -18,7 +18,7 @@
     bin/build-gtk-windows-requirements.txt.
 
 .EXAMPLE
-    bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 -GvsbuildCommit 0362fd8b198f535b8ae7b6d59a86834ca7069b34 -Out C:\gtk-patched\gtk-4-1.dll
+    bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.12.0 -GvsbuildCommit 9c5bf707fba325fc4c8b25eebcacc19a825c7730 -Out C:\gtk-patched\gtk-4-1.dll
 #>
 [CmdletBinding()]
 param(
@@ -55,11 +55,12 @@ if (-not (Test-Path "$GtkRoot\bin\gtk-4-1.dll") -or -not (Test-Path "$GtkRoot\li
 if (Test-Path $WorkDir) { Remove-Item -Recurse -Force $WorkDir }
 New-Item -ItemType Directory $WorkDir | Out-Null
 
-# gvsbuild's recipe of GTK 4 at that version, from the commit its tag named when it was pinned
+# gvsbuild's recipe of GTK 4 at that version, from the commit its tag named when it was pinned. All of
+# patches: it has a gtk4 folder only while the recipe patches GTK 4 (2026.12.0 has none)
 $recipeZip = Join-Path $WorkDir 'gvsbuild-src.zip'
 Fetch "https://github.com/wingtk/gvsbuild/archive/$GvsbuildCommit.zip" $recipeZip
-& "$env:SystemRoot\System32\tar.exe" -xf $recipeZip -C $WorkDir "gvsbuild-$GvsbuildCommit/gvsbuild/projects/gtk.py" "gvsbuild-$GvsbuildCommit/gvsbuild/patches/gtk4"
-if ($LASTEXITCODE -ne 0) { throw "gvsbuild $GvsbuildVersion's source ($GvsbuildCommit) has no gtk.py or patches/gtk4" }
+& "$env:SystemRoot\System32\tar.exe" -xf $recipeZip -C $WorkDir "gvsbuild-$GvsbuildCommit/gvsbuild/projects/gtk.py" "gvsbuild-$GvsbuildCommit/gvsbuild/patches"
+if ($LASTEXITCODE -ne 0) { throw "gvsbuild $GvsbuildVersion's source ($GvsbuildCommit) has no gtk.py or patches" }
 $recipe = Join-Path $WorkDir "gvsbuild-$GvsbuildCommit\gvsbuild"
 $gtkPy = Get-Content "$recipe\projects\gtk.py" -Raw
 $gtkClass = [regex]::Match($gtkPy, '(?s)class Gtk4\(.*?(?=\n@project_add|\nclass |\z)').Value
