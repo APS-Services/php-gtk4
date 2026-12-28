@@ -202,7 +202,7 @@ Getting the GTK tree, either way gives the same layout:
 
 ```powershell
 # (a) prebuilt: the GTK4_Gvsbuild_<ver>_x64.zip asset of a gvsbuild release (~300 MB), unpacked to C:\gtk
-Expand-Archive GTK4_Gvsbuild_2026.8.0_x64.zip -DestinationPath C:\gtk
+Expand-Archive GTK4_Gvsbuild_2026.12.0_x64.zip -DestinationPath C:\gtk
 
 # (b) from source (an hour or more; needs Python + the tools gvsbuild's README lists)
 py -m pip install --user gvsbuild
@@ -278,7 +278,7 @@ tree, so the hash is verified before unpacking and the cached tree carries a sta
 again on a cache hit. Read the hash for a version from the API:
 
 ```sh
-gh api repos/wingtk/gvsbuild/releases/tags/2026.8.0 --jq '.assets[] | select(.name | test("GTK4")) | .digest'
+gh api repos/wingtk/gvsbuild/releases/tags/2026.12.0 --jq '.assets[] | select(.name | test("GTK4")) | .digest'
 ```
 
 To move to a newer GTK on Windows: pick a release from <https://github.com/wingtk/gvsbuild/releases>,
@@ -312,8 +312,8 @@ Windows; meson and ninja go into a virtual environment, pinned by version and ha
 `bin/build-gtk-windows-requirements.txt`):
 
 ```powershell
-bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.8.0 `
-  -GvsbuildCommit 0362fd8b198f535b8ae7b6d59a86834ca7069b34 -Out C:\gtk-patched\gtk-4-1.dll
+bin\build-gtk-windows.ps1 -GtkRoot C:\gtk -GvsbuildVersion 2026.12.0 `
+  -GvsbuildCommit 9c5bf707fba325fc4c8b25eebcacc19a825c7730 -Out C:\gtk-patched\gtk-4-1.dll
 ```
 
 | Patch | Fixes |

@@ -50,7 +50,7 @@ env:
   # The commit of GVSBUILD_VERSION's tag (below), where bin/build-gtk-windows.ps1 reads gvsbuild's GTK
   # recipe: a tag can be moved, a commit cannot. Renovate moves it with GVSBUILD_VERSION (outside the
   # VERSION..SHA256 span its other pattern matches, so the two replacements never overlap).
-  GVSBUILD_REF: '0362fd8b198f535b8ae7b6d59a86834ca7069b34' # 2026.8.0
+  GVSBUILD_REF: '9c5bf707fba325fc4c8b25eebcacc19a825c7730' # 2026.12.0
   # https://github.com/wingtk/gvsbuild/releases - prebuilt GTK4_Gvsbuild_<ver>_x64.zip.
   # Bump here (the cache key follows); the asset is ~300 MB so it is cached per version.
   # Not 2026.10.0: its GTK 4.24.1 leaves the Windows IME message filter registered when a focused text
@@ -58,14 +58,14 @@ env:
   # (gtk_im_context_ime_message_filter: assertion 'GTK_IS_IM_CONTEXT_IME (data)' failed, then an access
   # violation), and the test suite crashed on all six builds. GTK 4.24.2 fixes it (GTK commit 2a50bd4a);
   # .github/renovate.json5 skips 2026.10.0 so that the next gvsbuild is proposed instead.
-  GVSBUILD_VERSION: '2026.8.0'
+  GVSBUILD_VERSION: '2026.12.0'
   # The archive every Windows binary is linked against, pinned by content: a release asset is
   # mutable by its owner, and this one is cached, so without the hash a replaced upload would be
   # picked up once and reused for every later build. Renovate bumps all three GVSBUILD_* together; by
   # hand (docs/BUILD.md):
   #   curl -s https://api.github.com/repos/wingtk/gvsbuild/releases/tags/<ver> \
   #     | jq -r '.assets[] | select(.name | test("GTK4")) | .digest'
-  GVSBUILD_SHA256: '1f95a92d037f5292da05e6ab1037032ff21ddb7b20d4ac8e83e3674c864c07b0'
+  GVSBUILD_SHA256: 'f79c14dd320d1afd62baf2652d62ee96a589a418b43ed4f3772c70fc9df92610'
   GTK4_ROOT: C:\gtk
   # php-src's Windows SDK (phpsdk-vs1x-x64.bat, nmake wrappers, deps handling), pinned by commit: a tag
   # can be moved, and this shell builds what release.yml attests. Renovate moves the commit and the tag
