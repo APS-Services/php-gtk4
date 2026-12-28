@@ -191,6 +191,8 @@ GHashTable *with_answered_links(GMenuModel *self, gint item_index, GHashTable *t
   const zend_object *pending = EG(exception);
   for (const char *shown : {G_MENU_LINK_SECTION, G_MENU_LINK_SUBMENU}) {
     link = G_MENU_MODEL_GET_CLASS(self)->get_item_link(self, item_index, shown);
+    // what GTK was told of this link when the override answers otherwise now (issue 167)
+    if (link == nullptr) link = answered_link(self, item_index, shown);
     if (link != nullptr) g_hash_table_insert(all, g_strdup(shown), link);
     if (EG(exception) != pending) break;
   }
@@ -413,10 +415,34 @@ ZEND_METHOD(Gtk4_GMenuModel, items_changed) {
   }
   const bool state_holds = !menu_is_endless(self);
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0,
-                            "%s(): the menu contains itself or nests more than 1000 deep, through "
-                            "its own links or those of a menu in it",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): the menu contains itself or nests more than 1000 deep, "
+                              "through its own links or those of a menu in it",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(self);
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_2 = !menu_removes_own_page(self, position, removed);
+  if (!state_holds_2) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): the item is a submenu labelled like the submenu it sits in, "
+                              "which a sliding GtkPopoverMenu crashes on when it is removed - give "
+                              "it another label, or show the menu with GtkPopoverMenuFlags::NESTED",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_model_items_changed(self, static_cast<gint>(position), static_cast<gint>(removed),
@@ -556,6 +582,7 @@ GMenuModel *vfunc_thunk_get_item_link(GMenuModel *self, gint item_index, const g
   if (result != nullptr && !link_ends(self, result, "GMenuModel::vfunc_get_item_link")) {
     g_clear_object(&result);
   }
+  link_answered(self, item_index, link, result);  // what GTK was told (core/model)
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

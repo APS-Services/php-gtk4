@@ -57,6 +57,13 @@ void teardown_request();
 // Throwable in Rethrow mode, a __destruct()'s - gets what the engine does with it then; may not
 // return.
 void leave_script_end(bool entered);
+// RSHUTDOWN: run `step`, and again after each bailout (an engine fatal: a compile error, the
+// memory limit) out of the PHP code it calls, until it gets through. zend_deactivate_modules()
+// would end the process with _exit(1) over it, losing the rest of the shutdown; this way PHP's 255
+// stands. `step` takes what it works on off its list before PHP runs, so a rerun goes on with the
+// next one. Not a bailout out of PHP that C called below `step` (calls_from_c): that one left GLib
+// broken, and goes on to the engine.
+void survive_bailouts(void (*step)());
 
 // The callables `owner` keeps alive - its signal handlers and its notified callbacks - or
 // nullptr: the edges of the cycle a callable that captures its own owner closes through C

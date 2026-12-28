@@ -52,10 +52,11 @@ enum class DiagnosticsMode : zend_long { Fatal = 0, Warning = 1, Stderr = 2, Off
 // because that is what PHP's ini scanner makes of `off` in a php.ini or a -d.
 bool diagnostics_mode_from_name(const char *name, size_t len, DiagnosticsMode *out);
 
-void diagnostics_minit();             // install the GLib writer, chain zend_interrupt_function
-void diagnostics_mshutdown();         // unchain: the module is shut down
-void diagnostics_request_init();      // claim this thread as the one messages belong to
-void diagnostics_request_shutdown();  // report whatever never reached a safe point
+void diagnostics_minit();         // install the GLib writer, chain zend_interrupt_function
+void diagnostics_mshutdown();     // unchain: the module is shut down
+void diagnostics_request_init();  // claim this thread as the one messages belong to
+// report whatever never reached a safe point, and what a throwing error handler left
+void diagnostics_request_shutdown();
 
 // Whether this thread runs a PHP request (between RINIT and RSHUTDOWN). GLib calls some handlers
 // on a thread of its own (a GDBusAuthObserver while new_for_address() authenticates): PHP must

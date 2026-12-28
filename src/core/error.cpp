@@ -15,12 +15,14 @@ zend_class_entry *ce_ExceptionMode = nullptr;
 
 // Store (ADDREF'd) or clear the handler installed via Gtk::set_exception_handler().
 void set_exception_handler(zval *h) {
-  if (!Z_ISUNDEF(GTK4_G(exception_handler))) zval_ptr_dtor(&GTK4_G(exception_handler));
+  // out of the slot before it goes: its __destruct() may set another, or bail out
+  zval old = GTK4_G(exception_handler);
   if (h == nullptr || Z_TYPE_P(h) == IS_NULL) {
     ZVAL_UNDEF(&GTK4_G(exception_handler));
   } else {
     ZVAL_COPY(&GTK4_G(exception_handler), h);
   }
+  if (!Z_ISUNDEF(old)) zval_ptr_dtor(&old);
 }
 
 // Whether a handler is installed (inspects the slot only - never calls into PHP).
@@ -54,6 +56,21 @@ bool fiber_unwinds() {
          (EG(active_fiber)->flags & ZEND_FIBER_FLAG_DESTROYED) != 0;
 }
 
+// The Throwable in GTK4_G(shutdown_exception) to the handler, else its warning; then it goes. In
+// the slot while the handler runs: a bailout out of it leaves it there
+// (exception_state_shutdown()).
+void report_at_shutdown() {
+  zval *exception = &GTK4_G(shutdown_exception);
+  if (!(has_exception_handler() && call_handler(exception, "request shutdown")) &&
+      EG(exception) == nullptr) {
+    log_uncaught(exception, "request shutdown");
+  }
+  zval left = *exception;
+  ZVAL_UNDEF(exception);
+  zval_ptr_dtor(&left);
+  zend_clear_exception();  // a handler that called exit(): nothing is left to end
+}
+
 // A Throwable that will not be rethrown because the script is ending (takes the reference). The
 // handler saw it when it was thrown - Rethrow mode calls it first - so it is not called again;
 // without one it gets its warning. Releasing it can run PHP, a __destruct(): never call this on
@@ -64,24 +81,35 @@ void forget_exception(zval *exception, const char *origin) {
 }
 }  // namespace
 
-// RSHUTDOWN: a Throwable still parked (no boundary returned to PHP) is reported, not
-// dropped; then release the handler zval and reset the mode.
+// RSHUTDOWN: a Throwable still pending or parked (no boundary returned to PHP) is reported, not
+// dropped; then release the handler zval and reset the mode. Run again after a bailout out of the
+// handler (survive_bailouts()): the Throwable it was called about waits in its slot meanwhile, and
+// gets its warning then.
 void exception_state_shutdown() {
-  // a __destruct that threw during the shutdown
-  report_pending_exception("request shutdown");
+  if (!Z_ISUNDEF(GTK4_G(shutdown_exception))) {
+    zval left = GTK4_G(shutdown_exception);
+    ZVAL_UNDEF(&GTK4_G(shutdown_exception));
+    log_uncaught(&left, "request shutdown");
+    zval_ptr_dtor(&left);
+  }
+  // a __destruct that threw during the shutdown, or a Throwable PHP put back in Rethrow mode
+  if (EG(exception) != nullptr && !is_exit(EG(exception))) {
+    ZVAL_OBJ_COPY(&GTK4_G(shutdown_exception), EG(exception));
+    zend_clear_exception();  // Zend would refuse to run the handler otherwise
+    report_at_shutdown();
+  }
   zend_clear_exception();  // an exit: nothing is left to end
   if (!Z_ISUNDEF(GTK4_G(parked_exception))) {
     // Out of the slot first: the handler runs PHP, which may reach a boundary that takes what
     // is parked.
     zval parked = GTK4_G(parked_exception);
     ZVAL_UNDEF(&GTK4_G(parked_exception));
-    if (!is_exit(Z_OBJ(parked)) &&
-        !(has_exception_handler() && call_handler(&parked, "request shutdown")) &&
-        EG(exception) == nullptr) {
-      log_uncaught(&parked, "request shutdown");
+    if (is_exit(Z_OBJ(parked))) {
+      zval_ptr_dtor(&parked);
+    } else {
+      ZVAL_COPY_VALUE(&GTK4_G(shutdown_exception), &parked);
+      report_at_shutdown();
     }
-    zval_ptr_dtor(&parked);
-    zend_clear_exception();  // a handler that called exit(): nothing is left to end
   }
   set_exception_handler(nullptr);
   GTK4_G(exception_mode) = ExceptionMode::Log;
@@ -242,6 +270,7 @@ bool report_pending_exception(const char *origin_c) {
 // later would send the frame's exception handling to the wrong opline.
 // Engine internals, no API covers them: re-check on every PHP minor (docs/DESIGN.md).
 SetAsideException set_aside_exception() {
+  ++GTK4_G(calls_from_c);  // every vfunc thunk passes here, and through put_back_exception() after
   SetAsideException set_aside{.exception = EG(exception), .opline_before_exception = nullptr};
   if (set_aside.exception == nullptr) return set_aside;
   zend_execute_data *frame = EG(current_execute_data);
@@ -259,6 +288,7 @@ SetAsideException set_aside_exception() {
 // Hand it back: the previous of whatever the call threw, else pending again as it was - and the
 // frame back on the exception handler, as zend_objects_destroy_object() leaves it.
 void put_back_exception(SetAsideException set_aside) {
+  --GTK4_G(calls_from_c);
   if (set_aside.exception == nullptr) return;
   if (EG(exception) != nullptr && is_exit(set_aside.exception)) {
     // Nothing replaces an exit (zend_throw_exception_internal()), and it is no Throwable to be

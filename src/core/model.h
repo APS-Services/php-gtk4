@@ -20,6 +20,13 @@ bool menu_item_is_endless(GMenuItem *item, GMenuModel *inside);
 // leads back to `menu`, a ValueError naming `origin` then. An override may change its answer while
 // GTK shows the menu. True while the binding or a script asks (OwnLook).
 bool link_ends(GMenuModel *menu, GMenuModel *link, const char *origin);
+// GTK's menu tracker asks get_item_link() whether an item is a section, and later takes it from
+// get_item_links(): an override that answers the second time otherwise (null, a throw) left it a
+// NULL section (issue 167). So the link slot keeps its last answer to GTK per menu (none while the
+// binding or a script asks, OwnLook).
+void link_answered(GMenuModel *menu, gint item_index, const char *link, GMenuModel *answer);
+// A new reference to what `menu` answered GTK last for `item_index`'s `link`, or nullptr.
+GMenuModel *answered_link(GMenuModel *menu, gint item_index, const char *link);
 
 // What an OwnLook asks: a count or a link, or a menu's own links behind the ones an override of
 // get_item_link() answers (its parent:: call).
@@ -43,6 +50,11 @@ class OwnLook {
 
 // The count of a GMenuModel or GListModel now, asked as an OwnLook.
 gint64 model_count(gpointer model);
+// Whether a handler of `model`'s items-changed that is not PHP's and not blocked was connected
+// after `handler`, so is still to come in the emission that runs it (callback_allows_change()).
+// shortcut: one connected with G_CONNECT_AFTER before `handler` also runs later and is missed; no
+// GTK view connects so, upgrade when one does (GObject would have to tell the phase of each).
+bool listened_after(gpointer model, gulong handler);
 // Called by the thunks of get_n_items (COUNTING_VFUNCS, gen/gir/config.php): GTK counts a model
 // when it connects to items-changed, and goes by the announcements from there on. That answer is
 // kept with the object, and every items-changed, GMenu's own included, moves it on.
@@ -59,5 +71,15 @@ gint64 model_last_count(gpointer model);
 // The same for a change GMenu makes to the items it stores and announces itself: `position` as
 // GMenu::insert() takes it (-1: at the end).
 bool stored_change_announced(GMenu *menu, gint64 position, gint64 removed);
+
+// Two shapes GTK's menu widgets crash on when the menu changes (menuview.cpp, issue 172), looked
+// for in every GtkPopoverMenuBar and GtkPopoverMenu in a window or below a widget PHP holds.
+// Whether `menu` is a section twice, through sections, in a GtkPopoverMenuBar's own menu: any
+// change to it ends the process there.
+bool menu_twice_in_bar(GMenuModel *menu);
+// Whether removing `removed` items of `menu` from `position` on removes a submenu labelled like the
+// submenu it sits in ("main": a popover's own menu), directly or through sections, in a sliding
+// GtkPopoverMenu.
+bool menu_removes_own_page(GMenuModel *menu, gint64 position, gint64 removed);
 
 }  // namespace phpgtk

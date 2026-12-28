@@ -17412,7 +17412,8 @@ class GtkCssProvider extends GObject implements GtkStyleProvider
 class GtkCustomFilter extends GtkFilter
 {
     /**
-     * Replace the callback (null = everything matches) and notify users.
+     * Replace the callback `function (GObject $item): bool` (null = everything matches) and notify users.
+     * Any other answer than a bool is reported as a TypeError and hides the item.
      */
     public function set_filter_func(?callable $match_func): void
     {
@@ -17420,6 +17421,7 @@ class GtkCustomFilter extends GtkFilter
     }
     /**
      * A filter driven by a PHP callable: `function (GObject $item): bool`; null matches everything.
+     * Any other answer than a bool is reported as a TypeError and hides the item.
      */
     public function __construct(?callable $match_func = null)
     {
@@ -17433,14 +17435,15 @@ class GtkCustomSorter extends GtkSorter
 {
     /**
      * A sorter driven by a PHP callable: `function (GObject $a, GObject $b): int`; null keeps the
-     * original order.
+     * original order. Any other answer than an int is reported as a TypeError and compares equal.
      */
     public function __construct(?callable $compare = null)
     {
         unset($compare);
     }
     /**
-     * Replace the callback (null = keep original order) and notify users.
+     * Replace the callback `function (GObject $a, GObject $b): int` (null = keep original order) and
+     * notify users. Any other answer than an int is reported as a TypeError and compares equal.
      */
     public function set_sort_func(?callable $compare): void
     {
@@ -19862,6 +19865,7 @@ class GtkFlowBox extends GtkWidget implements GtkAccessible, GtkOrientable
     }
     /**
      * Keep only the children `function (GtkFlowBoxChild $child): bool` answers true for; null shows every child again.
+     * Any other answer than a bool is reported as a TypeError and hides the child.
      */
     public function set_filter_func(?callable $filter_func): void
     {
@@ -19902,6 +19906,7 @@ class GtkFlowBox extends GtkWidget implements GtkAccessible, GtkOrientable
     }
     /**
      * Order the children by `function (GtkFlowBoxChild $child1, GtkFlowBoxChild $child2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
+     * Any other answer than an int is reported as a TypeError and compares equal.
      */
     public function set_sort_func(?callable $sort_func): void
     {
@@ -22596,6 +22601,7 @@ class GtkListBox extends GtkWidget implements GtkAccessible
     }
     /**
      * Keep only the rows `function (GtkListBoxRow $row): bool` answers true for; null shows every row again.
+     * Any other answer than a bool is reported as a TypeError and hides the row.
      */
     public function set_filter_func(?callable $filter_func): void
     {
@@ -22628,6 +22634,7 @@ class GtkListBox extends GtkWidget implements GtkAccessible
     }
     /**
      * Order the rows by `function (GtkListBoxRow $row1, GtkListBoxRow $row2): int` - negative, zero or positive as usual; null leaves them in the order they were added.
+     * Any other answer than an int is reported as a TypeError and compares equal.
      */
     public function set_sort_func(?callable $sort_func): void
     {

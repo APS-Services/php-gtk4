@@ -386,10 +386,12 @@ ZEND_METHOD(Gtk4_GApplication, send_notification) {
   if (notification_o == nullptr) RETURN_THROWS();
   const bool state_holds = g_application_get_is_registered(self) == TRUE;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the application is not registered yet - notifications exist from `startup` on",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the application is not registered yet - notifications exist from `startup` on",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_application_send_notification(self, id != nullptr ? ZSTR_VAL(id) : nullptr,
@@ -586,10 +588,12 @@ ZEND_METHOD(Gtk4_GApplication, withdraw_notification) {
   if (!phpgtk::check_utf8(id, 1)) RETURN_THROWS();
   const bool state_holds = g_application_get_is_registered(self) == TRUE;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the application is not registered yet - notifications exist from `startup` on",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the application is not registered yet - notifications exist from `startup` on",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_application_withdraw_notification(self, ZSTR_VAL(id));

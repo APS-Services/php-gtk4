@@ -547,6 +547,26 @@ for ($i = 0; $i < 10; $i++) {
     Gtk4\GtkPopoverMenu::new_from_model($answering);
 }
 
+// a menu that answers a section only when GTK asks whether there is one: the menu keeps that answer
+// for GTK's next question (core/model link_answered())
+$once = new class extends Gtk4\GMenu {
+    public int $asked = 0;
+
+    public function vfunc_get_item_link(int $item_index, string $link): ?Gtk4\GMenuModel
+    {
+        if ($link !== 'section' || $this->asked++ % 2 !== 1) {
+            return null;
+        }
+        $section = new Gtk4\GMenu();
+        $section->append('x', 'app.x');
+        return $section;
+    }
+};
+$once->append('a', 'app.a');
+for ($i = 0; $i < 10; $i++) {
+    Gtk4\GtkPopoverMenu::new_from_model($once);
+}
+
 // column view rows only their handles keep, let go at shutdown
 require __DIR__ . '/orphan-row.php';
 

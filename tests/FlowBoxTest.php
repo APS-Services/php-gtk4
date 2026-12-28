@@ -106,6 +106,45 @@ final class FlowBoxTest extends GtkTestCase
         self::assertSame('pear', $box->get_child_at_index(2)?->get_name());
     }
 
+    /** A filter answering anything but a bool is one TypeError per call, and the item is hidden. */
+    public function testAFilterAnsweringAStringIsATypeError(): void
+    {
+        $box = $this->box(2);
+        $calls = 0;
+        $reports = $this->captureHandlerExceptions(static function () use ($box, &$calls): void {
+            $box->set_filter_func(static function () use (&$calls): string {
+                $calls++;
+                return 'false';
+            });
+        });
+        self::assertGreaterThan(0, $calls);
+        $message = 'GtkFlowBox::set_filter_func(): Return value of the callback must be of type bool, string returned';
+        self::assertSame(array_fill(0, $calls, [\TypeError::class, $message, 'GtkFlowBox::set_filter_func']), $reports);
+        self::assertFalse($box->get_child_at_index(0)?->get_child_visible());
+    }
+
+    /** A sort func answering anything but an int is one TypeError per call; the children compare equal. */
+    public function testASortFuncAnsweringAStringIsATypeError(): void
+    {
+        $box = new GtkFlowBox();
+        foreach (['pear', 'apple'] as $name) {
+            $child = new GtkFlowBoxChild();
+            $child->set_name($name);
+            $box->append($child);
+        }
+        $calls = 0;
+        $reports = $this->captureHandlerExceptions(static function () use ($box, &$calls): void {
+            $box->set_sort_func(static function () use (&$calls): string {
+                $calls++;
+                return 'earlier';
+            });
+        });
+        self::assertGreaterThan(0, $calls);
+        $message = 'GtkFlowBox::set_sort_func(): Return value of the callback must be of type int, string returned';
+        self::assertSame(array_fill(0, $calls, [\TypeError::class, $message, 'GtkFlowBox::set_sort_func']), $reports);
+        self::assertSame('pear', $box->get_child_at_index(0)?->get_name(), 'equal: the order they were added');
+    }
+
     public function testBindModelFollowsTheModel(): void
     {
         $store = new GListStore(PhpValue::class);

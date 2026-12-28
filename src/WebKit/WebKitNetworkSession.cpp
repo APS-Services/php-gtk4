@@ -211,9 +211,11 @@ ZEND_METHOD(Gtk4_WebKitNetworkSession, get_itp_summary) {
   }
   const bool state_holds = webkit_network_session_is_ephemeral(self) == FALSE;
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0,
-                            "%s(): an ephemeral session keeps no ITP statistics",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): an ephemeral session keeps no ITP statistics",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   Callback *cb_callback =

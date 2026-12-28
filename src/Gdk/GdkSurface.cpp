@@ -264,8 +264,10 @@ ZEND_METHOD(Gtk4_GdkSurface, request_layout) {
   GdkSurface *self = PHPGTK_SELF(GdkSurface, GDK_TYPE_SURFACE);
   const bool state_holds = gdk_surface_is_destroyed(self) == FALSE;
   if (!state_holds) {
-    zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the surface is destroyed",
-                            ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0, "%s(): the surface is destroyed",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   gdk_surface_request_layout(self);

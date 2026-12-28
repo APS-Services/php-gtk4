@@ -1,6 +1,7 @@
 /**
  * public function __construct(?callable $match_func = null)
  * A filter driven by a PHP callable: `function (GObject $item): bool`; null matches everything.
+ * Any other answer than a bool is reported as a TypeError and hides the item.
  */
 ZEND_METHOD(Gtk4_GtkCustomFilter, __construct) {
   zend_fcall_info fci = {};

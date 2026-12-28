@@ -425,10 +425,12 @@ ZEND_METHOD(Gtk4_GtkPaperSize, set_size) {
   }
   const bool state_holds = gtk_paper_size_is_custom(self);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): only a custom paper size (GtkPaperSize::new_custom()) can be resized",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): only a custom paper size (GtkPaperSize::new_custom()) can be resized",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   gtk_paper_size_set_size(self, width, height, static_cast<GtkUnit>(unit_v));

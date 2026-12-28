@@ -180,8 +180,10 @@ final class DiagnosticsTest extends GtkTestCase
 
     /**
      * The burst's cases that end the process, each in a child (tests/scripts/diagnostics-burst.php):
-     * GTK refusing again inside the error handler, a fatal one recorded behind waiting warnings, and an
-     * engine fatal inside the error handler.
+     * GTK refusing again inside the error handler, a fatal one recorded behind waiting warnings, an
+     * engine fatal inside the error handler (shutdown-bailout: while request shutdown reports the burst;
+     * fatal-bailout: with a fatal one behind), a handler that throws at request shutdown (shutdown-throw), and
+     * one that suspends its fiber in the middle of the burst (fiber).
      *
      * @return iterable<string, array{string, list<string>, int}>
      */
@@ -193,9 +195,25 @@ final class DiagnosticsTest extends GtkTestCase
         // the E_ERROR goes first, the four warnings after it: the first fatal ends the script
         yield 'fatal' => ['fatal', [$burst[0], 'the handler threw', 'Fatal error: Gdk: gdk_cursor_new_from_texture',
             ...\array_slice($burst, 1)], 255];
-        // reported once each at request shutdown, by PHP itself: the handler is gone by then
+        // reported once each at the next safe point, by PHP itself: the bailout took the handler along; a
+        // GTK message after it reaches the handler set then
         yield 'bailout' => ['bailout', [$burst[0], $burst[1], 'Fatal error: Cannot redeclare function',
-            'shutdown function ran', 'line 4', 'line 5', 'line 6'], 255];
+            'line 4', 'line 5', 'line 6', 'shutdown function ran', 'late report: Gtk: gtk_editable_get_chars'], 255];
+        // the same in RSHUTDOWN: the rest still arrive, and the process ends the way a fatal error ends it
+        yield 'shutdown-bailout' => ['shutdown-bailout', [$burst[0], $burst[1],
+            'Fatal error: Cannot redeclare function', 'line 4', 'line 5', 'line 6'], 255];
+        // each exception the handler throws in RSHUTDOWN is reported, once, after the report it threw in
+        $thrown = array_map(static fn(string $report): array => [$report, 'Fatal error: Uncaught ErrorException: stop '
+            . substr($report, 7)], $burst);
+        yield 'shutdown-throw' => ['shutdown-throw', array_merge(...$thrown), 255];
+        // the suspended flush keeps its guard: request shutdown still reports the rest, by PHP itself (the
+        // suspended report holds the handler), and ends
+        yield 'fiber' => ['fiber', [$burst[0], 'Fatal error: Cannot redeclare function', 'shutdown function ran',
+            'line 3', 'line 4', 'line 5', 'line 6'], 255];
+        // the critical behind the warning the handler bailed out at is a warning now: no second fatal error
+        // ends the shutdown function
+        yield 'fatal-bailout' => ['fatal-bailout', ['report ', 'Fatal error: Cannot redeclare function',
+            'Warning: Gtk: gtk_scrolled_window_set_min_content_height', 'shutdown function ran'], 255];
     }
 
     /** @param list<string> $expected what the child prints, in this order */
@@ -236,15 +254,27 @@ final class DiagnosticsTest extends GtkTestCase
         self::assertStringNotContainsString('WENT ON', $out);
         // five reports in all, by the handler (from any file) or by PHP: none twice, none of an entry
         // already taken; what GTK says at startup (no accessibility bus, say) is no report of the burst
-        self::assertSame(5, preg_match_all('/^(report |Warning: Gdk: gdk_cursor_new_from_texture)/m', $out), $out);
+        if ($case !== 'fatal-bailout') {
+            self::assertSame(5, preg_match_all('/^(report |Warning: Gdk: gdk_cursor_new_from_texture)/m', $out), $out);
+        }
         if ($case === 'reentry') {
             self::assertSame(5, substr_count($out, 'gtk_editable_get_chars'), $out);
         }
-        if ($case === 'bailout') {
-            // every warning PHP prints at shutdown, whatever its text: an entry already taken would come
+        $printed = ['bailout' => 3, 'shutdown-bailout' => 3, 'fiber' => 4, 'fatal-bailout' => 1][$case] ?? null;
+        if ($printed !== null) {
+            // every warning PHP prints after the bailout, whatever its text: an entry already taken would come
             // back with none ("Warning:  in Unknown on line 0"), which the count above does not see
-            $shutdown = substr($out, (int) strpos($out, 'shutdown function ran'));
-            self::assertSame(3, preg_match_all('/^Warning:/m', $shutdown), $out);
+            $after = substr($out, (int) strpos($out, 'Cannot redeclare'));
+            self::assertSame($printed, preg_match_all('/^Warning:/m', $after), $out);
+        }
+        if ($case === 'fatal-bailout') {
+            self::assertStringNotContainsString('Fatal error: Gtk', $out);
+        }
+        if ($case === 'bailout') {
+            self::assertSame(1, substr_count($out, 'late report:'), $out);
+        }
+        if ($case === 'shutdown-throw') {
+            self::assertSame(5, substr_count($out, 'Uncaught ErrorException'), $out);
         }
         self::assertSame($code, $status['exitcode'], $out);
     }

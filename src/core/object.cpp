@@ -249,6 +249,8 @@ bool threaded(GType type) {
 // GTK already holds the object. A threaded type keeps the plain reference (object.h).
 void arm(Object *self) {
   g_object_set_qdata(self->obj, handle_quark(), self);
+  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_WIDGET() macro expansion
+  if (GTK_IS_WIDGET(self->obj)) GTK4_G(widget_handles).insert(self);
   g_object_weak_ref(self->obj, on_dispose, self);
   self->toggled = !threaded(G_OBJECT_TYPE(self->obj));
   if (!self->toggled) return;
@@ -337,6 +339,7 @@ void detach(Object *self, bool spare) {
   if (self->obj == nullptr) return;
   GObject *obj = self->obj;
   self->obj = nullptr;
+  GTK4_G(widget_handles).erase(self);
   if (self->held) {
     self->held = false;
     GTK4_G(held).erase(self);

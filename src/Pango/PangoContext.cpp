@@ -145,10 +145,12 @@ ZEND_METHOD(Gtk4_PangoContext, get_metrics) {
   }
   const bool state_holds = pango_context_get_font_map(self) != nullptr;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the context has no font map - use a widget's context or set_font_map() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the context has no font map - use a widget's context or set_font_map() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   PangoFontMetrics *phpgtk_ret = pango_context_get_metrics(
@@ -194,10 +196,12 @@ ZEND_METHOD(Gtk4_PangoContext, load_font) {
   if (desc_b == nullptr) RETURN_THROWS();
   const bool state_holds = pango_context_get_font_map(self) != nullptr;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the context has no font map - use a widget's context or set_font_map() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the context has no font map - use a widget's context or set_font_map() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   PangoFont *phpgtk_ret =
@@ -226,10 +230,12 @@ ZEND_METHOD(Gtk4_PangoContext, load_fontset) {
   if (language_b == nullptr) RETURN_THROWS();
   const bool state_holds = pango_context_get_font_map(self) != nullptr;
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): the context has no font map - use a widget's context or set_font_map() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the context has no font map - use a widget's context or set_font_map() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   PangoFontset *phpgtk_ret = pango_context_load_fontset(

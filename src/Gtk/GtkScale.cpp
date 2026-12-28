@@ -233,10 +233,10 @@ char *cb_set_format_value_func_func(GtkScale *scale, double value, gpointer user
   wrap(scale != nullptr ? G_OBJECT(scale) : nullptr, &argv[0]);
   ZVAL_DOUBLE(&argv[1], value);
   zval ret;
+  const char *origin = cb->origin;  // the call may free cb
   callback_invoke(cb, 2, argv, &ret);
   zend_string *text = zval_try_get_string(&ret);
-  if (text == nullptr)
-    report_pending_exception("GtkScale::set_format_value_func");  // __toString() threw
+  if (text == nullptr) report_pending_exception(origin);  // __toString() threw
   char *answer = g_strdup(text != nullptr ? ZSTR_VAL(text) : "");
   if (text != nullptr) zend_string_release(text);
   if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);

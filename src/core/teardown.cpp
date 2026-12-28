@@ -87,6 +87,28 @@ void leave_script_end(bool entered) {
   if (EG(exception) != nullptr) zend_throw_exception_internal(nullptr);
 }
 
+// The bailout cleared EG(current_execute_data), enter_script_end()'s frame, which comes back.
+void survive_bailouts(void (*step)()) {
+  zend_execute_data *frame = EG(current_execute_data);
+  const int calls = GTK4_G(calls_from_c);
+  // set after the setjmp: a register copy would not survive the longjmp
+  volatile bool done = false;
+  while (!done) {
+    zend_try {
+      step();
+      done = true;
+    }
+    zend_catch {
+      // Out of PHP that C called (a vfunc, a handler, a callback): the longjmp left GLib inside
+      // that call, its signal emission list pointing into the dropped stack, and the next
+      // emission would crash. The engine's _exit(1) is the safer end then.
+      if (GTK4_G(calls_from_c) != calls) zend_bailout();
+      EG(current_execute_data) = frame;
+    }
+    zend_end_try();
+  }
+}
+
 // Called by connect(): remember a closure until its finalize notifier untracks it.
 void teardown_track_closure(GClosure *closure, GObject *instance, gulong handler_id) {
   GWeakRef *weak = nullptr;

@@ -123,7 +123,7 @@ final class TypeMap
             return null;
         }
         $sig = $node->funcs[0];
-        if ($sig->ret->name !== 'none' && ($callback->scope !== 'notified' || self::callbackAnswer($node, '') === null)) {
+        if ($sig->ret->name !== 'none' && ($callback->scope !== 'notified' || self::callbackAnswer($node) === null)) {
             return null;  // returning async/call callbacks stay overrides
         }
         $args = [];
@@ -159,22 +159,24 @@ final class TypeMap
 
     /**
      * What a notified callback answers GTK (`answer`) from the callable's return value (`ret`,
-     * undefined after a failed call: false, 0 or ""), or null for a return no rule covers.
+     * undefined after a failed call: false, 0 or ""), or null for a return no rule covers. A report
+     * names `origin`, the installing method the trampoline read from its Callback.
      *
      * @return array{list<string>, list<Header>}|null
      */
-    private static function callbackAnswer(Node $callback, string $origin): ?array
+    private static function callbackAnswer(Node $callback): ?array
     {
         $f = $callback->funcs[0];
         return match (true) {
-            $f->ret->name === 'gboolean' => [['const gboolean answer = zend_is_true(&ret) ? TRUE : FALSE;'], []],
-            // a compare func: only the sign counts, and a zend_long does not fit an int
+            // a filter func: a bool and nothing else (core/callback), not PHP's truthiness
+            $f->ret->name === 'gboolean' => [['const gboolean answer = callback_answer_bool(&ret, origin);'], []],
+            // a compare func: an int, of which only the sign counts (a zend_long does not fit an int)
             $f->ret->name === 'gint' && str_ends_with($callback->name, 'SortFunc') => [
-                ['const int answer = ZEND_NORMALIZE_BOOL(zval_get_long(&ret));'], [],
+                ['const int answer = callback_answer_order(&ret, origin);'], [],
             ],
             $f->ret->name === 'utf8' && $f->retTransfer === 'full' => [[
                 'zend_string *text = zval_try_get_string(&ret);',
-                "if (text == nullptr) report_pending_exception(\"$origin\");  // __toString() threw",
+                'if (text == nullptr) report_pending_exception(origin);  // __toString() threw',
                 'char *answer = g_strdup(text != nullptr ? ZSTR_VAL(text) : "");',
                 'if (text != nullptr) zend_string_release(text);',
             ], [Header::Error]],
@@ -245,9 +247,12 @@ final class TypeMap
             }
         }
         $l[] = '  zval ret;';
+        if ($ret->name !== 'none') {
+            $l[] = '  const char *origin = cb->origin;  // the call may free cb';
+        }
         $l[] = "  callback_invoke(cb, $argc, " . ($argc > 0 ? 'argv' : 'nullptr') . ', &ret);';
         if ($ret->name !== 'none') {
-            [$answer, $answerNeeds] = self::callbackAnswer($cbNode, $origin) ?? [[], []];
+            [$answer, $answerNeeds] = self::callbackAnswer($cbNode) ?? [[], []];
             array_push($l, ...array_map(fn(string $x): string => "  $x", $answer));
             array_push($needs, ...$answerNeeds);
         }

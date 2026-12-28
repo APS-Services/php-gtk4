@@ -11,23 +11,20 @@ using namespace phpgtk;
 
 namespace {
 
-// GCompareDataFunc trampoline: (GObject $a, GObject $b) -> int. A failed call compares equal.
+// GCompareDataFunc trampoline: (GObject $a, GObject $b) -> int. A failed call, or any other
+// answer than an int, compares equal (callback_answer_order()).
 gint compare_func(gconstpointer a, gconstpointer b, gpointer data) {
   auto *cb = static_cast<Callback *>(data);
-  const BusyRun busy_run(cb);  // until GTK has its answer (core/callback.h)
+  const BusyRun busy_run(cb);       // until GTK has its answer (core/callback.h)
+  const char *origin = cb->origin;  // the call may free cb
   zval args[2];
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast) GLib's gconstpointer, items are GObjects
   wrap(G_OBJECT(const_cast<gpointer>(a)), &args[0]);
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast) GLib's gconstpointer, items are GObjects
   wrap(G_OBJECT(const_cast<gpointer>(b)), &args[1]);
   zval retval;
-  const bool ok = callback_invoke(cb, 2, args, &retval);
-  gint result = 0;
-  if (ok && !Z_ISUNDEF(retval)) {
-    const zend_long v = zval_get_long(&retval);
-    if (v < 0) result = -1;
-    if (v > 0) result = 1;
-  }
+  callback_invoke(cb, 2, args, &retval);
+  const gint result = callback_answer_order(&retval, origin);
   zval_ptr_dtor(&retval);
   zval_ptr_dtor(&args[0]);
   zval_ptr_dtor(&args[1]);
@@ -39,7 +36,7 @@ gint compare_func(gconstpointer a, gconstpointer b, gpointer data) {
 /**
  * public function __construct(?callable $compare = null)
  * A sorter driven by a PHP callable: `function (GObject $a, GObject $b): int`; null keeps the
- * original order.
+ * original order. Any other answer than an int is reported as a TypeError and compares equal.
  */
 ZEND_METHOD(Gtk4_GtkCustomSorter, __construct) {
   zend_fcall_info fci = {};
@@ -56,7 +53,8 @@ ZEND_METHOD(Gtk4_GtkCustomSorter, __construct) {
 
 /**
  * public function set_sort_func(?callable $compare): void
- * Replace the callback (null = keep original order) and notify users.
+ * Replace the callback `function (GObject $a, GObject $b): int` (null = keep original order) and
+ * notify users. Any other answer than an int is reported as a TypeError and compares equal.
  */
 ZEND_METHOD(Gtk4_GtkCustomSorter, set_sort_func) {
   zend_fcall_info fci;

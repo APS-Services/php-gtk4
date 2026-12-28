@@ -52,11 +52,24 @@ ZEND_METHOD(Gtk4_GMenu, append) {
   }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_append(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -86,11 +99,24 @@ ZEND_METHOD(Gtk4_GMenu, append_item) {
   }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_append_item(self, G_MENU_ITEM(item_o));
@@ -124,11 +150,24 @@ ZEND_METHOD(Gtk4_GMenu, append_section) {
   }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_append_section(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -163,11 +202,24 @@ ZEND_METHOD(Gtk4_GMenu, append_submenu) {
   }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_append_submenu(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -216,11 +268,24 @@ ZEND_METHOD(Gtk4_GMenu, insert) {
   }
   const bool state_holds = stored_change_announced(self, position, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_insert(self, static_cast<gint>(position), label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -253,11 +318,24 @@ ZEND_METHOD(Gtk4_GMenu, insert_item) {
   }
   const bool state_holds = stored_change_announced(self, position, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_insert_item(self, static_cast<gint>(position), G_MENU_ITEM(item_o));
@@ -294,11 +372,24 @@ ZEND_METHOD(Gtk4_GMenu, insert_section) {
   }
   const bool state_holds = stored_change_announced(self, position, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_insert_section(self, static_cast<gint>(position),
@@ -336,11 +427,24 @@ ZEND_METHOD(Gtk4_GMenu, insert_submenu) {
   }
   const bool state_holds = stored_change_announced(self, position, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_insert_submenu(self, static_cast<gint>(position),
@@ -370,6 +474,17 @@ ZEND_METHOD(Gtk4_GMenu, prepend) {
   if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
+  const bool state_holds = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
   g_menu_prepend(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
                  detailed_action != nullptr ? ZSTR_VAL(detailed_action) : nullptr);
 }
@@ -393,6 +508,17 @@ ZEND_METHOD(Gtk4_GMenu, prepend_item) {
   const bool precondition_0 = !menu_item_is_endless(G_MENU_ITEM(item_o), G_MENU_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(1, "must not link to this menu or a menu containing it or itself");
+    RETURN_THROWS();
+  }
+  const bool state_holds = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_prepend_item(self, G_MENU_ITEM(item_o));
@@ -422,6 +548,17 @@ ZEND_METHOD(Gtk4_GMenu, prepend_section) {
   if (!precondition_0) {
     zend_argument_value_error(
         2, "must not be this menu, contain it or itself, or nest more than 1000 deep");
+    RETURN_THROWS();
+  }
+  const bool state_holds = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_prepend_section(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
@@ -454,6 +591,17 @@ ZEND_METHOD(Gtk4_GMenu, prepend_submenu) {
         2, "must not be this menu, contain it or itself, or nest more than 1000 deep");
     RETURN_THROWS();
   }
+  const bool state_holds = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
   g_menu_prepend_submenu(self, label != nullptr ? ZSTR_VAL(label) : nullptr,
                          G_MENU_MODEL(submenu_o));
 }
@@ -483,11 +631,35 @@ ZEND_METHOD(Gtk4_GMenu, remove) {
   }
   const bool state_holds = stored_change_announced(self, position, 1);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_2 = !menu_removes_own_page(G_MENU_MODEL(self), position, 1);
+  if (!state_holds_2) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): the item is a submenu labelled like the submenu it sits in, "
+                              "which a sliding GtkPopoverMenu crashes on when it is removed - give "
+                              "it another label, or show the menu with GtkPopoverMenuFlags::NESTED",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_remove(self, static_cast<gint>(position));
@@ -506,11 +678,35 @@ ZEND_METHOD(Gtk4_GMenu, remove_all) {
   }
   const bool state_holds = stored_change_announced(self, -1, 0);
   if (!state_holds) {
-    zend_throw_exception_ex(
-        spl_ce_LogicException, 0,
-        "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one at "
-        "this position - announce them with items_changed() first",
-        ZSTR_VAL(EX(func)->common.function_name));
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): vfunc_get_n_items() showed GTK fewer items than the menu stores, and not the one "
+          "at this position - announce them with items_changed() first",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_1 = !menu_twice_in_bar(G_MENU_MODEL(self));
+  if (!state_holds_1) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(
+          spl_ce_LogicException, 0,
+          "%s(): the menu is a section twice in a GtkPopoverMenuBar, which GTK crashes on when it "
+          "changes - use a second menu with the same items for one",
+          ZSTR_VAL(EX(func)->common.function_name));
+    }
+    RETURN_THROWS();
+  }
+  const bool state_holds_2 = !menu_removes_own_page(G_MENU_MODEL(self), 0, G_MAXINT);
+  if (!state_holds_2) {
+    if (EG(exception) == nullptr) {
+      zend_throw_exception_ex(spl_ce_LogicException, 0,
+                              "%s(): the item is a submenu labelled like the submenu it sits in, "
+                              "which a sliding GtkPopoverMenu crashes on when it is removed - give "
+                              "it another label, or show the menu with GtkPopoverMenuFlags::NESTED",
+                              ZSTR_VAL(EX(func)->common.function_name));
+    }
     RETURN_THROWS();
   }
   g_menu_remove_all(self);

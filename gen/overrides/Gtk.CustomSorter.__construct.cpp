@@ -1,7 +1,7 @@
 /**
  * public function __construct(?callable $compare = null)
  * A sorter driven by a PHP callable: `function (GObject $a, GObject $b): int`; null keeps the
- * original order.
+ * original order. Any other answer than an int is reported as a TypeError and compares equal.
  */
 ZEND_METHOD(Gtk4_GtkCustomSorter, __construct) {
   zend_fcall_info fci = {};
