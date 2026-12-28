@@ -23,6 +23,7 @@ use Gtk4\GMenuModel;
 use Gtk4\GObject;
 use Gtk4\Gtk;
 use Gtk4\GtkApplication;
+use Gtk4\GtkBox;
 use Gtk4\GtkBuilder;
 use Gtk4\GtkDropDown;
 use Gtk4\GtkLabel;
@@ -30,6 +31,7 @@ use Gtk4\GtkListItem;
 use Gtk4\GtkListView;
 use Gtk4\GtkMenuButton;
 use Gtk4\GtkNoSelection;
+use Gtk4\GtkOrientation;
 use Gtk4\GtkPopoverMenu;
 use Gtk4\GtkPopoverMenuBar;
 use Gtk4\GtkPopoverMenuFlags;
@@ -1308,6 +1310,45 @@ $cases = [
         $showMenu($root);
         $try(static fn() => $page->remove(0));
         $pump();
+    },
+    // An answer to the walk that takes the walked menu bar out of its window, or its menu out of the bar: the
+    // walk holds what it still looks at (it read the freed bar, a GTK critical here).
+    'menu-answer-drops-what-is-walked' => static function () use ($menu, $show, $try, $pump): void {
+        set_error_handler(static function (int $level, string $message): bool {
+            echo "$message\n";
+            return true;
+        });
+        foreach (['bar', 'menu'] as $dropped) {
+            $section = new class extends GMenu {
+                public ?Closure $drop = null;
+
+                public function vfunc_get_item_link(int $item_index, string $link): ?GMenuModel
+                {
+                    [$drop, $this->drop] = [$this->drop, null];
+                    if ($drop !== null) {
+                        $drop();
+                    }
+                    return parent::vfunc_get_item_link($item_index, $link);
+                }
+            };
+            $section->append_submenu('File', $menu());
+            $top = new GMenu();
+            $top->append_section(null, $section);
+            $top->append_submenu('Help', $menu());  // still to be walked after the section
+            $box = new GtkBox(GtkOrientation::Vertical, 0);
+            $box->append(GtkPopoverMenuBar::new_from_model($top));
+            $box->append(new GtkLabel('after'));
+            unset($top);  // the bar holds it alone
+            $show($box);
+            $section->drop = static function () use ($box, $dropped): void {
+                $bar = $box->get_first_child();
+                assert($bar instanceof GtkPopoverMenuBar);
+                $dropped === 'bar' ? $box->remove($bar) : $bar->set_menu_model(null);
+                echo "dropped the $dropped\n";
+            };
+            $try(static fn() => $section->append_submenu('Edit', $menu()));
+            $pump();
+        }
     },
     'menu-submenu-in-another' => static function () use ($menu, $show, $showMenu, $try, $pump): void {
         set_error_handler(static function (int $level, string $message): bool {

@@ -32,6 +32,11 @@ struct Walk {
   ~Walk() {
     for (GMenuModel *menu : held) g_object_unref(menu);
   }
+  // `menu` (not nullptr), held by the walk: an answer may take it from the widget that shows it.
+  GMenuModel *top(GMenuModel *menu) {
+    held.push_back(G_MENU_MODEL(g_object_ref(menu)));
+    return menu;
+  }
   // The link `link` of item `i` of `menu`, held by the walk, or nullptr.
   GMenuModel *link(GMenuModel *menu, gint64 i, const char *link) {
     GMenuModel *linked = g_menu_model_get_item_link(menu, static_cast<gint>(i), link);
@@ -40,27 +45,26 @@ struct Walk {
   }
 };
 
-template <class Look>
-// `look` on `widget` and every widget below it until it answers true, or an answer of PHP's in it
-// threw; popovers are children too.
-bool any_below(GtkWidget *widget, Look &look) {
-  if (look(widget) || EG(exception) != nullptr) return true;
+// The widgets of `type` at `widget` and below it, each with a reference; popovers are children too.
+void collect(GtkWidget *widget, GType type, std::vector<GtkWidget *> *found) {
+  if (g_type_is_a(G_OBJECT_TYPE(widget), type) == TRUE) {
+    found->push_back(GTK_WIDGET(g_object_ref(widget)));
+  }
   for (GtkWidget *child = gtk_widget_get_first_child(widget); child != nullptr;
        child = gtk_widget_get_next_sibling(child)) {
-    if (any_below(child, look)) return true;
+    collect(child, type, found);
   }
-  return false;
 }
 
 template <class Look>
-// `look` on every widget of the process that may hold a menu tracker: those in a window, and those
-// below a widget PHP has a handle on that is in none (a menu bar not added anywhere yet). Each top
-// is referenced for the walk: PHP's answers run inside it.
-bool any_widget(Look look) {
+// `look` on every widget of `type` in the process, until it answers true or an answer of PHP's in
+// it threw: those in a window, and those below a widget PHP has a handle on that is in none (a menu
+// bar not added anywhere yet). Collected and referenced before the first look: PHP's answers run
+// inside it, and may take any widget out of its window.
+bool any_widget(GType type, Look look) {
   std::vector<GtkWidget *> roots;
   const auto add = [&roots](GtkWidget *top) {
-    if (std::ranges::find(roots, top) == roots.end())
-      roots.push_back(GTK_WIDGET(g_object_ref(top)));
+    if (std::ranges::find(roots, top) == roots.end()) roots.push_back(top);
   };
   GList *toplevels = gtk_window_list_toplevels();
   for (GList *l = toplevels; l != nullptr; l = l->next) add(GTK_WIDGET(l->data));
@@ -71,9 +75,11 @@ bool any_widget(Look look) {
     while (gtk_widget_get_parent(top) != nullptr) top = gtk_widget_get_parent(top);
     add(top);
   }
-  const bool found =
-      std::ranges::any_of(roots, [&](GtkWidget *root) { return any_below(root, look); });
-  for (GtkWidget *root : roots) g_object_unref(root);
+  std::vector<GtkWidget *> widgets;
+  for (GtkWidget *root : roots) collect(root, type, &widgets);
+  const bool found = std::ranges::any_of(
+      widgets, [&](GtkWidget *widget) { return look(widget) || EG(exception) != nullptr; });
+  for (GtkWidget *widget : widgets) g_object_unref(widget);
   return found;
 }
 
@@ -156,14 +162,12 @@ bool viewed(GMenuModel *menu) {
 bool menu_twice_in_bar(GMenuModel *menu) {
   if (!viewed(menu)) return false;
   const OwnLook look(nullptr);
-  const bool found = any_widget([&](GtkWidget *widget) {
-    // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_POPOVER_MENU_BAR() macro expansion
-    if (!GTK_IS_POPOVER_MENU_BAR(widget)) return false;
+  const bool found = any_widget(GTK_TYPE_POPOVER_MENU_BAR, [&](GtkWidget *widget) {
     GMenuModel *top = gtk_popover_menu_bar_get_menu_model(GTK_POPOVER_MENU_BAR(widget));
     Walk walk;
     std::unordered_map<GMenuModel *, bool> seen;
     bool twice = false;
-    if (top != nullptr) holds_section(top, menu, &walk, &seen, &twice, 0);
+    if (top != nullptr) holds_section(walk.top(top), menu, &walk, &seen, &twice, 0);
     return twice;
   });
   return found || EG(exception) != nullptr;
@@ -176,9 +180,7 @@ bool menu_twice_in_bar(GMenuModel *menu) {
 bool menu_removes_own_page(GMenuModel *menu, gint64 position, gint64 removed) {
   if (removed <= 0 || !viewed(menu)) return false;
   const OwnLook look(nullptr);
-  const bool found = any_widget([&](GtkWidget *widget) {
-    // NOLINTNEXTLINE(bugprone-assignment-in-if-condition) GTK_IS_POPOVER_MENU() macro expansion
-    if (!GTK_IS_POPOVER_MENU(widget)) return false;
+  const bool found = any_widget(GTK_TYPE_POPOVER_MENU, [&](GtkWidget *widget) {
     auto *popover = GTK_POPOVER_MENU(widget);
     GMenuModel *top = gtk_popover_menu_get_menu_model(popover);
     if (top == nullptr || (gtk_popover_menu_get_flags(popover) & GTK_POPOVER_MENU_NESTED) != 0) {
@@ -186,7 +188,8 @@ bool menu_removes_own_page(GMenuModel *menu, gint64 position, gint64 removed) {
     }
     Walk walk;
     std::set<std::pair<GMenuModel *, Page>> seen;
-    return removes_own_page(top, std::string("main"), menu, position, removed, &walk, &seen, 0);
+    return removes_own_page(walk.top(top), std::string("main"), menu, position, removed, &walk,
+                            &seen, 0);
   });
   return found || EG(exception) != nullptr;
 }

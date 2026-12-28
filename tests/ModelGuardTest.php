@@ -407,6 +407,12 @@ final class ModelGuardTest extends GtkTestCase
             sprintf($pageTwice, 'Sub'),
             sprintf($ownPage, 'remove'),
         ]];
+        yield 'an answer that drops the bar or the menu being walked' => ['menu-answer-drops-what-is-walked', [
+            'dropped the bar',
+            'ACCEPTED',
+            'dropped the menu',
+            'ACCEPTED',
+        ]];
         yield 'a submenu labelled like another, or nested' => ['menu-submenu-in-another', [
             'ACCEPTED',
             'ACCEPTED',
