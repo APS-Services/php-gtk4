@@ -218,6 +218,66 @@ final class DragDropTest extends GtkTestCase
         self::assertNull($plain->match_mime_type(new GdkContentFormats(['image/png'])));
     }
 
+    public function testContentFormatsForATypeMatchByType(): void
+    {
+        $strings = GdkContentFormats::new_for_gtype('string');
+        self::assertSame(['string'], $strings->get_gtypes());
+        self::assertTrue($strings->contain_gtype('string'));
+        self::assertSame('string', $strings->match_gtype(GdkContentFormats::new_for_gtype('string')));
+        self::assertNull($strings->match_gtype(new GdkContentFormats(['text/plain'])), 'no type in common');
+        self::assertSame(['GdkTexture'], GdkContentFormats::new_for_gtype('Gtk4\\GdkTexture')->get_gtypes());
+
+        $this->expectException(\ValueError::class);
+        GdkContentFormats::new_for_gtype('NoSuchTypeAnywhere');
+    }
+
+    public function testADropTargetRefusesAListWithANonString(): void
+    {
+        $target = new GtkDropTarget('string', GdkDragAction::COPY);
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be a list of type names, int given');
+        $target->set_gtypes(['string', 7]);
+    }
+
+    /** read_value_async(): the clipboard's value back as the type asked for. */
+    #[TestWith(['typed clipboard', 'string'])]
+    #[TestWith([7, 'int'])]
+    public function testTheClipboardReadsAValueBackByType(string|int $value, string $type): void
+    {
+        $clipboard = $this->window()->get_clipboard();
+        $clipboard->set_value($value);
+        $got = null;
+        $read = static function (GdkClipboard $self, GAsyncResult $result) use (&$got): void {
+            $got = [$self->read_value_finish($result)];
+        };
+        $clipboard->read_value_async($type, 0, null, $read);
+        self::pumpUntil(static function () use (&$got): bool {
+            return $got !== null;
+        });
+        self::assertSame([$value], $got);
+    }
+
+    /** A value of another type than the clipboard holds: the read's GError, from read_value_finish(). */
+    public function testReadingTheClipboardAsAnotherTypeIsAGError(): void
+    {
+        $clipboard = $this->window()->get_clipboard();
+        $clipboard->set_value('text');
+        $caught = null;
+        $read = static function (GdkClipboard $self, GAsyncResult $result) use (&$caught): void {
+            try {
+                $self->read_value_finish($result);
+                $caught = 'no error';
+            } catch (GError $e) {
+                $caught = $e;
+            }
+        };
+        $clipboard->read_value_async('GdkTexture', 0, null, $read);
+        self::pumpUntil(static function () use (&$caught): bool {
+            return $caught !== null;
+        });
+        self::assertInstanceOf(GError::class, $caught);
+    }
+
     public function testContentFormatsParseWhatTheyPrint(): void
     {
         self::assertSame(['text/plain'], GdkContentFormats::parse('text/plain')?->get_mime_types());

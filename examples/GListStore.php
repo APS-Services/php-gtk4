@@ -15,7 +15,7 @@ use Gtk4\PhpValue;
  *
  * The whole editing API in order: append, insert, find, remove, remove_all - one
  * per click, with the bars redrawn from the store after each. The store is typed
- * (PhpValue::class here) and appending anything else is a TypeError.
+ * (PhpValue::class here) and appending anything else is a ValueError.
  *
  *   bin/php-gtk4 examples/demo.php GListStore
  */
@@ -65,8 +65,8 @@ return Demo::page(
                     // The store is typed: only PhpValue instances go in.
                     $store->append(new GListStore());
                     return 'append(GListStore) was accepted?!';
-                } catch (\TypeError $e) {
-                    return 'append(GListStore) -> TypeError: ' . $e->getMessage();
+                } catch (\ValueError $e) {
+                    return 'append(GListStore) -> ValueError: ' . $e->getMessage();
                 }
             }],
             ['remove_all', function () use ($store): string {

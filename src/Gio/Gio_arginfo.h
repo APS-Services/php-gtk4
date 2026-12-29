@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: d4676187d056bcc456b6b279170bef0d3d196f02 */
+ * Stub hash: b98c3ea57510b407584a0f879d9ee861d7a2ec79 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GAction_change_state, 0, 0, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, value, IS_MIXED, 0, "null")
@@ -784,6 +784,12 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GListStore_remove_all arginfo_class_Gtk4_GApplication_activate
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GListStore_splice, 0, 3, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, position, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, n_removals, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, additions, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GListStore___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, item_type, IS_STRING, 0, "Gtk4\\GObject::class")
 ZEND_END_ARG_INFO()
@@ -1441,6 +1447,7 @@ ZEND_METHOD(Gtk4_GListStore, find);
 ZEND_METHOD(Gtk4_GListStore, insert);
 ZEND_METHOD(Gtk4_GListStore, remove);
 ZEND_METHOD(Gtk4_GListStore, remove_all);
+ZEND_METHOD(Gtk4_GListStore, splice);
 ZEND_METHOD(Gtk4_GListStore, __construct);
 ZEND_METHOD(Gtk4_GMemoryInputStream, __construct);
 ZEND_METHOD(Gtk4_GMemoryInputStream, new_from_bytes);
@@ -1927,6 +1934,7 @@ static const zend_function_entry class_Gtk4_GListStore_methods[] = {
 	ZEND_ME(Gtk4_GListStore, insert, arginfo_class_Gtk4_GListStore_insert, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GListStore, remove, arginfo_class_Gtk4_GListStore_remove, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GListStore, remove_all, arginfo_class_Gtk4_GListStore_remove_all, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GListStore, splice, arginfo_class_Gtk4_GListStore_splice, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GListStore, __construct, arginfo_class_Gtk4_GListStore___construct, ZEND_ACC_PUBLIC)
 	ZEND_RAW_FENTRY("get_item_type", zim_Gtk4_GListModel_get_item_type, arginfo_class_Gtk4_GListStore_get_item_type, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_RAW_FENTRY("get_n_items", zim_Gtk4_GListModel_get_n_items, arginfo_class_Gtk4_GListStore_get_n_items, ZEND_ACC_PUBLIC, NULL, NULL)

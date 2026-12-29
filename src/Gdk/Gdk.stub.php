@@ -50,6 +50,12 @@ class GdkClipboard extends GObject
     /** Finishes an asynchronous clipboard read. */
     public function read_texture_finish(GAsyncResult $result): ?GdkTexture {}
 
+    /** Asynchronously request the $clipboard contents converted to the given $type. */
+    public function read_value_async(string $type, int $io_priority, ?GCancellable $cancellable, callable $callback): void {}
+
+    /** Finishes an asynchronous clipboard read. */
+    public function read_value_finish(GAsyncResult $result): mixed {}
+
     /** Sets a new content provider on $clipboard. */
     public function set_content(?GdkContentProvider $provider): bool {}
 
@@ -81,11 +87,27 @@ class GdkClipboard extends GObject
  */
 final class GdkContentFormats
 {
+    /** Creates a new `GdkContentFormats` for a given `GType`. */
+    public static function new_for_gtype(string $type): GdkContentFormats {}
+
+    /** Checks if a given `GType` is part of the given $formats. */
+    public function contain_gtype(string $type): bool {}
+
     /** Checks if a given mime type is part of the given $formats. */
     public function contain_mime_type(string $mime_type): bool {}
 
+    /**
+     * Gets the `GType`s included in $formats.
+     *
+     * @return list<string>
+     */
+    public function get_gtypes(): array {}
+
     /** Checks if $first and $second have any matching formats. */
     public function match(GdkContentFormats $second): bool {}
+
+    /** Finds the first `GType` from $first that is also contained in $second. */
+    public function match_gtype(GdkContentFormats $second): ?string {}
 
     /** Finds the first mime type from $first that is also contained in $second. */
     public function match_mime_type(GdkContentFormats $second): ?string {}
@@ -118,18 +140,6 @@ final class GdkContentFormats
      * what GTK's own `gdk_content_formats_new(NULL, 0)` builds, and union_*() grows it.
      */
     public function __construct(array $mime_types = []) {}
-
-    /**
-     * Whether this set offers $type, named as elsewhere.
-     */
-    public function contain_gtype(string $type): bool {}
-
-    /**
-     * The types in this set, named as elsewhere ("string", a registered class name).
-     *
-     * @return list<string>
-     */
-    public function get_gtypes(): array {}
 
     /**
      * The MIME types in this set.
@@ -547,6 +557,12 @@ class GdkDrop extends GObject
      * the mime types.
      */
     public function read_async(array $mime_types, int $io_priority, ?GCancellable $cancellable, ?callable $callback): void {}
+
+    /** Asynchronously request the drag operation's contents converted to the given $type. */
+    public function read_value_async(string $type, int $io_priority, ?GCancellable $cancellable, callable $callback): void {}
+
+    /** Finishes an async drop read. */
+    public function read_value_finish(GAsyncResult $result): mixed {}
 
     /** Selects all actions that are potentially supported by the destination. */
     public function status(int $actions, int $preferred): void {}
@@ -1255,6 +1271,18 @@ interface GdkToplevel
     /** Sets the toplevel to be deletable. */
     public function set_deletable(bool $deletable): void;
 
+    /**
+     * Sets a list of icons for the surface.
+     *
+     * One of these will be used to represent the surface in iconic form. The icon may be shown in
+     * window lists or task bars. Which icon size is shown depends on the window manager. The window
+     * manager can scale the icon but setting several size icons can give better image quality.
+     * $surfaces is a list of {@see GdkTexture} (different sizes of the same icon); an empty list unsets
+     * the icons. GTK 4 dropped `gtk_window_set_icon()`, so this and {@see GtkWindow::set_icon_name()}
+     * are what remain for a window's own icon.
+     */
+    public function set_icon_list(array $surfaces): void;
+
     /** Sets the startup notification ID. */
     public function set_startup_id(string $startup_id): void;
 
@@ -1271,18 +1299,6 @@ interface GdkToplevel
     public function supports_edge_constraints(): bool;
 
     public function titlebar_gesture(GdkTitlebarGesture $gesture): bool;
-
-    /**
-     * Sets a list of icons for the surface.
-     *
-     * One of these will be used to represent the surface in iconic form. The icon may be shown in
-     * window lists or task bars. Which icon size is shown depends on the window manager. The window
-     * manager can scale the icon but setting several size icons can give better image quality.
-     * GIR's `GList` of textures is a PHP list of {@see GdkTexture} here (different sizes of the
-     * same icon); an empty list unsets the icons. GTK 4 dropped `gtk_window_set_icon()`, so this
-     * and {@see GtkWindow::set_icon_name()} are what remain for a window's own icon.
-     */
-    public function set_icon_list(array $surfaces): void;
 }
 
 /**

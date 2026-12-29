@@ -250,19 +250,18 @@ final class GskConicGradientNode extends GskRenderNode
  */
 final class GskContainerNode extends GskRenderNode
 {
+    /**
+     * A node drawing $children (a list of GskRenderNode) one after the other, in order.
+     *
+     * The container references every child, so the list may be dropped afterwards.
+     */
+    public function __construct(array $children) {}
+
     /** Gets one of the children of $container. */
     public function get_child(int $idx): GskRenderNode {}
 
     /** Retrieves the number of direct children of $node. */
     public function get_n_children(): int {}
-
-    /**
-     * A node drawing $children (a list of GskRenderNode) one after the other, in order.
-     *
-     * GIR takes a C array with its length; a PHP list is the same thing. The container references
-     * every child, so the list may be dropped afterwards.
-     */
-    public function __construct(array $children) {}
 }
 
 /**

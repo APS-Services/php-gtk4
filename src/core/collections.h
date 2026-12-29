@@ -35,6 +35,13 @@ char **strv_from_php(zval *value);
 // "an array and its length" (g_key_file_set_integer_list()); `n` receives the count. An element
 // of the wrong type is a TypeError naming argument `arg`, and the result is nullptr.
 gint *int_array_from_php(zval *value, gsize *n, uint32_t arg);
+// The same for a list of type names, spelled as gtype_from_php_name() (core/marshal) takes them.
+GType *gtype_array_from_php(zval *value, gsize *n, uint32_t arg);
+// PHP list of handles of `type` (a GObject class or interface, or a fundamental such as
+// GskRenderNode) -> the borrowed C instances, NULL-terminated (g_free() the array); `n` receives
+// the count. An element of another kind is a TypeError naming argument `arg`; a finalized or
+// disposed GObject keeps unwrap()'s Error. nullptr on either.
+gpointer *handle_array_from_php(zval *value, GType type, gsize *n, uint32_t arg);
 // The same for a list of floats.
 gdouble *double_array_from_php(zval *value, gsize *n, uint32_t arg);
 // The same for a list of booleans; anything but an array or object converts, as PHP does.

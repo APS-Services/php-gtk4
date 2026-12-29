@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 4f3927b1cc0643d5691e3bdf158eb19a2fb20f7a */
+ * Stub hash: 55e31737cc09c28d0c62c2312a5a9356d18bb468 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GskBlendNode___construct, 0, 0, 3)
 	ZEND_ARG_OBJ_INFO(0, bottom, Gtk4\\GskRenderNode, 0)
@@ -103,15 +103,15 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GskConicGradientNode_get_color_stops arginfo_class_Gtk4_GskBorderNode_get_widths
 
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GskContainerNode___construct, 0, 0, 1)
+	ZEND_ARG_TYPE_INFO(0, children, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GskContainerNode_get_child, 0, 1, Gtk4\\GskRenderNode, 0)
 	ZEND_ARG_TYPE_INFO(0, idx, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GskContainerNode_get_n_children arginfo_class_Gtk4_GskConicGradientNode_get_n_color_stops
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GskContainerNode___construct, 0, 0, 1)
-	ZEND_ARG_TYPE_INFO(0, children, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GskCrossFadeNode___construct, 0, 0, 3)
 	ZEND_ARG_OBJ_INFO(0, start, Gtk4\\GskRenderNode, 0)
@@ -741,9 +741,9 @@ ZEND_METHOD(Gtk4_GskConicGradientNode, get_n_color_stops);
 ZEND_METHOD(Gtk4_GskConicGradientNode, get_rotation);
 ZEND_METHOD(Gtk4_GskConicGradientNode, __construct);
 ZEND_METHOD(Gtk4_GskConicGradientNode, get_color_stops);
+ZEND_METHOD(Gtk4_GskContainerNode, __construct);
 ZEND_METHOD(Gtk4_GskContainerNode, get_child);
 ZEND_METHOD(Gtk4_GskContainerNode, get_n_children);
-ZEND_METHOD(Gtk4_GskContainerNode, __construct);
 ZEND_METHOD(Gtk4_GskCrossFadeNode, __construct);
 ZEND_METHOD(Gtk4_GskCrossFadeNode, get_end_child);
 ZEND_METHOD(Gtk4_GskCrossFadeNode, get_progress);
@@ -995,9 +995,9 @@ static const zend_function_entry class_Gtk4_GskConicGradientNode_methods[] = {
 };
 
 static const zend_function_entry class_Gtk4_GskContainerNode_methods[] = {
+	ZEND_ME(Gtk4_GskContainerNode, __construct, arginfo_class_Gtk4_GskContainerNode___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GskContainerNode, get_child, arginfo_class_Gtk4_GskContainerNode_get_child, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GskContainerNode, get_n_children, arginfo_class_Gtk4_GskContainerNode_get_n_children, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GskContainerNode, __construct, arginfo_class_Gtk4_GskContainerNode___construct, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 

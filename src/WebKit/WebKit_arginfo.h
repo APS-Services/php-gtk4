@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: d6d369c43ceaa87190192fc7802cbb8fb3df4196 */
+ * Stub hash: 3ebd23542d0d2c17815a981646cfb1f8a7073b9f */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_WebKitApplicationInfo___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -129,6 +129,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitColorChooserReq
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_WebKitContextMenu___construct arginfo_class_Gtk4_WebKitApplicationInfo___construct
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_WebKitContextMenu_new_with_items, 0, 1, Gtk4\\WebKitContextMenu, 0)
+	ZEND_ARG_TYPE_INFO(0, items, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_WebKitContextMenu_append, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, item, Gtk4\\WebKitContextMenuItem, 0)
@@ -2146,6 +2150,7 @@ ZEND_METHOD(Gtk4_WebKitColorChooserRequest, get_element_rectangle);
 ZEND_METHOD(Gtk4_WebKitColorChooserRequest, get_rgba);
 ZEND_METHOD(Gtk4_WebKitColorChooserRequest, set_rgba);
 ZEND_METHOD(Gtk4_WebKitContextMenu, __construct);
+ZEND_METHOD(Gtk4_WebKitContextMenu, new_with_items);
 ZEND_METHOD(Gtk4_WebKitContextMenu, append);
 ZEND_METHOD(Gtk4_WebKitContextMenu, first);
 ZEND_METHOD(Gtk4_WebKitContextMenu, get_event);
@@ -2889,6 +2894,7 @@ static const zend_function_entry class_Gtk4_WebKitColorChooserRequest_methods[] 
 
 static const zend_function_entry class_Gtk4_WebKitContextMenu_methods[] = {
 	ZEND_ME(Gtk4_WebKitContextMenu, __construct, arginfo_class_Gtk4_WebKitContextMenu___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_WebKitContextMenu, new_with_items, arginfo_class_Gtk4_WebKitContextMenu_new_with_items, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_WebKitContextMenu, append, arginfo_class_Gtk4_WebKitContextMenu_append, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitContextMenu, first, arginfo_class_Gtk4_WebKitContextMenu_first, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_WebKitContextMenu, get_event, arginfo_class_Gtk4_WebKitContextMenu_get_event, ZEND_ACC_PUBLIC)

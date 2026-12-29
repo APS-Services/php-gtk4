@@ -1090,6 +1090,14 @@ $cases = [
         static fn(GListStore $s) => $s->remove_all(),
         static fn(GListStore $s) => $s->append(new GtkStringObject('c')),
     ),
+    // splice() converts its list before the guard: the refusal frees it again
+    'handler-before-view-store-splice' => static fn() => $changesAgain(
+        new GListStore(GtkStringObject::class),
+        $listView,
+        'handler',
+        static fn(GListStore $s) => $s->splice(0, $s->get_n_items(), [new GtkStringObject('d')]),
+        static fn(GListStore $s) => $s->append(new GtkStringObject('c')),
+    ),
     'handler-before-view-menu' => static fn() => $changesAgain(
         $menu(),
         $showMenu,

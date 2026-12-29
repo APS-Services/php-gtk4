@@ -30,6 +30,33 @@ ZEND_METHOD(Gtk4_WebKitContextMenu, __construct) {
 }
 
 /**
+ * static Gtk4\WebKitContextMenu::new_with_items(array $items): WebKitContextMenu
+ *
+ * Creates a new #WebKitContextMenu object with the given items.
+ */
+ZEND_METHOD(Gtk4_WebKitContextMenu, new_with_items) {
+  zval *items;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_ARRAY(items)
+  ZEND_PARSE_PARAMETERS_END();
+  gsize items_n = 0;
+  gpointer *items_v = handle_array_from_php(items, WEBKIT_TYPE_CONTEXT_MENU_ITEM, &items_n, 1);
+  if (items_v == nullptr) RETURN_THROWS();
+  GList *items_l = nullptr;
+  for (gsize i = items_n; i > 0; i--) items_l = g_list_prepend(items_l, items_v[i - 1]);
+  WebKitContextMenu *call_result = webkit_context_menu_new_with_items(items_l);
+  g_list_free(items_l);
+  g_free(static_cast<gpointer>(items_v));
+  GObject *obj = G_OBJECT(call_result);
+  if (obj == nullptr) {
+    throw_refused("object");
+    RETURN_THROWS();
+  }
+  wrap_new(obj, return_value);
+  if (obj != nullptr) g_object_unref(obj);  // the handle took its own reference
+}
+
+/**
  * Gtk4\WebKitContextMenu::append(WebKitContextMenuItem $item): void
  *
  * Adds $item at the end of the $menu.

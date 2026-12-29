@@ -150,11 +150,6 @@ final class MarshalTest extends GtkTestCase
         new \Gtk4\GtkLabel()->set_property('attributes', 'x');
     }
 
-    /**
-     * G_TYPE_GTYPE: GListStore:item-type is the only GType-valued property PHP can reach.
-     * It comes back as the numeric GType, which is what the marshaller has to offer - there
-     * is no PHP class for a GType itself.
-     */
     /** A `GType` property is a type name, as the constructor takes it and get_item_type() answers. */
     public function testGTypePropertyIsATypeName(): void
     {

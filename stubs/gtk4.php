@@ -2314,6 +2314,20 @@ class GdkClipboard extends GObject
         unset($result);
         return null;
     }
+    /** Asynchronously request the $clipboard contents converted to the given $type. */
+    public function read_value_async(string $type, int $io_priority, ?GCancellable $cancellable, callable $callback): void
+    {
+        unset($type);
+        unset($io_priority);
+        unset($cancellable);
+        unset($callback);
+    }
+    /** Finishes an asynchronous clipboard read. */
+    public function read_value_finish(GAsyncResult $result): mixed
+    {
+        unset($result);
+        return null;
+    }
     /** Sets a new content provider on $clipboard. */
     public function set_content(?GdkContentProvider $provider): bool
     {
@@ -2361,17 +2375,44 @@ class GdkClipboard extends GObject
  */
 final class GdkContentFormats
 {
+    /** Creates a new `GdkContentFormats` for a given `GType`. */
+    public static function new_for_gtype(string $type): GdkContentFormats
+    {
+        unset($type);
+        return null;
+    }
+    /** Checks if a given `GType` is part of the given $formats. */
+    public function contain_gtype(string $type): bool
+    {
+        unset($type);
+        return false;
+    }
     /** Checks if a given mime type is part of the given $formats. */
     public function contain_mime_type(string $mime_type): bool
     {
         unset($mime_type);
         return false;
     }
+    /**
+     * Gets the `GType`s included in $formats.
+     *
+     * @return list<string>
+     */
+    public function get_gtypes(): array
+    {
+        return [];
+    }
     /** Checks if $first and $second have any matching formats. */
     public function match(GdkContentFormats $second): bool
     {
         unset($second);
         return false;
+    }
+    /** Finds the first `GType` from $first that is also contained in $second. */
+    public function match_gtype(GdkContentFormats $second): ?string
+    {
+        unset($second);
+        return null;
     }
     /** Finds the first mime type from $first that is also contained in $second. */
     public function match_mime_type(GdkContentFormats $second): ?string
@@ -2425,23 +2466,6 @@ final class GdkContentFormats
     public function __construct(array $mime_types = [])
     {
         unset($mime_types);
-    }
-    /**
-     * Whether this set offers $type, named as elsewhere.
-     */
-    public function contain_gtype(string $type): bool
-    {
-        unset($type);
-        return false;
-    }
-    /**
-     * The types in this set, named as elsewhere ("string", a registered class name).
-     *
-     * @return list<string>
-     */
-    public function get_gtypes(): array
-    {
-        return [];
     }
     /**
      * The MIME types in this set.
@@ -3036,6 +3060,20 @@ class GdkDrop extends GObject
         unset($io_priority);
         unset($cancellable);
         unset($callback);
+    }
+    /** Asynchronously request the drag operation's contents converted to the given $type. */
+    public function read_value_async(string $type, int $io_priority, ?GCancellable $cancellable, callable $callback): void
+    {
+        unset($type);
+        unset($io_priority);
+        unset($cancellable);
+        unset($callback);
+    }
+    /** Finishes an async drop read. */
+    public function read_value_finish(GAsyncResult $result): mixed
+    {
+        unset($result);
+        return null;
     }
     /** Selects all actions that are potentially supported by the destination. */
     public function status(int $actions, int $preferred): void
@@ -3890,6 +3928,17 @@ interface GdkToplevel
     public function set_decorated(bool $decorated): void;
     /** Sets the toplevel to be deletable. */
     public function set_deletable(bool $deletable): void;
+    /**
+     * Sets a list of icons for the surface.
+     *
+     * One of these will be used to represent the surface in iconic form. The icon may be shown in
+     * window lists or task bars. Which icon size is shown depends on the window manager. The window
+     * manager can scale the icon but setting several size icons can give better image quality.
+     * $surfaces is a list of {@see GdkTexture} (different sizes of the same icon); an empty list unsets
+     * the icons. GTK 4 dropped `gtk_window_set_icon()`, so this and {@see GtkWindow::set_icon_name()}
+     * are what remain for a window's own icon.
+     */
+    public function set_icon_list(array $surfaces): void;
     /** Sets the startup notification ID. */
     public function set_startup_id(string $startup_id): void;
     /** Sets the title of a toplevel surface. */
@@ -3901,17 +3950,6 @@ interface GdkToplevel
     /** Returns whether the desktop environment supports tiled window states. */
     public function supports_edge_constraints(): bool;
     public function titlebar_gesture(GdkTitlebarGesture $gesture): bool;
-    /**
-     * Sets a list of icons for the surface.
-     *
-     * One of these will be used to represent the surface in iconic form. The icon may be shown in
-     * window lists or task bars. Which icon size is shown depends on the window manager. The window
-     * manager can scale the icon but setting several size icons can give better image quality.
-     * GIR's `GList` of textures is a PHP list of {@see GdkTexture} here (different sizes of the
-     * same icon); an empty list unsets the icons. GTK 4 dropped `gtk_window_set_icon()`, so this
-     * and {@see GtkWindow::set_icon_name()} are what remain for a window's own icon.
-     */
-    public function set_icon_list(array $surfaces): void;
 }
 /**
  * The handle for a {@see GdkSurface} that is a {@see GdkToplevel}: the implementations are
@@ -9175,6 +9213,16 @@ class GListStore extends GObject implements GListModel
     {
     }
     /**
+     * Changes $store by removing $n_removals items and adding $n_additions items to it. $additions
+     * must contain $n_additions items of type #GListStore:item-type. `null` is not permitted.
+     */
+    public function splice(int $position, int $n_removals, array $additions): void
+    {
+        unset($position);
+        unset($n_removals);
+        unset($additions);
+    }
+    /**
      * A GListModel backed by an array; items must be instances of $item_type (a PHP class name of
      * a registered GObject class, e.g. PhpValue::class).
      */
@@ -12195,6 +12243,15 @@ final class GskConicGradientNode extends GskRenderNode
  */
 final class GskContainerNode extends GskRenderNode
 {
+    /**
+     * A node drawing $children (a list of GskRenderNode) one after the other, in order.
+     *
+     * The container references every child, so the list may be dropped afterwards.
+     */
+    public function __construct(array $children)
+    {
+        unset($children);
+    }
     /** Gets one of the children of $container. */
     public function get_child(int $idx): GskRenderNode
     {
@@ -12205,16 +12262,6 @@ final class GskContainerNode extends GskRenderNode
     public function get_n_children(): int
     {
         return 0;
-    }
-    /**
-     * A node drawing $children (a list of GskRenderNode) one after the other, in order.
-     *
-     * GIR takes a C array with its length; a PHP list is the same thing. The container references
-     * every child, so the list may be dropped afterwards.
-     */
-    public function __construct(array $children)
-    {
-        unset($children);
     }
 }
 /**
@@ -15762,6 +15809,18 @@ class GtkBuilder extends GObject
     {
         return null;
     }
+    /**
+     * Looks up a type by name, as a document's `class="..."` is resolved.
+     *
+     * Through php-gtk4's scope, which a builder gets first if it has GTK's own (`$builder->scope =
+     * null`, a builder a document built): GTK's would call whatever symbol the name spells, without
+     * its argument (`cairo_pattern_get_type()` for `CairoPattern`). Null for a name no type answers to.
+     */
+    public function get_type_from_name(string $type_name): ?string
+    {
+        unset($type_name);
+        return null;
+    }
     /** Sets the translation domain of $builder. */
     public function set_translation_domain(?string $domain): void
     {
@@ -17937,10 +17996,28 @@ class GtkDropTarget extends GtkEventController
     {
         return null;
     }
+    /**
+     * Gets the list of supported `GType`s that can be dropped on the target.
+     *
+     * @return list<string>
+     */
+    public function get_gtypes(): array
+    {
+        return [];
+    }
     /** Gets whether data should be preloaded on hover. */
     public function get_preload(): bool
     {
         return false;
+    }
+    /**
+     * The value being dropped, or null outside a drop.
+     *
+     * GIR answers with a GValue; it comes back as the PHP value the source offered.
+     */
+    public function get_value(): mixed
+    {
+        return null;
     }
     /** Rejects the ongoing drop operation. */
     public function reject(): void
@@ -17950,6 +18027,11 @@ class GtkDropTarget extends GtkEventController
     public function set_actions(int $actions): void
     {
         unset($actions);
+    }
+    /** Sets the supported `GType`s for this drop target. */
+    public function set_gtypes(array $types): void
+    {
+        unset($types);
     }
     /** Sets whether data should be preloaded on hover. */
     public function set_preload(bool $preload): void
@@ -17967,31 +18049,6 @@ class GtkDropTarget extends GtkEventController
     {
         unset($type);
         unset($actions);
-    }
-    /**
-     * The types this target accepts, in the spelling set_gtypes() takes.
-     *
-     * @return list<string>
-     */
-    public function get_gtypes(): array
-    {
-        return [];
-    }
-    /**
-     * The value being dropped, or null outside a drop.
-     *
-     * GIR answers with a GValue; the marshaller turns it into the PHP value the source offered.
-     */
-    public function get_value(): mixed
-    {
-        return null;
-    }
-    /**
-     * The types this target accepts, named as in the constructor.
-     */
-    public function set_gtypes(array $types): void
-    {
-        unset($types);
     }
 }
 /**
@@ -19511,6 +19568,7 @@ enum GtkFilterChange : int
  *
  * @property ?GtkFilter $filter
  * @property bool $incremental
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  * @property-read int $pending
@@ -23458,6 +23516,7 @@ class GtkMenuButton extends GtkWidget implements GtkAccessible
 /**
  * `GtkMultiSelection` is a `GtkSelectionModel` that allows selecting multiple elements.
  *
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  */
@@ -23637,6 +23696,7 @@ enum GtkNaturalWrapMode : int
 /**
  * `GtkNoSelection` is a `GtkSelectionModel` that does not allow selecting anything.
  *
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  */
@@ -28170,6 +28230,7 @@ final class GtkShortcutActionFlags
 /**
  * `GtkShortcutController` is an event controller that manages shortcuts.
  *
+ * @property-read ?string $item_type
  * @property int $mnemonic_modifiers
  * @property-write ?GListModel $model
  * @property-read int $n_items
@@ -28317,6 +28378,7 @@ class GtkSignalListItemFactory extends GtkListItemFactory
  *
  * @property bool $autoselect
  * @property bool $can_unselect
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  * @property int $selected
@@ -28780,6 +28842,7 @@ class GtkSnapshot extends GdkSnapshot
  * A `GListModel` that sorts the elements of an underlying model according to a `GtkSorter`.
  *
  * @property bool $incremental
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  * @property-read int $pending
@@ -29964,6 +30027,7 @@ enum GtkStringFilterMatchMode : int
 /**
  * `GtkStringList` is a list model that wraps an array of strings.
  *
+ * @property-read ?string $item_type
  * @property-read int $n_items
  * @property-write ?array $strings
  */
@@ -32956,6 +33020,7 @@ class GtkTreeExpander extends GtkWidget implements GtkAccessible
  * `GtkTreeListModel` is a list model that can create child models on demand.
  *
  * @property bool $autoexpand
+ * @property-read ?string $item_type
  * @property-read ?GListModel $model
  * @property-read int $n_items
  * @property bool $passthrough
@@ -33428,6 +33493,12 @@ class GtkWidget extends GObject implements GtkAccessible
     /** Notifies the user about an input-related error on this widget. */
     public function error_bell(): void
     {
+    }
+    /** Gets the first ancestor of $widget with type $widget_type. */
+    public function get_ancestor(string $widget_type): ?GtkWidget
+    {
+        unset($widget_type);
+        return null;
     }
     /** Returns the baseline that has currently been allocated to $widget. */
     public function get_baseline(): int
@@ -35870,6 +35941,7 @@ class PangoFontFace extends GObject
  *
  * @property-read bool $is_monospace
  * @property-read bool $is_variable
+ * @property-read ?string $item_type
  * @property-read int $n_items
  * @property-read ?string $name
  */
@@ -35926,6 +35998,7 @@ class PangoFontFamily extends GObject implements GListModel
 /**
  * A `PangoFontMap` represents the set of fonts available for a particular rendering system.
  *
+ * @property-read ?string $item_type
  * @property-read int $n_items
  */
 class PangoFontMap extends GObject implements GListModel
@@ -37560,6 +37633,12 @@ final class WebKitContextMenu extends GObject
     /** Creates a new #WebKitContextMenu object. */
     public function __construct()
     {
+    }
+    /** Creates a new #WebKitContextMenu object with the given items. */
+    public static function new_with_items(array $items): WebKitContextMenu
+    {
+        unset($items);
+        return null;
     }
     /** Adds $item at the end of the $menu. */
     public function append(WebKitContextMenuItem $item): void

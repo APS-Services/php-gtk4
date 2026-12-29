@@ -20,6 +20,12 @@ and "Removed" before updating. New are keyboard shortcuts for single widgets, ac
 
 ### Added
 
+- Methods that take or return a type now name it as the rest of the binding does (`"string"`, `"int"`,
+  `"float"`, `"bool"` or a class name): `GtkWidget::get_ancestor('GtkBox')`, `GdkClipboard` and `GdkDrop`
+  `read_value_async($type, ...)`/`read_value_finish()`, `GdkContentFormats::new_for_gtype()` and
+  `match_gtype()`, `GtkBuilder::get_type_from_name()`, and the `item_type` property of the list models.
+- `GListStore::splice()` removes and adds items in one change, and `WebKitContextMenu::new_with_items()`
+  builds a menu from a list of items.
 - A PHP subclass of `GMenu` can answer for its items as GTK reads them: `vfunc_get_item_attributes()` and
   `vfunc_get_item_links()` return them as arrays (`['label' => 'Open', 'action' => 'app.open']`).
 - `GtkShortcutController`: keyboard shortcuts for one widget or one view, where
@@ -173,6 +179,8 @@ and "Removed" before updating. New are keyboard shortcuts for single widgets, ac
 
 ### Fixed
 
+- `GListStore` refuses an item that is not of its item type with a `ValueError` in `append()`, `insert()`,
+  `find()` and `splice()`, instead of a GLib warning and nothing done.
 - `GtkCalendar::set_day()`, `set_month()` and `set_year()` throw a `ValueError` when the result would be a date
   that does not exist. Before, `set_month(1)` (February) on a 29th to 31st left the calendar where it was with
   only a GTK warning, and a new calendar starts on today's date. To set a whole date, go by way of the 1st:

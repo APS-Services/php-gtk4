@@ -292,6 +292,7 @@ final readonly class Signature
 enum Header: string
 {
     case Enums = '"core/enums.h"';
+    case Marshal = '"core/marshal.h"';
     case Collections = '"core/collections.h"';
     case GError = '"core/gerror.h"';
     case Variant = '"core/variant.h"';
@@ -321,7 +322,8 @@ enum Header: string
     {
         return match ($this) {
             self::Enums => ['enum_'],
-            self::Collections => ['strv_', 'glist_to_php', 'gslist_to_php', 'gptrarray_to_php'],
+            self::Marshal => ['gtype_from_php_name', 'php_name_for_gtype'],
+            self::Collections => ['strv_', 'glist_to_php', 'gslist_to_php', 'gptrarray_to_php', 'gtype_array_from_php'],
             self::GError => ['throw_gerror', 'gerror_from_php'],
             self::Variant => ['variant_to_php', 'php_to_variant', 'variant_of_handle'],
             self::Boxed => ['wrap_boxed', 'unwrap_boxed', 'boxed_class_for_type'],

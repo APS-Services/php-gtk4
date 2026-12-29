@@ -1574,6 +1574,12 @@ class GListStore extends GObject implements GListModel
     public function remove_all(): void {}
 
     /**
+     * Changes $store by removing $n_removals items and adding $n_additions items to it. $additions
+     * must contain $n_additions items of type #GListStore:item-type. `null` is not permitted.
+     */
+    public function splice(int $position, int $n_removals, array $additions): void {}
+
+    /**
      * A GListModel backed by an array; items must be instances of $item_type (a PHP class name of
      * a registered GObject class, e.g. PhpValue::class).
      */
