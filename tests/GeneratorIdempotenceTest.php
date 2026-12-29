@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpGtk4\Tests;
 
+use const PhpGtk4\Gen\GTK_FLOOR;
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,6 +21,14 @@ final class GeneratorIdempotenceTest extends TestCase
 
     public function testRegeneratingAnUpToDateTreeTouchesNothing(): void
     {
+        // Like the `gen` stage (GEN_REF_GTK in ci.sh): with another GTK's GIR the tree regenerates
+        // differently, which is no fault of the tree - and the rewritten files would fail StubsTest too.
+        require_once self::ROOT . '/gen/gir/config.php';
+        $version = (string) exec('pkg-config --modversion gtk4 2>/dev/null');
+        if (!str_starts_with($version, GTK_FLOOR . '.')) {
+            self::markTestSkipped("GTK $version here, the generated files are made with GTK " . GTK_FLOOR);
+        }
+
         $generated = $this->generatedFiles();
         self::assertGreaterThan(50, count($generated), 'the generator owns far more files than that');
 
