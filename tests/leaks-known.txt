@@ -1,5 +1,6 @@
 # What GTK, GLib and GdkPixbuf leak themselves behind one call of the binding, for ci.sh's leaks
-# stage (bin/leak-report). One leak per line: the frames its stack must all contain, joined by " + ".
+# stage (bin/leak-report). One leak per line: the frames its stack must all contain, joined by " + ";
+# `^frame` has to be the binding's first frame, the one nearest to the allocation.
 # Name enough of them that a leak of the binding's own result does not match as well. Each entry
 # says why it is not ours. A leak of gtk4*.so's own is fixed, never listed.
 
@@ -26,3 +27,7 @@ g_rc_box_alloc0 + g_signal_emitv
 # reference: the same from C with g_object_get() and g_bytes_unref(). A GValue the binding failed to
 # unset after reading a pixbuf property would have this stack too.
 libgdk_pixbuf + g_object_get_property + g_bytes_new
+# JavaScriptCore's atom strings and a global object's start-up data, allocated when WebKit's own
+# sources run in the main loop: they stay with the VM. The loop's has to be the binding's first frame:
+# what a JSC* method leaks, also one called from a handler that runs in the loop, is still checked.
+libjavascriptcoregtk-6.0 + ^zim_Gtk4_GLib_main_context_iteration

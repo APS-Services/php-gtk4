@@ -2,7 +2,8 @@
 # bin/leak-report <LeakSanitizer report> <checkout> <known leaks> - the leaks stage's verdict.
 # Prints every direct leak whose stack has a frame of this module (a source below <checkout>/src/,
 # or gtk4-asan.so where a frame has no symbol) and matches no line of <known leaks>
-# (tests/leaks-known.txt: all of a line's " + "-joined frames in one stack). Exits 1 if any is left,
+# (tests/leaks-known.txt: all of a line's " + "-joined frames in one stack; a frame written `^name`
+# has to be the module's first one, the nearest to the allocation). Exits 1 if any is left,
 # 3 if no direct leak has such a frame at all, known ones included (the stacks do not reach the
 # module: nothing was checked), 2 if the report is not a complete LeakSanitizer one.
 set -euo pipefail
@@ -11,10 +12,19 @@ set -euo pipefail
 # shortcut: -v reads backslash escapes in a rule; frame names have none, ENVIRON if one ever does
 awk -v RS= -v src="$2/src/" -v known="$(grep -v -E '^(#|[[:space:]]*$)' "$3")" '
     BEGIN { rules = split(known, rule, "\n") }
+    # the first line of the stack with a frame of this module
+    function first_of_ours(stack,    i, n, line) {
+        n = split(stack, line, "\n")
+        for (i = 1; i <= n; i++) if (index(line[i], src) || index(line[i], "gtk4-asan.so")) return line[i]
+        return ""
+    }
+    function has(stack, frame) {
+        return substr(frame, 1, 1) == "^" ? index(first_of_ours(stack), substr(frame, 2)) : index(stack, frame)
+    }
     function is_known(stack,    i, j, n, frame) {
         for (i = 1; i <= rules; i++) {
             n = split(rule[i], frame, " [+] ")
-            for (j = 1; j <= n && index(stack, frame[j]); j++) { }
+            for (j = 1; j <= n && has(stack, frame[j]); j++) { }
             if (j > n) return 1
         }
         return 0

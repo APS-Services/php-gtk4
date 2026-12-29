@@ -245,5 +245,13 @@ final class CiGatesTest extends TestCase
         self::assertStringNotContainsString('gtk_paper_size_to_gvariant', $out);
         self::assertStringNotContainsString('xmlHashCreate', $out);
         self::assertSame(1, $verdict($unnamed)[0]);
+
+        // `^frame`: JavaScriptCore's own allocation in the loop is known, a method's inside a handler is not
+        $jsc = 'JSC::JSGlobalObject::init(JSC::VM&) (libjavascriptcoregtk-6.0.so.1+0x1)';
+        $loop = "zim_Gtk4_GLib_main_context_iteration(_zend_execute_data*) $root/src/GLib/GLib.cpp:202";
+        $method = "zim_Gtk4_JSCValue_to_json(_zend_execute_data*) $root/src/JavaScriptCore/JSCValue.cpp:1";
+        self::assertSame(0, $verdict($leak('Direct', 'malloc', $jsc, 'g_main_context_iteration', $loop))[0]);
+        [$code, $out] = $verdict($leak('Direct', 'malloc', $jsc, $method, 'g_main_context_iteration', $loop));
+        self::assertSame(1, $code, $out);
     }
 }

@@ -510,21 +510,25 @@ write_compile_commands() {
     echo "  compile_commands.json: $n translation units"
 }
 
-# GTK4_CONFIGURE_ARGS: extra configure switches for the default build. When it is unset and the
-# WebKitGTK headers are installed, the build enables them: locally that is the widest coverage a
-# single build can have (the WebKit*, JSC* and Soup* classes and their tests exist only there),
-# and it is what the cpp-lint stage already does with ensure_config_h(). CI is unaffected - its
-# jobs pass GTK4_CONFIGURE_ARGS or install no WebKit at all, and the no-WebKit path stays covered
+# GTK4_CONFIGURE_ARGS: extra configure switches for the default and the sanitizer build. When it is
+# unset and the WebKitGTK headers are installed, the build enables them: locally that is the widest
+# coverage a single build can have (the WebKit*, JSC* and Soup* classes and their tests exist only
+# there), and it is what the cpp-lint stage already does with ensure_config_h(). CI is unaffected -
+# its jobs pass GTK4_CONFIGURE_ARGS or install no WebKit at all, and the no-WebKit path stays covered
 # by the matrix that does not have the headers. GTK4_CONFIGURE_ARGS= (empty) forces it off.
-stage_build() {
-    local -a args=()
+feature_args() {
+    FEATURE_ARGS=()
     if [[ -n ${GTK4_CONFIGURE_ARGS+x} ]]; then
         # shellcheck disable=SC2206
-        args=(${GTK4_CONFIGURE_ARGS})
+        FEATURE_ARGS=(${GTK4_CONFIGURE_ARGS})
     elif pkg-config --exists webkitgtk-6.0 2>/dev/null; then
-        args=(--enable-gtk4-webkit)
+        FEATURE_ARGS=(--enable-gtk4-webkit)
     fi
-    build_variant gtk4.so "${args[@]}"
+}
+
+stage_build() {
+    feature_args
+    build_variant gtk4.so "${FEATURE_ARGS[@]}"
     write_compile_commands
     # config.m4's hardening has to reach the module (release.yml publishes this file). This checks the
     # result, full RELRO and the stack protector: where the compiler's defaults lack them (Debian's gcc
@@ -556,7 +560,10 @@ asan_setup() {
     # error: gtk4-asan.so: undefined symbol: __ubsan_handle_..." with no location.
     local libubsan; libubsan=$(gcc -print-file-name=libubsan.so)
     [[ -f "$libubsan" ]] || fail "libubsan.so not found (install libubsan for your gcc)"
-    build_variant gtk4-asan.so --enable-gtk4-sanitize
+    # with the optional features of the default build: the WebKit*, JSC* and Soup* classes exist only there
+    feature_args
+    # the switch last: a --disable-gtk4-sanitize among the arguments must not win
+    build_variant gtk4-asan.so "${FEATURE_ARGS[@]}" --enable-gtk4-sanitize
     mkdir -p .ci
     local shim="$PWD/.ci/asan-dlopen-shim.so"
     gcc -shared -fPIC -O2 -o "$shim" tests/asan-dlopen-shim.c || fail "asan dlopen shim"

@@ -147,7 +147,7 @@ jobs:
   sanitizers:
     name: Valgrind / ASan / UBSan / LSan
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       PHP: php
       PHP_CONFIG: php-config
@@ -169,27 +169,29 @@ jobs:
           # The image lists Microsoft's repository, which nothing here installs from; its 403s failed this step
           sudo find /etc/apt/sources.list.d -type f -exec grep -q packages.microsoft.com {} ';' -delete
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libgtk-4-dev glib-networking xvfb libxtst6 dbus build-essential valgrind
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-4-dev libwebkitgtk-6.0-dev glib-networking xvfb libxtst6 dbus build-essential valgrind
 
       - name: Install PHPUnit
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Build extension (phpize)
-        run: ./ci.sh --only=build
+        # without WebKit, as before: its headers are installed for the sanitizer builds below
+        run: GTK4_CONFIGURE_ARGS= ./ci.sh --only=build
 
       - name: Run valgrind stage
         run: ./ci.sh --only=valgrind
 
       # Instrumented gtk4-asan.so: stress script with LeakSanitizer (only our
-      # module in that process), then the PHPUnit suite for memory errors.
+      # module in that process), then the PHPUnit suite for memory errors. Built with WebKit, so the
+      # WebKit*, JSC* and Soup* classes run under the sanitizers too; without it, the newer-gtk job.
       - name: Run sanitizer stage
-        run: ./ci.sh --only=asan
+        run: GTK4_CONFIGURE_ARGS=--enable-gtk4-webkit ./ci.sh --only=asan
 
       # The whole suite with LeakSanitizer: every leak through src/ that tests/leaks-known.txt does
       # not name. Only here, and with the fast unwinder: Ubuntu's libraries have the frame pointers
       # it needs (ci.sh).
       - name: Run leaks stage
-        run: LEAKS_FAST_UNWIND=1 ./ci.sh --only=leaks
+        run: GTK4_CONFIGURE_ARGS=--enable-gtk4-webkit LEAKS_FAST_UNWIND=1 ./ci.sh --only=leaks
 
   # The rest of this workflow builds on the GTK floor (4.14); this job runs the same checks on a
   # newer GTK, where the floor cannot see: a function GTK deprecates later is a warning in the newer
@@ -274,8 +276,9 @@ jobs:
         run: dbus-run-session -- ./ci.sh --only=valgrind,asan
 
   # --enable-gtk4-webkit is analysed by cpp-lint.yml; this leg builds it, loads it and runs the
-  # suite against it - the only run in which the WebKit* / JSC* classes exist (the matrix above
-  # builds without WebKit and skips their tests through tests/Features.php).
+  # suite and phpt against it - beside the sanitizer job's instrumented build the only run in which
+  # the WebKit* / JSC* classes exist (the matrix above builds without WebKit and skips their tests
+  # through tests/Features.php).
   webkit:
     name: WebKitGTK build & tests
     runs-on: ubuntu-24.04

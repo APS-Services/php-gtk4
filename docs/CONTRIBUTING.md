@@ -118,8 +118,8 @@ Required are the checks `.github/ruleset-main.json` lists.
 | `cpp-lint.yml` | C++ static analysis | yes | `gen`, `stubs`, `cpp-lint` with clang 20; also runs on `main`, to keep the clang-tidy cache warm |
 | `php-qa.yml` | Commit messages, PHP QA | yes | PR title and commits, php-cs-fixer, phpstan, markdownlint |
 | `tests.yml` | PHP 8.5, PHP 8.6 | yes | build, suite and phpt on GTK 4.14; ZTS as well when `src/core/`, `src/php_gtk4.h`, `src/classes.h` or `config.m4` changed (not required) |
-| `tests.yml` | Valgrind / ASan / UBSan / LSan | yes | memory errors in the suite, leaks in `tests/scripts/stress.php` |
-| `tests.yml` | WebKitGTK build & tests | no | the only Linux run on a PR in which the `WebKit*`, `JSC*` and `Soup*` classes exist |
+| `tests.yml` | Valgrind / ASan / UBSan / LSan | yes | memory errors and leaks in the suite, built with WebKit (`asan`, `leaks`); valgrind on `tests/scripts/stress.php` without it |
+| `tests.yml` | WebKitGTK build & tests | no | the uninstrumented build with the `WebKit*`, `JSC*` and `Soup*` classes: suite, phpt, `WebKitWebViewTest` on GL |
 | `tests.yml` | GL renderer | no | the suite on GTK's GL renderer, which applications use; the other runs draw with cairo, except that the WebKit job repeats `WebKitWebViewTest` on GL |
 | `tests.yml` | Newer GTK (Debian 13) | no | the same checks on GTK 4.18: later deprecations, version workarounds |
 | `windows.yml` | Windows | no | build and suite, NTS and ZTS, only for changes its `paths:` list names, and weekly |

@@ -400,17 +400,18 @@ jobs:
           sudo find /etc/apt/sources.list.d -type f -exec grep -q packages.microsoft.com {} ';' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pkg-config libgtk-4-dev glib-networking xvfb libxtst6 dbus build-essential valgrind
+            pkg-config libgtk-4-dev libwebkitgtk-6.0-dev glib-networking xvfb libxtst6 dbus build-essential valgrind
       - name: Install PHPUnit
         run: composer install --no-interaction --no-progress --prefer-dist
       - name: Build extension (phpize)
-        run: ./ci.sh --only=build
+        # without WebKit, as before: its headers are installed for the sanitizer builds below
+        run: GTK4_CONFIGURE_ARGS= ./ci.sh --only=build
       - name: Run valgrind stage
         run: ./ci.sh --only=valgrind
       - name: Run sanitizer stage
-        run: ./ci.sh --only=asan
+        run: GTK4_CONFIGURE_ARGS=--enable-gtk4-webkit ./ci.sh --only=asan
       - name: Run leaks stage
-        run: LEAKS_FAST_UNWIND=1 ./ci.sh --only=leaks
+        run: GTK4_CONFIGURE_ARGS=--enable-gtk4-webkit LEAKS_FAST_UNWIND=1 ./ci.sh --only=leaks
 
   publish:
     name: Publish ${{ needs.plan.outputs.tag }}
