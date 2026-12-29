@@ -4,7 +4,11 @@ All notable changes to php-gtk4. Format: [Keep a Changelog](https://keepachangel
 versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root, which
 `configure` builds into the module — see docs/RELEASING.md.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-29
+
+PHP 8.5 is the minimum now, and what GTK 4.20 to 4.24 and GdkPixbuf 2.44 deprecate is gone: read "Changed"
+and "Removed" before updating. New are keyboard shortcuts for single widgets, accessible names and states,
+`GtkSwitch` and list view headers, and many ways a script could crash the process now throw instead.
 
 ### Added
 
@@ -1659,17 +1663,4 @@ where both packages are now registered.
 
 ## Release checklist
 
-Full details in docs/RELEASING.md. `VERSION` is the only trigger — there is no tag to push.
-
-1. `VERSION`: drop the `-dev` suffix (`0.2.0-dev` → `0.2.0`).
-2. `./ci.sh --only=version,stubs --fix` — propagates into `src/php_gtk4.h` and `src/gtk4.stub.php`.
-3. Move the Unreleased entries under `## [0.2.0] - YYYY-MM-DD`. The release workflow copies that
-   section into the GitHub release body and fails if it is missing.
-4. `GVSBUILD_VERSION` in `windows.yml` and `release.yml`: still the GTK you want the `.dll` built
-   against? (nothing bumps it automatically — `docs/BUILD.md` "The pinned GTK version").
-5. `./ci.sh --with=asan,coverage,valgrind` green.
-6. Merge as a `release: 0.2.0` PR — `.github/workflows/release.yml` tags, builds and publishes.
-7. Follow-up PR: `VERSION` → `0.3.0-dev`, `./ci.sh --only=version,stubs --fix`, fresh `## [Unreleased]`.
-
-Between releases every merge into `main` publishes a `vX.Y.Z-rc.<run>` pre-release instead; the
-newest five stay downloadable.
+docs/RELEASING.md, "Cutting a release". `VERSION` is the only trigger: there is no tag to push.
