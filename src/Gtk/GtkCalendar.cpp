@@ -160,6 +160,14 @@ ZEND_METHOD(Gtk4_GtkCalendar, set_day) {
   GtkCalendar *self = PHPGTK_SELF(GtkCalendar, GTK_TYPE_CALENDAR);
   if (!phpgtk::check_range<int>(day, 1)) RETURN_THROWS();
   if (!phpgtk::check_domain(day, 1, 31, 1)) RETURN_THROWS();
+  const bool precondition_0 = g_date_valid_dmy(
+      static_cast<GDateDay>(day), static_cast<GDateMonth>(gtk_calendar_get_month(self) + 1),
+      static_cast<GDateYear>(gtk_calendar_get_year(self)));
+  if (!precondition_0) {
+    zend_argument_value_error(
+        1, "must give a date that exists: the calendar keeps the rest of its date");
+    RETURN_THROWS();
+  }
   gtk_calendar_set_day(self, static_cast<int>(day));
 }
 
@@ -176,6 +184,14 @@ ZEND_METHOD(Gtk4_GtkCalendar, set_month) {
   GtkCalendar *self = PHPGTK_SELF(GtkCalendar, GTK_TYPE_CALENDAR);
   if (!phpgtk::check_range<int>(month, 1)) RETURN_THROWS();
   if (!phpgtk::check_domain(month, 0, 11, 1)) RETURN_THROWS();
+  const bool precondition_0 = g_date_valid_dmy(static_cast<GDateDay>(gtk_calendar_get_day(self)),
+                                               static_cast<GDateMonth>(month + 1),
+                                               static_cast<GDateYear>(gtk_calendar_get_year(self)));
+  if (!precondition_0) {
+    zend_argument_value_error(
+        1, "must give a date that exists: the calendar keeps the rest of its date");
+    RETURN_THROWS();
+  }
   gtk_calendar_set_month(self, static_cast<int>(month));
 }
 
@@ -234,6 +250,14 @@ ZEND_METHOD(Gtk4_GtkCalendar, set_year) {
   GtkCalendar *self = PHPGTK_SELF(GtkCalendar, GTK_TYPE_CALENDAR);
   if (!phpgtk::check_range<int>(year, 1)) RETURN_THROWS();
   if (!phpgtk::check_domain(year, 1, 9999, 1)) RETURN_THROWS();
+  const bool precondition_0 = g_date_valid_dmy(
+      static_cast<GDateDay>(gtk_calendar_get_day(self)),
+      static_cast<GDateMonth>(gtk_calendar_get_month(self) + 1), static_cast<GDateYear>(year));
+  if (!precondition_0) {
+    zend_argument_value_error(
+        1, "must give a date that exists: the calendar keeps the rest of its date");
+    RETURN_THROWS();
+  }
   gtk_calendar_set_year(self, static_cast<int>(year));
 }
 

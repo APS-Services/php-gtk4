@@ -65,14 +65,21 @@ return Demo::page(
             $describe();
         });
 
+        // set_month() refuses a date that does not exist: February on the 31st goes by way of its last day
+        $showMonth = static function (int $month) use ($calendar): void {
+            $first = new \DateTimeImmutable(sprintf('%04d-%02d-01', $calendar->get_year(), $month + 1));
+            $days = (int) $first->format('t');
+            $calendar->set_day(min($calendar->get_day(), $days));
+            $calendar->set_month($month);
+        };
         $previous = GtkButton::new_with_label('month -1');
-        $previous->connect('clicked', function () use ($calendar, $describe): void {
-            $calendar->set_month(($calendar->get_month() + 11) % 12);
+        $previous->connect('clicked', function () use ($calendar, $showMonth, $describe): void {
+            $showMonth(($calendar->get_month() + 11) % 12);
             $describe();
         });
         $next = GtkButton::new_with_label('month +1');
-        $next->connect('clicked', function () use ($calendar, $describe): void {
-            $calendar->set_month(($calendar->get_month() + 1) % 12);
+        $next->connect('clicked', function () use ($calendar, $showMonth, $describe): void {
+            $showMonth(($calendar->get_month() + 1) % 12);
             $describe();
         });
         $mark = GtkButton::new_with_label('toggle mark');

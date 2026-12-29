@@ -790,6 +790,19 @@ const ARG_PRECONDITIONS = [
             'must not be this object or one of its accessible descendants'],
         [2, 'next_sibling_o == nullptr || parent_o != nullptr', 'must be null when argument #1 ($parent) is null'],
     ],
+    // GTK builds the new date from the calendar's own and asserts `date != NULL`: February on the 31st,
+    // so a call that works on most days did nothing on a month's last ones (RobustnessTest, 2026-12-29).
+    // PARAM_DOMAINS has already bounded the argument itself.
+    'gtk_calendar_set_day' => [[1, 'g_date_valid_dmy(static_cast<GDateDay>(day), '
+        . 'static_cast<GDateMonth>(gtk_calendar_get_month(self) + 1), '
+        . 'static_cast<GDateYear>(gtk_calendar_get_year(self)))',
+        'must give a date that exists: the calendar keeps the rest of its date']],
+    'gtk_calendar_set_month' => [[1, 'g_date_valid_dmy(static_cast<GDateDay>(gtk_calendar_get_day(self)), '
+        . 'static_cast<GDateMonth>(month + 1), static_cast<GDateYear>(gtk_calendar_get_year(self)))',
+        'must give a date that exists: the calendar keeps the rest of its date']],
+    'gtk_calendar_set_year' => [[1, 'g_date_valid_dmy(static_cast<GDateDay>(gtk_calendar_get_day(self)), '
+        . 'static_cast<GDateMonth>(gtk_calendar_get_month(self) + 1), static_cast<GDateYear>(year))',
+        'must give a date that exists: the calendar keeps the rest of its date']],
     // gtk_named_action_constructed() asserts a non-empty name with g_assert(): a Gtk-ERROR that
     // ends the process, not a CRITICAL.
     'gtk_named_action_new' => [[1, 'ZSTR_LEN(name) > 0', 'must not be empty']],

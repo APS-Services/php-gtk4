@@ -745,7 +745,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkCalendar
 
-- `select_day` — skip.txt: deprecated in GTK 4.20 for set_date() (4.20, above the floor); set_year(), set_month() and set_day() select a day
+- `select_day` — skip.txt: deprecated in GTK 4.20 for set_date() (4.20, above the floor); set_day(1), then set_year(), set_month() and set_day() select a day
 - `property day` — skip.txt: deprecated in GTK 4.20 for the date property (4.20, above the floor); set_day()/get_day()
 - `property month` — skip.txt: as day: set_month()/get_month()
 - `property year` — skip.txt: as day: set_year()/get_year()

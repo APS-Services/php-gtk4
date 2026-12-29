@@ -151,7 +151,7 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
   - `GdkTexture::new_for_pixbuf()`: `new GdkMemoryTexture()` with the pixbuf's `read_pixel_bytes()`, or
     `GdkTexture::new_from_bytes()`.
   - `GdkPixbuf::new_from_xpm_data()`: GdkPixbuf 2.44 deprecates the XPM format.
-  - `GtkCalendar::select_day()`: `set_year()`, `set_month()` and `set_day()`.
+  - `GtkCalendar::select_day()`: `set_day(1)`, then `set_year()`, `set_month()` and `set_day()`.
   - `GtkCssProvider::load_named()`: `load_from_resource()`, `load_from_path()` or `load_from_string()`.
   - `GtkEventControllerKey::forward()`, `GtkFileFilter::add_pixbuf_formats()` (`add_mime_type()` for each
     of `GdkPixbuf::get_formats()`), `GtkIconPaintable::get_icon_name()` and `is_symbolic()`.
@@ -161,6 +161,10 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ### Fixed
 
+- `GtkCalendar::set_day()`, `set_month()` and `set_year()` throw a `ValueError` when the result would be a date
+  that does not exist. Before, `set_month(1)` (February) on a 29th to 31st left the calendar where it was with
+  only a GTK warning, and a new calendar starts on today's date. To set a whole date, go by way of the 1st:
+  `set_day(1)`, `set_year()`, `set_month()`, `set_day()`.
 - A `GMenu` override of `vfunc_get_item_link()` that answered a section when GTK asked whether there was one,
   and `null` (or threw) when GTK came to take it, crashed `GtkPopoverMenu`. GTK now gets the section it was
   told of.

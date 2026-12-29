@@ -569,7 +569,7 @@ final class ArgumentGuardTest extends GtkTestCase
     public function testValuesInsideTheDomainStillPass(): void
     {
         $calendar = new GtkCalendar();
-        $calendar->set_day(28);   // 31 is inside the domain but GTK still clamps it to the month
+        $calendar->set_day(28);
         self::assertSame(28, $calendar->get_day(), 'a day every month has is taken as given');
 
         $entry = new GtkEntry();
@@ -579,6 +579,70 @@ final class ArgumentGuardTest extends GtkTestCase
         $gesture = new GtkGestureLongPress();
         $gesture->set_delay_factor(2.0);
         self::assertSame(2.0, $gesture->get_delay_factor());
+    }
+
+    /**
+     * The calendar always shows a real date, and its setters change one part of it: February on the
+     * 31st was a GTK warning and the calendar stayed where it was. What a script could not see on
+     * most days failed on a month's last ones.
+     */
+    #[DataProvider('datesThatDoNotExist')]
+    public function testACalendarRefusesADateThatDoesNotExist(
+        int $year,
+        int $month,
+        int $day,
+        string $setter,
+        int $value,
+    ): void {
+        $calendar = self::calendarOn($year, $month, $day);
+        $thrown = null;
+        try {
+            new \ReflectionMethod($calendar, $setter)->invoke($calendar, $value);
+        } catch (\ValueError $e) {
+            $thrown = $e->getMessage();
+        }
+        self::assertStringContainsString('must give a date that exists', (string) $thrown);
+        self::assertSame(
+            [$year, $month, $day],
+            [$calendar->get_year(), $calendar->get_month(), $calendar->get_day()],
+            'the calendar kept its date',
+        );
+    }
+
+    /** @return iterable<string, array{int, int, int, string, int}> */
+    public static function datesThatDoNotExist(): iterable
+    {
+        yield 'February on the 31st' => [2027, 0, 31, 'set_month', 1];
+        yield 'February on the 29th in a common year' => [2027, 0, 29, 'set_month', 1];
+        yield 'April on the 31st' => [2027, 2, 31, 'set_month', 3];
+        yield '29 February in a common year' => [2028, 1, 29, 'set_year', 2027];
+        yield 'the 31st in April' => [2027, 3, 30, 'set_day', 31];
+        yield 'the 29th in a common February' => [2027, 1, 28, 'set_day', 29];
+    }
+
+    public function testACalendarTakesTheLastDayOfAMonth(): void
+    {
+        $calendar = self::calendarOn(2028, 1, 29);
+        self::assertSame(29, $calendar->get_day(), '29 February in a leap year');
+        $calendar->set_year(2032);
+        self::assertSame([2032, 1, 29], [$calendar->get_year(), $calendar->get_month(), $calendar->get_day()]);
+        $calendar->set_month(0);
+        $calendar->set_month(1);
+        self::assertSame([1, 29], [$calendar->get_month(), $calendar->get_day()], 'and back from January');
+        $calendar->set_month(0);
+        $calendar->set_day(31);
+        self::assertSame([0, 31], [$calendar->get_month(), $calendar->get_day()]);
+    }
+
+    /** By way of the 1st, which every month has: a new calendar is on today's date. */
+    private static function calendarOn(int $year, int $month, int $day): GtkCalendar
+    {
+        $calendar = new GtkCalendar();
+        $calendar->set_day(1);
+        $calendar->set_year($year);
+        $calendar->set_month($month);
+        $calendar->set_day($day);
+        return $calendar;
     }
 
     /** The message a float bound prints is not the C locale's: "0.5", never "0,5". */

@@ -333,6 +333,7 @@ final class ControlsTest extends GtkTestCase
     public function testCalendarMarks(): void
     {
         $cal = new GtkCalendar();
+        $cal->set_day(1);   // a new calendar is on today's date, and 2026 has no 29 February
         $cal->set_year(2026);
         $cal->set_month(7);
         $cal->set_day(29);

@@ -48,7 +48,7 @@ Gtk.Snapshot.free_to_node   frees the GtkSnapshot itself like free_to_paintable;
 # build there fails on the warning (gtk-drift.yml, Arch Linux: GTK 4.24, GdkPixbuf 2.44).
 Gdk.Texture.new_for_pixbuf   deprecated in GTK 4.20; new GdkMemoryTexture() with the pixbuf's read_pixel_bytes(), or GdkTexture::new_from_bytes() on the encoded image
 GdkPixbuf.Pixbuf.new_from_xpm_data   deprecated in GdkPixbuf 2.44 with the XPM format; load the image from a file or bytes in another format
-Gtk.Calendar.select_day   deprecated in GTK 4.20 for set_date() (4.20, above the floor); set_year(), set_month() and set_day() select a day
+Gtk.Calendar.select_day   deprecated in GTK 4.20 for set_date() (4.20, above the floor); set_day(1), then set_year(), set_month() and set_day() select a day
 Gtk.CssProvider.load_named   deprecated in GTK 4.20: themes are not loaded by name any more; load_from_path()/load_from_string() load a style sheet
 Gtk.EventControllerKey.forward   deprecated in GTK 4.24 for gtk_editable_set_input_interceptor() (4.24, above the floor)
 Gtk.FileFilter.add_pixbuf_formats   deprecated in GTK 4.20; add_mime_type() for each of GdkPixbuf::get_formats()' types does the same

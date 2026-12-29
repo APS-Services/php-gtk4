@@ -96,6 +96,7 @@ final class DateTimeTest extends GtkTestCase
     public function testACalendarAnswersWithADate(): void
     {
         $calendar = new GtkCalendar();
+        $calendar->set_day(1);   // a new calendar is on today's date, and 2026 has no 29 February
         $calendar->set_year(2026);
         $calendar->set_month(2);   // 0-based: March
         $calendar->set_day(14);
