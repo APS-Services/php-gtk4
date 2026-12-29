@@ -4,6 +4,8 @@ All notable changes to php-gtk4. Format: [Keep a Changelog](https://keepachangel
 versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at the repo root, which
 `configure` builds into the module — see docs/RELEASING.md.
 
+## [Unreleased]
+
 ## [0.7.0] - 2026-12-29
 
 PHP 8.5 is the minimum now, and what GTK 4.20 to 4.24 and GdkPixbuf 2.44 deprecate is gone: read "Changed"
