@@ -18,6 +18,7 @@
 #
 # Extra stages, not run by default (opt in with --only=... or --with=...):
 #   asan       ASan+UBSan+LSan build (gtk4-asan.so) running tests/scripts/stress.php and the PHPUnit suite
+#   leaks      the PHPUnit suite on gtk4-asan.so with LeakSanitizer: fails on a leak through src/ (tests/leaks-known.txt)
 #   coverage   gcov build (gtk4-cov.so), runs the suite + stress script, prints per-file C++ line coverage
 #   valgrind   memcheck on the stress script with the normal gtk4.so (uninitialised reads, definite leaks)
 #
@@ -74,8 +75,8 @@ CLANG_FORMAT=${CLANG_FORMAT:-$(newest_tool clang-format)}
 GEN_REF_GTK=$(sed -n "s/^const GTK_FLOOR = '\([0-9.]*\)';.*/\1/p" gen/gir/config.php)
 GEN_REF_CLANG=20
 
-ALL_STAGES="commits gen stubs cpp-lint md-lint php-qa build load test phpt asan coverage valgrind"
-DEFAULT_OFF="asan coverage valgrind"
+ALL_STAGES="commits gen stubs cpp-lint md-lint php-qa build load test phpt asan leaks coverage valgrind"
+DEFAULT_OFF="asan leaks coverage valgrind"
 ONLY=""; SKIP=""; WITH=""; FIX=0; STAN=1; FAIL_FAST=0; PHPUNIT_ARGS=()
 usage() { sed -n '2,/^set -/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 PASSTHRU=0
@@ -545,7 +546,7 @@ stage_build() {
 # from php's dlopen() (PHP builds with PHP_USE_RTLD_DEEPBIND, e.g. setup-php's):
 # the sanitizer runtime refuses DEEPBIND outright. verify_asan_link_order=0 is
 # what lets libasan be second in the preload list.
-stage_asan() {
+asan_setup() {
     ensure_vendor
     step "asan build (gtk4-asan.so)"
     local libasan; libasan=$(gcc -print-file-name=libasan.so)
@@ -560,10 +561,15 @@ stage_asan() {
     local shim="$PWD/.ci/asan-dlopen-shim.so"
     gcc -shared -fPIC -O2 -o "$shim" tests/asan-dlopen-shim.c || fail "asan dlopen shim"
 
-    local -a env=(LD_PRELOAD="$shim:$libasan:$libubsan" USE_ZEND_ALLOC=0
+    ASAN_ENV=(LD_PRELOAD="$shim:$libasan:$libubsan" USE_ZEND_ALLOC=0
                   ASAN_OPTIONS="verify_asan_link_order=0:detect_leaks=1:abort_on_error=0:halt_on_error=1:strict_string_checks=1:detect_stack_use_after_return=1"
                   LSAN_OPTIONS="suppressions=$PWD/tests/lsan.supp:print_suppressions=0"
                   UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1")
+}
+
+stage_asan() {
+    asan_setup
+    local -a env=("${ASAN_ENV[@]}")
 
     step "asan: stress script (tests/scripts/stress.php)"
     xvfb-run -a env "${env[@]}" GSK_RENDERER=cairo "$GL_OFF" GDK_BACKEND=x11 "$PHP" -n -dextension=./gtk4-asan.so tests/scripts/stress.php 300 \
@@ -583,6 +589,52 @@ stage_asan() {
         env_nolsan+=("$kv")
     done
     PHP="$PHP" GTK4_SO=./gtk4-asan.so PHP_GTK4_ENV="$(printf '%s\n' "${env_nolsan[@]}")" ./tests/run.sh "${PHPUNIT_ARGS[@]}" || fail "asan phpunit"
+}
+
+# ---------------------------------------------------------------- leaks
+# The stress script (asan stage) checks the lifetime machinery; this checks every method the suite
+# calls. LSan cannot fail the run itself: the PHPUnit process also holds other extensions' and
+# GTK's one-time allocations, and many test children end in a fatal on purpose. So the leaks only
+# go to a log (exitcode=0; abort_on_error=1 still ends a memory error with a signal), and
+# bin/leak-report reads the PHPUnit process's own report (tests/bootstrap.php names its pid): a
+# direct leak with a frame of this module that tests/leaks-known.txt does not name fails the stage.
+# Full stacks by default, at several times the run time: the fast unwinder stops at the first
+# library built without frame pointers (Debian's GLib), and a stack that ends at g_malloc() matches
+# nothing. LEAKS_FAST_UNWIND=1 where the system libraries have them (Ubuntu 24.04+, CI).
+stage_leaks() {
+    asan_setup
+    local dir="$PWD/.ci/leaks"
+    rm -rf "$dir"; mkdir -p "$dir"
+    # 60 frames: a widget's constructor sits more than 30 (ASan's default) below what GTK allocates in it
+    local unwind=":malloc_context_size=60"
+    [[ ${LEAKS_FAST_UNWIND:-} == 1 ]] || unwind+=":fast_unwind_on_malloc=0"
+    local -a env=()
+    local kv
+    for kv in "${ASAN_ENV[@]}"; do
+        [[ $kv == ASAN_OPTIONS=* ]] && kv="${kv/abort_on_error=0/abort_on_error=1}:exitcode=0:log_path=$dir/report$unwind"
+        env+=("$kv")
+    done
+    step "leaks: phpunit suite with LeakSanitizer"
+    GTK4_MAIN_PID_FILE="$dir/main.pid" PHP="$PHP" GTK4_SO=./gtk4-asan.so PHP_GTK4_ENV="$(printf '%s\n' "${env[@]}")" \
+        ./tests/run.sh "${PHPUNIT_ARGS[@]}" || {
+            # log_path took a memory error's report off stderr as well: show it, the runner keeps no file
+            grep -h -A60 -E 'ERROR: AddressSanitizer|runtime error:' "$dir"/report.* >&2 2>/dev/null || true
+            fail "leaks phpunit"
+        }
+    [[ -s "$dir/main.pid" ]] || fail "leaks: tests/bootstrap.php did not name the PHPUnit process"
+    local report; report="$dir/report.$(cat "$dir/main.pid")"
+    [[ -f "$report" ]] || { echo "  no leak report from the PHPUnit process"; return; }
+    local verdict=0
+    bin/leak-report "$report" "$PWD" tests/leaks-known.txt || verdict=$?
+    case $verdict in
+        0) echo "  no leak through src/" ;;
+        1) fail "leaks through src/ (above; one GTK makes itself goes to tests/leaks-known.txt with its reason)" ;;
+        # The whole suite always has GTK's known leaks behind a frame of ours: none at all means the
+        # stacks do not reach src/, and the check saw nothing. A filtered run may well have none.
+        3) [[ ${#PHPUNIT_ARGS[@]} -gt 0 ]] || fail "leaks: no stack reaches src/ (unwinder? LEAKS_FAST_UNWIND needs frame pointers)"
+           echo "  no stack through src/ in this filtered run" ;;
+        *) fail "leaks: bin/leak-report could not read $report" ;;
+    esac
 }
 
 # ---------------------------------------------------------------- coverage
@@ -692,6 +744,7 @@ for stage in $ALL_STAGES; do
         test)     stage_test ;;
         phpt)     stage_phpt ;;
         asan)     stage_asan ;;
+        leaks)    stage_leaks ;;
         coverage) stage_coverage ;;
         valgrind) stage_valgrind ;;
     esac

@@ -74,8 +74,9 @@ classes automatically and must not be edited for one.
 - Markdown wraps at 110 columns, emphasis with `*asterisks*`.
 - Read docs/DESIGN.md and `docs/TODO.md` before touching `src/core/`.
 - A change to a lifetime mechanism in `src/core/` (refs and holds, owner references, closures, callbacks,
-  sources, teardown) extends `tests/scripts/stress.php` in the same PR: it is the only script LSan and
-  valgrind check for leaks.
+  sources, teardown) extends `tests/scripts/stress.php` in the same PR: it is the only script valgrind
+  checks, and the one LSan checks for the runtime. `./ci.sh --only=leaks` runs the whole suite under LSan and
+  fails on a leak through `src/`; one GTK makes itself goes to `tests/leaks-known.txt` with its reason.
 - A test waits for something to happen with `GtkTestCase::pumpUntil()`, never with a `sleep`, a fixed
   pause or a count of main-loop iterations. Running a few iterations to drain work that is already queued
   (an idle) is no wait.
@@ -90,7 +91,7 @@ classes automatically and must not be edited for one.
 GTK4_TEST_GL=1 ./tests/run.sh              # the suite on GTK's GL renderer (Mesa llvmpipe), like CI's gl job
 ./ci.sh --only=phpt                        # php-src run-tests.php over tests/phpt (stderr, fatals, exit codes)
 ./ci.sh --only=asan --filter X             # sanitizer run of one class
-./ci.sh --with=asan,coverage,valgrind      # what CI runs in total
+./ci.sh --with=asan,leaks,coverage,valgrind  # what CI runs in total
 ```
 
 A segfault shows up as PHPUnit dying mid-run; bisect with `--filter 'Class::method$'`. GLib's own

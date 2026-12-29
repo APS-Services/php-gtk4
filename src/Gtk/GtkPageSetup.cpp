@@ -538,7 +538,9 @@ ZEND_METHOD(Gtk4_GtkPageSetup, to_gvariant) {
   GtkPageSetup *self = PHPGTK_SELF(GtkPageSetup, GTK_TYPE_PAGE_SETUP);
   GVariant *phpgtk_ret = gtk_page_setup_to_gvariant(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

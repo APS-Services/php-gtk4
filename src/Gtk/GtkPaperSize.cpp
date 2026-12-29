@@ -446,7 +446,9 @@ ZEND_METHOD(Gtk4_GtkPaperSize, to_gvariant) {
   GtkPaperSize *self = PHPGTK_BOXED_SELF(GtkPaperSize);
   GVariant *phpgtk_ret = gtk_paper_size_to_gvariant(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

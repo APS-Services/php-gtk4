@@ -99,6 +99,7 @@ ZEND_METHOD(Gtk4_GKeyFile, get_boolean_list) {
   for (gsize i = 0; phpgtk_ret != nullptr && i < length; i++) {
     add_next_index_bool(return_value, phpgtk_ret[i] != FALSE);
   }
+  g_free(phpgtk_ret);
 }
 
 /**
@@ -183,6 +184,7 @@ ZEND_METHOD(Gtk4_GKeyFile, get_double_list) {
   for (gsize i = 0; phpgtk_ret != nullptr && i < length; i++) {
     add_next_index_double(return_value, phpgtk_ret[i]);
   }
+  g_free(phpgtk_ret);
 }
 
 /**
@@ -277,6 +279,7 @@ ZEND_METHOD(Gtk4_GKeyFile, get_integer_list) {
   for (gsize i = 0; phpgtk_ret != nullptr && i < length; i++) {
     add_next_index_long(return_value, static_cast<zend_long>(phpgtk_ret[i]));
   }
+  g_free(phpgtk_ret);
 }
 
 /**

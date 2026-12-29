@@ -74,7 +74,9 @@ ZEND_METHOD(Gtk4_GtkShortcut, get_arguments) {
   GtkShortcut *self = PHPGTK_SELF(GtkShortcut, GTK_TYPE_SHORTCUT);
   GVariant *phpgtk_ret = gtk_shortcut_get_arguments(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

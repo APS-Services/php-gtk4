@@ -185,6 +185,12 @@ jobs:
       - name: Run sanitizer stage
         run: ./ci.sh --only=asan
 
+      # The whole suite with LeakSanitizer: every leak through src/ that tests/leaks-known.txt does
+      # not name. Only here, and with the fast unwinder: Ubuntu's libraries have the frame pointers
+      # it needs (ci.sh).
+      - name: Run leaks stage
+        run: LEAKS_FAST_UNWIND=1 ./ci.sh --only=leaks
+
   # The rest of this workflow builds on the GTK floor (4.14); this job runs the same checks on a
   # newer GTK, where the floor cannot see: a function GTK deprecates later is a warning in the newer
   # headers, and ci.sh fails the build on any warning (gtk_snapshot_gl_shader_pop_texture(),

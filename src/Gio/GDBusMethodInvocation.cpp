@@ -127,7 +127,9 @@ ZEND_METHOD(Gtk4_GDBusMethodInvocation, get_parameters) {
   GDBusMethodInvocation *self = PHPGTK_SELF(GDBusMethodInvocation, G_TYPE_DBUS_METHOD_INVOCATION);
   GVariant *phpgtk_ret = g_dbus_method_invocation_get_parameters(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

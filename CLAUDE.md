@@ -168,8 +168,9 @@ Each prevents a crash. The header of the named module explains it.
   static: ZTS builds are supported. Statics are for what is process-wide: registries filled in MINIT, or data
   behind a mutex or an atomic. GTK stays single-threaded: what drives the loop calls `assert_gui_thread()`.
 - **A changed lifetime mechanism** (refs, holds, closures, callbacks, sources, teardown) extends
-  `tests/scripts/stress.php` in the same change: it is the only leak check. `tests/lsan.supp` and
-  `tests/valgrind.supp` hold third-party symbols only.
+  `tests/scripts/stress.php` in the same change: it is the leak check for the runtime (the `leaks` stage
+  checks the methods the suite calls). `tests/lsan.supp` and `tests/valgrind.supp` hold third-party symbols
+  only; `tests/leaks-known.txt` names what GTK leaks behind one call, each with its reason.
 - `G_TYPE_POINTER` is unsupported on purpose. Four places lean on engine internals, the `Fiber::suspend()`
   guard (`core/mainloop`) among them: re-check them on every PHP minor (docs/DESIGN.md).
 

@@ -93,7 +93,7 @@ enabling it. See "Coexisting with php-gtk3" in the README.
 ./ci.sh                                   # every default stage: commits, gen, stubs, lint, QA, build, load, test, phpt
 ./ci.sh --only=load                       # does the .so load (ExtensionTest checks its version)
 ./ci.sh --only=test --filter SignalTest   # PHPUnit under Xvfb (tests/run.sh)
-./ci.sh --with=asan,coverage,valgrind     # the extra stages CI runs on top
+./ci.sh --with=asan,leaks,coverage,valgrind  # the extra stages CI runs on top
 ```
 
 `ci.sh --help` lists every stage and flag; what CI runs is in `docs/CONTRIBUTING.md`. Tests need a display:

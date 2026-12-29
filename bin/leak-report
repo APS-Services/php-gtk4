@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# bin/leak-report <LeakSanitizer report> <checkout> <known leaks> - the leaks stage's verdict.
+# Prints every direct leak whose stack has a frame of this module (a source below <checkout>/src/,
+# or gtk4-asan.so where a frame has no symbol) and matches no line of <known leaks>
+# (tests/leaks-known.txt: all of a line's " + "-joined frames in one stack). Exits 1 if any is left,
+# 3 if no direct leak has such a frame at all, known ones included (the stacks do not reach the
+# module: nothing was checked), 2 if the report is not a complete LeakSanitizer one.
+set -euo pipefail
+[[ $# -eq 3 ]] || { echo "usage: bin/leak-report <report> <checkout> <known leaks>" >&2; exit 2; }
+# paragraph mode: one leak with its stack per record
+# shortcut: -v reads backslash escapes in a rule; frame names have none, ENVIRON if one ever does
+awk -v RS= -v src="$2/src/" -v known="$(grep -v -E '^(#|[[:space:]]*$)' "$3")" '
+    BEGIN { rules = split(known, rule, "\n") }
+    function is_known(stack,    i, j, n, frame) {
+        for (i = 1; i <= rules; i++) {
+            n = split(rule[i], frame, " [+] ")
+            for (j = 1; j <= n && index(stack, frame[j]); j++) { }
+            if (j > n) return 1
+        }
+        return 0
+    }
+    /^Direct leak/ && (index($0, src) || index($0, "gtk4-asan.so")) {
+        ours++
+        if (!is_known($0)) { print; print ""; left++ }
+    }
+    /^SUMMARY: / { complete = 1 }
+    END { exit !complete ? 2 : left ? 1 : ours ? 0 : 3 }' "$1"

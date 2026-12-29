@@ -15,6 +15,13 @@ foreach (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 
     putenv($var);
 }
 
+// ci.sh's leaks stage reads this process's LeakSanitizer report, not its children's: 'x' keeps the
+// first writer (a test that runs PHPUnit itself starts this file again).
+if (($pidFile = getenv('GTK4_MAIN_PID_FILE')) !== false && ($pidHandle = @fopen($pidFile, 'x')) !== false) {
+    fwrite($pidHandle, (string) getmypid());
+    fclose($pidHandle);
+}
+
 if (!extension_loaded('gtk4')) {
     fwrite(STDERR, "gtk4 extension not loaded - run tests via ./tests/run.sh (or bin/php-gtk4 vendor/bin/phpunit)\n");
     exit(1);

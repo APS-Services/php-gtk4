@@ -409,6 +409,8 @@ jobs:
         run: ./ci.sh --only=valgrind
       - name: Run sanitizer stage
         run: ./ci.sh --only=asan
+      - name: Run leaks stage
+        run: LEAKS_FAST_UNWIND=1 ./ci.sh --only=leaks
 
   publish:
     name: Publish ${{ needs.plan.outputs.tag }}

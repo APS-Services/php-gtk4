@@ -1,0 +1,28 @@
+# What GTK, GLib and GdkPixbuf leak themselves behind one call of the binding, for ci.sh's leaks
+# stage (bin/leak-report). One leak per line: the frames its stack must all contain, joined by " + ".
+# Name enough of them that a leak of the binding's own result does not match as well. Each entry
+# says why it is not ours. A leak of gtk4*.so's own is fixed, never listed.
+
+# The default GVfs and what its gvfs module creates with it: once per process, at the first
+# g_file_new_for_uri() (GTK's settings load a stylesheet from a resource when the first widget is built).
+g_vfs_get_default
+# GTK never releases the paper size's variant it builds inside gtk_page_setup_to_gvariant(). The
+# result itself does not pass gtk_paper_size_to_gvariant(), so it is still checked.
+gtk_page_setup_to_gvariant + gtk_paper_size_to_gvariant
+# GTK leaks a GtkIconTheme of its own making: the same from C with gtk_icon_theme_new(),
+# g_object_unref() and a main loop (GTK 4.18). No GTK frame carries a name, so by the constructor:
+# a reference the binding itself kept on the theme would have this stack too.
+zim_Gtk4_GtkIconTheme___construct + g_type_create_instance
+# GTK keeps the list node of a text view's overlay child when the view goes: the same from C with
+# gtk_text_view_add_overlay() and gtk_window_destroy().
+gtk_text_view_add_overlay + g_queue_push_tail
+zim_Gtk4_GtkTextView_add_overlay + g_queue_push_tail
+# A text view that was never shown leaks the line display (a g_rc_box) it lays out for the cursor: the
+# same from C with gtk_text_view_place_cursor_onscreen() on a new view. `move-cursor` reaches the
+# same allocation through GTK frames without a name, from a vfunc or from emit().
+g_rc_box_alloc0 + GtkTextView
+g_rc_box_alloc0 + g_signal_emitv
+# GdkPixbuf's `pixel-bytes` getter hands g_value_set_boxed() a GBytes it just made and keeps its own
+# reference: the same from C with g_object_get() and g_bytes_unref(). A GValue the binding failed to
+# unset after reading a pixbuf property would have this stack too.
+libgdk_pixbuf + g_object_get_property + g_bytes_new

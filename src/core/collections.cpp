@@ -70,11 +70,15 @@ void gptrarray_to_php(GPtrArray *array, GType element_type, Transfer transfer, z
       element_to_php(g_ptr_array_index(array, i), element_type, transfer, &item);
       zend_hash_next_index_insert(Z_ARRVAL_P(rv), &item);
     }
-    // Full: the elements were released above; Container: they stay the callee's. Either way the
-    // array's own element-free function must not run again.
-    if (transfer != Transfer::None) {
+    // Full: the elements were released above, so the array's own element-free function must not
+    // run again. Container: the elements are the array's, and its free function is what releases
+    // them once this reference was the last (g_tls_certificate_get_dns_names() builds a new array
+    // for every call: clearing the function leaked its GBytes).
+    if (transfer == Transfer::Full) {
       g_ptr_array_set_free_func(array, nullptr);
       g_ptr_array_free(array, TRUE);
+    } else if (transfer == Transfer::Container) {
+      g_ptr_array_unref(array);
     }
   }
 }

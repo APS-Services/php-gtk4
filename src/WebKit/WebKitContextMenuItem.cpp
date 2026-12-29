@@ -175,7 +175,9 @@ ZEND_METHOD(Gtk4_WebKitContextMenuItem, get_gaction_target) {
   WebKitContextMenuItem *self = PHPGTK_SELF(WebKitContextMenuItem, WEBKIT_TYPE_CONTEXT_MENU_ITEM);
   GVariant *phpgtk_ret = webkit_context_menu_item_get_gaction_target(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

@@ -60,7 +60,9 @@ ZEND_METHOD(Gtk4_WebKitUserMessage, get_parameters) {
   WebKitUserMessage *self = PHPGTK_SELF(WebKitUserMessage, WEBKIT_TYPE_USER_MESSAGE);
   GVariant *phpgtk_ret = webkit_user_message_get_parameters(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

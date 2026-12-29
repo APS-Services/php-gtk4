@@ -6,6 +6,12 @@ versions follow [SemVer](https://semver.org/). The version lives in `VERSION` at
 
 ## [Unreleased]
 
+### Fixed
+
+- Memory leaks: `GKeyFile::get_boolean_list()`, `get_integer_list()` and `get_double_list()` kept the list
+  GLib returned on every call, and `to_gvariant()` of `GtkPrintSettings`, `GtkPageSetup`, `GtkPaperSize` and
+  `GtkFileFilter` the variant GTK built. `GTlsCertificate::get_dns_names()` kept every name it returned.
+
 ## [0.7.0] - 2026-12-29
 
 PHP 8.5 is the minimum now, and what GTK 4.20 to 4.24 and GdkPixbuf 2.44 deprecate is gone: read "Changed"

@@ -189,4 +189,61 @@ final class CiGatesTest extends TestCase
         self::assertSame(0, $code, $out);
         self::assertStringContainsString('precision=9', $out);
     }
+
+    /**
+     * The leaks stage's verdict (bin/leak-report): a direct leak through src/ fails it, one of GTK's
+     * own named in the known list does not, and naming the GTK function alone must not hide the
+     * binding's result that passes the same function (the page setup's variant and the paper size's
+     * inside it). A stack that never reaches src/, and an indirect leak, are not this module's.
+     */
+    public function testTheLeakReportFailsOnALeakThroughSrcOnly(): void
+    {
+        $root = (string) realpath(self::ROOT);
+        $leak = static function (string $kind, string ...$frames): string {
+            $stack = "$kind leak of 64 byte(s) in 1 object(s) allocated from:";
+            foreach (array_values($frames) as $i => $frame) {
+                $stack .= "\n    #$i 0x1 in $frame";
+            }
+            return $stack;
+        };
+        $glib = 'g_variant_builder_end (libglib-2.0.so.0+0x1)';
+        $pageSetup = 'gtk_page_setup_to_gvariant (libgtk-4.so.1+0x1)';
+        $paperSize = 'gtk_paper_size_to_gvariant (libgtk-4.so.1+0x1)';
+        $ours = "zim_Gtk4_GtkPageSetup_to_gvariant(_zend_execute_data*) $root/src/Gtk/GtkPageSetup.cpp:539";
+        $result = $leak('Direct', 'malloc', $glib, $pageSetup, $ours);
+        $inside = $leak('Direct', 'malloc', $paperSize, $pageSetup, $ours);
+        $foreign = $leak('Direct', 'malloc', 'xmlHashCreate (libxml2.so.2+0x1)');
+        $indirect = $leak('Indirect', 'malloc', 'g_malloc (libglib-2.0.so.0+0x1)', $ours);
+        $unnamed = $leak('Direct', 'malloc', '(/somewhere/gtk4-asan.so+0x1)');
+        $verdict = static function (string ...$leaks) use ($root): array {
+            $out = [];
+            // in the checkout's own (gitignored) .ci/, as the stage's reports are
+            $report = "$root/.ci/leak-report-" . bin2hex(random_bytes(4));
+            is_dir(dirname($report)) || mkdir(dirname($report), 0o777, true);
+            $head = "==1==ERROR: LeakSanitizer: detected memory leaks\n\n";
+            file_put_contents($report, $head . implode("\n\n", $leaks) . "\n\nSUMMARY: x\n");
+            $cmd = sprintf(
+                '%s/bin/leak-report %s %s %s 2>&1',
+                escapeshellarg($root),
+                escapeshellarg($report),
+                escapeshellarg($root),
+                escapeshellarg("$root/tests/leaks-known.txt"),
+            );
+            try {
+                exec($cmd, $out, $code);
+            } finally {
+                unlink($report);
+            }
+            return [$code, implode("\n", $out)];
+        };
+
+        self::assertSame([0, ''], $verdict($inside, $foreign, $indirect));
+        self::assertSame(3, $verdict($foreign, $indirect)[0], 'no stack reaches src/: nothing was checked');
+        [$code, $out] = $verdict($inside, $result, $foreign);
+        self::assertSame(1, $code, $out);
+        self::assertStringContainsString('g_variant_builder_end', $out);
+        self::assertStringNotContainsString('gtk_paper_size_to_gvariant', $out);
+        self::assertStringNotContainsString('xmlHashCreate', $out);
+        self::assertSame(1, $verdict($unnamed)[0]);
+    }
 }

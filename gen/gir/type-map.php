@@ -1564,6 +1564,14 @@ final class TypeMap
     {
         $t = $f->ret;
         $full = $f->retTransfer === 'full';
+        // `transfer container` hands over the array itself: for numbers and bytes that is all of it
+        // (g_key_file_get_double_list() leaked every result while only `full` was freed).
+        $transfer = match ($f->retTransfer) {
+            'full' => 'Full',
+            'container' => 'Container',
+            default => 'None',
+        };
+        $owned = $transfer !== 'None';
         $counted = $this->throwCheck($f, 'error != nullptr');
         $needs = $this->throwNeeds($f);
         $el = $t->isArray ? $t->element?->name : null;
@@ -1578,21 +1586,21 @@ final class TypeMap
             }, needs: $needs);
         }
         if ($el === 'utf8') {
-            return new ReturnPlan('array', function (CallSite $c) use ($counted, $full, $len) {
+            return new ReturnPlan('array', function (CallSite $c) use ($counted, $transfer, $len) {
                 [$pre, $call] = $c->value();
                 return [...$pre, "char **phpgtk_ret = $call;", ...$counted,
-                    "strv_to_php(phpgtk_ret, $len, Transfer::" . ($full ? 'Full' : 'None') . ', return_value);'];
+                    "strv_to_php(phpgtk_ret, $len, Transfer::$transfer, return_value);"];
             }, 'list<string>', [Header::Collections, ...$needs]);
         }
         // Bytes are a PHP string, as everywhere else in the binding (a GBytes, a texture's
         // pixels): a JavaScript ArrayBuffer would otherwise be a PHP array of a million ints.
         if ($el === 'guint8') {
-            return new ReturnPlan('string', function (CallSite $c) use ($counted, $full, $len) {
+            return new ReturnPlan('string', function (CallSite $c) use ($counted, $owned, $len) {
                 [$pre, $call] = $c->value();
                 return [...$pre, "const auto *phpgtk_ret = static_cast<const char *>($call);", ...$counted,
                     'if (phpgtk_ret == nullptr) RETURN_EMPTY_STRING();',
                     "RETVAL_STRINGL(phpgtk_ret, static_cast<size_t>($len));",
-                    ...($full ? ['g_free(const_cast<char *>(phpgtk_ret));'] : [])];
+                    ...($owned ? ['g_free(const_cast<char *>(phpgtk_ret));'] : [])];
             }, needs: $needs);
         }
         [$ctype, $add, $docType] = match (true) {
@@ -1606,13 +1614,13 @@ final class TypeMap
         if ($ctype === null) {
             return null;
         }
-        return new ReturnPlan('array', function (CallSite $c) use ($counted, $full, $len, $ctype, $add) {
+        return new ReturnPlan('array', function (CallSite $c) use ($counted, $owned, $len, $ctype, $add) {
             [$pre, $call] = $c->value();
             return [...$pre, "$ctype *phpgtk_ret = $call;", ...$counted,
                 'array_init(return_value);',
                 "for (gsize i = 0; phpgtk_ret != nullptr && i < $len; i++) {",
                 "  $add", '}',
-                ...($full ? ['g_free(phpgtk_ret);'] : [])];
+                ...($owned ? ['g_free(phpgtk_ret);'] : [])];
         }, "list<$docType>", $needs);
     }
 
@@ -1820,7 +1828,10 @@ final class TypeMap
                 fn(string $call) => [
                     "GVariant *phpgtk_ret = $call;", ...$this->throwCheck($f, 'phpgtk_ret == nullptr'),
                     'if (phpgtk_ret == nullptr) RETURN_NULL();',
-                    'variant_to_php(phpgtk_ret, return_value);', ...($full ? ['g_variant_unref(phpgtk_ret);'] : [])],
+                    // A `transfer none` result may still be floating (gtk_print_settings_to_gvariant()
+                    // builds a new one): sinking it makes the unref right for both kinds.
+                    ...($full ? [] : ['g_variant_ref_sink(phpgtk_ret);']),
+                    'variant_to_php(phpgtk_ret, return_value);', 'g_variant_unref(phpgtk_ret);'],
                 needs: [Header::Variant, ...$throws],
             );
         }

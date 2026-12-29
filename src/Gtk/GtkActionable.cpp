@@ -30,7 +30,9 @@ ZEND_METHOD(Gtk4_GtkActionable, get_action_target_value) {
   GtkActionable *self = PHPGTK_SELF(GtkActionable, GTK_TYPE_ACTIONABLE);
   GVariant *phpgtk_ret = gtk_actionable_get_action_target_value(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**

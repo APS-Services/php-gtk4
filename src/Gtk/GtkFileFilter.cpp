@@ -132,7 +132,9 @@ ZEND_METHOD(Gtk4_GtkFileFilter, to_gvariant) {
   GtkFileFilter *self = PHPGTK_SELF(GtkFileFilter, GTK_TYPE_FILE_FILTER);
   GVariant *phpgtk_ret = gtk_file_filter_to_gvariant(self);
   if (phpgtk_ret == nullptr) RETURN_NULL();
+  g_variant_ref_sink(phpgtk_ret);
   variant_to_php(phpgtk_ret, return_value);
+  g_variant_unref(phpgtk_ret);
 }
 
 /**
