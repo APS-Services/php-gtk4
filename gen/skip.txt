@@ -27,6 +27,10 @@ Gtk.OverlayLayoutChild.__construct GtkOverlayLayout creates its layout children,
 Gtk.Builder.new_from_string   g_error()s (Gtk-ERROR, aborts the process) on any document GTK cannot parse or instantiate, and a .ui document is data - `new GtkBuilder()` + add_from_string() reports the same failure as a Gtk4\GError
 Gtk.Builder.new_from_file     as new_from_string; add_from_file() throws instead
 Gtk.Builder.new_from_resource as new_from_string; add_from_resource() throws instead
+Gtk.Builder.extend_with_template   no class template to extend: the binding does not bind gtk_widget_class_set_template(), and GTK reads the widget's class as a template class
+Gtk.BuilderScope.vfuncs   no builder ever asks a PHP implementation: set_scope() takes only a scope a GtkBuilder handed out (its C scope resolves C symbols)
+Gtk.Widget.dispose_template   no class template: gtk_widget_class_set_template() is not bound, so there is nothing to dispose
+Gtk.Widget.get_template_child   as dispose_template: no template children to get
 Gdk.Clipboard.__construct   GDK owns the clipboards (GdkDisplay::get_clipboard()/get_primary_clipboard()); `new` aborts the process in gdk_clipboard_set_property ("assertion failed: (priv->display != NULL)")
 Gdk.Surface.__construct     GDK creates surfaces for a widget (GtkWindow) or through new_toplevel()/new_popup(); a PHP subtype has no display and aborts in gdk_surface_set_property
 Gdk.Toplevel.set_modal   GDK's Win32 backend pushes the surface onto a global modal list on every `true` (gdksurface-win32.c _gdk_push_modal_window), never pops it on `false`, and removes one entry when the surface is destroyed; a second `true` leaves a freed surface in the list for the next WM_ACTIVATE to read (gdkevents-win32.c _gdk_modal_blocked) - an access violation in whatever window comes next (the Windows CI run of 2026-09-11). GtkWindow::set_modal() is the API, and it writes once per change

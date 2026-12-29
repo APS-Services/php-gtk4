@@ -2,6 +2,7 @@
 // Gtk4\GListModel
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/marshal.h"
 #include "core/subtype.h"
 #include "core/error.h"
 #include "core/model.h"
@@ -18,7 +19,8 @@ using namespace phpgtk;
 ZEND_METHOD(Gtk4_GListModel, get_item_type) {
   ZEND_PARSE_PARAMETERS_NONE();
   GListModel *self = PHPGTK_SELF(GListModel, G_TYPE_LIST_MODEL);
-  RETURN_STRING(g_type_name(g_list_model_get_item_type(self)));
+  const GType phpgtk_ret = g_list_model_get_item_type(self);
+  RETURN_STR(php_name_for_gtype(phpgtk_ret));
 }
 
 /**

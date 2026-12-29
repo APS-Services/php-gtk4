@@ -3,6 +3,7 @@
 #include "php_gtk4.h"
 #include "core/object.h"
 #include "core/enums.h"
+#include "core/marshal.h"
 #include "core/collections.h"
 #include "core/boxed.h"
 #include "core/subtype.h"
@@ -325,6 +326,29 @@ ZEND_METHOD(Gtk4_GtkWidget, error_bell) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
   gtk_widget_error_bell(self);
+}
+
+/**
+ * Gtk4\GtkWidget::get_ancestor(string $widget_type): ?GtkWidget
+ *
+ * Gets the first ancestor of $widget with type $widget_type.
+ */
+ZEND_METHOD(Gtk4_GtkWidget, get_ancestor) {
+  zend_string *widget_type;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(widget_type)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkWidget *self = PHPGTK_SELF(GtkWidget, GTK_TYPE_WIDGET);
+  const GType widget_type_t = gtype_from_php_name(widget_type, 1);
+  if (widget_type_t == 0) RETURN_THROWS();
+  const bool precondition_0 =
+      G_TYPE_IS_INTERFACE(widget_type_t) || g_type_is_a(widget_type_t, GTK_TYPE_WIDGET);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must name a widget class or an interface");
+    RETURN_THROWS();
+  }
+  GtkWidget *phpgtk_ret = gtk_widget_get_ancestor(self, widget_type_t);
+  wrap(phpgtk_ret != nullptr ? G_OBJECT(phpgtk_ret) : nullptr, return_value);
 }
 
 /**

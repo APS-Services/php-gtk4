@@ -281,7 +281,8 @@ final class Gir
             if (in_array($name, ['GLib.List', 'GLib.SList', 'GLib.PtrArray', 'GLib.HashTable'], true)) {
                 $el = self::type($x, $ns, $t);
             }
-            $builtin = in_array($name, ['none', 'utf8', 'filename', 'gpointer', 'gconstpointer'], true)
+            // GType too: GIR spells it bare in every namespace, and qualified it read Gtk.GType, Gdk.GType, ...
+            $builtin = in_array($name, ['none', 'utf8', 'filename', 'gpointer', 'gconstpointer', 'GType'], true)
                 || preg_match('/^g[a-z0-9]+$/', $name);
             $qualified = $builtin
                 ? $name

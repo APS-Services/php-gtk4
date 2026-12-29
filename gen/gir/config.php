@@ -190,6 +190,9 @@ const VFUNC_VARIANT_TYPE = [
  * arg-less getter and compares.
  */
 const NULLABLE_RETURNS = [
+    // A GType of 0 (G_TYPE_INVALID) is no type: none in common, no type of that name
+    'gdk_content_formats_match_gtype' => 'G_TYPE_INVALID when the two sets have no type in common',
+    'gtk_builder_get_type_from_name' => 'G_TYPE_INVALID for a name no type answers to',
     // GLib's own docs say so ("If the identifier cannot be loaded, NULL is returned"), and the
     // Windows job proved it: without an IANA database g_time_zone_new_identifier('Europe/Berlin')
     // is NULL, and the non-nullable declaration made that a fatal on a value GLib documents.
@@ -275,6 +278,9 @@ const NON_NULLABLE_PARAMS = [
     'g_notification_set_body.body' => "g_notification_set_body: assertion 'body != NULL'",
     'gdk_clipboard_read_async.callback' => 'gdk_clipboard_read_async: assertion callback != NULL',
     'gdk_clipboard_read_text_async.callback' => 'gdk_clipboard_read_text_async: assertion callback != NULL',
+    'gdk_clipboard_read_value_async.callback' => 'gdk_clipboard_read_value_async: assertion callback != NULL',
+    // the same g_return_if_fail() in gdkdrop.c (GTK 4.14.5); no test reaches a GdkDrop outside a real drop
+    'gdk_drop_read_value_async.callback' => 'gdk_drop_read_value_async: assertion callback != NULL',
     'gdk_clipboard_read_texture_async.callback' => 'gdk_clipboard_read_texture_async: assertion callback != NULL',
     'gdk_clipboard_store_async.callback' => 'gdk_clipboard_store_async: assertion callback != NULL',
     // GIR says nullable, JavaScriptCore dereferences it: a SIGSEGV inside
@@ -778,6 +784,8 @@ const MENU_WITHOUT_CYCLE = ['%1$s_o == nullptr || !menu_is_endless(G_MENU_MODEL(
  * from tests/robustness-criticals.txt and mirror GTK's own assertion, which the pin report
  * (GTK4_PIN_REPORT) prints; the rest guard what GLib does not check at all and say so.
  */
+/** The ARG_PRECONDITIONS wording of a GListStore item of another type. */
+const STORE_ITEM_TYPE = "must be an instance of the store's item type (get_item_type())";
 const ARG_PRECONDITIONS = [
     // GTK 4.14 asserts `next_sibling == NULL || GTK_IS_ACCESSIBLE (parent)`: a sibling without a
     // parent is a CRITICAL and sets nothing.
@@ -968,8 +976,22 @@ const ARG_PRECONDITIONS = [
         [1, 'src_x + width <= gdk_pixbuf_get_width(self)', 'plus the width must not pass the right edge'],
         [2, 'src_y + height <= gdk_pixbuf_get_height(self)', 'plus the height must not pass the bottom edge'],
     ],
+    // GLib asserts what a store takes is of its item type; a splice() of another left the store
+    // "in an undefined state" (ListStoreTest)
+    'g_list_store_append' => [[1, 'phpgtk::store_takes(self, item_o)', STORE_ITEM_TYPE]],
     'g_list_store_insert' => [[1, 'position <= g_list_model_get_n_items(G_LIST_MODEL(self))',
-        'must not be past the end of the store']],
+        'must not be past the end of the store'], [2, 'phpgtk::store_takes(self, item_o)', STORE_ITEM_TYPE]],
+    'g_list_store_find' => [[1, 'phpgtk::store_takes(self, item_o)', STORE_ITEM_TYPE]],
+    // newer GTKs assert it (the Windows build's); 4.14.5 checks only the widget and answered NULL
+    'gtk_widget_get_ancestor' => [[1,
+        'G_TYPE_IS_INTERFACE(widget_type_t) || g_type_is_a(widget_type_t, GTK_TYPE_WIDGET)',
+        'must name a widget class or an interface']],
+    'g_list_store_splice' => [[1, 'position <= g_list_model_get_n_items(G_LIST_MODEL(self))',
+        'must not be past the end of the store'],
+        [2, 'position + n_removals <= g_list_model_get_n_items(G_LIST_MODEL(self))',
+            'must not remove past the end of the store'],
+        [3, 'phpgtk::store_takes_all(self, additions_v, additions_n)',
+            "must hold only instances of the store's item type (get_item_type())"]],
     'g_list_store_remove' => [[1, 'position < g_list_model_get_n_items(G_LIST_MODEL(self))',
         'must be the position of an item']],
     // GMenu's own count: a PHP override of get_n_items() may claim more (GLib's CRITICAL then).

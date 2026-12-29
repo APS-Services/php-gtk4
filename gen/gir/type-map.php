@@ -326,8 +326,8 @@ final class TypeMap
         if (preg_match(INT_TYPES, $t->name)) {
             return [["ZVAL_LONG(&$zv, static_cast<zend_long>($c));"], []];
         }
-        if (in_array($t->name, ['GObject.GType', 'Gio.GType', 'GLib.GType', 'GType'], true)) {
-            return [["ZVAL_STRING(&$zv, g_type_name($c));"], []];
+        if ($t->name === 'GType') {
+            return [["ZVAL_STR(&$zv, php_name_for_gtype($c));"], [Header::Marshal]];
         }
         // A variant is a plain PHP value (core/variant), a variant type its type string - the
         // same shapes the public methods take (GAction::activate(mixed), get_state_type(): ?string).
@@ -485,7 +485,7 @@ final class TypeMap
                     "  result = subtype_keep_variant_type(G_OBJECT(self), \"$origin\", \"{$v->name}\", Z_STRVAL(ret));",
                     '}'], 'result', [Header::Subtype]];
         }
-        if (in_array($t->name, ['GObject.GType', 'Gio.GType', 'GLib.GType', 'GType'], true)) {
+        if ($t->name === 'GType') {
             // the PHP side names the type ("GObject", a registered class' GType name)
             return [['decl' => 'GType result = G_TYPE_OBJECT;', 'default' => 'G_TYPE_OBJECT'],
                 ['if (Z_TYPE(ret) == IS_STRING) {', '  const GType named = g_type_from_name(Z_STRVAL(ret));',
@@ -576,7 +576,7 @@ final class TypeMap
             $t->name === 'GLib.Variant' => 'mixed',
             $t->name === 'GLib.Bytes' => 'string',
             $t->name === 'GLib.VariantType' => 'string',
-            in_array($t->name, ['GObject.GType', 'Gio.GType', 'GLib.GType'], true) => 'string',
+            $t->name === 'GType' => 'string',
             $t->name === 'cairo.Context' => 'CairoContext',
             $t->name === 'GObject.ParamSpec' => 'GParamSpec',
             $this->fundamentalOf($t->name) !== null => phpClass($this->gir->types[$t->name]),
@@ -964,6 +964,7 @@ final class TypeMap
             return $this->inScalar($p, $default, $argNum, $cid);
         }
         $value = match ($t->name) {
+            'GType' => $t->isArray ? null : $this->inGType($p, $default, $argNum),
             'GLib.Variant' => $this->inVariant($p),
             'GLib.VariantType' => $this->inVariantType($p, $default, $argNum),
             'GLib.Bytes' => $this->inBytes($p, $default),
@@ -979,7 +980,7 @@ final class TypeMap
         if (self::isStrv($t) || ($t->isArray && $t->element?->name === 'utf8')) {
             return $this->inStrv($p, $default);
         }
-        $array = $this->inScalarArray($p, $default, $argNum);
+        $array = $this->inScalarArray($p, $default, $argNum) ?? $this->inHandleList($p, $default, $argNum);
         if ($array !== null) {
             return $array;
         }
@@ -1184,6 +1185,25 @@ final class TypeMap
         );
     }
 
+    /** A GType as PHP names one (core/marshal: "string", a registered class name). */
+    private function inGType(Param $p, ?string $default, int $argNum): ?ParamPlan
+    {
+        if ($p->nullable) {
+            return null;
+        }
+        $name = $p->name;
+        return new ParamPlan(
+            phpName: $name,
+            carg: "{$name}_t",
+            phpType: 'string',
+            default: $default,
+            decl: "zend_string *$name;",
+            zpp: "Z_PARAM_STR($name)",
+            pre: ["const GType {$name}_t = gtype_from_php_name($name, $argNum);", new Refusal("{$name}_t == 0")],
+            needs: [Header::Marshal],
+        );
+    }
+
     /** GBytes is a PHP string: binary, so no check_utf8(); a nullable one is ?string. */
     private function inBytes(Param $p, ?string $default): ParamPlan
     {
@@ -1272,6 +1292,7 @@ final class TypeMap
             'gboolean' => ['gboolean', 'bool_array_from_php'],
             'gdouble', 'gfloat' => ['gdouble', 'double_array_from_php'],
             'gint', 'gint32', 'guint', 'guint32' => ['gint', 'int_array_from_php'],
+            'GType' => ['GType', 'gtype_array_from_php'],
             default => null,
         } : null;
         if ($arrayFrom === null) {
@@ -1289,7 +1310,59 @@ final class TypeMap
                 "$ctype *{$name}_v = $from($name, &{$name}_n, $argNum);",
                 new Refusal("{$name}_v == nullptr")],
             post: ["g_free({$name}_v);"],
-            needs: [Header::Collections],
+            needs: [Header::Collections, ...($ctype === 'GType' ? [Header::Marshal] : [])],
+        );
+    }
+
+    /**
+     * A list of handles: a C array beside its length (gsk_container_node_new()) or a GList
+     * (gdk_toplevel_set_icon_list()) of a bound class, interface or fundamental, which the callee
+     * only reads (transfer none). One PHP list either way; a nullable one is ?array, null for none.
+     */
+    private function inHandleList(Param $p, ?string $default, int $argNum): ?ParamPlan
+    {
+        $t = $p->type;
+        $name = $p->name;
+        $glist = $t->name === 'GLib.List';
+        if (!($glist || ($t->isArray && $t->lengthParam !== null)) || $p->transfer !== 'none') {
+            return null;
+        }
+        $node = $this->gir->types[$t->element->name ?? ''] ?? null;
+        if ($node === null || $this->phpTypeOfNode($node->qname()) === null) {
+            return null;
+        }
+        $fundamental = $this->fundamentalOf($node->qname()) !== null;
+        if (!$fundamental && !in_array($node->kind, ['class', 'interface'], true)) {
+            return null;
+        }
+        $macro = $fundamental ? $this->typeMacroOf($node) : macroParts($this->gir, $node)[0];
+        $nullable = $p->nullable;
+        $convert = "handle_array_from_php($name, $macro, &{$name}_n, $argNum);";
+        $pre = ["gsize {$name}_n = 0;", ...($nullable
+            ? ["gpointer *{$name}_v = nullptr;", "if ($name != nullptr) {", "  {$name}_v = $convert",
+                new Refusal("{$name}_v == nullptr", indent: '  '), '}']
+            : ["gpointer *{$name}_v = $convert", new Refusal("{$name}_v == nullptr")])];
+        if ($glist) {  // built back to front: g_list_prepend() is O(1)
+            array_push(
+                $pre,
+                "GList *{$name}_l = nullptr;",
+                "for (gsize i = {$name}_n; i > 0; i--) {$name}_l = g_list_prepend({$name}_l, {$name}_v[i - 1]);",
+            );
+        }
+        return new ParamPlan(
+            phpName: $name,
+            carg: match (true) {
+                $glist => "{$name}_l",
+                str_replace(' ', '', (string) $t->ctype) === 'gpointer*' => "{$name}_v",
+                default => "reinterpret_cast<{$t->ctype}>({$name}_v)",
+            },
+            phpType: ($nullable ? '?' : '') . 'array',
+            default: $default,
+            decl: "zval *$name" . ($nullable ? ' = nullptr' : '') . ';',
+            zpp: 'Z_PARAM_ARRAY' . ($nullable ? '_OR_NULL' : '') . "($name)",
+            pre: $pre,
+            post: [...($glist ? ["g_list_free({$name}_l);"] : []), "g_free(static_cast<gpointer>({$name}_v));"],
+            needs: [Header::Collections, ...$this->macroNeeds($node)],
         );
     }
 
@@ -1604,6 +1677,9 @@ final class TypeMap
             }, needs: $needs);
         }
         [$ctype, $add, $docType] = match (true) {
+            // GTK hands its GType lists out read-only (gdk_content_formats_get_gtypes())
+            $el === 'GType' => ['const GType', 'add_next_index_str(return_value, php_name_for_gtype(phpgtk_ret[i]));',
+                'string'],
             $el === 'gboolean' => ['gboolean', 'add_next_index_bool(return_value, phpgtk_ret[i] != FALSE);', 'bool'],
             $el === 'gdouble', $el === 'gfloat'
                 => [$el, 'add_next_index_double(return_value, phpgtk_ret[i]);', 'float'],
@@ -1620,8 +1696,10 @@ final class TypeMap
                 'array_init(return_value);',
                 "for (gsize i = 0; phpgtk_ret != nullptr && i < $len; i++) {",
                 "  $add", '}',
-                ...($owned ? ['g_free(phpgtk_ret);'] : [])];
-        }, "list<$docType>", $needs);
+                // a read-only list GTK gives up (none today) is freed through its mutable type
+                ...($owned ? ['g_free(' . ($ctype === 'const GType' ? 'const_cast<GType *>(phpgtk_ret)' : 'phpgtk_ret')
+                    . ');'] : [])];
+        }, "list<$docType>", [...$needs, ...($el === 'GType' ? [Header::Marshal] : [])]);
     }
 
     /**
@@ -1841,8 +1919,24 @@ final class TypeMap
                 'RETVAL_STRINGL(g_variant_type_peek_string(vt), g_variant_type_get_string_length(vt));',
                 ...($full ? ['g_variant_type_free(const_cast<GVariantType *>(vt));'] : [])]);
         }
-        if (in_array($t->name, ['GObject.GType', 'Gio.GType', 'GLib.GType', 'GType'], true)) {
-            return self::around('string', fn(string $call) => ["RETURN_STRING(g_type_name($call));"]);
+        // As PHP names a GType (core/marshal), the spelling a GType parameter takes; 0 is none
+        if ($t->name === 'GType') {
+            return new ReturnPlan(($nullable ? '?' : '') . 'string', fn(CallSite $c) => [
+                ...$c->statement('const GType phpgtk_ret = '),
+                ...($nullable ? ['if (phpgtk_ret == G_TYPE_INVALID) RETURN_NULL();'] : []),
+                'RETURN_STR(php_name_for_gtype(phpgtk_ret));'], needs: [Header::Marshal]);
+        }
+        // A GValue is the PHP value it holds (core/marshal's to_php()); none is null
+        if ($t->name === 'GObject.Value' && !$t->isArray) {
+            return new ReturnPlan(
+                'mixed',
+                fn(CallSite $c) => [
+                    ...$c->statement('const GValue *phpgtk_ret = '), ...$this->throwCheck($f, 'phpgtk_ret == nullptr'),
+                    'if (!G_IS_VALUE(phpgtk_ret)) RETURN_NULL();',  // false for NULL too
+                    'to_php(phpgtk_ret, return_value);',
+                    ...($full ? ['g_boxed_free(G_TYPE_VALUE, const_cast<GValue *>(phpgtk_ret));'] : [])],
+                needs: [Header::Marshal, ...$throws],
+            );
         }
         if ($t->name === 'Gio.File') {
             return self::around(($nullable ? '?' : '') . 'string', fn(string $call) => [

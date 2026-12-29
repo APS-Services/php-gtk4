@@ -483,6 +483,19 @@ inline bool model_reaches(GObject *model, GObject *self) {
   return found;
 }
 
+// Whether a GListStore takes `item`: GLib asserts each is of the store's item type.
+inline bool store_takes(GListStore *store, gpointer item) {
+  return g_type_is_a(G_OBJECT_TYPE(item), g_list_model_get_item_type(G_LIST_MODEL(store))) != FALSE;
+}
+
+// The same of each of `items` (handle_array_from_php()).
+inline bool store_takes_all(GListStore *store, gpointer *items, gsize n) {
+  for (gsize i = 0; i < n; i++) {
+    if (!store_takes(store, items[i])) return false;
+  }
+  return true;
+}
+
 // Whether g_test_dbus_up() finds the dbus-daemon it spawns (G_TEST_DBUS_DAEMON, else the one on
 // PATH): it asserts the spawn worked and ended the process where there is none (Windows).
 inline bool test_dbus_daemon_found() {

@@ -330,6 +330,7 @@ class PangoFontFace extends GObject
  *
  * @property-read bool $is_monospace
  * @property-read bool $is_variable
+ * @property-read ?string $item_type
  * @property-read int $n_items
  * @property-read ?string $name
  */
@@ -369,6 +370,7 @@ class PangoFontFamily extends GObject implements GListModel
 /**
  * A `PangoFontMap` represents the set of fonts available for a particular rendering system.
  *
+ * @property-read ?string $item_type
  * @property-read int $n_items
  */
 class PangoFontMap extends GObject implements GListModel

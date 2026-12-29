@@ -144,9 +144,14 @@ gpointer fundamental_self(zend_execute_data *execute_data) {
 // PHP -> C: borrowed instance of exactly `expected`.
 gpointer unwrap_fundamental(zval *zv, GType expected) {
   const FundamentalClass *info = fundamental_class_for_type(expected);
-  if (info == nullptr || Z_TYPE_P(zv) != IS_OBJECT ||
-      !instanceof_function(Z_OBJCE_P(zv), info->ce) ||
-      g_type_is_a(fundamental_from_zval(zv)->type, expected) == FALSE) {
+  const bool of_class =
+      info != nullptr && Z_TYPE_P(zv) == IS_OBJECT && instanceof_function(Z_OBJCE_P(zv), info->ce);
+  if (of_class && fundamental_from_zval(zv)->instance == nullptr) {  // the handle's fault
+    zend_throw_error(nullptr, "%s given: this handle has no instance (its constructor did not run)",
+                     ZSTR_VAL(Z_OBJCE_P(zv)->name));
+    return nullptr;
+  }
+  if (!of_class || g_type_is_a(fundamental_from_zval(zv)->type, expected) == FALSE) {
     zend_type_error("expected %s, %s given", g_type_name(expected), zend_zval_value_name(zv));
     return nullptr;
   }

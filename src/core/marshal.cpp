@@ -309,6 +309,7 @@ GType gtype_of_php_value(zval *pv, uint32_t arg) {
 // A GType named the way PHP names one - see marshal.h. The four scalars a payload realistically
 // carries, plus any registered class; the class arm is how a GdkTexture or a PhpValue crosses.
 GType gtype_from_php_name(zend_string *name, uint32_t arg) {
+  if (!check_utf8(name, arg)) return 0;  // "string\0x" would read as "string"
   const char *s = ZSTR_VAL(name);
   if (strcmp(s, "string") == 0) return G_TYPE_STRING;
   if (strcmp(s, "int") == 0) return G_TYPE_INT64;
@@ -316,10 +317,17 @@ GType gtype_from_php_name(zend_string *name, uint32_t arg) {
   if (strcmp(s, "bool") == 0) return G_TYPE_BOOLEAN;
   const GType t = gtype_for_class_name(name);
   if (t == 0) {
-    zend_argument_value_error(arg,
-                              "must be \"string\", \"int\", \"float\", \"bool\" or a registered "
-                              "class name, \"%s\" given",
-                              s);
+    if (arg != 0) {
+      zend_argument_value_error(arg,
+                                "must be \"string\", \"int\", \"float\", \"bool\" or a registered "
+                                "class name, \"%s\" given",
+                                s);
+    } else {
+      zend_value_error(
+          "type name must be \"string\", \"int\", \"float\", \"bool\" or a registered "
+          "class name, \"%s\" given",
+          s);
+    }
     return 0;
   }
   return t;

@@ -181,7 +181,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `find_with_equal_func_full` — callback parameter (needs an override)
 - `insert_sorted` — callback parameter (needs an override)
 - `sort` — callback parameter (needs an override)
-- `splice` — parameter `additions` of type array (C array)
 
 ## GMemoryInputStream
 
@@ -302,18 +301,14 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## GdkClipboard
 
 - `read_finish` — return Gio.InputStream plus out parameters
-- `read_value_async` — parameter `type` of type Gdk.GType
-- `read_value_finish` — return type GObject.Value
 - `set` — shadowed by set_value
-- `set_valist` — parameter `type` of type Gdk.GType
+- `set_valist` — parameter `args` of type Gdk.va_list
 - `set_value` — parameter `value` of type GObject.Value
 - `__construct` — skip.txt: GDK owns the clipboards (GdkDisplay::get_clipboard()/get_primary_clipboard()); `new` aborts the process in gdk_clipboard_set_property ("assertion failed: (priv->display != NULL)")
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## GdkContentFormats
 
-- `new_for_gtype` — parameter `type` of type Gdk.GType
-- `match_gtype` — return type Gdk.GType
 - `print` — parameter `string` of type GLib.String
 - `ref` — memory management belongs to the handle (clone / destructor)
 - `unref` — memory management belongs to the handle (clone / destructor)
@@ -359,8 +354,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## GdkDrop
 
 - `read_finish` — return Gio.InputStream plus out parameters
-- `read_value_async` — parameter `type` of type Gdk.GType
-- `read_value_finish` — return type GObject.Value
 - `__construct` — skip.txt: the other end of the same drag, created by GDK; as Gdk.Drag
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
@@ -732,16 +725,13 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `new_from_resource` — skip.txt: as new_from_string; add_from_resource() throws instead
 - `new_from_string` — skip.txt: g_error()s (Gtk-ERROR, aborts the process) on any document GTK cannot parse or instantiate, and a .ui document is data - `new GtkBuilder()` + add_from_string() reports the same failure as a Gtk4\GError
 - `create_closure` — return type GObject.Closure
-- `extend_with_template` — parameter `template_type` of type Gtk.GType
-- `get_type_from_name` — return type Gtk.GType
+- `extend_with_template` — skip.txt: no class template to extend: the binding does not bind gtk_widget_class_set_template(), and GTK reads the widget's class as a template class
 - `value_from_string` — caller-allocates out parameter `value` of type GObject.Value
-- `value_from_string_type` — parameter `type` of type Gtk.GType
+- `value_from_string_type` — caller-allocates out parameter `value` of type GObject.Value
 
 ## GtkBuilderScope
 
-- `vfunc create_closure` — GError out parameter
-- `vfunc get_type_from_function` — return or argument type not convertible in a thunk
-- `vfunc get_type_from_name` — return or argument type not convertible in a thunk
+- `vfuncs` — skip.txt: no builder ever asks a PHP implementation: set_scope() takes only a scope a GtkBuilder handed out (its C scope resolves C symbols)
 
 ## GtkCalendar
 
@@ -823,10 +813,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `add_pixbuf_formats` — skip.txt: deprecated in GTK 4.20; add_mime_type() for each of GdkPixbuf::get_formats()' types does the same
 
-## GtkFilterListModel
-
-- `property item-type` — property type Gtk.GType not mappable
-
 ## GtkFixedLayoutChild
 
 - `__construct` — skip.txt: GtkFixedLayout creates its layout children, as Gtk.LayoutChild
@@ -894,17 +880,9 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `get_direction` — skip.txt: gtk_menu_button_get_direction (GtkArrowType) clashes with GtkWidget::get_direction (GtkTextDirection) in PHP; the `direction` property still reads the arrow
 - `set_direction` — skip.txt: same; `$button->direction = GtkArrowType::Left` sets the arrow
 
-## GtkMultiSelection
-
-- `property item-type` — property type Gtk.GType not mappable
-
 ## GtkNative
 
 - `get_for_surface` — static function on an interface (PHP interfaces have no bodies)
-
-## GtkNoSelection
-
-- `property item-type` — property type Gtk.GType not mappable
 
 ## GtkNotebookPage
 
@@ -992,7 +970,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## GtkShortcutController
 
 - `new_for_model` — skip.txt: a controller over a model ignores add_shortcut()/remove_shortcut() without a word and takes a model of any item type; GtkShortcutController + add_shortcut() covers what a widget needs
-- `property item-type` — property type Gtk.GType not mappable
 
 ## GtkShortcutTrigger
 
@@ -1000,10 +977,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `print_label` — parameter `string` of type GLib.String
 - `__construct` — skip.txt: abstract with a private class struct: a PHP subtype has NULL trigger/hash/compare/print slots and segfaults on first use (to_string()) - GtkKeyvalTrigger or parse_string() build one
 - `smoke test` — no constructor or factory whose parameters can be sampled
-
-## GtkSingleSelection
-
-- `property item-type` — property type Gtk.GType not mappable
 
 ## GtkSizeGroup
 
@@ -1028,18 +1001,10 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `render_insertion_cursor` — deprecated (4.10)
 - `render_layout` — deprecated (4.10)
 
-## GtkSortListModel
-
-- `property item-type` — property type Gtk.GType not mappable
-
 ## GtkStackPage
 
 - `__construct` — skip.txt: GtkStack creates its pages (add_child()/add_titled(), get_page()); `new` g_error()s "is missing a child widget"
 - `smoke test` — no constructor or factory whose parameters can be sampled
-
-## GtkStringList
-
-- `property item-type` — property type Gtk.GType not mappable
 
 ## GtkText
 
@@ -1071,7 +1036,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkTreeListModel
 
-- `property item-type` — property type Gtk.GType not mappable
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## GtkTreeListRow
@@ -1082,17 +1046,16 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## GtkWidget
 
 - `add_tick_callback` — callback parameter (needs an override)
-- `dispose_template` — parameter `widget_type` of type Gtk.GType
+- `dispose_template` — skip.txt: no class template: gtk_widget_class_set_template() is not bound, so there is nothing to dispose
 - `get_allocated_baseline` — deprecated (4.12)
 - `get_allocated_height` — deprecated (4.12)
 - `get_allocated_width` — deprecated (4.12)
 - `get_allocation` — deprecated (4.12)
-- `get_ancestor` — parameter `widget_type` of type Gtk.GType
 - `get_font_options` — return type cairo.FontOptions
 - `get_frame_clock` — return type Gdk.FrameClock (not in the closure)
 - `get_settings` — return type Gtk.Settings (not in the closure)
 - `get_style_context` — deprecated (4.10)
-- `get_template_child` — parameter `widget_type` of type Gtk.GType
+- `get_template_child` — skip.txt: as dispose_template: no template children to get
 - `hide` — deprecated (4.10)
 - `set_font_options` — parameter `options` of type cairo.FontOptions
 - `show` — deprecated (4.10)
@@ -1188,7 +1151,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `list_faces` — out parameter `faces` of type array
 - `__construct` — skip.txt: abstract, as Pango.FontMap: a family is what the font map lists (PangoFontMap::get_family(), list_families())
 - `vfuncs` — skip.txt: as Pango.Font.vfuncs
-- `property item-type` — property type Pango.GType not mappable
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## PangoFontMap
@@ -1196,7 +1158,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `list_families` — out parameter `families` of type array
 - `__construct` — skip.txt: abstract, and the concrete map belongs to the backend (PangoCairoFontMap here): a PHP subtype has no font map behind it and the getters read uninitialised state (EveryClassTest segfaulted on it). PangoContext::get_font_map() and GtkWidget::get_pango_context() are where one comes from
 - `vfuncs` — skip.txt: as Pango.Font.vfuncs
-- `property item-type` — property type Pango.GType not mappable
 - `smoke test` — no constructor or factory whose parameters can be sampled
 
 ## PangoFontMetrics
@@ -1299,10 +1260,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 - `__construct` — skip.txt: only WebKitWebView::run-color-chooser hands one out
 - `smoke test` — no constructor or factory whose parameters can be sampled
-
-## WebKitContextMenu
-
-- `new_with_items` — parameter `items` of type GLib.List
 
 ## WebKitContextMenuItem
 
@@ -1613,11 +1570,10 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 ## Overrides in effect
 
 - `Gdk.Clipboard`: set_value
-- `Gdk.ContentFormats`: __construct, contain_gtype, get_gtypes, get_mime_types
+- `Gdk.ContentFormats`: __construct, get_mime_types
 - `Gdk.ContentProvider`: get_value, new_for_value
 - `Gdk.Texture`: download
 - `Gdk.TextureDownloader`: download_bytes
-- `Gdk.Toplevel`: set_icon_list
 - `GdkPixbuf.Pixbuf`: get_file_info, get_options, save_to_bufferv, savev
 - `Gio.Action`: activate
 - `Gio.ActionGroup`: activate_action
@@ -1631,7 +1587,6 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Graphene.Rect`: inset, normalize, offset
 - `Gsk.BorderNode`: __construct, get_widths
 - `Gsk.ConicGradientNode`: __construct, get_color_stops
-- `Gsk.ContainerNode`: __construct
 - `Gsk.LinearGradientNode`: __construct, get_color_stops
 - `Gsk.RadialGradientNode`: __construct, get_color_stops
 - `Gsk.RenderNode`: deserialize
@@ -1648,7 +1603,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.CssProvider`: load_from_bytes, load_from_string
 - `Gtk.CustomFilter`: __construct
 - `Gtk.CustomSorter`: __construct, set_sort_func
-- `Gtk.DropTarget`: __construct, get_gtypes, get_value, set_gtypes
+- `Gtk.DropTarget`: __construct
 - `Gtk.DropTargetAsync`: get_formats
 - `Gtk.EntryBuffer`: __construct
 - `Gtk.FileFilter`: new_from_gvariant
@@ -1676,6 +1631,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gdk.Display`: open (pre)
 - `Gdk.Paintable`: compute_concrete_size (pre)
 - `Gdk.Surface`: destroy (pre)
+- `Gdk.Toplevel`: set_icon_list (pre)
 - `Gio.ActionGroup`: change_action_state (pre), get_action_enabled (pre), get_action_parameter_type (pre), get_action_state (pre), get_action_state_hint (pre), get_action_state_type (pre), has_action (pre), list_actions (pre)
 - `Gio.ActionMap`: add_action (pre)
 - `Gio.Application`: get_dbus_connection (pre), get_dbus_object_path (pre), get_is_remote (pre)
@@ -1683,8 +1639,11 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gio.DBusMethodInvocation`: return_dbus_error (pre), return_gerror (pre)
 - `Gio.MenuModel`: get_item_attribute_value (pre), get_item_link (pre), get_n_items (pre)
 - `Gio.Task`: propagate_boolean (pre), propagate_int (pre), return_boolean (post+pre), return_error (post+pre), return_error_if_cancelled (post+pre), return_int (post+pre)
+- `Gsk.ContainerNode`: __construct (pre)
+- `Gtk.Builder`: get_type_from_name (pre)
 - `Gtk.CustomFilter`: set_filter_func (pre)
 - `Gtk.DrawingArea`: set_draw_func (pre)
+- `Gtk.DropTarget`: get_value (pre)
 - `Gtk.Entry`: grab_focus_without_selecting (pre)
 - `Gtk.EventControllerKey`: get_group (pre)
 - `Gtk.FlowBox`: set_filter_func (pre), set_sort_func (pre)

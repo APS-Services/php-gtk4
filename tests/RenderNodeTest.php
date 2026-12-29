@@ -326,4 +326,23 @@ final class RenderNodeTest extends GtkTestCase
         $this->expectExceptionMessage('this handle has no instance');
         $node->get_bounds();
     }
+
+    /** The same handle in a list: the Error of a handle without an instance, not a wrong element. */
+    public function testAContainerRefusesAChildWhoseConstructorNeverRan(): void
+    {
+        $node = new class extends GskRenderNode {
+            public function __construct()
+            {
+                // deliberately not chaining to parent::__construct(): the handle stays empty
+            }
+        };
+        try {
+            new GskContainerNode([$node]);
+            self::fail('an empty handle was taken');
+        } catch (\TypeError $e) {
+            self::fail('a TypeError: ' . $e->getMessage());
+        } catch (\Error $e) {
+            self::assertStringContainsString('has no instance', $e->getMessage());
+        }
+    }
 }

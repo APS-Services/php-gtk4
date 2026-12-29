@@ -764,4 +764,32 @@ final class BuilderTest extends GtkTestCase
         }
         self::assertSame($placed ? $builder->get_object('placed') : null, $child);
     }
+
+    /** The type a .ui document's class name stands for, named as PHP names one; null for none. */
+    public function testATypeNameResolvesAsADocumentWould(): void
+    {
+        $builder = new GtkBuilder();
+        self::assertSame('GtkLabel', $builder->get_type_from_name('GtkLabel'));
+        self::assertNull($builder->get_type_from_name('NoSuchTypeAnywhere'));
+    }
+
+    /**
+     * A builder whose scope is GTK's C scope (a null `scope`, a builder a document built) gets
+     * php-gtk4's first, as before a document: GTK's would resolve a name GTK hands out only through a
+     * getter (GtkNeverTrigger), or call whatever symbol the name spells (cairo_pattern_get_type()
+     * without its argument).
+     */
+    public function testATypeNameIsResolvedByThePhpScopeOnly(): void
+    {
+        $written = new GtkBuilder();
+        $written->scope = null;
+        $outer = new GtkBuilder();
+        $outer->add_from_string('<interface><object class="GtkBuilder" id="inner"/></interface>');
+        $built = $outer->get_object('inner');
+        self::assertInstanceOf(GtkBuilder::class, $built);
+        foreach (['a property write' => $written, 'a document' => $built] as $how => $builder) {
+            self::assertNull($builder->get_type_from_name('GtkNeverTrigger'), $how);
+            self::assertSame('GtkLabel', $builder->get_type_from_name('GtkLabel'), $how);
+        }
+    }
 }

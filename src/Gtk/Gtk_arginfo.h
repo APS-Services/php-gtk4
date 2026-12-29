@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: ecb592df6abfd1a2cbba9faadee4b47023fee8fe */
+ * Stub hash: c1375f3f12733d36f8bbefc99da5b1bf77e7dd2d */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -875,6 +875,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkBuilder_get_scope, 
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkBuilder_get_translation_domain arginfo_class_Gtk4_GtkAboutDialog_get_comments
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_get_type_from_name, 0, 1, IS_STRING, 1)
+	ZEND_ARG_TYPE_INFO(0, type_name, IS_STRING, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkBuilder_set_translation_domain, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, domain, IS_STRING, 1)
@@ -1822,11 +1826,19 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkDropTarget_get_formats, 0, 0, Gtk4\\GdkContentFormats, 1)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkDropTarget_get_gtypes arginfo_class_Gtk4_GtkAboutDialog_get_artists
+
 #define arginfo_class_Gtk4_GtkDropTarget_get_preload arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
+
+#define arginfo_class_Gtk4_GtkDropTarget_get_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
 
 #define arginfo_class_Gtk4_GtkDropTarget_reject arginfo_class_Gtk4_GtkAboutDialog_realize
 
 #define arginfo_class_Gtk4_GtkDropTarget_set_actions arginfo_class_Gtk4_GtkDragSource_set_actions
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkDropTarget_set_gtypes, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, types, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkDropTarget_set_preload, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, preload, _IS_BOOL, 0)
@@ -1835,14 +1847,6 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkDropTarget___construct, 0, 0, 2)
 	ZEND_ARG_TYPE_INFO(0, type, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, actions, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-#define arginfo_class_Gtk4_GtkDropTarget_get_gtypes arginfo_class_Gtk4_GtkAboutDialog_get_artists
-
-#define arginfo_class_Gtk4_GtkDropTarget_get_value arginfo_class_Gtk4_GtkActionable_get_action_target_value
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkDropTarget_set_gtypes, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, types, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkDropTargetAsync___construct, 0, 0, 2)
@@ -8365,6 +8369,10 @@ ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GtkWidget_error_bell arginfo_class_Gtk4_GtkAboutDialog_realize
 
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkWidget_get_ancestor, 0, 1, Gtk4\\GtkWidget, 1)
+	ZEND_ARG_TYPE_INFO(0, widget_type, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Gtk4_GtkWidget_get_baseline arginfo_class_Gtk4_GtkAlertDialog_get_cancel_button
 
 #define arginfo_class_Gtk4_GtkWidget_get_can_focus arginfo_class_Gtk4_GtkAboutDialog_get_wrap_license
@@ -9183,6 +9191,7 @@ ZEND_METHOD(Gtk4_GtkBuilder, get_object);
 ZEND_METHOD(Gtk4_GtkBuilder, get_objects);
 ZEND_METHOD(Gtk4_GtkBuilder, get_scope);
 ZEND_METHOD(Gtk4_GtkBuilder, get_translation_domain);
+ZEND_METHOD(Gtk4_GtkBuilder, get_type_from_name);
 ZEND_METHOD(Gtk4_GtkBuilder, set_translation_domain);
 ZEND_METHOD(Gtk4_GtkBuilder, __construct);
 ZEND_METHOD(Gtk4_GtkBuilder, add_from_file);
@@ -9413,14 +9422,14 @@ ZEND_METHOD(Gtk4_GtkDropDown, set_show_arrow);
 ZEND_METHOD(Gtk4_GtkDropTarget, get_actions);
 ZEND_METHOD(Gtk4_GtkDropTarget, get_current_drop);
 ZEND_METHOD(Gtk4_GtkDropTarget, get_formats);
+ZEND_METHOD(Gtk4_GtkDropTarget, get_gtypes);
 ZEND_METHOD(Gtk4_GtkDropTarget, get_preload);
+ZEND_METHOD(Gtk4_GtkDropTarget, get_value);
 ZEND_METHOD(Gtk4_GtkDropTarget, reject);
 ZEND_METHOD(Gtk4_GtkDropTarget, set_actions);
+ZEND_METHOD(Gtk4_GtkDropTarget, set_gtypes);
 ZEND_METHOD(Gtk4_GtkDropTarget, set_preload);
 ZEND_METHOD(Gtk4_GtkDropTarget, __construct);
-ZEND_METHOD(Gtk4_GtkDropTarget, get_gtypes);
-ZEND_METHOD(Gtk4_GtkDropTarget, get_value);
-ZEND_METHOD(Gtk4_GtkDropTarget, set_gtypes);
 ZEND_METHOD(Gtk4_GtkDropTargetAsync, __construct);
 ZEND_METHOD(Gtk4_GtkDropTargetAsync, get_actions);
 ZEND_METHOD(Gtk4_GtkDropTargetAsync, reject_drop);
@@ -11093,6 +11102,7 @@ ZEND_METHOD(Gtk4_GtkWidget, create_pango_context);
 ZEND_METHOD(Gtk4_GtkWidget, create_pango_layout);
 ZEND_METHOD(Gtk4_GtkWidget, drag_check_threshold);
 ZEND_METHOD(Gtk4_GtkWidget, error_bell);
+ZEND_METHOD(Gtk4_GtkWidget, get_ancestor);
 ZEND_METHOD(Gtk4_GtkWidget, get_baseline);
 ZEND_METHOD(Gtk4_GtkWidget, get_can_focus);
 ZEND_METHOD(Gtk4_GtkWidget, get_can_target);
@@ -11676,6 +11686,7 @@ static const zend_function_entry class_Gtk4_GtkBuilder_methods[] = {
 	ZEND_ME(Gtk4_GtkBuilder, get_objects, arginfo_class_Gtk4_GtkBuilder_get_objects, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, get_scope, arginfo_class_Gtk4_GtkBuilder_get_scope, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, get_translation_domain, arginfo_class_Gtk4_GtkBuilder_get_translation_domain, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkBuilder, get_type_from_name, arginfo_class_Gtk4_GtkBuilder_get_type_from_name, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, set_translation_domain, arginfo_class_Gtk4_GtkBuilder_set_translation_domain, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, __construct, arginfo_class_Gtk4_GtkBuilder___construct, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkBuilder, add_from_file, arginfo_class_Gtk4_GtkBuilder_add_from_file, ZEND_ACC_PUBLIC)
@@ -12127,14 +12138,14 @@ static const zend_function_entry class_Gtk4_GtkDropTarget_methods[] = {
 	ZEND_ME(Gtk4_GtkDropTarget, get_actions, arginfo_class_Gtk4_GtkDropTarget_get_actions, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, get_current_drop, arginfo_class_Gtk4_GtkDropTarget_get_current_drop, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, get_formats, arginfo_class_Gtk4_GtkDropTarget_get_formats, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkDropTarget, get_gtypes, arginfo_class_Gtk4_GtkDropTarget_get_gtypes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, get_preload, arginfo_class_Gtk4_GtkDropTarget_get_preload, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkDropTarget, get_value, arginfo_class_Gtk4_GtkDropTarget_get_value, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, reject, arginfo_class_Gtk4_GtkDropTarget_reject, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, set_actions, arginfo_class_Gtk4_GtkDropTarget_set_actions, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkDropTarget, set_gtypes, arginfo_class_Gtk4_GtkDropTarget_set_gtypes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, set_preload, arginfo_class_Gtk4_GtkDropTarget_set_preload, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkDropTarget, __construct, arginfo_class_Gtk4_GtkDropTarget___construct, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkDropTarget, get_gtypes, arginfo_class_Gtk4_GtkDropTarget_get_gtypes, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkDropTarget, get_value, arginfo_class_Gtk4_GtkDropTarget_get_value, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GtkDropTarget, set_gtypes, arginfo_class_Gtk4_GtkDropTarget_set_gtypes, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -15139,6 +15150,7 @@ static const zend_function_entry class_Gtk4_GtkWidget_methods[] = {
 	ZEND_ME(Gtk4_GtkWidget, create_pango_layout, arginfo_class_Gtk4_GtkWidget_create_pango_layout, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, drag_check_threshold, arginfo_class_Gtk4_GtkWidget_drag_check_threshold, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, error_bell, arginfo_class_Gtk4_GtkWidget_error_bell, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GtkWidget, get_ancestor, arginfo_class_Gtk4_GtkWidget_get_ancestor, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, get_baseline, arginfo_class_Gtk4_GtkWidget_get_baseline, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, get_can_focus, arginfo_class_Gtk4_GtkWidget_get_can_focus, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkWidget, get_can_target, arginfo_class_Gtk4_GtkWidget_get_can_target, ZEND_ACC_PUBLIC)
