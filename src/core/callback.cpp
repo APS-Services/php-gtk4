@@ -159,8 +159,7 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   fci.params = args;
   fci.param_count = argc;
   ++GTK4_G(calls_from_c);
-  zend_call_function(&fci, &fcc);
-  --GTK4_G(calls_from_c);
+  call_php([&] { zend_call_function(&fci, &fcc); });
   if (Z_ISREF_P(retval)) zend_unwrap_reference(retval);  // a function &() returns a reference
   const bool ok = EG(exception) == nullptr;
   if (!ok) {
@@ -170,6 +169,7 @@ bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval) {
   }
   callback_drain();                          // the call may have replaced/removed callbacks
   if (ok) report_pending_exception(origin);  // from the destructor of one of those
+  --GTK4_G(calls_from_c);  // after the destructors above, which are PHP below GLib's frames too
   return ok;
 }
 

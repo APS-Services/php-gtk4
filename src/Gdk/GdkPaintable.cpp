@@ -184,7 +184,7 @@ GdkPaintable *vfunc_thunk_get_current_image(GdkPaintable *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   GdkPaintable *result = nullptr;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
@@ -221,7 +221,7 @@ GdkPaintableFlags vfunc_thunk_get_flags(GdkPaintable *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   GdkPaintableFlags result = static_cast<GdkPaintableFlags>(0);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_LONG) {
@@ -259,7 +259,7 @@ double vfunc_thunk_get_intrinsic_aspect_ratio(GdkPaintable *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   double result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zval_get_double(&ret);
@@ -293,7 +293,7 @@ int vfunc_thunk_get_intrinsic_height(GdkPaintable *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   int result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<int>(Z_LVAL(ret), 0)) {
@@ -329,7 +329,7 @@ int vfunc_thunk_get_intrinsic_width(GdkPaintable *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   int result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<int>(Z_LVAL(ret), 0)) {
@@ -370,7 +370,7 @@ void vfunc_thunk_snapshot(GdkPaintable *self, GdkSnapshot *snapshot, double widt
   ZVAL_DOUBLE(&argv[2], height);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

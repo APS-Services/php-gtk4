@@ -141,7 +141,7 @@ void vfunc_thunk_resize(GtkDrawingArea *self, int width, int height) {
   ZVAL_LONG(&argv[1], static_cast<zend_long>(height));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

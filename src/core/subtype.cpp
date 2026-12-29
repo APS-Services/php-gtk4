@@ -214,7 +214,7 @@ void iface_get_property(GObject *obj, guint /*id*/, GValue *value, GParamSpec *p
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     GValue converted = G_VALUE_INIT;
@@ -247,7 +247,9 @@ void iface_set_property(GObject *obj, guint /*id*/, const GValue *value, GParamS
   to_php(value, &arg);
   zval ret;
   ZVAL_UNDEF(&ret);
-  if (EG(exception) == nullptr) zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, &arg);
+  if (EG(exception) == nullptr) {
+    call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, &arg); });
+  }
   zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

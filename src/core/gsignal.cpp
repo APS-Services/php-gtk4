@@ -209,6 +209,9 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
   uint32_t filled = 0;
   const auto *hint = static_cast<const GSignalInvocationHint *>(invocation_hint);
   GtkTextBuffer *buffer = buffer_of_iters(n_params, params, hint);
+  // up to the last report below: the destructors of the result, the arguments and a Throwable are
+  // PHP below GLib's frames too
+  ++GTK4_G(calls_from_c);
   for (guint i = 0; i < n_params; i++) {
     to_php(&params[i], &args[i]);
     filled++;
@@ -231,9 +234,7 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
                   hint->signal_id, 0, c, nullptr, nullptr)
             : 0;
     if (handler != 0) GTK4_G(model_handlers).push_back({model, handler});
-    ++GTK4_G(calls_from_c);
-    zend_call_known_fcc(fcc, &retval, n_params, args, nullptr);
-    --GTK4_G(calls_from_c);
+    call_php([&] { zend_call_known_fcc(fcc, &retval, n_params, args, nullptr); });
     if (handler != 0) {  // the last of its kind: a fiber may have left one of an earlier run
       std::vector<ModelHandlerEntry> &runs = GTK4_G(model_handlers);
       const auto run = std::ranges::find_if(runs.rbegin(), runs.rend(), [&](const auto &entry) {
@@ -263,6 +264,7 @@ void closure_marshal(GClosure *c, GValue *return_value, guint n_params, const GV
   // Whatever happened above - marshalling, the handler, the return conversion -
   // goes through the exception policy; nothing unwinds into GLib.
   report_pending_exception(origin);
+  --GTK4_G(calls_from_c);
 }
 
 // A signal whose class handler takes (text, length) - GtkTextBuffer::insert-text,

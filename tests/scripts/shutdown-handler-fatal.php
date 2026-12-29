@@ -1,29 +1,31 @@
 <?php
 
 /**
- * The handler of Gtk::set_exception_handler() ends in an engine fatal while the request shutdown asks it about a
- * Throwable still parked: one a nested main loop C drives deferred, and a compile error in the next callback of that
- * loop ended the script. Zend ended the process there with exit code 1 (zend_deactivate_modules()). Run by
- * ShutdownTest as `shutdown-handler-fatal.php <case>`:
+ * The handler of Gtk::set_exception_handler() ends in an engine fatal while the request shutdown has it report a
+ * Throwable: a row's vfunc_map() threw it when the shutdown cleared its list box's filter func. Zend
+ * ended the process there with exit code 1 (zend_deactivate_modules()). Run by ShutdownTest as
+ * `shutdown-handler-fatal.php <case>`:
  *
  *   parked  the handler leaves a GTK refusal waiting for the shutdown's report, then hits a compile error: the
  *           Throwable gets its warning, the refusal is reported, the exit code is 255
- *   signal  the handler emits a signal whose handler hits the compile error: the longjmp skips GLib's frames, and
- *           the engine ends the process with exit code 1, as before; going on crashed in the next `notify` emission
+ *   signal  the handler emits a signal whose handler hits the compile error: it goes on as an exit from there, GLib's
+ *           frames return, and the shutdown ends with 255; the longjmp used to skip them, and going on crashed in the
+ *           next `notify` emission
  *   replace the handler is an object's method whose __destruct() sets another handler when the next one replaces
  *           it: each goes once
  */
 
 declare(strict_types=1);
 
-use Gtk4\ExceptionMode;
 use Gtk4\GdkCursor;
 use Gtk4\GdkTexture;
 use Gtk4\GLib;
-use Gtk4\GMainLoop;
 use Gtk4\Gtk;
 use Gtk4\GtkButton;
 use Gtk4\GtkEntry;
+use Gtk4\GtkListBox;
+use Gtk4\GtkListBoxRow;
+use Gtk4\GtkWindow;
 
 if (!Gtk::init()) {
     exit(77);
@@ -33,6 +35,16 @@ if (!Gtk::init()) {
 final class Kept
 {
     public static ?GtkEntry $entry = null;
+}
+
+/** Throws when GTK maps it. */
+final class ThrowingRow extends GtkListBoxRow
+{
+    public function vfunc_map(): void
+    {
+        parent::vfunc_map();
+        throw new RuntimeException('mapped');
+    }
 }
 
 /** A handler that sets another one when it goes. */
@@ -62,11 +74,10 @@ if ($case === 'replace') {
 $texture = GdkTexture::new_from_bytes((string) base64_decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 ));
-Gtk::set_exception_mode(ExceptionMode::Rethrow);
 $calls = 0;
 Gtk::set_exception_handler(static function (Throwable $e, string $origin) use ($case, $texture, &$calls): void {
     echo "handler: $origin: {$e->getMessage()}\n";
-    if ($origin !== 'request shutdown' || ++$calls > 1) {
+    if ($origin !== 'GtkWidget::vfunc_map' || ++$calls > 1) {
         return;
     }
     if ($case === 'signal') {
@@ -83,15 +94,15 @@ Gtk::set_exception_handler(static function (Throwable $e, string $origin) use ($
     }
     eval('function strlen() {}');
 });
-GLib::idle_add(static function (): bool {
-    GLib::timeout_add(0, static function (): bool {
-        throw new DomainException('parked');
-    });
-    GLib::timeout_add(0, static function (): bool {
-        eval('function declared_twice() {} function declared_twice() {}');
-        return false;
-    });
-    Gtk::testing_iterate_nested(3);
-    return false;
-});
-new GMainLoop()->run();
+// a row GTK maps again when the request shutdown clears its list box's filter func: the handler hears of what it
+// throws during RSHUTDOWN
+$box = new GtkListBox();
+$box->append(new ThrowingRow());
+$box->set_filter_func(static fn(GtkListBoxRow $row): bool => false);
+$window = new GtkWindow();
+$window->set_child($box);
+$window->present();
+for ($i = 0; $i < 500 && !$box->get_mapped(); $i++) {
+    GLib::main_context_iteration(false) || usleep(1000);
+}
+echo "end of script\n";

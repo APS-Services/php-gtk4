@@ -90,7 +90,7 @@ GtkFilterMatch vfunc_thunk_get_strictness(GtkFilter *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   GtkFilterMatch result = static_cast<GtkFilterMatch>(0);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
@@ -128,7 +128,7 @@ gboolean vfunc_thunk_match(GtkFilter *self, gpointer item) {
   zval ret;
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;

@@ -80,19 +80,20 @@ final class ShutdownTest extends TestCase
     }
 
     /**
-     * The exception handler at the request shutdown (tests/scripts/shutdown-handler-fatal.php). An engine fatal in it
-     * called from RSHUTDOWN: the shutdown goes on, the Throwable it was called about gets its warning, the GTK refusal
-     * it left waiting is reported, and the exit code is PHP's 255, not the _exit(1) Zend has for a bailout out of
-     * RSHUTDOWN. One in a signal handler it emits skipped GLib's frames: that _exit(1) stands, and no crash follows. A
-     * handler whose __destruct() sets the next goes once.
+     * The exception handler at the request shutdown (tests/scripts/shutdown-handler-fatal.php), called about what a
+     * row's vfunc_map() threw when RSHUTDOWN cleared its list box's filter func. An engine fatal in it: the shutdown
+     * goes on, the Throwable it was called about gets its warning, the GTK refusal it left waiting is reported, and
+     * the exit code is PHP's 255, not the _exit(1) Zend has for a bailout out of RSHUTDOWN. One in a signal handler it
+     * emits goes on as an exit from there: the same warning, 255 too, and no crash follows. A handler whose __destruct() sets the next
+     * goes once.
      *
      * @param list<string> $lines the output, by what each line contains
      */
-    #[TestWith(['parked', 255, ['handler: GLib::timeout_add: parked', 'Cannot redeclare function declared_twice()',
-        'handler: request shutdown: parked', 'Cannot redeclare function strlen()',
+    #[TestWith(['parked', 255, ['handler: GtkWidget::vfunc_map: mapped', 'Cannot redeclare function strlen()',
         'Warning: Gdk: gdk_cursor_new_from_texture',
-        "Warning: php-gtk4: uncaught DomainException in 'request shutdown' handler: parked"]])]
-    #[TestWith(['signal', 1, ['handler: request shutdown: parked', 'Cannot redeclare function strlen()']])]
+        "Warning: php-gtk4: uncaught RuntimeException in 'GtkWidget::vfunc_map' handler: mapped"]])]
+    #[TestWith(['signal', 255, ['handler: GtkWidget::vfunc_map: mapped', 'Cannot redeclare function strlen()',
+        "Warning: php-gtk4: uncaught RuntimeException in 'GtkWidget::vfunc_map' handler: mapped"]])]
     #[TestWith(['replace', 0, ['first goes', 'end of script', 'second goes']])]
     public function testTheExceptionHandlerAtRequestShutdown(string $case, int $code, array $lines): void
     {
@@ -115,9 +116,72 @@ final class ShutdownTest extends TestCase
             self::assertIsInt($at, "'$line' is missing (or out of order) in:\n$output");
         }
         self::assertStringNotContainsString('NOT REACHED', $output);
-        foreach (['first goes', 'second goes', 'uncaught DomainException'] as $once) {
+        foreach (['first goes', 'second goes', 'uncaught RuntimeException'] as $once) {
             self::assertLessThanOrEqual(1, substr_count($output, $once), $output);
         }
+    }
+
+    /**
+     * An engine fatal inside PHP that GLib called from the main loop (tests/scripts/fatal-across-glib.php): the
+     * bailout is caught where C called PHP, so GLib's frames return instead of being skipped. The fatal's message, exit
+     * code 255, and a shutdown function that finds the loop stopped and GTK working. Skipped, the loop stayed running.
+     * A fatal in PHP that GTK ran for the exception handler still gives the Throwable it was told of its warning.
+     */
+    #[TestWith(['callback'])]
+    #[TestWith(['signal'])]
+    #[TestWith(['vfunc'])]
+    #[TestWith(['handler'])]
+    #[TestWith(['handler-unregisters'])]
+    public function testAFatalInsidePhpThatGlibCalled(string $case): void
+    {
+        exec(sprintf(
+            '%s -n -ddisplay_errors=1 -dlog_errors=0 -dhtml_errors=0 -dextension=%s %s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so')),
+            escapeshellarg(__DIR__ . '/scripts/fatal-across-glib.php'),
+            escapeshellarg($case),
+        ), $out, $rc);
+        if ($rc === 77) {
+            self::markTestSkipped('no display');
+        }
+
+        $output = implode("\n", $out);
+        self::assertSame(255, $rc, "exit code $rc:\n$output");
+        $at = 0;
+        foreach (['Cannot redeclare function strlen()', 'shutdown: the loop stopped', 'shutdown: GTK works'] as $line) {
+            $at = strpos($output, $line, $at);
+            self::assertIsInt($at, "'$line' is missing (or out of order) in:\n$output");
+        }
+        self::assertStringNotContainsString('NOT REACHED', $output);
+        self::assertStringNotContainsString('NO FATAL', $output);
+        // the Throwable the handler was told of, which the fatal cut short: its warning, once
+        $warnings = substr_count($output, 'uncaught RuntimeException');
+        self::assertSame(str_starts_with($case, 'handler') ? 1 : 0, $warnings, $output);
+    }
+
+    /** PHP below GLib's frames outside a call_php() of its own: not the outer call's to catch. */
+    #[TestWith(['destructor'])]
+    #[TestWith(['throwable-destructor'])]
+    public function testAFatalBelowAnEmissionOutsideACallGoesOnToTheEngine(string $case): void
+    {
+        exec(sprintf(
+            '%s -n -ddisplay_errors=1 -dlog_errors=0 -dhtml_errors=0 -dextension=%s %s %s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(getenv('GTK4_SO') ?: (getenv('GTK4_DLL') ?: './gtk4.so')),
+            escapeshellarg(__DIR__ . '/scripts/fatal-across-glib.php'),
+            escapeshellarg($case),
+        ), $out, $rc);
+        if ($rc === 77) {
+            self::markTestSkipped('no display');
+        }
+
+        $output = implode("\n", $out);
+        $at = 0;
+        foreach (['Cannot redeclare function strlen()', 'shutdown: the loop runs'] as $line) {
+            $at = strpos($output, $line, $at);
+            self::assertIsInt($at, "'$line' is missing (or out of order) in:\n$output");
+        }
+        self::assertStringNotContainsString('NOT REACHED', $output);
     }
 
     /** Windows that go with the handles, while rows their column views lost are still held (issue 161). */
