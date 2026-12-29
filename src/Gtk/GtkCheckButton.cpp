@@ -249,7 +249,7 @@ void vfunc_thunk_activate(GtkCheckButton *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkCheckButton::vfunc_activate");
@@ -276,7 +276,7 @@ void vfunc_thunk_toggled(GtkCheckButton *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkCheckButton::vfunc_toggled");

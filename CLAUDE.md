@@ -139,9 +139,11 @@ Each prevents a crash. The header of the named module explains it.
   `report_pending_exception(origin)` (`core/error`); `exit()` travels the same way. A vfunc or interface
   property thunk entered with a Throwable pending sets it aside for the call (`set_aside_exception()`/`put_back_exception()`).
   Once the script is over no PHP frame is left to return to: `enter_script_end()` (`core/teardown`) provides one.
-  An engine fatal (a bailout) longjmps across them all the same: every call from C into PHP is counted in
-  `GTK4_G(calls_from_c)`, through `set_aside_exception()`/`put_back_exception()`, `callback_invoke()` or
-  `closure_marshal()`, so RSHUTDOWN survives only a bailout out of PHP it called itself (`survive_bailouts()`).
+  An engine fatal (a bailout) would longjmp across them: C calls PHP only through `call_php()` (`core/error`),
+  which catches it and goes on as the exit it stands for. What else of a trampoline runs PHP (a `__destruct()`,
+  an error handler) is counted in `GTK4_G(calls_from_c)`, through `set_aside_exception()`/`put_back_exception()`,
+  `callback_invoke()` or `closure_marshal()`, so RSHUTDOWN survives only a bailout out of PHP it called itself
+  (`survive_bailouts()`).
 - **Every entry from GLib into PHP asks `on_request_thread()` first** and calls `refuse_foreign_thread()` off
   it: GLib calls some handlers on a worker thread, where Zend is not usable. Ask before wrapping arguments.
   Releasing is an entry too: a type GLib's workers reference all the time is an `object_threaded_type()`, and
@@ -171,7 +173,7 @@ Each prevents a crash. The header of the named module explains it.
   `tests/scripts/stress.php` in the same change: it is the leak check for the runtime (the `leaks` stage
   checks the methods the suite calls). `tests/lsan.supp` and `tests/valgrind.supp` hold third-party symbols
   only; `tests/leaks-known.txt` names what GTK leaks behind one call, each with its reason.
-- `G_TYPE_POINTER` is unsupported on purpose. Four places lean on engine internals, the `Fiber::suspend()`
+- `G_TYPE_POINTER` is unsupported on purpose. Five places lean on engine internals, the `Fiber::suspend()`
   guard (`core/mainloop`) among them: re-check them on every PHP minor (docs/DESIGN.md).
 
 ## Conventions

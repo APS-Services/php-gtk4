@@ -1408,7 +1408,7 @@ void vfunc_thunk_apply_tag(GtkTextBuffer *self, GtkTextTag *tag, const GtkTextIt
   wrap_boxed(GTK_TYPE_TEXT_ITER, end, &argv[2]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1437,7 +1437,7 @@ void vfunc_thunk_begin_user_action(GtkTextBuffer *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkTextBuffer::vfunc_begin_user_action");
@@ -1464,7 +1464,7 @@ void vfunc_thunk_changed(GtkTextBuffer *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkTextBuffer::vfunc_changed");
@@ -1495,7 +1495,7 @@ void vfunc_thunk_delete_range(GtkTextBuffer *self, GtkTextIter *start, GtkTextIt
   wrap_boxed(GTK_TYPE_TEXT_ITER, end, &argv[1]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   text_iter_back(start, &argv[0], self);
   text_iter_back(end, &argv[1], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
@@ -1526,7 +1526,7 @@ void vfunc_thunk_end_user_action(GtkTextBuffer *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkTextBuffer::vfunc_end_user_action");
@@ -1559,7 +1559,7 @@ void vfunc_thunk_insert_child_anchor(GtkTextBuffer *self, GtkTextIter *iter,
   wrap(anchor != nullptr ? G_OBJECT(anchor) : nullptr, &argv[1]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   text_iter_back(iter, &argv[0], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
@@ -1593,7 +1593,7 @@ void vfunc_thunk_insert_paintable(GtkTextBuffer *self, GtkTextIter *iter, GdkPai
   wrap(paintable != nullptr ? G_OBJECT(paintable) : nullptr, &argv[1]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   text_iter_back(iter, &argv[0], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
@@ -1632,7 +1632,7 @@ void vfunc_thunk_insert_text(GtkTextBuffer *self, GtkTextIter *pos, const char *
   ZVAL_LONG(&argv[2], static_cast<zend_long>(new_text_length));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   text_iter_back(pos, &argv[0], self);
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
@@ -1664,7 +1664,7 @@ void vfunc_thunk_mark_deleted(GtkTextBuffer *self, GtkTextMark *mark) {
   wrap(mark != nullptr ? G_OBJECT(mark) : nullptr, &argv[0]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1696,7 +1696,7 @@ void vfunc_thunk_mark_set(GtkTextBuffer *self, const GtkTextIter *location, GtkT
   wrap(mark != nullptr ? G_OBJECT(mark) : nullptr, &argv[1]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1725,7 +1725,7 @@ void vfunc_thunk_modified_changed(GtkTextBuffer *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkTextBuffer::vfunc_modified_changed");
@@ -1755,7 +1755,7 @@ void vfunc_thunk_paste_done(GtkTextBuffer *self, GdkClipboard *clipboard) {
   wrap(clipboard != nullptr ? G_OBJECT(clipboard) : nullptr, &argv[0]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1783,7 +1783,7 @@ void vfunc_thunk_redo(GtkTextBuffer *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkTextBuffer::vfunc_redo");
@@ -1816,7 +1816,7 @@ void vfunc_thunk_remove_tag(GtkTextBuffer *self, GtkTextTag *tag, const GtkTextI
   wrap_boxed(GTK_TYPE_TEXT_ITER, end, &argv[2]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -1844,7 +1844,7 @@ void vfunc_thunk_undo(GtkTextBuffer *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkTextBuffer::vfunc_undo");

@@ -123,6 +123,7 @@ zval exception_handler;   // Gtk::set_exception_handler(); IS_UNDEF when none
 zval parked_exception;    // Rethrow mode, nested unregistered loop: waiting for a boundary
 zval shutdown_exception;  // error.cpp: the Throwable RSHUTDOWN has its handler called about
 int calls_from_c;         // PHP calls C made that have not returned: a bailout skips the count down
+int fatals;               // engine fatals call_php() caught: whether one ended a call below
 phpgtk::ExceptionMode exception_mode;
 std::vector<phpgtk::RunningLoopEntry> running_loops;  // innermost last
 // mainloop.cpp: g_main_depth() when each fiber was last started or resumed, by its context

@@ -271,7 +271,7 @@ void vfunc_thunk_window_added(GtkApplication *self, GtkWindow *window) {
   wrap(window != nullptr ? G_OBJECT(window) : nullptr, &argv[0]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -303,7 +303,7 @@ void vfunc_thunk_window_removed(GtkApplication *self, GtkWindow *window) {
   wrap(window != nullptr ? G_OBJECT(window) : nullptr, &argv[0]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

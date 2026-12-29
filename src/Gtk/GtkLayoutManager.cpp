@@ -215,7 +215,7 @@ void vfunc_thunk_allocate(GtkLayoutManager *self, GtkWidget *widget, int width, 
   ZVAL_LONG(&argv[3], static_cast<zend_long>(baseline));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 4, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -251,7 +251,7 @@ GtkLayoutChild *vfunc_thunk_create_layout_child(GtkLayoutManager *self, GtkWidge
   zval ret;
   ZVAL_UNDEF(&ret);
   GtkLayoutChild *result = nullptr;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
@@ -293,7 +293,7 @@ GtkSizeRequestMode vfunc_thunk_get_request_mode(GtkLayoutManager *self, GtkWidge
   zval ret;
   ZVAL_UNDEF(&ret);
   GtkSizeRequestMode result = static_cast<GtkSizeRequestMode>(0);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     gint v = 0;
@@ -337,7 +337,7 @@ void vfunc_thunk_measure(GtkLayoutManager *self, GtkWidget *widget, GtkOrientati
   ZVAL_LONG(&argv[2], static_cast<zend_long>(for_size));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_ARRAY) {
@@ -392,7 +392,7 @@ void vfunc_thunk_root(GtkLayoutManager *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkLayoutManager::vfunc_root");
@@ -419,7 +419,7 @@ void vfunc_thunk_unroot(GtkLayoutManager *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkLayoutManager::vfunc_unroot");

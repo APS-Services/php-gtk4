@@ -177,6 +177,10 @@ and "Removed" before updating. New are keyboard shortcuts for single widgets, ac
   that does not exist. Before, `set_month(1)` (February) on a 29th to 31st left the calendar where it was with
   only a GTK warning, and a new calendar starts on today's date. To set a whole date, go by way of the 1st:
   `set_day(1)`, `set_year()`, `set_month()`, `set_day()`.
+- An engine fatal error (a compile error, the time limit) inside a callback, a signal handler or a vfunc that
+  GTK called left GTK in the middle of what it was doing: a main loop that still counted as running, and,
+  during the request shutdown, an exit code of 1 or a crash. The script now ends as after any fatal error,
+  with exit code 255, and GTK works on in the shutdown functions.
 - A `GMenu` override of `vfunc_get_item_link()` that answered a section when GTK asked whether there was one,
   and `null` (or threw) when GTK came to take it, crashed `GtkPopoverMenu`. GTK now gets the section it was
   told of.

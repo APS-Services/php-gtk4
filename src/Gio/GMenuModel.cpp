@@ -154,7 +154,7 @@ GHashTable *answered_table(const ItemTable &which, GMenuModel *self, gint item_i
   ZVAL_LONG(&arg, item_index);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, &arg);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, &arg); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     GHashTable *stored = stored_item_table(which, self, item_index);
@@ -523,7 +523,7 @@ GVariant *vfunc_thunk_get_item_attribute_value(GMenuModel *self, gint item_index
   zval ret;
   ZVAL_UNDEF(&ret);
   GVariant *result = nullptr;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) != IS_NULL) {
@@ -570,7 +570,7 @@ GMenuModel *vfunc_thunk_get_item_link(GMenuModel *self, gint item_index, const g
   zval ret;
   ZVAL_UNDEF(&ret);
   GMenuModel *result = nullptr;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
@@ -611,7 +611,7 @@ gint vfunc_thunk_get_n_items(GMenuModel *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   gint result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<gint>(Z_LVAL(ret), 0)) {
@@ -646,7 +646,7 @@ gboolean vfunc_thunk_is_mutable(GMenuModel *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;

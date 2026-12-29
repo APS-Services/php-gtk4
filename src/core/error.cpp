@@ -57,8 +57,8 @@ bool fiber_unwinds() {
 }
 
 // The Throwable in GTK4_G(shutdown_exception) to the handler, else its warning; then it goes. In
-// the slot while the handler runs: a bailout out of it leaves it there
-// (exception_state_shutdown()).
+// the slot while the handler runs: a bailout call_php() does not catch (out of a __destruct())
+// leaves it there (exception_state_shutdown()).
 void report_at_shutdown() {
   zval *exception = &GTK4_G(shutdown_exception);
   if (!(has_exception_handler() && call_handler(exception, "request shutdown")) &&
@@ -82,9 +82,9 @@ void forget_exception(zval *exception, const char *origin) {
 }  // namespace
 
 // RSHUTDOWN: a Throwable still pending or parked (no boundary returned to PHP) is reported, not
-// dropped; then release the handler zval and reset the mode. Run again after a bailout out of the
-// handler (survive_bailouts()): the Throwable it was called about waits in its slot meanwhile, and
-// gets its warning then.
+// dropped; then release the handler zval and reset the mode. Run again after a bailout call_php()
+// does not catch (survive_bailouts()): the Throwable the handler was called about waits in its slot
+// meanwhile, and gets its warning then.
 void exception_state_shutdown() {
   if (!Z_ISUNDEF(GTK4_G(shutdown_exception))) {
     zval left = GTK4_G(shutdown_exception);
@@ -175,8 +175,9 @@ void log_uncaught(zval *exception, const char *origin) {
              origin, msg != nullptr && Z_TYPE_P(msg) == IS_STRING ? Z_STRVAL_P(msg) : "");
 }
 
-// Returns true if the handler ran without throwing. A handler that called exit() leaves that
-// pending: the caller's to route, like any other exit.
+// Returns true if the handler ran without throwing, or a fatal ended it (the Throwable's warning
+// given). A handler that called exit() leaves that pending: the caller's to route, like any other
+// exit; so does a fatal one, where a frame is left to unwind (call_php()).
 bool call_handler(zval *exception, const char *origin) {
   std::array<zval, 2> args{};
   ZVAL_COPY(args.data(), exception);
@@ -191,9 +192,14 @@ bool call_handler(zval *exception, const char *origin) {
     fci.retval = &retval;
     fci.params = args.data();
     fci.param_count = 2;
-    zend_call_function(&fci, &fcc);
+    const int fatals = GTK4_G(fatals);
+    call_php([&] { zend_call_function(&fci, &fcc); });
     zval_ptr_dtor(&retval);
-    if (EG(exception) != nullptr && is_exit(EG(exception))) {
+    if (GTK4_G(fatals) != fatals) {  // in the handler, or in PHP that GTK ran for it
+      // the handler did not get through it: the Throwable's warning, here and only here
+      log_uncaught(exception, origin);
+      ok = true;
+    } else if (EG(exception) != nullptr && is_exit(EG(exception))) {
       // ends the script: not a failure to report
     } else if (EG(exception) != nullptr) {
       // The handler itself failed; it must not escape into GLib either.
@@ -242,7 +248,11 @@ bool report_pending_exception(const char *origin_c) {
 
   const bool reported = has_exception_handler() && call_handler(&exception, origin);
   if (EG(exception) != nullptr) {  // the handler called exit()
-    forget_exception(&exception, origin);
+    if (reported) {
+      zval_ptr_dtor(&exception);  // its warning is out (a fatal), handler or not by now
+    } else {
+      forget_exception(&exception, origin);
+    }
     return report_pending_exception(origin);
   }
 
@@ -306,6 +316,56 @@ void put_back_exception(SetAsideException set_aside) {
   } else {
     EG(exception) = set_aside.exception;
   }
+}
+
+// call_php() (see error.h). The bailout left the VM where the fatal was: _zend_bailout() cleared
+// EG(current_execute_data), and the frames of the call stay on the VM stack. What the call started
+// with comes back, the state zend_fiber_capture_vm_state() saves for a switch.
+void run_php(void (*call)(void *), void *data) {
+  const int calls = GTK4_G(calls_from_c);
+  zend_execute_data *const frame = EG(current_execute_data);
+  zend_execute_data *const observed = EG(current_observed_frame);
+  const zend_vm_stack stack = EG(vm_stack);
+  zval *const stack_top = EG(vm_stack_top);
+  zval *const stack_end = EG(vm_stack_end);
+  const size_t page_size = EG(vm_stack_page_size);
+  const int error_reporting = EG(error_reporting);
+  const uint32_t jit_trace_num = EG(jit_trace_num);
+  zend_fiber *const fiber = EG(active_fiber);
+  // set after the setjmp: a register copy would not survive the longjmp
+  volatile bool bailed = false;
+  zend_try {
+    call(data);
+  }
+  zend_catch {
+    bailed = true;
+  }
+  zend_end_try();
+  if (!bailed) return;
+  if (GTK4_G(calls_from_c) != calls) zend_bailout();  // skipped GLib frames below: not ours
+  ++GTK4_G(fatals);
+  while (EG(vm_stack) != stack) {  // the pages the call's frames took
+    const zend_vm_stack page = EG(vm_stack);
+    EG(vm_stack) = page->prev;
+    efree(page);
+  }
+  EG(vm_stack_top) = stack_top;
+  EG(vm_stack_end) = stack_end;
+  EG(vm_stack_page_size) = page_size;
+  EG(current_execute_data) = frame;
+  EG(error_reporting) = error_reporting;
+  EG(jit_trace_num) = jit_trace_num;
+  EG(active_fiber) = fiber;
+  // the observers' frames of the call are gone with its pages: zend_observer_fcall_end_all() at the
+  // request's end must not walk them
+  EG(current_observed_frame) = observed;
+  if (EG(exception) != nullptr) {  // in flight when the fatal came: it goes with the script
+    zend_object *exception = EG(exception);
+    EG(exception) = nullptr;
+    OBJ_RELEASE(exception);
+  }
+  // the fatal set the exit status (255); without a frame, the script is over already
+  if (frame != nullptr) zend_throw_unwind_exit();
 }
 
 }  // namespace phpgtk
