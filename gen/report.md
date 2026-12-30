@@ -919,7 +919,11 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 
 ## GtkPrintOperation
 
-- `vfunc preview` — parameter `preview` of type Gtk.PrintOperationPreview
+- `vfunc_preview` — skip.txt: GTK's own preview, which belongs to the `preview` emission of a running operation: outside it it takes over the print context and leaves handlers behind; a `preview` handler that returns false gets it
+
+## GtkPrintOperationPreview
+
+- `vfuncs` — skip.txt: only GtkPrintOperation implements it, with state GTK keeps private; nothing in GTK asks another implementation
 
 ## GtkPrintSetup
 
@@ -1656,6 +1660,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk.MenuButton`: set_create_popup_func (pre)
 - `Gtk.Popover`: get_pointing_to (pre), popup (pre)
 - `Gtk.PrintOperation`: draw_page_finish (pre), get_error (pre), set_defer_drawing (post+pre)
+- `Gtk.PrintOperationPreview`: end_preview (pre), is_selected (pre), render_page (pre)
 - `Gtk.Scale`: set_format_value_func (pre)
 - `Gtk.SelectionModel`: selection_changed (pre)
 - `Gtk.Shortcut`: set_action (pre), set_arguments (pre)
@@ -1776,6 +1781,7 @@ Skipped members, by class. Fix with gen/overrides (a hand-written body), gen/ski
 - `Gtk/GtkPrintContext.cpp`
 - `Gtk/GtkPrintDialog.cpp`
 - `Gtk/GtkPrintOperation.cpp`
+- `Gtk/GtkPrintOperationPreview.cpp`
 - `Gtk/GtkPrintSettings.cpp`
 - `Gtk/GtkPrintSetup.cpp`
 - `Gtk/GtkProgressBar.cpp`

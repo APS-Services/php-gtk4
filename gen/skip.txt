@@ -68,7 +68,8 @@ Gtk.Snapshot.gl_shader_pop_texture   deprecated in GTK 4.16 with GskGLShader, so
 Gio.Application.property:action-group   deprecated since GLib 2.32 like set_action_group(), and newer GIR says so (GLib 2.84: DeprecationTest fails there); add actions with add_action(), GApplication is the GActionMap
 Gtk.FixedLayoutChild.property:transform   GTK 4.14's getter hands the GValue the address of its pointer (g_value_set_boxed(value, &self->transform)), so a read through the property system is a GLib CRITICAL; get_transform()/set_transform() work and are what the stub promises
 Gtk.PrintContext.__construct   GTK creates the context inside a print operation (draw-page hands it over); one from g_object_new() has no page setup or cairo context and its getters dereference NULL (SIGSEGV)
-Gtk.PrintOperation.implements:Gtk.PrintOperationPreview   the preview slots (render_page, end_preview, is_selected) are only valid inside the `preview` signal, where GTK keeps the state private - outside it they dereference NULL (SIGSEGV); a PHP-driven preview is a follow-up (docs/TODO.md)
+Gtk.PrintOperation.vfunc_preview   GTK's own preview, which belongs to the `preview` emission of a running operation: outside it it takes over the print context and leaves handlers behind; a `preview` handler that returns false gets it
+Gtk.PrintOperationPreview.vfuncs   only GtkPrintOperation implements it, with state GTK keeps private; nothing in GTK asks another implementation
 GdkPixbuf.PixbufLoader.write   a C byte array with its length; write_bytes() takes the same bytes as a PHP string
 GdkPixbuf.Pixbuf.get_pixels_with_length   a bare pointer into the pixel buffer; read_pixel_bytes() answers the same bytes as a PHP string
 GdkPixbuf.Pixbuf.new_from_data   takes a caller-owned pixel buffer with a destroy callback; new_from_bytes() copies the same bytes

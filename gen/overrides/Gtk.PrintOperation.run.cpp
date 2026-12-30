@@ -5,7 +5,8 @@
  * writes the pages to the file set_export_filename() named - without any dialog. Blocks until the
  * operation is done unless set_allow_async(true) was called; a failure is a GError.
  *
- * An export without a file name is a LogicException here, where GTK would only complain.
+ * An export without a file name is a LogicException here, where GTK would only complain, and so
+ * is a second run() of the same operation.
  */
 ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
   zval *action;
@@ -39,7 +40,13 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
     parent_o = unwrap(parent, GTK_TYPE_WINDOW);
     if (parent_o == nullptr) RETURN_THROWS();
   }
-  watch_draw_page();
+  if (gtk_print_operation_get_status(self) != GTK_PRINT_STATUS_INITIAL) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): this operation has run already - an operation runs once",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
+  watch_signals();
   GError *error = nullptr;
   const GtkPrintOperationResult result = gtk_print_operation_run(
       self, static_cast<GtkPrintOperationAction>(action_v),

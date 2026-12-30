@@ -73,6 +73,9 @@ void register_GtkPaperSize(zend_class_entry *ce);
 }  // namespace phpgtk
 void register_vfuncs_GtkPopover();
 void register_vfuncs_GtkPrintOperation();
+ZEND_METHOD(Gtk4_GtkPrintOperationPreview, end_preview);
+ZEND_METHOD(Gtk4_GtkPrintOperationPreview, is_selected);
+ZEND_METHOD(Gtk4_GtkPrintOperationPreview, render_page);
 namespace phpgtk {
 void register_GtkPrintSetup(zend_class_entry *ce);
 }  // namespace phpgtk

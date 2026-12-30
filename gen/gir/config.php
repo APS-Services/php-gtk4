@@ -1299,6 +1299,11 @@ const EMIT_GUARDS = [
     'GtkApplication::window-removed' => [['run-by', 'GTK', 'remove_window()']],
     'GApplication::startup' => [['run-by', 'GTK', 'register(), run()']],
     'GApplication::shutdown' => [['run-by', 'GTK', 'run()']],
+    // a preview is a state of the running operation: GTK's `preview` handler takes over the print
+    // context and stays connected to `ready` and `got-page-size` with data it frees at the end
+    'GtkPrintOperation::preview' => [['run-by', 'GTK', 'run()']],
+    'GtkPrintOperationPreview::ready' => [['run-by', 'GTK', 'run()']],
+    'GtkPrintOperationPreview::got-page-size' => [['run-by', 'GTK', 'run(), render_page()']],
     // WebKit's handler ends the chooser and drops its reference to the request: a second
     // finished, after the page's chooser has gone, unrefs what is no longer an object
     'WebKitColorChooserRequest::finished' => [['run-by', 'WebKit', 'finish(), cancel()']],

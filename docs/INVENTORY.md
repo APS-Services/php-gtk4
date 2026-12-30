@@ -19,7 +19,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [Gio](#gio) | 54 | <https://docs.gtk.org/gio/> |
 | [Gdk](#gdk) | 53 | <https://docs.gtk.org/gdk4/> |
 | [Gsk](#gsk) | 51 | <https://docs.gtk.org/gsk4/> |
-| [Gtk](#gtk) | 240 | <https://docs.gtk.org/gtk4/> |
+| [Gtk](#gtk) | 242 | <https://docs.gtk.org/gtk4/> |
 | [Pango](#pango) | 29 | <https://docs.gtk.org/Pango/> |
 | [GdkPixbuf](#gdkpixbuf) | 6 | <https://docs.gtk.org/gdk-pixbuf/> |
 | [cairo](#cairo) | 2 | <https://www.cairographics.org/manual/> |
@@ -28,7 +28,7 @@ own. A namespace that needs a configure feature says so in its heading.
 | [JavaScriptCore](#javascriptcore) | 4 | <https://webkitgtk.org/reference/jsc-glib/stable/> |
 | [WebKit](#webkit) | 119 | <https://webkitgtk.org/reference/webkitgtk/stable/> |
 | [php-gtk4](#php-gtk4) | 5 | <https://github.com/apss-pohl/php-gtk4> |
-| **all** | **586** | |
+| **all** | **588** | |
 
 ## GLib
 
@@ -398,6 +398,8 @@ GTK 4, <https://docs.gtk.org/gtk4/>.
 | `GtkPrintDuplex` | enum | generated | [Gtk.PrintDuplex](https://docs.gtk.org/gtk4/enum.PrintDuplex.html) |
 | `GtkPrintOperation` | class | generated | [Gtk.PrintOperation](https://docs.gtk.org/gtk4/class.PrintOperation.html) |
 | `GtkPrintOperationAction` | enum | generated | [Gtk.PrintOperationAction](https://docs.gtk.org/gtk4/enum.PrintOperationAction.html) |
+| `GtkPrintOperationPreview` | interface | generated | [Gtk.PrintOperationPreview](https://docs.gtk.org/gtk4/iface.PrintOperationPreview.html) |
+| `GtkPrintOperationPreviewObject` | class | generated | [Gtk.PrintOperationPreview](https://docs.gtk.org/gtk4/iface.PrintOperationPreview.html) - the interface with a body, what `wrap()` hands out for a GTK-private implementation |
 | `GtkPrintOperationResult` | enum | generated | [Gtk.PrintOperationResult](https://docs.gtk.org/gtk4/enum.PrintOperationResult.html) |
 | `GtkPrintPages` | enum | generated | [Gtk.PrintPages](https://docs.gtk.org/gtk4/enum.PrintPages.html) |
 | `GtkPrintQuality` | enum | generated | [Gtk.PrintQuality](https://docs.gtk.org/gtk4/enum.PrintQuality.html) |

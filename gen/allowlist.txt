@@ -348,6 +348,7 @@ Gsk.Corner
 # GtkPrintDialog + GtkPrintSetup. Out: GtkPrinter/GtkPrintJob/GtkPrintUnixDialog/
 # GtkPageSetupUnixDialog (gtk4-unix-print, a separate library, and GtkDialog parents).
 Gtk.PrintOperation
+Gtk.PrintOperationPreview
 Gtk.PrintContext
 Gtk.PrintSettings
 Gtk.PageSetup

@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: c1375f3f12733d36f8bbefc99da5b1bf77e7dd2d */
+ * Stub hash: 840be268ba6eb06919a48d78442aa5eb94ccfe26 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GtkAboutDialog___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -5282,6 +5282,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_run,
 	ZEND_ARG_OBJ_INFO(0, parent, Gtk4\\GtkWindow, 1)
 ZEND_END_ARG_INFO()
 
+#define arginfo_class_Gtk4_GtkPrintOperation_end_preview arginfo_class_Gtk4_GtkAboutDialog_realize
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_is_selected, 0, 1, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, page_nr, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_render_page, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, page_nr, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_vfunc_begin_print, 0, 1, IS_VOID, 0)
 	ZEND_ARG_OBJ_INFO(0, context, Gtk4\\GtkPrintContext, 0)
 ZEND_END_ARG_INFO()
@@ -5318,6 +5328,20 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GtkPrintOperation_vfu
 	ZEND_ARG_OBJ_INFO(0, setup, Gtk4\\GtkPageSetup, 0)
 	ZEND_ARG_OBJ_INFO(0, settings, Gtk4\\GtkPrintSettings, 0)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreview_end_preview arginfo_class_Gtk4_GtkAboutDialog_realize
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreview_is_selected arginfo_class_Gtk4_GtkPrintOperation_is_selected
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreview_render_page arginfo_class_Gtk4_GtkPrintOperation_render_page
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreviewObject___construct arginfo_class_Gtk4_GtkAboutDialog___construct
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreviewObject_end_preview arginfo_class_Gtk4_GtkAboutDialog_realize
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreviewObject_is_selected arginfo_class_Gtk4_GtkPrintOperation_is_selected
+
+#define arginfo_class_Gtk4_GtkPrintOperationPreviewObject_render_page arginfo_class_Gtk4_GtkPrintOperation_render_page
 
 #define arginfo_class_Gtk4_GtkPrintSettings___construct arginfo_class_Gtk4_GtkAboutDialog___construct
 
@@ -10333,6 +10357,9 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_track_print_status);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_unit);
 ZEND_METHOD(Gtk4_GtkPrintOperation, set_use_full_page);
 ZEND_METHOD(Gtk4_GtkPrintOperation, run);
+ZEND_METHOD(Gtk4_GtkPrintOperationPreview, end_preview);
+ZEND_METHOD(Gtk4_GtkPrintOperationPreview, is_selected);
+ZEND_METHOD(Gtk4_GtkPrintOperationPreview, render_page);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_begin_print);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_create_custom_widget);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_custom_widget_apply);
@@ -10343,6 +10370,7 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_paginate);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_request_page_setup);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_status_changed);
 ZEND_METHOD(Gtk4_GtkPrintOperation, vfunc_update_custom_widget);
+ZEND_METHOD(Gtk4_GtkPrintOperationPreviewObject, __construct);
 ZEND_METHOD(Gtk4_GtkPrintSettings, __construct);
 ZEND_METHOD(Gtk4_GtkPrintSettings, new_from_file);
 ZEND_METHOD(Gtk4_GtkPrintSettings, new_from_gvariant);
@@ -13787,6 +13815,9 @@ static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, set_unit, arginfo_class_Gtk4_GtkPrintOperation_set_unit, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, set_use_full_page, arginfo_class_Gtk4_GtkPrintOperation_set_use_full_page, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, run, arginfo_class_Gtk4_GtkPrintOperation_run, ZEND_ACC_PUBLIC)
+	ZEND_RAW_FENTRY("end_preview", zim_Gtk4_GtkPrintOperationPreview_end_preview, arginfo_class_Gtk4_GtkPrintOperation_end_preview, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("is_selected", zim_Gtk4_GtkPrintOperationPreview_is_selected, arginfo_class_Gtk4_GtkPrintOperation_is_selected, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("render_page", zim_Gtk4_GtkPrintOperationPreview_render_page, arginfo_class_Gtk4_GtkPrintOperation_render_page, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_begin_print, arginfo_class_Gtk4_GtkPrintOperation_vfunc_begin_print, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_create_custom_widget, arginfo_class_Gtk4_GtkPrintOperation_vfunc_create_custom_widget, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_custom_widget_apply, arginfo_class_Gtk4_GtkPrintOperation_vfunc_custom_widget_apply, ZEND_ACC_PUBLIC)
@@ -13797,6 +13828,21 @@ static const zend_function_entry class_Gtk4_GtkPrintOperation_methods[] = {
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_request_page_setup, arginfo_class_Gtk4_GtkPrintOperation_vfunc_request_page_setup, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_status_changed, arginfo_class_Gtk4_GtkPrintOperation_vfunc_status_changed, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GtkPrintOperation, vfunc_update_custom_widget, arginfo_class_Gtk4_GtkPrintOperation_vfunc_update_custom_widget, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Gtk4_GtkPrintOperationPreview_methods[] = {
+	ZEND_RAW_FENTRY("end_preview", NULL, arginfo_class_Gtk4_GtkPrintOperationPreview_end_preview, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("is_selected", NULL, arginfo_class_Gtk4_GtkPrintOperationPreview_is_selected, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("render_page", NULL, arginfo_class_Gtk4_GtkPrintOperationPreview_render_page, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Gtk4_GtkPrintOperationPreviewObject_methods[] = {
+	ZEND_ME(Gtk4_GtkPrintOperationPreviewObject, __construct, arginfo_class_Gtk4_GtkPrintOperationPreviewObject___construct, ZEND_ACC_PRIVATE)
+	ZEND_RAW_FENTRY("end_preview", zim_Gtk4_GtkPrintOperationPreview_end_preview, arginfo_class_Gtk4_GtkPrintOperationPreviewObject_end_preview, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("is_selected", zim_Gtk4_GtkPrintOperationPreview_is_selected, arginfo_class_Gtk4_GtkPrintOperationPreviewObject_is_selected, ZEND_ACC_PUBLIC, NULL, NULL)
+	ZEND_RAW_FENTRY("render_page", zim_Gtk4_GtkPrintOperationPreview_render_page, arginfo_class_Gtk4_GtkPrintOperationPreviewObject_render_page, ZEND_ACC_PUBLIC, NULL, NULL)
 	ZEND_FE_END
 };
 
@@ -18209,12 +18255,13 @@ static zend_class_entry *register_class_Gtk4_GtkPrintDuplex(void)
 	return class_entry;
 }
 
-static zend_class_entry *register_class_Gtk4_GtkPrintOperation(zend_class_entry *class_entry_Gtk4_GObject)
+static zend_class_entry *register_class_Gtk4_GtkPrintOperation(zend_class_entry *class_entry_Gtk4_GObject, zend_class_entry *class_entry_Gtk4_GtkPrintOperationPreview)
 {
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkPrintOperation", class_Gtk4_GtkPrintOperation_methods);
 	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, 0);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkPrintOperationPreview);
 
 	return class_entry;
 }
@@ -18238,6 +18285,27 @@ static zend_class_entry *register_class_Gtk4_GtkPrintOperationAction(void)
 	zval enum_case_Export_value;
 	ZVAL_LONG(&enum_case_Export_value, 3);
 	zend_enum_add_case_cstr(class_entry, "Export", &enum_case_Export_value);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GtkPrintOperationPreview(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkPrintOperationPreview", class_Gtk4_GtkPrintOperationPreview_methods);
+	class_entry = zend_register_internal_interface(&ce);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Gtk4_GtkPrintOperationPreviewObject(zend_class_entry *class_entry_Gtk4_GObject, zend_class_entry *class_entry_Gtk4_GtkPrintOperationPreview)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Gtk4", "GtkPrintOperationPreviewObject", class_Gtk4_GtkPrintOperationPreviewObject_methods);
+	class_entry = zend_register_internal_class_with_flags(&ce, class_entry_Gtk4_GObject, ZEND_ACC_FINAL|ZEND_ACC_NOT_SERIALIZABLE);
+	zend_class_implements(class_entry, 1, class_entry_Gtk4_GtkPrintOperationPreview);
 
 	return class_entry;
 }

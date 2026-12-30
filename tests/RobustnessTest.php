@@ -496,7 +496,6 @@ final class RobustnessTest extends GtkTestCase
         'GdkDeviceTool' => 'not bound: a tablet tool, which GDK makes from real input',
         'GIOStream' => 'not bound: only a D-Bus server (GDBusServer, not bound either) authenticates a peer',
         'CairoRegion' => 'not bound: cairo_region_t has no PHP class',
-        'GtkPrintOperationPreview' => 'not bound: only a print operation makes one, for preview',
     ];
 
     /**

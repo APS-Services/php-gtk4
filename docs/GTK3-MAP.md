@@ -7,7 +7,7 @@ php-gtk4 already implements it.
 Source of truth: php-gtk3 class headers (158 headers, ~2400 exported methods) vs. the classes the stubs
 declare (`src/gtk4.stub.php` and the generated `src/<Ns>/<Ns>.stub.php`).
 
-Status column regenerated 2026-12-22 by `gen/map-status.php` (run by `gen/gir.php --install`);
+Status column regenerated 2026-12-30 by `gen/map-status.php` (run by `gen/gir.php --install`);
 the notes are hand-written and may lag.
 
 The model differences a port runs into - no `Gtk::main()`, no containers, signals without user
@@ -36,8 +36,8 @@ of pixbufs - are in [PORTING.md](PORTING.md). This file is the class-by-class re
 | ⛔ removed in GTK 4 | 36 |
 | 🧩 out of scope / later milestone | 3 |
 
-php-gtk4 currently declares (2026-12-22) 586 classes, interfaces and enums: 29 hand-written
-(`src/gtk4.stub.php`) and 557 generated - Gtk (239), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
+php-gtk4 currently declares (2026-12-30) 588 classes, interfaces and enums: 29 hand-written
+(`src/gtk4.stub.php`) and 559 generated - Gtk (241), WebKit (119), Gio (54), Gsk (50), Gdk (40), Pango (28),
 Graphene (8), GdkPixbuf (6), Soup (6), JavaScriptCore (4), GLib (3). `stubs/gtk4.php` has the names.
 
 ---

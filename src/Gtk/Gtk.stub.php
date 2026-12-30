@@ -8546,7 +8546,7 @@ enum GtkPrintDuplex: int
  * @property GtkUnit $unit
  * @property bool $use_full_page
  */
-class GtkPrintOperation extends GObject
+class GtkPrintOperation extends GObject implements GtkPrintOperationPreview
 {
     /** Creates a new `GtkPrintOperation`. */
     public function __construct() {}
@@ -8666,9 +8666,19 @@ class GtkPrintOperation extends GObject
      * writes the pages to the file set_export_filename() named - without any dialog. Blocks until the
      * operation is done unless set_allow_async(true) was called; a failure is a GError.
      *
-     * An export without a file name is a LogicException here, where GTK would only complain.
+     * An export without a file name is a LogicException here, where GTK would only complain, and so
+     * is a second run() of the same operation.
      */
     public function run(GtkPrintOperationAction $action, ?GtkWindow $parent): GtkPrintOperationResult {}
+
+    /** @implementation-alias Gtk4\GtkPrintOperationPreview::end_preview */
+    public function end_preview(): void {}
+
+    /** @implementation-alias Gtk4\GtkPrintOperationPreview::is_selected */
+    public function is_selected(int $page_nr): bool {}
+
+    /** @implementation-alias Gtk4\GtkPrintOperationPreview::render_page */
+    public function render_page(int $page_nr): void {}
 
     /**
      * Native `begin_print` (PrintOperationClass.begin_print): the GTK implementation below any PHP
@@ -8752,6 +8762,56 @@ enum GtkPrintOperationAction: int
     case Print = 1;
     case Preview = 2;
     case Export = 3;
+}
+
+/**
+ * `GtkPrintOperationPreview` is the interface that is used to implement print preview.
+ */
+interface GtkPrintOperationPreview
+{
+    /**
+     * Ends the preview: the operation emits `end-print` and `done`. Every preview a `preview` handler
+     * took over ends with it, once (a LogicException when none is running).
+     */
+    public function end_preview(): void;
+
+    /**
+     * Whether page $page_nr (from 0) is among the pages the print settings select. Only while a
+     * preview a `preview` handler took over runs, between the `ready` signal and end_preview() (a
+     * LogicException otherwise).
+     */
+    public function is_selected(int $page_nr): bool;
+
+    /**
+     * Renders page $page_nr (from 0) into the cairo context the print context holds: the operation
+     * emits `request-page-setup`, `got-page-size` and `draw-page` for it. Only while a preview a
+     * `preview` handler took over runs, between the `ready` signal and end_preview(), and one page
+     * at a time: not from a handler of those three signals, and not while a page waits for
+     * draw_page_finish() (a LogicException otherwise).
+     */
+    public function render_page(int $page_nr): void;
+}
+
+/**
+ * The handle {@see GObject} wrapping falls back to for a GTK-internal class whose only
+ * registered interface is {@see GtkPrintOperationPreview} - a private list model behind a `get_pages()`, for
+ * instance. Not a GType of its own and never constructed; it is {@see GtkPrintOperationPreview} with a body.
+ *
+ * @not-serializable
+ */
+final class GtkPrintOperationPreviewObject extends GObject implements GtkPrintOperationPreview
+{
+    /** Never called: these handles only come from wrap(). */
+    private function __construct() {}
+
+    /** @implementation-alias Gtk4\GtkPrintOperationPreview::end_preview */
+    public function end_preview(): void {}
+
+    /** @implementation-alias Gtk4\GtkPrintOperationPreview::is_selected */
+    public function is_selected(int $page_nr): bool {}
+
+    /** @implementation-alias Gtk4\GtkPrintOperationPreview::render_page */
+    public function render_page(int $page_nr): void {}
 }
 
 /**

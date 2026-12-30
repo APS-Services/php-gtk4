@@ -10,8 +10,9 @@
 
 using namespace phpgtk;
 
-// run() remembers its result so get_error() can tell whether there is one to hand out, and
-// set_defer_drawing() that a page waits for draw_page_finish().
+// run() remembers its result so get_error() can tell whether there is one to hand out,
+// set_defer_drawing() that a page waits for draw_page_finish(), and the `ready` signal that a
+// preview runs (the GtkPrintOperationPreview methods ask).
 #include "core/gsignal.h"
 
 namespace {
@@ -62,11 +63,78 @@ gboolean on_draw_page(GSignalInvocationHint *hint, guint /*n_values*/, const GVa
   return TRUE;  // stay installed
 }
 
-// Installs on_draw_page() once per process, before the first run() can draw a page.
-void watch_draw_page() {
-  static const gulong hook = g_signal_add_emission_hook(
-      g_signal_lookup("draw-page", GTK_TYPE_PRINT_OPERATION), 0, on_draw_page, nullptr, nullptr);
-  (void)hook;
+// Set from GTK's `ready` until end_preview() while a PHP handler runs the preview (any non-null
+// pointer: the operation itself). GTK keeps a preview's state private and its three
+// GtkPrintOperationPreview slots check none of it: on an operation that has not run render_page()
+// calls a NULL start_page, and after end_preview() is_selected() reads through the page ranges
+// GTK freed and set to NULL (GtkPrintPages::Ranges). Their .pre hooks ask for this instead (the
+// same quark, by its name).
+GQuark previewing_quark() {
+  static const GQuark quark = g_quark_from_static_string("php-gtk4-print-previewing");
+  return quark;
+}
+
+// Set once GTK's own preview took the operation (any non-null pointer): it renders the pages and
+// ends the preview itself, and stays connected to `got-page-size` with data it frees at the end,
+// so the three methods are refused for good.
+GQuark gtk_preview_quark() {
+  static const GQuark quark = g_quark_from_static_string("php-gtk4-print-gtk-preview");
+  return quark;
+}
+
+// The class handler of `preview`, in place of GTK's and chaining up to it: it runs only when no
+// handler took the preview over (the signal stops at the first true), which is how on_ready()
+// tells whose preview it is.
+gboolean on_class_preview(GtkPrintOperation *op, GtkPrintOperationPreview *preview,
+                          GtkPrintContext *context, GtkWindow *parent) {
+  g_object_set_qdata(G_OBJECT(op), gtk_preview_quark(), op);
+  gboolean handled = FALSE;
+  g_signal_chain_from_overridden_handler(op, preview, context, parent, &handled);
+  return handled;
+}
+
+// Emission hook on `preview`, before any handler. A handler that takes the preview over (returns
+// true) has to give the print context a cairo context, else GTK ends the process (g_error): so
+// the context starts with one nobody sees, which the handler - or GTK's own preview - replaces.
+gboolean on_preview(GSignalInvocationHint * /*hint*/, guint n_values, const GValue *values,
+                    gpointer /*data*/) {
+  auto *context = n_values > 2 ? GTK_PRINT_CONTEXT(g_value_get_object(&values[2])) : nullptr;
+  if (context != nullptr && gtk_print_context_get_cairo_context(context) == nullptr) {
+    cairo_surface_t *nowhere = cairo_recording_surface_create(CAIRO_CONTENT_COLOR_ALPHA, nullptr);
+    cairo_t *cr = cairo_create(nowhere);
+    gtk_print_context_set_cairo_context(context, cr, 72.0, 72.0);
+    cairo_destroy(cr);
+    cairo_surface_destroy(nowhere);
+  }
+  return TRUE;  // stay installed
+}
+
+// Emission hook on `ready`: GTK emits it once a preview can render pages. Marks the preview as
+// running unless it is GTK's own (see previewing_quark()).
+gboolean on_ready(GSignalInvocationHint * /*hint*/, guint /*n_values*/, const GValue *values,
+                  gpointer /*data*/) {
+  GObject *op = G_OBJECT(g_value_get_object(&values[0]));
+  // only GTK emits it: emit() refuses the signal (EMIT_GUARDS)
+  if (g_object_get_qdata(op, gtk_preview_quark()) == nullptr)
+    g_object_set_qdata(op, previewing_quark(), op);
+  return TRUE;  // stay installed
+}
+
+// Installs the emission hooks and the `preview` class handler once per process, before the first
+// run() can draw a page or start a preview.
+void watch_signals() {
+  static const bool installed = [] {
+    g_signal_override_class_handler("preview", GTK_TYPE_PRINT_OPERATION,
+                                    G_CALLBACK(on_class_preview));
+    g_signal_add_emission_hook(g_signal_lookup("draw-page", GTK_TYPE_PRINT_OPERATION), 0,
+                               on_draw_page, nullptr, nullptr);
+    g_signal_add_emission_hook(g_signal_lookup("preview", GTK_TYPE_PRINT_OPERATION), 0, on_preview,
+                               nullptr, nullptr);
+    g_signal_add_emission_hook(g_signal_lookup("ready", GTK_TYPE_PRINT_OPERATION_PREVIEW), 0,
+                               on_ready, nullptr, nullptr);
+    return true;
+  }();
+  (void)installed;
 }
 
 }  // namespace
@@ -522,7 +590,8 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, set_use_full_page) {
  * writes the pages to the file set_export_filename() named - without any dialog. Blocks until the
  * operation is done unless set_allow_async(true) was called; a failure is a GError.
  *
- * An export without a file name is a LogicException here, where GTK would only complain.
+ * An export without a file name is a LogicException here, where GTK would only complain, and so
+ * is a second run() of the same operation.
  */
 ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
   zval *action;
@@ -557,7 +626,13 @@ ZEND_METHOD(Gtk4_GtkPrintOperation, run) {
     parent_o = unwrap(parent, GTK_TYPE_WINDOW);
     if (parent_o == nullptr) RETURN_THROWS();
   }
-  watch_draw_page();
+  if (gtk_print_operation_get_status(self) != GTK_PRINT_STATUS_INITIAL) {
+    zend_throw_exception_ex(spl_ce_LogicException, 0,
+                            "%s(): this operation has run already - an operation runs once",
+                            ZSTR_VAL(EX(func)->common.function_name));
+    RETURN_THROWS();
+  }
+  watch_signals();
   GError *error = nullptr;
   const GtkPrintOperationResult result =
       gtk_print_operation_run(self, static_cast<GtkPrintOperationAction>(action_v),

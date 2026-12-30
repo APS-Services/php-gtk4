@@ -94,6 +94,7 @@ return [
         'GtkPrintDuplex',
         'GtkPrintOperation',
         'GtkPrintOperationAction',
+        'GtkPrintOperationPreview',
         'GtkPrintOperationResult',
         'GtkPrintPages',
         'GtkPrintQuality',

@@ -99,8 +99,11 @@
   phpgtk::register_class("GtkPrintContext", ce_GtkPrintContext, GTK_TYPE_PRINT_CONTEXT);
   zend_class_entry *ce_GtkPrintDialog = register_class_Gtk4_GtkPrintDialog(ce_GObject);
   phpgtk::register_class("GtkPrintDialog", ce_GtkPrintDialog, GTK_TYPE_PRINT_DIALOG);
-  zend_class_entry *ce_GtkPrintOperation = register_class_Gtk4_GtkPrintOperation(ce_GObject);
-  phpgtk::register_class("GtkPrintOperation", ce_GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
+  zend_class_entry *ce_GtkPrintOperationPreview = register_class_Gtk4_GtkPrintOperationPreview();
+  phpgtk::register_interface("GtkPrintOperationPreview", ce_GtkPrintOperationPreview, GTK_TYPE_PRINT_OPERATION_PREVIEW);
+  phpgtk::refuse_php_implementation(GTK_TYPE_PRINT_OPERATION_PREVIEW);
+  zend_class_entry *ce_GtkPrintOperationPreviewObject = register_class_Gtk4_GtkPrintOperationPreviewObject(ce_GObject, ce_GtkPrintOperationPreview);
+  phpgtk::register_interface_fallback(GTK_TYPE_PRINT_OPERATION_PREVIEW, ce_GtkPrintOperationPreviewObject);
   zend_class_entry *ce_GtkPrintSettings = register_class_Gtk4_GtkPrintSettings(ce_GObject);
   phpgtk::register_class("GtkPrintSettings", ce_GtkPrintSettings, GTK_TYPE_PRINT_SETTINGS);
   zend_class_entry *ce_GtkPrintSetup = register_class_Gtk4_GtkPrintSetup();
@@ -483,6 +486,8 @@
   phpgtk::register_class("GtkPopoverMenu", ce_GtkPopoverMenu, GTK_TYPE_POPOVER_MENU);
   zend_class_entry *ce_GtkPopoverMenuBar = register_class_Gtk4_GtkPopoverMenuBar(ce_GtkWidget, ce_GtkAccessible);
   phpgtk::register_class("GtkPopoverMenuBar", ce_GtkPopoverMenuBar, GTK_TYPE_POPOVER_MENU_BAR);
+  zend_class_entry *ce_GtkPrintOperation = register_class_Gtk4_GtkPrintOperation(ce_GObject, ce_GtkPrintOperationPreview);
+  phpgtk::register_class("GtkPrintOperation", ce_GtkPrintOperation, GTK_TYPE_PRINT_OPERATION);
   zend_class_entry *ce_GtkProgressBar = register_class_Gtk4_GtkProgressBar(ce_GtkWidget, ce_GtkAccessible, ce_GtkOrientable);
   phpgtk::register_class("GtkProgressBar", ce_GtkProgressBar, GTK_TYPE_PROGRESS_BAR);
   zend_class_entry *ce_GtkRange = register_class_Gtk4_GtkRange(ce_GtkWidget, ce_GtkAccessible, ce_GtkOrientable);

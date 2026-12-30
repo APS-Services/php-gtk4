@@ -83,4 +83,8 @@ fi
 xdg=$(mktemp -d "${TMPDIR:-/tmp}/php-gtk4-xdg.XXXXXX")
 trap 'rm -rf "$xdg"' EXIT
 export XDG_DATA_HOME=$xdg/data XDG_CACHE_HOME=$xdg/cache XDG_CONFIG_HOME=$xdg/config XDG_STATE_HOME=$xdg/state
+# GTK's own print preview starts a program on the PDF it rendered, evince unless the settings name
+# another: one that only deletes the files (PrintTest).
+mkdir -p "$xdg/config/gtk-4.0"
+printf '[Settings]\ngtk-print-preview-command=rm -f %%s %%f\n' > "$xdg/config/gtk-4.0/settings.ini"
 "${BUS[@]}" xvfb-run -a bin/php-gtk4 vendor/bin/phpunit "$@"

@@ -57,6 +57,7 @@ final class GtkInstances
         \Gtk4\GtkEditableObject::class => 'every GtkEditable is a widget, so wrap() finds a class',
         \Gtk4\GtkNativeObject::class => 'every GtkNative is a widget, so wrap() finds a class',
         \Gtk4\GtkOrientableObject::class => 'every GtkOrientable is a widget, so wrap() finds a class',
+        \Gtk4\GtkPrintOperationPreviewObject::class => 'every GtkPrintOperationPreview is a GtkPrintOperation, so wrap() finds a class',
         \Gtk4\GtkRootObject::class => 'every GtkRoot is a widget, so wrap() finds a class',
         // The non-widget fallback that could be reached is not: every GIcon GTK hands out is a
         // GThemedIcon, which is bound, and the others (GFileIcon, GBytesIcon, GEmblemedIcon)
