@@ -71,7 +71,7 @@ final class GeneratorTypeMapTest extends TestCase
         // are strings, and since the dialogs wave a GFile is the path it points at.
         yield 'GVariant' => ['GLib.Variant', false, 'mixed'];
         yield 'GBytes' => ['GLib.Bytes', false, 'string'];
-        yield 'GType' => ['GObject.GType', false, 'string'];
+        yield 'GType' => ['GType', false, 'string'];  // the loader names it bare in every namespace
         yield 'cairo context' => ['cairo.Context', false, 'CairoContext'];
         // Outside the closure: the member is skipped and reported, never guessed at.
         yield 'unknown type' => ['Gtk.Whatever', false, null];

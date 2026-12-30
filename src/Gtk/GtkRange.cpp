@@ -351,7 +351,7 @@ void vfunc_thunk_adjust_bounds(GtkRange *self, double new_value) {
   ZVAL_DOUBLE(&argv[0], new_value);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -383,7 +383,7 @@ gboolean vfunc_thunk_change_value(GtkRange *self, GtkScrollType scroll, double n
   zval ret;
   ZVAL_UNDEF(&ret);
   gboolean result = FALSE;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     result = zend_is_true(&ret) ? TRUE : FALSE;
@@ -419,7 +419,7 @@ void vfunc_thunk_move_slider(GtkRange *self, GtkScrollType scroll) {
   ZVAL_LONG(&argv[0], static_cast<zend_long>(scroll));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -447,7 +447,7 @@ void vfunc_thunk_value_changed(GtkRange *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkRange::vfunc_value_changed");

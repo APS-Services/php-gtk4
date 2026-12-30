@@ -272,6 +272,82 @@ ZEND_METHOD(Gtk4_GdkClipboard, read_texture_finish) {
   if (phpgtk_ret != nullptr) g_object_unref(phpgtk_ret);  // the handle took its own ref
 }
 
+namespace {
+// AsyncReadyCallback trampoline for GdkClipboard::read_value_async(): wraps the C arguments,
+// invokes the PHP callable once and releases it (async scope).
+void cb_read_value_async_callback(GObject *source_object, GAsyncResult *res, gpointer data) {
+  auto *cb = static_cast<Callback *>(data);
+  std::array<zval, 2> args{};
+  zval *argv = args.data();
+  wrap(source_object != nullptr ? G_OBJECT(source_object) : nullptr, &argv[0]);
+  wrap(res != nullptr ? G_OBJECT(res) : nullptr, &argv[1]);
+  zval ret;
+  callback_invoke(cb, 2, argv, &ret);
+  if (!Z_ISUNDEF(ret)) zval_ptr_dtor(&ret);
+  for (zval &arg : args) zval_ptr_dtor(&arg);
+  callback_free(cb);
+  callback_drain();
+}
+}  // namespace
+
+/**
+ * Gtk4\GdkClipboard::read_value_async(string $type, int $io_priority, ?GCancellable $cancellable,
+ * callable $callback): void
+ *
+ * Asynchronously request the $clipboard contents converted to the given $type.
+ */
+ZEND_METHOD(Gtk4_GdkClipboard, read_value_async) {
+  zend_string *type;
+  zend_long io_priority;
+  zval *cancellable = nullptr;
+  zend_fcall_info fci_callback = empty_fcall_info;
+  zend_fcall_info_cache fcc_callback = empty_fcall_info_cache;
+  ZEND_PARSE_PARAMETERS_START(4, 4)
+  Z_PARAM_STR(type)
+  Z_PARAM_LONG(io_priority)
+  Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cancellable, class_for_gtype(G_TYPE_CANCELLABLE))
+  Z_PARAM_FUNC(fci_callback, fcc_callback)
+  ZEND_PARSE_PARAMETERS_END();
+  GdkClipboard *self = PHPGTK_SELF(GdkClipboard, GDK_TYPE_CLIPBOARD);
+  const GType type_t = gtype_from_php_name(type, 1);
+  if (type_t == 0) RETURN_THROWS();
+  if (!phpgtk::check_range<int>(io_priority, 2)) RETURN_THROWS();
+  GObject *cancellable_o = nullptr;
+  if (cancellable != nullptr) {
+    cancellable_o = unwrap(cancellable, G_TYPE_CANCELLABLE);
+    if (cancellable_o == nullptr) RETURN_THROWS();
+  }
+  Callback *cb_callback =
+      callback_new(&fci_callback.function_name, "GdkClipboard::read_value_async");
+  gdk_clipboard_read_value_async(self, type_t, static_cast<int>(io_priority),
+                                 cancellable_o != nullptr ? G_CANCELLABLE(cancellable_o) : nullptr,
+                                 cb_read_value_async_callback, cb_callback);
+}
+
+/**
+ * Gtk4\GdkClipboard::read_value_finish(GAsyncResult $result): mixed
+ *
+ * Finishes an asynchronous clipboard read.
+ */
+ZEND_METHOD(Gtk4_GdkClipboard, read_value_finish) {
+  zval *result;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_OBJECT_OF_CLASS(result, class_for_gtype(G_TYPE_ASYNC_RESULT))
+  ZEND_PARSE_PARAMETERS_END();
+  GdkClipboard *self = PHPGTK_SELF(GdkClipboard, GDK_TYPE_CLIPBOARD);
+  GObject *result_o = unwrap(result, G_TYPE_ASYNC_RESULT);
+  if (result_o == nullptr) RETURN_THROWS();
+  GError *error = nullptr;
+  const GValue *phpgtk_ret =
+      gdk_clipboard_read_value_finish(self, G_ASYNC_RESULT(result_o), &error);
+  if (phpgtk_ret == nullptr) {
+    throw_gerror(error);
+    RETURN_THROWS();
+  }
+  if (!G_IS_VALUE(phpgtk_ret)) RETURN_NULL();
+  to_php(phpgtk_ret, return_value);
+}
+
 /**
  * Gtk4\GdkClipboard::set_content(?GdkContentProvider $provider): bool
  *

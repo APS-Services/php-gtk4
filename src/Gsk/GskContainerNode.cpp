@@ -3,11 +3,34 @@
 #include "php_gtk4.h"
 #include "core/fundamental.h"
 #include "core/object.h"
+#include "core/collections.h"
 
 using namespace phpgtk;
 
-// __construct(): the children come as a PHP list, not a C array.
-#include <vector>
+/**
+ * Gtk4\GskContainerNode::__construct(array $children)
+ *
+ * A node drawing $children (a list of GskRenderNode) one after the other, in order.
+ *
+ * The container references every child, so the list may be dropped afterwards.
+ */
+ZEND_METHOD(Gtk4_GskContainerNode, __construct) {
+  zval *children;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_ARRAY(children)
+  ZEND_PARSE_PARAMETERS_END();
+  gsize children_n = 0;
+  gpointer *children_v = handle_array_from_php(children, GSK_TYPE_RENDER_NODE, &children_n, 1);
+  if (children_v == nullptr) RETURN_THROWS();
+  gpointer obj = gsk_container_node_new(reinterpret_cast<GskRenderNode **>(children_v),
+                                        static_cast<guint>(children_n));
+  g_free(static_cast<gpointer>(children_v));
+  if (obj == nullptr) {
+    throw_refused("instance");
+    RETURN_THROWS();
+  }
+  fundamental_adopt(fundamental_from_zval(ZEND_THIS), GSK_TYPE_CONTAINER_NODE, obj);
+}
 
 /**
  * Gtk4\GskContainerNode::get_child(int $idx): GskRenderNode
@@ -36,39 +59,6 @@ ZEND_METHOD(Gtk4_GskContainerNode, get_n_children) {
   auto *self = static_cast<GskRenderNode *>(fundamental_self(execute_data));
   if (self == nullptr) RETURN_THROWS();
   RETURN_LONG(static_cast<zend_long>(gsk_container_node_get_n_children(self)));
-}
-
-/**
- * public function __construct(array $children)
- * A node drawing $children (a list of GskRenderNode) one after the other, in order.
- *
- * GIR takes a C array with its length; a PHP list is the same thing. The container references
- * every child, so the list may be dropped afterwards.
- */
-ZEND_METHOD(Gtk4_GskContainerNode, __construct) {
-  zval *children;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_ARRAY(children)
-  ZEND_PARSE_PARAMETERS_END();
-  std::vector<GskRenderNode *> nodes;
-  zval *item;
-  // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
-  ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(children), item) {
-    ZVAL_DEREF(item);
-    gpointer node = unwrap_fundamental(item, GSK_TYPE_RENDER_NODE);
-    if (node == nullptr) {
-      if (EG(exception) != nullptr) zend_clear_exception();
-      zend_argument_type_error(1, "must be a list of GskRenderNode, %s found in it",
-                               zend_zval_value_name(item));
-      RETURN_THROWS();
-    }
-    nodes.push_back(static_cast<GskRenderNode *>(node));
-  }
-  ZEND_HASH_FOREACH_END();
-  // The count is a guint, not a gsize: MSVC's /W3 fails the Windows build on the implicit
-  // narrowing (GCC does not warn), so it is spelled out here as everywhere else.
-  GskRenderNode *self = gsk_container_node_new(nodes.data(), static_cast<guint>(nodes.size()));
-  fundamental_adopt(fundamental_from_zval(ZEND_THIS), GSK_TYPE_CONTAINER_NODE, self);
 }
 
 namespace {

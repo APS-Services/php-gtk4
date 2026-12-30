@@ -248,7 +248,7 @@ guint vfunc_thunk_delete_text(GtkEntryBuffer *self, guint position, guint n_char
   zval ret;
   ZVAL_UNDEF(&ret);
   guint result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
@@ -288,7 +288,7 @@ void vfunc_thunk_deleted_text(GtkEntryBuffer *self, guint position, guint n_char
   ZVAL_LONG(&argv[1], static_cast<zend_long>(n_chars));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 2, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -316,7 +316,7 @@ guint vfunc_thunk_get_length(GtkEntryBuffer *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   guint result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
@@ -360,7 +360,7 @@ guint vfunc_thunk_insert_text(GtkEntryBuffer *self, guint position, const char *
   zval ret;
   ZVAL_UNDEF(&ret);
   guint result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {
@@ -406,7 +406,7 @@ void vfunc_thunk_inserted_text(GtkEntryBuffer *self, guint position, const char 
   ZVAL_LONG(&argv[2], static_cast<zend_long>(n_chars));
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 3, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

@@ -84,4 +84,22 @@ struct SetAsideException {
 // After it: pending again, or the previous of whatever the call threw.
 void put_back_exception(SetAsideException set_aside);
 
+// Every call of a PHP function from C (a signal closure, a callback, a vfunc thunk, the exception
+// handler) goes through call_php(). An engine fatal inside the call (a bailout: a compile error,
+// the time limit) would longjmp across the GLib frames between this call and the PHP that drove
+// GTK, and leave GLib's state behind (an emission on the stack, a loop that runs, a frozen notify
+// queue). It is caught here and goes on as the exit it stands for, exit code 255 (see exit()
+// above): the call returns to its C caller, the loops quit, and the exit unwinds the PHP frames
+// above. The VM's stack and frame are put back as they were before the call, as a Fiber switch does
+// - engine internals, re-check them on every PHP minor (docs/DESIGN.md). Each one it catches counts
+// in GTK4_G(fatals). A bailout out of PHP that ran outside call_php() further down (a __destruct()
+// between two GLib frames, see calls_from_c) is no such call's: it goes on to the engine.
+void run_php(void (*call)(void *), void *data);
+// call_php([&] { zend_call_...(...); }): the call, through run_php(). By value: the lambda holds
+// references only.
+template <class Call>
+void call_php(Call call) {
+  run_php([](void *c) { (*static_cast<Call *>(c))(); }, &call);
+}
+
 }  // namespace phpgtk

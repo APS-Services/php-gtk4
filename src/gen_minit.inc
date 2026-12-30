@@ -22,6 +22,7 @@
   phpgtk::register_class("GtkBuilder", ce_GtkBuilder, GTK_TYPE_BUILDER);
   zend_class_entry *ce_GtkBuilderScope = register_class_Gtk4_GtkBuilderScope();
   phpgtk::register_interface("GtkBuilderScope", ce_GtkBuilderScope, GTK_TYPE_BUILDER_SCOPE);
+  phpgtk::refuse_php_implementation(GTK_TYPE_BUILDER_SCOPE);
   zend_class_entry *ce_GtkBuilderScopeObject = register_class_Gtk4_GtkBuilderScopeObject(ce_GObject, ce_GtkBuilderScope);
   phpgtk::register_interface_fallback(GTK_TYPE_BUILDER_SCOPE, ce_GtkBuilderScopeObject);
   zend_class_entry *ce_GtkColorDialog = register_class_Gtk4_GtkColorDialog(ce_GObject);

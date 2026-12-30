@@ -141,7 +141,7 @@ GHashTable *answered_table(const ItemTable &which, GMenuModel *self, gint item_i
   ZVAL_LONG(&arg, item_index);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, &arg);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, &arg); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     GHashTable *stored = stored_item_table(which, self, item_index);

@@ -363,7 +363,7 @@ void vfunc_thunk_activate_default(GtkPopover *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkPopover::vfunc_activate_default");
@@ -390,7 +390,7 @@ void vfunc_thunk_closed(GtkPopover *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GtkPopover::vfunc_closed");

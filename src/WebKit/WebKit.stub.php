@@ -285,6 +285,9 @@ final class WebKitContextMenu extends GObject
     /** Creates a new #WebKitContextMenu object. */
     public function __construct() {}
 
+    /** Creates a new #WebKitContextMenu object with the given items. */
+    public static function new_with_items(array $items): WebKitContextMenu {}
+
     /** Adds $item at the end of the $menu. */
     public function append(WebKitContextMenuItem $item): void {}
 

@@ -7,6 +7,9 @@ namespace PhpGtk4\Tests;
 use Gtk4\GListModel;
 use Gtk4\GListStore;
 use Gtk4\GObject;
+use Gtk4\Gtk;
+use Gtk4\GtkButton;
+use Gtk4\GtkLabel;
 use Gtk4\PhpValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -148,5 +151,92 @@ final class ListStoreTest extends GtkTestCase
         $this->expectException(\ValueError::class);
         $this->expectExceptionMessage("must name a registered GObject class, \"$type\" given");
         new GListStore($type);
+    }
+
+    /**
+     * GLib asserts that what a store takes is of its item type: a CRITICAL and nothing done, and a
+     * splice() of the wrong type left the store "in an undefined state". A ValueError instead.
+     */
+    #[TestWith(['append'])]
+    #[TestWith(['insert'])]
+    #[TestWith(['find'])]
+    #[TestWith(['splice'])]
+    public function testAStoreTakesOnlyItsItemType(string $method): void
+    {
+        $store = new GListStore('GtkButton');
+        $store->append(new GtkButton());
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage("of the store's item type (get_item_type())");
+        match ($method) {
+            'append' => $store->append(new GtkLabel()),
+            'insert' => $store->insert(0, new GtkLabel()),
+            'find' => $store->find(new GtkLabel()),
+            'splice' => $store->splice(0, 0, [new GtkButton(), new GtkLabel()]),
+            default => self::fail("no case $method"),
+        };
+    }
+
+    public function testSpliceRemovesAndAddsInOneChange(): void
+    {
+        $store = new GListStore('GtkButton');
+        [$a, $b, $c] = [new GtkButton(), new GtkButton(), new GtkButton()];
+        $store->splice(0, 0, [$a, $b]);
+        $changes = [];
+        $record = static function (GListModel $m, int $at, int $removed, int $added) use (&$changes): void {
+            $changes[] = [$at, $removed, $added];
+        };
+        $store->connect('items-changed', $record);
+        $store->splice(1, 1, [$c]);
+        self::assertSame([[1, 1, 1]], $changes);
+        self::assertSame([$a, $c], [$store->get_item(0), $store->get_item(1)]);
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('must not remove past the end of the store');
+        $store->splice(1, 2, []);
+    }
+
+    /** A disposed handle in the list keeps its Error, which says so; the store stays as it was. */
+    public function testSpliceKeepsADisposedHandlesError(): void
+    {
+        $store = new GListStore('GtkButton');
+        $gone = new GtkButton();
+        Gtk::testing_run_dispose($gone);
+        try {
+            $store->splice(0, 0, [new GtkButton(), $gone]);
+            self::fail('a disposed handle was taken');
+        } catch (\TypeError $e) {
+            self::fail('a TypeError: ' . $e->getMessage());
+        } catch (\Error $e) {
+            self::assertStringContainsString('disposed', $e->getMessage());
+        }
+        self::assertSame(0, $store->get_n_items());
+    }
+
+    public function testARefusedSpliceLeavesTheStoreAsItWas(): void
+    {
+        $store = new GListStore('GtkButton');
+        $store->append(new GtkButton());
+        try {
+            $store->splice(0, 1, [new GtkLabel()]);
+            self::fail('a label was taken');
+        } catch (\ValueError) {
+        }
+        self::assertSame(1, $store->get_n_items());
+    }
+
+    /** A position past the end is $position's fault, whatever is removed from there. */
+    public function testSplicePastTheEndNamesThePosition(): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #1 ($position) must not be past the end of the store');
+        new GListStore('GtkButton')->splice(1, 0, []);
+    }
+
+    /** A type name ends at no null byte: "GtkButton\0x" names no class. */
+    public function testAnItemTypeWithANullByteIsRefused(): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('must not contain a null byte');
+        new GListStore("GtkButton\0x");
     }
 }

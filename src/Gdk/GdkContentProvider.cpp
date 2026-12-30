@@ -278,7 +278,7 @@ void vfunc_thunk_attach_clipboard(GdkContentProvider *self, GdkClipboard *clipbo
   wrap(clipboard != nullptr ? G_OBJECT(clipboard) : nullptr, &argv[0]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
@@ -307,7 +307,7 @@ void vfunc_thunk_content_changed(GdkContentProvider *self) {
   const SetAsideException set_aside = set_aside_exception();
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);
   report_pending_exception("GdkContentProvider::vfunc_content_changed");
@@ -338,7 +338,7 @@ void vfunc_thunk_detach_clipboard(GdkContentProvider *self, GdkClipboard *clipbo
   wrap(clipboard != nullptr ? G_OBJECT(clipboard) : nullptr, &argv[0]);
   zval ret;
   ZVAL_UNDEF(&ret);
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   for (zval &arg : args) zval_ptr_dtor(&arg);
   zval_ptr_dtor(&ret);
   zval_ptr_dtor(&zself);

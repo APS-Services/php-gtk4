@@ -91,7 +91,9 @@ void callback_drain_parked();
 // Invoke with `argc` arguments; the return value (if any) is written to
 // `retval` (caller zval_ptr_dtor()s it; IS_UNDEF when the call failed). Any
 // Throwable is reported per the exception mode. Returns false if it threw or did not run (disarmed
-// by core/teardown, a foreign thread, an exception already pending).
+// by core/teardown, a foreign thread, an exception already pending). Counted in calls_from_c up to
+// its own last report; the `retval` and `args` the caller destroys afterwards are not (a fatal
+// __destruct() there goes past the enclosing call_php(), docs/DESIGN.md).
 bool callback_invoke(Callback *cb, uint32_t argc, zval *args, zval *retval);
 // What a filter callback answers GTK from callback_invoke()'s `retval`: its bool. A return of any
 // other type is reported as a TypeError with `origin` and hides the item; a failed call (IS_UNDEF,

@@ -123,7 +123,7 @@ final class GdkToplevelTest extends GtkTestCase
         $surface->set_icon_list([]);  // unsets
 
         $this->expectException(\TypeError::class);
-        $this->expectExceptionMessage('must be a list of GdkTexture instances');
+        $this->expectExceptionMessage('must be a list of GdkTexture, string found in it');
         $surface->set_icon_list([$icon, 'not a texture']);
     }
 }

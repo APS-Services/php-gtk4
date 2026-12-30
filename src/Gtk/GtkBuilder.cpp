@@ -2,6 +2,7 @@
 // Gtk4\GtkBuilder
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/marshal.h"
 #include "core/collections.h"
 #include "core/gerror.h"
 #include "core/subtype.h"
@@ -1217,6 +1218,28 @@ ZEND_METHOD(Gtk4_GtkBuilder, get_translation_domain) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
   PHPGTK_RETURN_STRING_OR_NULL(gtk_builder_get_translation_domain(self));
+}
+
+/**
+ * Gtk4\GtkBuilder::get_type_from_name(string $type_name): ?string
+ *
+ * Looks up a type by name, as a document's `class="..."` is resolved.
+ *
+ * Through php-gtk4's scope, which a builder gets first if it has GTK's own (`$builder->scope =
+ * null`, a builder a document built): GTK's would call whatever symbol the name spells, without
+ * its argument (`cairo_pattern_get_type()` for `CairoPattern`). Null for a name no type answers to.
+ */
+ZEND_METHOD(Gtk4_GtkBuilder, get_type_from_name) {
+  zend_string *type_name;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(type_name)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkBuilder *self = PHPGTK_SELF(GtkBuilder, GTK_TYPE_BUILDER);
+  if (!phpgtk::check_utf8(type_name, 1)) RETURN_THROWS();
+  ensure_php_scope(self);
+  const GType phpgtk_ret = gtk_builder_get_type_from_name(self, ZSTR_VAL(type_name));
+  if (phpgtk_ret == G_TYPE_INVALID) RETURN_NULL();
+  RETURN_STR(php_name_for_gtype(phpgtk_ret));
 }
 
 /**

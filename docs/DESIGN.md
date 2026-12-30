@@ -121,7 +121,7 @@ A decision leaves this file when it stops being true, not when it stops being ne
   results over with `GLib::idle_add()`. Serving GUI windows from several request threads at once is
   not possible with GTK in any language binding
   ([docs/BUILD.md § Threads](BUILD.md#threads-and-zts)).
-- **Four places lean on the engine beyond its API; re-check them on every PHP minor.** No public
+- **Five places lean on the engine beyond its API; re-check them on every PHP minor.** No public
   call covers them on every supported minor (8.6 removed `zend_exception_save()`/`_restore()`; the
   enum table's accessor is public, what it holds is not documented; no API refuses a fiber switch
   case by case), and 8.6 already broke the enum check once:
@@ -160,6 +160,17 @@ A decision leaves this file when it stops being true, not when it stops being ne
     (php-src Zend/zend_fibers.c, 8.5 and 8.6). `MainLoopTest` fails if either moves: the refusal in a
     child process, a fiber started in such a callback that still suspends, and one resumed in a
     callback that suspends there again but not in a loop of its own.
+  - `run_php()` (`call_php()`, `src/core/error.cpp`) catches a bailout out of PHP that C called and puts back
+    what `_zend_bailout()` and the abandoned frames left: `EG(current_execute_data)`, the VM stack (the pages
+    the call's frames took are freed), `EG(error_reporting)`, `EG(jit_trace_num)`, `EG(active_fiber)` and the
+    observers' `EG(current_observed_frame)`, the state `zend_fiber_capture_vm_state()` saves for a switch
+    (php-src Zend/zend.c and Zend/zend_fibers.c, 8.5 and 8.6). Then it throws the unwind exit the fatal stands
+    for (`CG(unclean_shutdown)` and the exit status 255 stay as the fatal set them). `ShutdownTest`
+    (`tests/scripts/fatal-across-glib.php`) fails if the loop a fatal callback, signal handler or vfunc left
+    behind still runs, or GTK no longer works after it. A bailout out of PHP below GLib's frames that no
+    `call_php()` of its own guards (`GTK4_G(calls_from_c)` differs) goes on to the engine as before: the
+    signal marshaller and `callback_invoke()` count until their last report, but the result and arguments the
+    callers of `callback_invoke()` destroy afterwards, and a fiber resumed across callbacks, are not counted.
 - **WebKitGTK is an optional feature, generated like the rest.** `--enable-gtk4-webkit` compiles
   the `WebKit*` classes (the web view, its settings, session, user content, policy decisions,
   permission requests) and JavaScriptCore's `JSCContext`/`JSCValue` - `evaluate_javascript()`

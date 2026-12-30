@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: 067dba6ca9d1bcb21385b2211dacbd42a06f6f82 */
+ * Stub hash: 7db010e740c686820302899e428e43190403fed0 */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkClipboard___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -38,6 +38,17 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkClipboard_read_text
 	ZEND_ARG_OBJ_INFO(0, result, Gtk4\\GAsyncResult, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkClipboard_read_value_async, 0, 4, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, type, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, io_priority, IS_LONG, 0)
+	ZEND_ARG_OBJ_INFO(0, cancellable, Gtk4\\GCancellable, 1)
+	ZEND_ARG_TYPE_INFO(0, callback, IS_CALLABLE, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkClipboard_read_value_finish, 0, 1, IS_MIXED, 0)
+	ZEND_ARG_OBJ_INFO(0, result, Gtk4\\GAsyncResult, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkClipboard_set_content, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_OBJ_INFO(0, provider, Gtk4\\GdkContentProvider, 1)
 ZEND_END_ARG_INFO()
@@ -65,17 +76,30 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkClipboard_set_valu
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, type, IS_STRING, 1, "null")
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_new_for_gtype, 0, 1, Gtk4\\GdkContentFormats, 0)
+	ZEND_ARG_TYPE_INFO(0, type, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_contain_gtype, 0, 1, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, type, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_contain_mime_type, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_TYPE_INFO(0, mime_type, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_get_gtypes, 0, 0, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_match, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_OBJ_INFO(0, second, Gtk4\\GdkContentFormats, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_match_mime_type, 0, 1, IS_STRING, 1)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_match_gtype, 0, 1, IS_STRING, 1)
 	ZEND_ARG_OBJ_INFO(0, second, Gtk4\\GdkContentFormats, 0)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GdkContentFormats_match_mime_type arginfo_class_Gtk4_GdkContentFormats_match_gtype
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_to_string, 0, 0, IS_STRING, 0)
 ZEND_END_ARG_INFO()
@@ -98,13 +122,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Gtk4_GdkContentFormats___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, mime_types, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_contain_gtype, 0, 1, _IS_BOOL, 0)
-	ZEND_ARG_TYPE_INFO(0, type, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkContentFormats_get_gtypes, 0, 0, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GdkContentFormats_get_mime_types arginfo_class_Gtk4_GdkContentFormats_get_gtypes
@@ -336,6 +353,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkDrop_read_async, 0
 	ZEND_ARG_OBJ_INFO(0, cancellable, Gtk4\\GCancellable, 1)
 	ZEND_ARG_TYPE_INFO(0, callback, IS_CALLABLE, 1)
 ZEND_END_ARG_INFO()
+
+#define arginfo_class_Gtk4_GdkDrop_read_value_async arginfo_class_Gtk4_GdkClipboard_read_value_async
+
+#define arginfo_class_Gtk4_GdkDrop_read_value_finish arginfo_class_Gtk4_GdkClipboard_read_value_finish
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkDrop_status, 0, 2, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, actions, IS_LONG, 0)
@@ -645,6 +666,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkToplevel_set_delet
 	ZEND_ARG_TYPE_INFO(0, deletable, _IS_BOOL, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkToplevel_set_icon_list, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, surfaces, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkToplevel_set_startup_id, 0, 1, IS_VOID, 0)
 	ZEND_ARG_TYPE_INFO(0, startup_id, IS_STRING, 0)
 ZEND_END_ARG_INFO()
@@ -665,10 +690,6 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkToplevel_titlebar_gesture, 0, 1, _IS_BOOL, 0)
 	ZEND_ARG_OBJ_INFO(0, gesture, Gtk4\\GdkTitlebarGesture, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Gtk4_GdkToplevel_set_icon_list, 0, 1, IS_VOID, 0)
-	ZEND_ARG_TYPE_INFO(0, surfaces, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Gtk4_GdkToplevelObject___construct arginfo_class_Gtk4_GdkClipboard___construct
@@ -748,14 +769,20 @@ ZEND_METHOD(Gtk4_GdkClipboard, read_text_async);
 ZEND_METHOD(Gtk4_GdkClipboard, read_text_finish);
 ZEND_METHOD(Gtk4_GdkClipboard, read_texture_async);
 ZEND_METHOD(Gtk4_GdkClipboard, read_texture_finish);
+ZEND_METHOD(Gtk4_GdkClipboard, read_value_async);
+ZEND_METHOD(Gtk4_GdkClipboard, read_value_finish);
 ZEND_METHOD(Gtk4_GdkClipboard, set_content);
 ZEND_METHOD(Gtk4_GdkClipboard, set_text);
 ZEND_METHOD(Gtk4_GdkClipboard, set_texture);
 ZEND_METHOD(Gtk4_GdkClipboard, store_async);
 ZEND_METHOD(Gtk4_GdkClipboard, store_finish);
 ZEND_METHOD(Gtk4_GdkClipboard, set_value);
+ZEND_METHOD(Gtk4_GdkContentFormats, new_for_gtype);
+ZEND_METHOD(Gtk4_GdkContentFormats, contain_gtype);
 ZEND_METHOD(Gtk4_GdkContentFormats, contain_mime_type);
+ZEND_METHOD(Gtk4_GdkContentFormats, get_gtypes);
 ZEND_METHOD(Gtk4_GdkContentFormats, match);
+ZEND_METHOD(Gtk4_GdkContentFormats, match_gtype);
 ZEND_METHOD(Gtk4_GdkContentFormats, match_mime_type);
 ZEND_METHOD(Gtk4_GdkContentFormats, to_string);
 ZEND_METHOD(Gtk4_GdkContentFormats, union);
@@ -765,8 +792,6 @@ ZEND_METHOD(Gtk4_GdkContentFormats, union_serialize_gtypes);
 ZEND_METHOD(Gtk4_GdkContentFormats, union_serialize_mime_types);
 ZEND_METHOD(Gtk4_GdkContentFormats, parse);
 ZEND_METHOD(Gtk4_GdkContentFormats, __construct);
-ZEND_METHOD(Gtk4_GdkContentFormats, contain_gtype);
-ZEND_METHOD(Gtk4_GdkContentFormats, get_gtypes);
 ZEND_METHOD(Gtk4_GdkContentFormats, get_mime_types);
 ZEND_METHOD(Gtk4_GdkContentProvider, __construct);
 ZEND_METHOD(Gtk4_GdkContentProvider, new_for_bytes);
@@ -847,6 +872,8 @@ ZEND_METHOD(Gtk4_GdkDrop, get_drag);
 ZEND_METHOD(Gtk4_GdkDrop, get_formats);
 ZEND_METHOD(Gtk4_GdkDrop, get_surface);
 ZEND_METHOD(Gtk4_GdkDrop, read_async);
+ZEND_METHOD(Gtk4_GdkDrop, read_value_async);
+ZEND_METHOD(Gtk4_GdkDrop, read_value_finish);
 ZEND_METHOD(Gtk4_GdkDrop, status);
 ZEND_METHOD(Gtk4_GdkMemoryTexture, __construct);
 ZEND_METHOD(Gtk4_GdkPaintable, compute_concrete_size);
@@ -944,6 +971,8 @@ static const zend_function_entry class_Gtk4_GdkClipboard_methods[] = {
 	ZEND_ME(Gtk4_GdkClipboard, read_text_finish, arginfo_class_Gtk4_GdkClipboard_read_text_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkClipboard, read_texture_async, arginfo_class_Gtk4_GdkClipboard_read_texture_async, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkClipboard, read_texture_finish, arginfo_class_Gtk4_GdkClipboard_read_texture_finish, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkClipboard, read_value_async, arginfo_class_Gtk4_GdkClipboard_read_value_async, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkClipboard, read_value_finish, arginfo_class_Gtk4_GdkClipboard_read_value_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkClipboard, set_content, arginfo_class_Gtk4_GdkClipboard_set_content, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkClipboard, set_text, arginfo_class_Gtk4_GdkClipboard_set_text, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkClipboard, set_texture, arginfo_class_Gtk4_GdkClipboard_set_texture, ZEND_ACC_PUBLIC)
@@ -954,8 +983,12 @@ static const zend_function_entry class_Gtk4_GdkClipboard_methods[] = {
 };
 
 static const zend_function_entry class_Gtk4_GdkContentFormats_methods[] = {
+	ZEND_ME(Gtk4_GdkContentFormats, new_for_gtype, arginfo_class_Gtk4_GdkContentFormats_new_for_gtype, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
+	ZEND_ME(Gtk4_GdkContentFormats, contain_gtype, arginfo_class_Gtk4_GdkContentFormats_contain_gtype, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, contain_mime_type, arginfo_class_Gtk4_GdkContentFormats_contain_mime_type, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkContentFormats, get_gtypes, arginfo_class_Gtk4_GdkContentFormats_get_gtypes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, match, arginfo_class_Gtk4_GdkContentFormats_match, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkContentFormats, match_gtype, arginfo_class_Gtk4_GdkContentFormats_match_gtype, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, match_mime_type, arginfo_class_Gtk4_GdkContentFormats_match_mime_type, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, to_string, arginfo_class_Gtk4_GdkContentFormats_to_string, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, union, arginfo_class_Gtk4_GdkContentFormats_union, ZEND_ACC_PUBLIC)
@@ -965,8 +998,6 @@ static const zend_function_entry class_Gtk4_GdkContentFormats_methods[] = {
 	ZEND_ME(Gtk4_GdkContentFormats, union_serialize_mime_types, arginfo_class_Gtk4_GdkContentFormats_union_serialize_mime_types, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, parse, arginfo_class_Gtk4_GdkContentFormats_parse, ZEND_ACC_PUBLIC|ZEND_ACC_STATIC)
 	ZEND_ME(Gtk4_GdkContentFormats, __construct, arginfo_class_Gtk4_GdkContentFormats___construct, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkContentFormats, contain_gtype, arginfo_class_Gtk4_GdkContentFormats_contain_gtype, ZEND_ACC_PUBLIC)
-	ZEND_ME(Gtk4_GdkContentFormats, get_gtypes, arginfo_class_Gtk4_GdkContentFormats_get_gtypes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkContentFormats, get_mime_types, arginfo_class_Gtk4_GdkContentFormats_get_mime_types, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
@@ -1071,6 +1102,8 @@ static const zend_function_entry class_Gtk4_GdkDrop_methods[] = {
 	ZEND_ME(Gtk4_GdkDrop, get_formats, arginfo_class_Gtk4_GdkDrop_get_formats, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDrop, get_surface, arginfo_class_Gtk4_GdkDrop_get_surface, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDrop, read_async, arginfo_class_Gtk4_GdkDrop_read_async, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkDrop, read_value_async, arginfo_class_Gtk4_GdkDrop_read_value_async, ZEND_ACC_PUBLIC)
+	ZEND_ME(Gtk4_GdkDrop, read_value_finish, arginfo_class_Gtk4_GdkDrop_read_value_finish, ZEND_ACC_PUBLIC)
 	ZEND_ME(Gtk4_GdkDrop, status, arginfo_class_Gtk4_GdkDrop_status, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
@@ -1225,13 +1258,13 @@ static const zend_function_entry class_Gtk4_GdkToplevel_methods[] = {
 	ZEND_RAW_FENTRY("restore_system_shortcuts", NULL, arginfo_class_Gtk4_GdkToplevel_restore_system_shortcuts, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("set_decorated", NULL, arginfo_class_Gtk4_GdkToplevel_set_decorated, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("set_deletable", NULL, arginfo_class_Gtk4_GdkToplevel_set_deletable, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
+	ZEND_RAW_FENTRY("set_icon_list", NULL, arginfo_class_Gtk4_GdkToplevel_set_icon_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("set_startup_id", NULL, arginfo_class_Gtk4_GdkToplevel_set_startup_id, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("set_title", NULL, arginfo_class_Gtk4_GdkToplevel_set_title, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("set_transient_for", NULL, arginfo_class_Gtk4_GdkToplevel_set_transient_for, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("show_window_menu", NULL, arginfo_class_Gtk4_GdkToplevel_show_window_menu, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("supports_edge_constraints", NULL, arginfo_class_Gtk4_GdkToplevel_supports_edge_constraints, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_RAW_FENTRY("titlebar_gesture", NULL, arginfo_class_Gtk4_GdkToplevel_titlebar_gesture, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
-	ZEND_RAW_FENTRY("set_icon_list", NULL, arginfo_class_Gtk4_GdkToplevel_set_icon_list, ZEND_ACC_PUBLIC|ZEND_ACC_ABSTRACT, NULL, NULL)
 	ZEND_FE_END
 };
 

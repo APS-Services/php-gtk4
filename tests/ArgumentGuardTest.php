@@ -438,6 +438,7 @@ final class ArgumentGuardTest extends GtkTestCase
         yield 'read_async' => ['read_async', [['text/plain'], 0, null, null]];
         yield 'read_text_async' => ['read_text_async', [null, null]];
         yield 'read_texture_async' => ['read_texture_async', [null, null]];
+        yield 'read_value_async' => ['read_value_async', ['string', 0, null, null]];
         yield 'store_async' => ['store_async', [0, null, null]];
     }
 

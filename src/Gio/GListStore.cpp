@@ -2,6 +2,7 @@
 // Gtk4\GListStore
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/collections.h"
 #include "core/callback.h"
 
 using namespace phpgtk;
@@ -12,6 +13,7 @@ using namespace phpgtk;
 namespace {
 // Resolve "Gtk4\PhpValue" / "PhpValue" / any registered class name to a GObject GType.
 GType item_type_from_string(zend_string *name) {
+  if (!phpgtk::check_utf8(name, 1)) return 0;  // "GtkLabel\0x" would read as "GtkLabel"
   const GType t = gtype_for_class_name(name);
   if (t == 0 || g_type_is_a(t, G_TYPE_OBJECT) == FALSE) {
     zend_argument_value_error(1, "must name a registered GObject class, \"%s\" given",
@@ -38,6 +40,11 @@ ZEND_METHOD(Gtk4_GListStore, append) {
   if (!callback_allows_change(G_OBJECT(self))) {
     RETURN_THROWS();
   }
+  const bool precondition_0 = phpgtk::store_takes(self, item_o);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must be an instance of the store's item type (get_item_type())");
+    RETURN_THROWS();
+  }
   g_list_store_append(self, G_OBJECT(item_o));
 }
 
@@ -56,6 +63,11 @@ ZEND_METHOD(Gtk4_GListStore, find) {
   GListStore *self = PHPGTK_SELF(GListStore, G_TYPE_LIST_STORE);
   GObject *item_o = unwrap(item, G_TYPE_OBJECT);
   if (item_o == nullptr) RETURN_THROWS();
+  const bool precondition_0 = phpgtk::store_takes(self, item_o);
+  if (!precondition_0) {
+    zend_argument_value_error(1, "must be an instance of the store's item type (get_item_type())");
+    RETURN_THROWS();
+  }
   guint position = 0;
   if (!g_list_store_find(self, G_OBJECT(item_o), &position)) RETURN_NULL();
   ZVAL_LONG(return_value, static_cast<zend_long>(position));
@@ -84,6 +96,11 @@ ZEND_METHOD(Gtk4_GListStore, insert) {
   const bool precondition_0 = position <= g_list_model_get_n_items(G_LIST_MODEL(self));
   if (!precondition_0) {
     zend_argument_value_error(1, "must not be past the end of the store");
+    RETURN_THROWS();
+  }
+  const bool precondition_1 = phpgtk::store_takes(self, item_o);
+  if (!precondition_1) {
+    zend_argument_value_error(2, "must be an instance of the store's item type (get_item_type())");
     RETURN_THROWS();
   }
   g_list_store_insert(self, static_cast<guint>(position), G_OBJECT(item_o));
@@ -125,6 +142,55 @@ ZEND_METHOD(Gtk4_GListStore, remove_all) {
     RETURN_THROWS();
   }
   g_list_store_remove_all(self);
+}
+
+/**
+ * Gtk4\GListStore::splice(int $position, int $n_removals, array $additions): void
+ *
+ * Changes $store by removing $n_removals items and adding $n_additions items to it. $additions
+ * must contain $n_additions items of type #GListStore:item-type. `null` is not permitted.
+ */
+ZEND_METHOD(Gtk4_GListStore, splice) {
+  zend_long position;
+  zend_long n_removals;
+  zval *additions;
+  ZEND_PARSE_PARAMETERS_START(3, 3)
+  Z_PARAM_LONG(position)
+  Z_PARAM_LONG(n_removals)
+  Z_PARAM_ARRAY(additions)
+  ZEND_PARSE_PARAMETERS_END();
+  GListStore *self = PHPGTK_SELF(GListStore, G_TYPE_LIST_STORE);
+  if (!phpgtk::check_range<guint>(position, 1)) RETURN_THROWS();
+  if (!phpgtk::check_range<guint>(n_removals, 2)) RETURN_THROWS();
+  gsize additions_n = 0;
+  gpointer *additions_v = handle_array_from_php(additions, G_TYPE_OBJECT, &additions_n, 3);
+  if (additions_v == nullptr) RETURN_THROWS();
+  if (!callback_allows_change(G_OBJECT(self))) {
+    g_free(static_cast<gpointer>(additions_v));
+    RETURN_THROWS();
+  }
+  const bool precondition_0 = position <= g_list_model_get_n_items(G_LIST_MODEL(self));
+  if (!precondition_0) {
+    g_free(static_cast<gpointer>(additions_v));
+    zend_argument_value_error(1, "must not be past the end of the store");
+    RETURN_THROWS();
+  }
+  const bool precondition_1 = position + n_removals <= g_list_model_get_n_items(G_LIST_MODEL(self));
+  if (!precondition_1) {
+    g_free(static_cast<gpointer>(additions_v));
+    zend_argument_value_error(2, "must not remove past the end of the store");
+    RETURN_THROWS();
+  }
+  const bool precondition_2 = phpgtk::store_takes_all(self, additions_v, additions_n);
+  if (!precondition_2) {
+    g_free(static_cast<gpointer>(additions_v));
+    zend_argument_value_error(
+        3, "must hold only instances of the store's item type (get_item_type())");
+    RETURN_THROWS();
+  }
+  g_list_store_splice(self, static_cast<guint>(position), static_cast<guint>(n_removals),
+                      additions_v, static_cast<guint>(additions_n));
+  g_free(static_cast<gpointer>(additions_v));
 }
 
 /**

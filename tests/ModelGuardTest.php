@@ -313,6 +313,12 @@ final class ModelGuardTest extends GtkTestCase
             'ACCEPTED',
             '2',
         ]];
+        yield 'a store spliced again before its view heard of the change' => ['handler-before-view-store-splice', [
+            sprintf($again, 'splice', 'GListStore'),
+            '1',
+            'ACCEPTED',
+            '2',
+        ]];
         yield 'a menu changed again before its popover heard of the change' => ['handler-before-view-menu', [
             sprintf($again, 'remove_all', 'GMenu'),
             '2',

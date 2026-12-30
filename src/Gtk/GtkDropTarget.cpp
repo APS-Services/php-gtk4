@@ -2,12 +2,13 @@
 // Gtk4\GtkDropTarget
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/collections.h"
 #include "core/boxed.h"
 
 using namespace phpgtk;
 
-// Payload types are named from PHP (core/marshal, gtype_from_php_name / php_name_for_gtype);
-// GIR's own GType parameters and GValue results are what the generator skips here.
+// Payload types are named from PHP (core/marshal, gtype_from_php_name / php_name_for_gtype), as
+// the generator names a GType.
 #include "core/marshal.h"
 #include "core/subtype.h"
 
@@ -49,6 +50,22 @@ ZEND_METHOD(Gtk4_GtkDropTarget, get_formats) {
 }
 
 /**
+ * Gtk4\GtkDropTarget::get_gtypes(): array
+ *
+ * Gets the list of supported `GType`s that can be dropped on the target.
+ */
+ZEND_METHOD(Gtk4_GtkDropTarget, get_gtypes) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
+  gsize n_types = 0;
+  const GType *phpgtk_ret = gtk_drop_target_get_gtypes(self, &n_types);
+  array_init(return_value);
+  for (gsize i = 0; phpgtk_ret != nullptr && i < n_types; i++) {
+    add_next_index_str(return_value, php_name_for_gtype(phpgtk_ret[i]));
+  }
+}
+
+/**
  * Gtk4\GtkDropTarget::get_preload(): bool
  *
  * Gets whether data should be preloaded on hover.
@@ -57,6 +74,21 @@ ZEND_METHOD(Gtk4_GtkDropTarget, get_preload) {
   ZEND_PARSE_PARAMETERS_NONE();
   GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
   RETURN_BOOL(gtk_drop_target_get_preload(self));
+}
+
+/**
+ * Gtk4\GtkDropTarget::get_value(): mixed
+ *
+ * The value being dropped, or null outside a drop.
+ *
+ * GIR answers with a GValue; it comes back as the PHP value the source offered.
+ */
+ZEND_METHOD(Gtk4_GtkDropTarget, get_value) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
+  const GValue *phpgtk_ret = gtk_drop_target_get_value(self);
+  if (!G_IS_VALUE(phpgtk_ret)) RETURN_NULL();
+  to_php(phpgtk_ret, return_value);
 }
 
 /**
@@ -83,6 +115,24 @@ ZEND_METHOD(Gtk4_GtkDropTarget, set_actions) {
   GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
   if (!phpgtk::check_flags(GDK_TYPE_DRAG_ACTION, actions, 1)) RETURN_THROWS();
   gtk_drop_target_set_actions(self, static_cast<GdkDragAction>(actions));
+}
+
+/**
+ * Gtk4\GtkDropTarget::set_gtypes(array $types): void
+ *
+ * Sets the supported `GType`s for this drop target.
+ */
+ZEND_METHOD(Gtk4_GtkDropTarget, set_gtypes) {
+  zval *types;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_ARRAY(types)
+  ZEND_PARSE_PARAMETERS_END();
+  GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
+  gsize types_n = 0;
+  GType *types_v = gtype_array_from_php(types, &types_n, 1);
+  if (types_v == nullptr) RETURN_THROWS();
+  gtk_drop_target_set_gtypes(self, types_v, types_n);
+  g_free(types_v);
 }
 
 /**
@@ -127,65 +177,4 @@ ZEND_METHOD(Gtk4_GtkDropTarget, __construct) {
     gtk_drop_target_set_gtypes(GTK_DROP_TARGET(obj), &only, 1);  // a subtype misses the ctor arg
   }
   attach_new(object_from_zval(ZEND_THIS), obj);
-}
-
-/**
- * public function get_gtypes(): array
- * The types this target accepts, in the spelling set_gtypes() takes.
- *
- * @return list<string>
- */
-ZEND_METHOD(Gtk4_GtkDropTarget, get_gtypes) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
-  gsize count = 0;
-  const GType *types = gtk_drop_target_get_gtypes(self, &count);
-  array_init_size(return_value, static_cast<uint32_t>(count));
-  for (gsize i = 0; types != nullptr && i < count; i++) {
-    zend_string *name = php_name_for_gtype(types[i]);
-    add_next_index_str(return_value, name);
-  }
-}
-
-/**
- * public function get_value(): mixed
- * The value being dropped, or null outside a drop.
- *
- * GIR answers with a GValue; the marshaller turns it into the PHP value the source offered.
- */
-ZEND_METHOD(Gtk4_GtkDropTarget, get_value) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
-  const GValue *gv = gtk_drop_target_get_value(self);
-  if (gv == nullptr || !G_IS_VALUE(gv)) RETURN_NULL();
-  to_php(gv, return_value);
-}
-
-/**
- * public function set_gtypes(array $types): void
- * The types this target accepts, named as in the constructor.
- */
-ZEND_METHOD(Gtk4_GtkDropTarget, set_gtypes) {
-  HashTable *types;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_ARRAY_HT(types)
-  ZEND_PARSE_PARAMETERS_END();
-  GtkDropTarget *self = PHPGTK_SELF(GtkDropTarget, GTK_TYPE_DROP_TARGET);
-
-  std::vector<GType> resolved;
-  resolved.reserve(zend_hash_num_elements(types));
-  zval *entry = nullptr;
-  // NOLINTNEXTLINE(readability-math-missing-parentheses) Zend macro expansion
-  ZEND_HASH_FOREACH_VAL(types, entry) {
-    ZVAL_DEREF(entry);
-    if (Z_TYPE_P(entry) != IS_STRING) {
-      zend_argument_type_error(1, "must be a list of type names");
-      RETURN_THROWS();
-    }
-    const GType t = gtype_from_php_name(Z_STR_P(entry), 1);
-    if (t == 0) RETURN_THROWS();
-    resolved.push_back(t);
-  }
-  ZEND_HASH_FOREACH_END();
-  gtk_drop_target_set_gtypes(self, resolved.empty() ? nullptr : resolved.data(), resolved.size());
 }

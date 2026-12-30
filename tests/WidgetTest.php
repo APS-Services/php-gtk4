@@ -15,6 +15,7 @@ use Gtk4\GtkStateFlags;
 use Gtk4\GtkTextDirection;
 use Gtk4\GtkWidget;
 use Gtk4\GtkWindow;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /** Gtk4\GtkWidget base layer, GtkButton, GtkLabel and the widget hierarchy. */
 final class WidgetTest extends GtkTestCase
@@ -236,5 +237,43 @@ final class WidgetTest extends GtkTestCase
         $w->unset_state_flags(GtkStateFlags::INSENSITIVE);
         self::assertSame(0, $w->get_state_flags() & GtkStateFlags::INSENSITIVE);
         self::assertSame(GtkSizeRequestMode::ConstantSize, new GtkButton()->get_request_mode());
+    }
+
+    /** A type name ends at no null byte: "GtkWindow\0x" names no class. */
+    public function testAnAncestorTypeWithANullByteIsRefused(): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #1 ($widget_type) must not contain a null byte');
+        new GtkLabel()->get_ancestor("GtkWindow\0x");
+    }
+
+    /** A type named as PHP names one: the nearest ancestor of it, null without one, a bad name refused. */
+    public function testTheNearestAncestorOfAType(): void
+    {
+        $outer = new GtkBox(GtkOrientation::Vertical, 0);
+        $inner = new GtkBox(GtkOrientation::Horizontal, 0);
+        $label = new GtkLabel('deep');
+        $outer->append($inner);
+        $inner->append($label);
+
+        self::assertSame($inner, $label->get_ancestor('GtkBox'));
+        self::assertSame($inner, $label->get_ancestor('Gtk4\\GtkBox'));
+        self::assertSame($label, $label->get_ancestor('GtkWidget'), 'the widget itself counts');
+        self::assertNull($label->get_ancestor('GtkButton'));
+        self::assertNull($label->get_ancestor('GtkEditable'), 'an interface no ancestor implements');
+
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #1 ($widget_type) must be "string", "int", "float", "bool" or a');
+        $label->get_ancestor('NoSuchWidget');
+    }
+
+    /** GTK asserts the type is a widget's or an interface; "string" or GObject are neither. */
+    #[TestWith(['string'])]
+    #[TestWith(['GObject'])]
+    public function testAnAncestorOfANonWidgetTypeIsRefused(string $type): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('Argument #1 ($widget_type) must name a widget class or an interface');
+        new GtkLabel()->get_ancestor($type);
     }
 }

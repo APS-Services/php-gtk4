@@ -4,13 +4,11 @@
 #include "core/boxed.h"
 #include "core/object.h"
 #include <cstring>
+#include "core/marshal.h"
 
 using namespace phpgtk;
 
-// GIR's C arrays of MIME types and its GType parameters, as PHP lists and type names
-// (core/marshal, gtype_from_php_name / php_name_for_gtype).
-#include "core/marshal.h"
-
+// GIR's C arrays of MIME types, as PHP lists.
 #include <vector>
 
 namespace {
@@ -36,6 +34,43 @@ bool write(gpointer data, const char *field, zval *v) {
 }  // namespace
 
 /**
+ * static Gtk4\GdkContentFormats::new_for_gtype(string $type): GdkContentFormats
+ *
+ * Creates a new `GdkContentFormats` for a given `GType`.
+ */
+ZEND_METHOD(Gtk4_GdkContentFormats, new_for_gtype) {
+  zend_string *type;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(type)
+  ZEND_PARSE_PARAMETERS_END();
+  const GType type_t = gtype_from_php_name(type, 1);
+  if (type_t == 0) RETURN_THROWS();
+  gpointer phpgtk_ret = gdk_content_formats_new_for_gtype(type_t);
+  if (phpgtk_ret == nullptr) {
+    throw_refused("value");
+    RETURN_THROWS();
+  }
+  wrap_boxed(GDK_TYPE_CONTENT_FORMATS, phpgtk_ret, return_value);
+  if (phpgtk_ret != nullptr) g_boxed_free(GDK_TYPE_CONTENT_FORMATS, phpgtk_ret);
+}
+
+/**
+ * Gtk4\GdkContentFormats::contain_gtype(string $type): bool
+ *
+ * Checks if a given `GType` is part of the given $formats.
+ */
+ZEND_METHOD(Gtk4_GdkContentFormats, contain_gtype) {
+  zend_string *type;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_STR(type)
+  ZEND_PARSE_PARAMETERS_END();
+  GdkContentFormats *self = PHPGTK_BOXED_SELF(GdkContentFormats);
+  const GType type_t = gtype_from_php_name(type, 1);
+  if (type_t == 0) RETURN_THROWS();
+  RETURN_BOOL(gdk_content_formats_contain_gtype(self, type_t));
+}
+
+/**
  * Gtk4\GdkContentFormats::contain_mime_type(string $mime_type): bool
  *
  * Checks if a given mime type is part of the given $formats.
@@ -48,6 +83,22 @@ ZEND_METHOD(Gtk4_GdkContentFormats, contain_mime_type) {
   GdkContentFormats *self = PHPGTK_BOXED_SELF(GdkContentFormats);
   if (!phpgtk::check_utf8(mime_type, 1)) RETURN_THROWS();
   RETURN_BOOL(gdk_content_formats_contain_mime_type(self, ZSTR_VAL(mime_type)));
+}
+
+/**
+ * Gtk4\GdkContentFormats::get_gtypes(): array
+ *
+ * Gets the `GType`s included in $formats.
+ */
+ZEND_METHOD(Gtk4_GdkContentFormats, get_gtypes) {
+  ZEND_PARSE_PARAMETERS_NONE();
+  GdkContentFormats *self = PHPGTK_BOXED_SELF(GdkContentFormats);
+  gsize n_gtypes = 0;
+  const GType *phpgtk_ret = gdk_content_formats_get_gtypes(self, &n_gtypes);
+  array_init(return_value);
+  for (gsize i = 0; phpgtk_ret != nullptr && i < n_gtypes; i++) {
+    add_next_index_str(return_value, php_name_for_gtype(phpgtk_ret[i]));
+  }
 }
 
 /**
@@ -64,6 +115,25 @@ ZEND_METHOD(Gtk4_GdkContentFormats, match) {
   gpointer second_b = unwrap_boxed(second, GDK_TYPE_CONTENT_FORMATS);
   if (second_b == nullptr) RETURN_THROWS();
   RETURN_BOOL(gdk_content_formats_match(self, static_cast<GdkContentFormats *>(second_b)));
+}
+
+/**
+ * Gtk4\GdkContentFormats::match_gtype(GdkContentFormats $second): ?string
+ *
+ * Finds the first `GType` from $first that is also contained in $second.
+ */
+ZEND_METHOD(Gtk4_GdkContentFormats, match_gtype) {
+  zval *second;
+  ZEND_PARSE_PARAMETERS_START(1, 1)
+  Z_PARAM_OBJECT_OF_CLASS(second, boxed_class_for_type(GDK_TYPE_CONTENT_FORMATS)->ce)
+  ZEND_PARSE_PARAMETERS_END();
+  GdkContentFormats *self = PHPGTK_BOXED_SELF(GdkContentFormats);
+  gpointer second_b = unwrap_boxed(second, GDK_TYPE_CONTENT_FORMATS);
+  if (second_b == nullptr) RETURN_THROWS();
+  const GType phpgtk_ret =
+      gdk_content_formats_match_gtype(self, static_cast<GdkContentFormats *>(second_b));
+  if (phpgtk_ret == G_TYPE_INVALID) RETURN_NULL();
+  RETURN_STR(php_name_for_gtype(phpgtk_ret));
 }
 
 /**
@@ -233,38 +303,6 @@ ZEND_METHOD(Gtk4_GdkContentFormats, __construct) {
     RETURN_THROWS();
   }
   boxed_adopt(boxed_from_zval(ZEND_THIS), GDK_TYPE_CONTENT_FORMATS, obj);
-}
-
-/**
- * public function contain_gtype(string $type): bool
- * Whether this set offers $type, named as elsewhere.
- */
-ZEND_METHOD(Gtk4_GdkContentFormats, contain_gtype) {
-  zend_string *type;
-  ZEND_PARSE_PARAMETERS_START(1, 1)
-  Z_PARAM_STR(type)
-  ZEND_PARSE_PARAMETERS_END();
-  auto *self = static_cast<GdkContentFormats *>(boxed_from_zval(ZEND_THIS)->data);
-  const GType t = gtype_from_php_name(type, 1);
-  if (t == 0) RETURN_THROWS();
-  RETURN_BOOL(gdk_content_formats_contain_gtype(self, t));
-}
-
-/**
- * public function get_gtypes(): array
- * The types in this set, named as elsewhere ("string", a registered class name).
- *
- * @return list<string>
- */
-ZEND_METHOD(Gtk4_GdkContentFormats, get_gtypes) {
-  ZEND_PARSE_PARAMETERS_NONE();
-  auto *self = static_cast<GdkContentFormats *>(boxed_from_zval(ZEND_THIS)->data);
-  gsize count = 0;
-  const GType *types = gdk_content_formats_get_gtypes(self, &count);
-  array_init_size(return_value, static_cast<uint32_t>(count));
-  for (gsize i = 0; types != nullptr && i < count; i++) {
-    add_next_index_str(return_value, php_name_for_gtype(types[i]));
-  }
 }
 
 /**

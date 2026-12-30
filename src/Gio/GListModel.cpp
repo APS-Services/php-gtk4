@@ -2,6 +2,7 @@
 // Gtk4\GListModel
 #include "php_gtk4.h"
 #include "core/object.h"
+#include "core/marshal.h"
 #include "core/subtype.h"
 #include "core/error.h"
 #include "core/model.h"
@@ -18,7 +19,8 @@ using namespace phpgtk;
 ZEND_METHOD(Gtk4_GListModel, get_item_type) {
   ZEND_PARSE_PARAMETERS_NONE();
   GListModel *self = PHPGTK_SELF(GListModel, G_TYPE_LIST_MODEL);
-  RETURN_STRING(g_type_name(g_list_model_get_item_type(self)));
+  const GType phpgtk_ret = g_list_model_get_item_type(self);
+  RETURN_STR(php_name_for_gtype(phpgtk_ret));
 }
 
 /**
@@ -112,7 +114,7 @@ gpointer vfunc_thunk_get_item(GListModel *self, guint position) {
   zval ret;
   ZVAL_UNDEF(&ret);
   gpointer result = nullptr;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data());
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 1, args.data()); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_OBJECT) {
@@ -150,7 +152,7 @@ GType vfunc_thunk_get_item_type(GListModel *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   GType result = G_TYPE_OBJECT;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_STRING) {
@@ -186,7 +188,7 @@ guint vfunc_thunk_get_n_items(GListModel *self) {
   zval ret;
   ZVAL_UNDEF(&ret);
   guint result = 0;
-  zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr);
+  call_php([&] { zend_call_known_instance_method(fn, Z_OBJ(zself), &ret, 0, nullptr); });
   if (EG(exception) == nullptr && !Z_ISUNDEF(ret)) {
     if (Z_ISREF(ret)) zend_unwrap_reference(&ret);  // a function &() returns a reference
     if (Z_TYPE(ret) == IS_LONG && phpgtk::check_range<guint>(Z_LVAL(ret), 0)) {

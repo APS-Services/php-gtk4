@@ -1466,6 +1466,15 @@ class GtkBuilder extends GObject
     /** Gets the translation domain of $builder. */
     public function get_translation_domain(): ?string {}
 
+    /**
+     * Looks up a type by name, as a document's `class="..."` is resolved.
+     *
+     * Through php-gtk4's scope, which a builder gets first if it has GTK's own (`$builder->scope =
+     * null`, a builder a document built): GTK's would call whatever symbol the name spells, without
+     * its argument (`cairo_pattern_get_type()` for `CairoPattern`). Null for a name no type answers to.
+     */
+    public function get_type_from_name(string $type_name): ?string {}
+
     /** Sets the translation domain of $builder. */
     public function set_translation_domain(?string $domain): void {}
 
@@ -3006,14 +3015,31 @@ class GtkDropTarget extends GtkEventController
     /** Gets the data formats that this drop target accepts. */
     public function get_formats(): ?GdkContentFormats {}
 
+    /**
+     * Gets the list of supported `GType`s that can be dropped on the target.
+     *
+     * @return list<string>
+     */
+    public function get_gtypes(): array {}
+
     /** Gets whether data should be preloaded on hover. */
     public function get_preload(): bool {}
+
+    /**
+     * The value being dropped, or null outside a drop.
+     *
+     * GIR answers with a GValue; it comes back as the PHP value the source offered.
+     */
+    public function get_value(): mixed {}
 
     /** Rejects the ongoing drop operation. */
     public function reject(): void {}
 
     /** Sets the actions that this drop target supports. */
     public function set_actions(int $actions): void {}
+
+    /** Sets the supported `GType`s for this drop target. */
+    public function set_gtypes(array $types): void {}
 
     /** Sets whether data should be preloaded on hover. */
     public function set_preload(bool $preload): void {}
@@ -3026,25 +3052,6 @@ class GtkDropTarget extends GtkEventController
      * (core/marshal, gtype_from_php_name). Without it a drop target accepts nothing at all.
      */
     public function __construct(string $type, int $actions) {}
-
-    /**
-     * The types this target accepts, in the spelling set_gtypes() takes.
-     *
-     * @return list<string>
-     */
-    public function get_gtypes(): array {}
-
-    /**
-     * The value being dropped, or null outside a drop.
-     *
-     * GIR answers with a GValue; the marshaller turns it into the PHP value the source offered.
-     */
-    public function get_value(): mixed {}
-
-    /**
-     * The types this target accepts, named as in the constructor.
-     */
-    public function set_gtypes(array $types): void {}
 }
 
 /**
@@ -4111,6 +4118,7 @@ enum GtkFilterChange: int
  *
  * @property ?GtkFilter $filter
  * @property bool $incremental
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  * @property-read int $pending
@@ -6849,6 +6857,7 @@ class GtkMenuButton extends GtkWidget implements GtkAccessible
 /**
  * `GtkMultiSelection` is a `GtkSelectionModel` that allows selecting multiple elements.
  *
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  */
@@ -6989,6 +6998,7 @@ enum GtkNaturalWrapMode: int
 /**
  * `GtkNoSelection` is a `GtkSelectionModel` that does not allow selecting anything.
  *
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  */
@@ -10130,6 +10140,7 @@ final class GtkShortcutActionFlags
 /**
  * `GtkShortcutController` is an event controller that manages shortcuts.
  *
+ * @property-read ?string $item_type
  * @property int $mnemonic_modifiers
  * @property-write ?GListModel $model
  * @property-read int $n_items
@@ -10236,6 +10247,7 @@ class GtkSignalListItemFactory extends GtkListItemFactory
  *
  * @property bool $autoselect
  * @property bool $can_unselect
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  * @property int $selected
@@ -10536,6 +10548,7 @@ class GtkSnapshot extends GdkSnapshot
  * A `GListModel` that sorts the elements of an underlying model according to a `GtkSorter`.
  *
  * @property bool $incremental
+ * @property-read ?string $item_type
  * @property ?GListModel $model
  * @property-read int $n_items
  * @property-read int $pending
@@ -11383,6 +11396,7 @@ enum GtkStringFilterMatchMode: int
 /**
  * `GtkStringList` is a list model that wraps an array of strings.
  *
+ * @property-read ?string $item_type
  * @property-read int $n_items
  * @property-write ?array $strings
  */
@@ -13399,6 +13413,7 @@ class GtkTreeExpander extends GtkWidget implements GtkAccessible
  * `GtkTreeListModel` is a list model that can create child models on demand.
  *
  * @property bool $autoexpand
+ * @property-read ?string $item_type
  * @property-read ?GListModel $model
  * @property-read int $n_items
  * @property bool $passthrough
@@ -13724,6 +13739,9 @@ class GtkWidget extends GObject implements GtkAccessible
 
     /** Notifies the user about an input-related error on this widget. */
     public function error_bell(): void {}
+
+    /** Gets the first ancestor of $widget with type $widget_type. */
+    public function get_ancestor(string $widget_type): ?GtkWidget {}
 
     /** Returns the baseline that has currently been allocated to $widget. */
     public function get_baseline(): int {}
